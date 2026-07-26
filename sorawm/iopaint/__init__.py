@@ -8,10 +8,10 @@ os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
 # https://github.com/pytorch/pytorch/issues/27971#issuecomment-1768868068
 os.environ["ONEDNN_PRIMITIVE_CACHE_CAPACITY"] = "1"
 os.environ["LRU_CACHE_CAPACITY"] = "1"
-# prevent CPU memory leak when run model on GPU
-# https://github.com/pytorch/pytorch/issues/98688#issuecomment-1869288431
-# https://github.com/pytorch/pytorch/issues/108334#issuecomment-1752763633
-os.environ["TORCH_CUDNN_V8_API_LRU_CACHE_LIMIT"] = "1"
+# Keep enough cuDNN execution plans for the recurring video crop shapes.
+# A limit of 1 forces a costly plan rebuild on nearly every LaMa frame.
+# Respect an explicit user override for lower-memory GPUs.
+os.environ.setdefault("TORCH_CUDNN_V8_API_LRU_CACHE_LIMIT", "1024")
 
 import warnings
 

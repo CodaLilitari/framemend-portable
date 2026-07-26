@@ -33,7 +33,9 @@ The SoraWatermarkCleaner(we call it `SoraWm` later) is composed of two parsts:
 
 - SoraWaterMarkDetector: We trained a yolov11s version to detect the sora watermark. (Thank you yolo!)
 
-- WaterMarkCleaner: We refer iopaint's implementation for watermark removal using the lama model.
+- WaterMarkCleaner offers two backends:
+  - **LaMa** for fast, frame-batched removal.
+  - **E2FGVI-HQ** for temporally consistent video inpainting with less flicker.
 
   (This codebase is from https://github.com/Sanster/IOPaint#, thanks for their amazing work!)
 
@@ -59,7 +61,66 @@ uv sync
 
 2. Downloaded the pretrained models:
 
-The trained yolo weights will be stored in the `resources` dir as the `best.pt`.  And it will be automatically download from https://github.com/linkedlist771/SoraWatermarkCleaner/releases/download/V0.0.1/best.pt . The `Lama` model is downloaded from https://github.com/Sanster/models/releases/download/add_big_lama/big-lama.pt, and will be stored in the torch cache dir. Both downloads are automatic, if you fail, please check your internet status.
+The trained YOLO weights are stored in `resources/best.pt`. LaMa uses
+`resources/big-lama.pt`. Selecting E2FGVI-HQ downloads and SHA-256 verifies
+`resources/checkpoint/E2FGVI-HQ-CVPR22.pth` on first use. Model downloads are
+automatic.
+
+### NVIDIA RTX 50-series / CUDA
+
+On Windows and Linux, `uv sync` uses the CUDA 12.8 build of PyTorch 2.8 so
+Blackwell GPUs such as the RTX 5070 Ti receive native `sm_120` support. Verify a
+portable Windows install with:
+
+```powershell
+.\python\python.exe -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available(), torch.cuda.get_device_name(0), torch.cuda.get_arch_list())"
+```
+
+If installing with standard `pip` instead of `uv`, select the CUDA wheel index
+explicitly:
+
+```powershell
+python -m pip install --force-reinstall torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu128
+```
+
+The automatic CUDA profile uses FP16 YOLO detection batches of 16, safe FP32
+LaMa batches of 8, E2FGVI-HQ BF16 temporal inference, and H.264 NVENC encoding.
+These settings can be overridden
+before launch with `SORAWM_DETECTION_BATCH_SIZE`, `SORAWM_INPAINT_BATCH_SIZE`,
+`SORAWM_NVENC_PRESET`, and `SORAWM_NVENC_CQ`. Set `SORAWM_USE_NVENC=0` to use
+software x264, or `SORAWM_CHECK_MODEL_UPDATES=1` to enable the remote detector
+update check.
+
+### Temporal-quality mode (E2FGVI-HQ)
+
+Choose **Temporal Quality — E2FGVI-HQ** above the tabs in the Gradio app. This
+mode processes ordered frames in overlapping clips with one stable crop around
+the watermark, so it uses neighboring frames without loading the whole video
+onto the GPU. The RTX 5070 Ti profile defaults to:
+
+- 24-frame clips with 6-frame overlap
+- 5-frame neighbor radius and at most 3 reference frames
+- 128-pixel stable crop margin
+- 4-pixel removal-mask padding and a 1.25-million-pixel padded crop cap
+- BF16 with a small FP32 deformable-convolution island
+- eager CUDA execution; compilation is off because dynamic crop sizes would
+  cause repeated recompilation on Windows
+
+Advanced overrides are available through `SORAWM_E2FGVI_CLIP_LENGTH`,
+`SORAWM_E2FGVI_OVERLAP`, `SORAWM_E2FGVI_NEIGHBOR_STRIDE`,
+`SORAWM_E2FGVI_MAX_REFS`, `SORAWM_E2FGVI_ROI_MARGIN`,
+`SORAWM_E2FGVI_MASK_PADDING`, `SORAWM_E2FGVI_MAX_ROI_PIXELS`,
+`SORAWM_E2FGVI_BF16`, and `SORAWM_E2FGVI_COMPILE`. The default quality
+profile groups moving corner watermarks into separate bounded crops so a
+location jump does not turn into a full-frame GPU workload.
+
+### Batch video processing
+
+Open the **Batch Queue** tab, select all the MP4, MOV, AVI, or MKV files you
+want, choose one cleaning mode, and click **Process All Videos** once. The
+videos run sequentially so the GPU remains stable, while the selected detector
+and cleaner stay loaded for the whole queue. Finished videos are available
+individually and as one ZIP archive.
 
 ## 3. One-Click Portable Version
 
@@ -90,6 +151,7 @@ To have a basic usage, just try the `example.py`:
 
 from pathlib import Path
 from sorawm.core import SoraWM
+from sorawm.schemas import CleanerType
 
 
 if __name__ == "__main__":
@@ -97,7 +159,10 @@ if __name__ == "__main__":
         "resources/dog_vs_sam.mp4"
     )
     output_video_path = Path("outputs/sora_watermark_removed.mp4")
-    sora_wm = SoraWM()
+    # Fast default:
+    sora_wm = SoraWM(cleaner_type=CleanerType.LAMA)
+    # Or temporal quality:
+    # sora_wm = SoraWM(cleaner_type=CleanerType.E2FGVI_HQ)
     sora_wm.run(input_video_path, output_video_path)
 
 ```
@@ -154,7 +219,10 @@ Packaged as a Cog and [published to Replicate](https://replicate.com/uglyrobot/s
 
 ## 8. License
 
- Apache License
+The main SoraWatermarkCleaner project is Apache-2.0. The optional E2FGVI-HQ
+architecture and checkpoint remain subject to the upstream **CC BY-NC 4.0**
+license and are therefore non-commercial unless you obtain separate
+permission. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 
 ## 9. Citation
@@ -173,4 +241,5 @@ If you use this project, please cite:
 ## 10. Acknowledgments
 
 - [IOPaint](https://github.com/Sanster/IOPaint) for the LAMA implementation
+- [E2FGVI](https://github.com/MCG-NKU/E2FGVI) for the temporal video-inpainting architecture
 - [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) for object detection

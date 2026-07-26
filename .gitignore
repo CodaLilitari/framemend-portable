@@ -238,3 +238,6 @@ ffmpeg/*
 # !ffmpeg/README.md
 resources/best.pt
 resources/model_version.json
+resources/big-lama.pt
+resources/checkpoint/
+gradio_outputs/

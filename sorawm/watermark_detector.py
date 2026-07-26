@@ -1,12 +1,13 @@
 from pathlib import Path
+from typing import Sequence
 
 import numpy as np
 from loguru import logger
 from ultralytics import YOLO
 
 from sorawm.configs import WATER_MARK_DETECT_YOLO_WEIGHTS
+from sorawm.utils.devices_utils import get_detection_batch_size, get_device
 from sorawm.utils.download_utils import download_detector_weights
-from sorawm.utils.devices_utils import get_device
 from sorawm.utils.video_utils import VideoLoader
 
 # based on the sora tempalte to detect the whole, and then got the icon part area.
@@ -15,19 +16,24 @@ from sorawm.utils.video_utils import VideoLoader
 class SoraWaterMarkDetector:
     def __init__(self):
         download_detector_weights()
-        logger.debug(f"Begin to load yolo water mark detet model.")
+        self.device = get_device()
+        self.batch_size = get_detection_batch_size(self.device)
+        self.use_half = self.device.type == "cuda"
+        self.image_size = 640
+
+        logger.debug("Begin to load YOLO watermark detection model.")
         self.model = YOLO(WATER_MARK_DETECT_YOLO_WEIGHTS)
-        self.model.to(str(get_device()))
-        logger.debug(f"Yolo water mark detet model loaded.")
-
+        self.model.to(str(self.device))
         self.model.eval()
+        logger.info(
+            "YOLO detector ready: device={}, batch={}, precision={}",
+            self.device,
+            self.batch_size,
+            "FP16" if self.use_half else "FP32",
+        )
 
-    def detect(self, input_image: np.array):
-        # Run YOLO inference
-        results = self.model(input_image, verbose=False)
-        # Extract predictions from the first (and only) result
-        result = results[0]
-
+    @staticmethod
+    def _parse_result(result):
         # Check if any detections were made
         if len(result.boxes) == 0:
             return {"detected": False, "bbox": None, "confidence": None, "center": None}
@@ -51,6 +57,24 @@ class SoraWaterMarkDetector:
             "confidence": confidence,
             "center": (int(center_x), int(center_y)),
         }
+
+    def detect_batch(self, input_images: Sequence[np.ndarray]):
+        if not input_images:
+            return []
+
+        results = self.model.predict(
+            source=list(input_images),
+            device=0 if self.device.type == "cuda" else str(self.device),
+            half=self.use_half,
+            imgsz=self.image_size,
+            max_det=1,
+            batch=self.batch_size,
+            verbose=False,
+        )
+        return [self._parse_result(result) for result in results]
+
+    def detect(self, input_image: np.ndarray):
+        return self.detect_batch([input_image])[0]
 
 
 if __name__ == "__main__":
@@ -201,9 +225,9 @@ if __name__ == "__main__":
     if detection["detected"]:
         detected_frames += 1
 
-    print(f"\n=== 检测统计 ===")
+    print("\n=== 检测统计 ===")
     print(f"总帧数: {total_frames}")
     print(f"检测到水印: {detected_frames} 帧")
-    print(f"检测率: {detected_frames/total_frames*100:.2f}%")
+    print(f"检测率: {detected_frames / total_frames * 100:.2f}%")
 
     cv2.destroyAllWindows()

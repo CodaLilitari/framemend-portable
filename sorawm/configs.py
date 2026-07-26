@@ -11,6 +11,27 @@ LAMA_CLEAN_WEIGHTS = RESOURCES_DIR / "big-lama.pt"
 
 WATER_MARK_DETECT_YOLO_WEIGHTS_HASH_JSON = RESOURCES_DIR / "model_version.json"
 
+CHECKPOINT_DIR = RESOURCES_DIR / "checkpoint"
+CHECKPOINT_DIR.mkdir(exist_ok=True, parents=True)
+
+E2FGVI_HQ_CHECKPOINT_PATH = CHECKPOINT_DIR / "E2FGVI-HQ-CVPR22.pth"
+E2FGVI_HQ_CHECKPOINT_REMOTE_URL = (
+    "https://github.com/linkedlist771/SoraWatermarkCleaner/releases/"
+    "download/V0.0.1/E2FGVI-HQ-CVPR22.pth"
+)
+E2FGVI_HQ_CHECKPOINT_SIZE = 164_535_938
+E2FGVI_HQ_CHECKPOINT_SHA256 = (
+    "afff989d41205598a79ce24630b9c83af4b0a06f45b137979a25937d94c121a5"
+)
+PHY_NET_CHECKPOINT_PATH = CHECKPOINT_DIR / "spynet_20210409-c6c1bd09.pth"
+PHY_NET_CHECKPOINT_REMOTE_URL = (
+    "https://download.openmmlab.com/mmediting/restorers/basicvsr/"
+    "spynet_20210409-c6c1bd09.pth"
+)
+PHY_NET_CHECKPOINT_SHA256 = (
+    "c6c1bd09b52d05ba17f3e701f549d6faf5e314aabce8ae462c1c171a8d6c4914"
+)
+
 
 OUTPUT_DIR = ROOT / "output"
 

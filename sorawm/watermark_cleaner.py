@@ -1,16 +1,17 @@
 from pathlib import Path
+from typing import Sequence
 
 import cv2
 import numpy as np
-import torch
 from loguru import logger
 
 from sorawm.configs import DEFAULT_WATERMARK_REMOVE_MODEL
 from sorawm.iopaint.const import DEFAULT_MODEL_DIR
 from sorawm.iopaint.download import cli_download_model, scan_models
+from sorawm.iopaint.helper import boxes_from_mask
 from sorawm.iopaint.model_manager import ModelManager
-from sorawm.iopaint.schema import InpaintRequest
-from sorawm.utils.devices_utils import get_device
+from sorawm.iopaint.schema import HDStrategy, InpaintRequest
+from sorawm.utils.devices_utils import get_device, get_inpaint_batch_size
 
 # This codebase is from https://github.com/Sanster/IOPaint#, thanks for their amazing work!
 
@@ -19,6 +20,7 @@ class WaterMarkCleaner:
     def __init__(self):
         self.model = DEFAULT_WATERMARK_REMOVE_MODEL
         self.device = get_device()
+        self.batch_size = get_inpaint_batch_size(self.device)
 
         scanned_models = scan_models()
         if self.model not in [it.name for it in scanned_models]:
@@ -28,6 +30,12 @@ class WaterMarkCleaner:
             cli_download_model(self.model)
         self.model_manager = ModelManager(name=self.model, device=self.device)
         self.inpaint_request = InpaintRequest()
+        logger.info(
+            "Watermark cleaner ready: model={}, device={}, batch={}, precision=FP32",
+            self.model,
+            self.device,
+            self.batch_size,
+        )
 
     def clean(self, input_image: np.array, watermark_mask: np.array) -> np.array:
         inpaint_result = self.model_manager(
@@ -35,6 +43,73 @@ class WaterMarkCleaner:
         )
         inpaint_result = cv2.cvtColor(inpaint_result, cv2.COLOR_BGR2RGB)
         return inpaint_result
+
+    def clean_batch(
+        self,
+        input_images: Sequence[np.ndarray],
+        watermark_masks: Sequence[np.ndarray],
+    ) -> list[np.ndarray]:
+        """Clean a frame batch while preserving the regular crop-mode result."""
+        if len(input_images) != len(watermark_masks):
+            raise ValueError(
+                "input_images and watermark_masks must contain the same number of items"
+            )
+        if not input_images:
+            return []
+
+        lama = self.model_manager.model
+        if (
+            not hasattr(lama, "forward_batch")
+            or self.inpaint_request.hd_strategy != HDStrategy.CROP
+        ):
+            return [
+                self.clean(image, mask)
+                for image, mask in zip(input_images, watermark_masks)
+            ]
+
+        # InpaintModel returns BGR and WaterMarkCleaner converts it back to the
+        # BGR frame layout used by the video pipeline. Keep the same two-step
+        # color handling here so batched and single-frame output stay aligned.
+        results = [image[:, :, ::-1].copy() for image in input_images]
+        tasks = []
+
+        for frame_index, (image, mask) in enumerate(zip(input_images, watermark_masks)):
+            if not np.any(mask > 127):
+                continue
+
+            if max(image.shape) > self.inpaint_request.hd_strategy_crop_trigger_size:
+                boxes = boxes_from_mask(mask)
+                for box in boxes:
+                    crop_image, crop_mask, crop_box = lama._crop_box(
+                        image, mask, box, self.inpaint_request
+                    )
+                    tasks.append((frame_index, crop_box, crop_image, crop_mask))
+            else:
+                height, width = image.shape[:2]
+                tasks.append((frame_index, [0, 0, width, height], image, mask))
+
+        for start in range(0, len(tasks), self.batch_size):
+            batch = tasks[start : start + self.batch_size]
+            batch_results = lama.forward_batch(
+                [task[2] for task in batch],
+                [task[3] for task in batch],
+            )
+
+            for task, inpaint_result in zip(batch, batch_results):
+                frame_index, (left, top, right, bottom), crop_image, crop_mask = task
+                if self.inpaint_request.sd_keep_unmasked_area:
+                    blend_mask = crop_mask
+                    if blend_mask.ndim == 2:
+                        blend_mask = blend_mask[:, :, np.newaxis]
+                    blend_mask = blend_mask / 255
+                    inpaint_result = (
+                        inpaint_result * blend_mask
+                        + crop_image[:, :, ::-1] * (1 - blend_mask)
+                    ).astype(np.uint8)
+
+                results[frame_index][top:bottom, left:right, :] = inpaint_result
+
+        return [cv2.cvtColor(result, cv2.COLOR_BGR2RGB) for result in results]
 
 
 if __name__ == "__main__":

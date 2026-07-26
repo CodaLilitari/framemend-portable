@@ -24,3 +24,15 @@ For **Windows** users - No installation required!
 - ✅ Zero installation | 无需安装
 - ✅ All dependencies included | 包含所有依赖
 - ✅ Ready to use | 开箱即用
+
+## Cleaning modes
+
+The Gradio page now includes a shared model selector:
+
+- **Fast — LaMa** is the default and is best for throughput.
+- **Temporal Quality — E2FGVI-HQ** uses CUDA and neighboring frames to reduce
+  flicker. Its verified checkpoint downloads automatically on first use.
+  Moving watermark locations are processed as separate bounded regions to
+  keep GPU memory predictable.
+
+The selected model is reused for every video in the Batch Queue.

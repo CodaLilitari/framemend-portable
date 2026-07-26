@@ -3,7 +3,8 @@ name = "sorawatermarkcleaner"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.12"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+requires-python = ">=3.12,<3.14"
 dependencies = [
     "aiofiles>=24.1.0",
     "aiosqlite>=0.21.0",
@@ -30,8 +31,8 @@ dependencies = [
     "scikit-learn>=1.7.2",
     "sqlalchemy>=2.0.43",
     "streamlit>=1.50.0",
-    "torch>=2.5.0",
-    "torchvision>=0.20.0",
+    "torch==2.8.0",
+    "torchvision==0.23.0",
     "tqdm>=4.67.1",
     "transformers>=4.57.0",
     "ultralytics>=8.3.204",
@@ -39,5 +40,18 @@ dependencies = [
     "uvicorn>=0.35.0",
 ]
 
-[tool.setuptools]
-packages = ["sorawm"]
+[tool.setuptools.packages.find]
+include = ["sorawm*"]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu128", marker = "(sys_platform == 'win32' and platform_machine == 'AMD64') or (sys_platform == 'linux' and platform_machine == 'x86_64')" },
+]
+torchvision = [
+    { index = "pytorch-cu128", marker = "(sys_platform == 'win32' and platform_machine == 'AMD64') or (sys_platform == 'linux' and platform_machine == 'x86_64')" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
