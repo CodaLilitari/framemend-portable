@@ -1,17 +1,15 @@
-"""Sora Watermark Cleaner - Gradio App
+"""Local web interface for Sora Watermark Cleaner."""
 
-A web application to remove watermarks from Sora-generated videos.
-Built with Gradio framework - Simple and reliable!
-"""
+from __future__ import annotations
 
 import gc
 import os
+import re
 from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Iterable, Optional
 from uuid import uuid4
-from zipfile import ZIP_STORED, ZipFile
 
 import gradio as gr
 import torch
@@ -27,10 +25,20 @@ from sorawm.utils.devices_utils import (
     is_bf16_supported,
 )
 from sorawm.utils.ffmpeg_utils import is_encoder_usable, nvenc_requested
+from sorawm.web_i18n import (
+    DEFAULT_LANGUAGE,
+    LANGUAGE_CHOICES,
+    normalize_language,
+    tr,
+)
+
+
+VIDEO_FILE_TYPES = [".mp4", ".mov", ".avi", ".mkv"]
+_INVALID_WINDOWS_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 
 class VideoProcessor:
-    """Handle video processing logic."""
+    """Keep one selected cleaner loaded while a local queue is running."""
 
     def __init__(self):
         self.sora_wm: Optional[SoraWM] = None
@@ -39,17 +47,11 @@ class VideoProcessor:
     def get_sora_wm(
         self,
         cleaner_type: CleanerType | str = CleanerType.LAMA,
+        language: str = DEFAULT_LANGUAGE,
     ) -> SoraWM:
-        """Keep one selected GPU backend loaded and reuse it across the queue."""
         requested_type = CleanerType(cleaner_type)
-        if (
-            requested_type == CleanerType.E2FGVI_HQ
-            and not torch.cuda.is_available()
-        ):
-            raise RuntimeError(
-                "E2FGVI-HQ requires an NVIDIA GPU with CUDA. "
-                "Select LaMa to use the slower CPU fallback."
-            )
+        if requested_type == CleanerType.E2FGVI_HQ and not torch.cuda.is_available():
+            raise RuntimeError(tr(language, "cuda_required_error"))
         if self.sora_wm is not None and self.cleaner_type != requested_type:
             close = getattr(self.sora_wm.cleaner, "close", None)
             if callable(close):
@@ -66,25 +68,30 @@ class VideoProcessor:
         return self.sora_wm
 
 
-# Global processor instance
 processor = VideoProcessor()
 
 
-def _progress_phase(pct: int) -> str:
+def _progress_phase(pct: int, language: str = DEFAULT_LANGUAGE) -> str:
     if pct < 50:
-        return "🔍 Detecting watermarks"
+        return tr(language, "phase_detect")
     if pct < 95:
-        return "🧹 Removing watermarks"
-    return "🎵 Merging audio"
+        return tr(language, "phase_remove")
+    return tr(language, "phase_audio")
 
 
-def get_runtime_status() -> str:
+def get_runtime_status(language: str = DEFAULT_LANGUAGE) -> str:
+    """Describe the active acceleration path in the selected language."""
+    language = normalize_language(language)
     device = get_device()
     detector_precision = "FP16" if device.type == "cuda" else "FP32"
-    e2fgvi_status = (
-        f"E2FGVI-HQ {'BF16' if is_bf16_supported() else 'FP32'}"
+    e2fgvi = (
+        tr(
+            language,
+            "e2fgvi_ready",
+            precision="BF16" if is_bf16_supported() else "FP32",
+        )
         if device.type == "cuda"
-        else "E2FGVI-HQ unavailable (CUDA required)"
+        else tr(language, "e2fgvi_unavailable")
     )
     encoder = (
         "NVENC"
@@ -95,107 +102,241 @@ def get_runtime_status() -> str:
         )
         else "x264"
     )
-    return (
-        f"**Acceleration:** {get_device_summary(device)} | "
-        f"YOLO {detector_precision} batch {get_detection_batch_size(device)} | "
-        f"LaMa FP32 batch {get_inpaint_batch_size(device)} | "
-        f"{e2fgvi_status} | {encoder}"
+    return tr(
+        language,
+        "runtime",
+        device=get_device_summary(device),
+        detector_precision=detector_precision,
+        detector_batch=get_detection_batch_size(device),
+        lama_batch=get_inpaint_batch_size(device),
+        e2fgvi=e2fgvi,
+        encoder=encoder,
     )
+
+
+def _coerce_file_list(
+    files: str | Path | Iterable[str | Path] | None,
+) -> list[str]:
+    if files is None:
+        return []
+    if isinstance(files, (str, Path)):
+        return [str(files)]
+    return [str(path) for path in files if path]
+
+
+def merge_video_selections(
+    newly_uploaded: list[str] | str | None,
+    current_selection: list[str] | str | None,
+) -> tuple[list[str], None]:
+    """Append repeated browse selections without duplicating uploaded paths."""
+    merged: list[str] = []
+    seen: set[str] = set()
+    for path in [
+        *_coerce_file_list(current_selection),
+        *_coerce_file_list(newly_uploaded),
+    ]:
+        key = os.path.normcase(os.path.abspath(path))
+        if key not in seen:
+            seen.add(key)
+            merged.append(path)
+    return merged, None
+
+
+def _safe_output_stem(input_path: Path, fallback_index: int) -> str:
+    stem = _INVALID_WINDOWS_FILENAME_CHARS.sub("_", input_path.stem)
+    stem = stem.strip(" .")[:120].rstrip(" .")
+    return stem or f"video_{fallback_index:03d}"
+
+
+def _next_clean_output_path(
+    output_dir: Path,
+    input_path: Path,
+    fallback_index: int,
+    reserved_names: set[str] | None = None,
+) -> Path:
+    """Return a collision-safe name that always ends in ``_clean.mp4``."""
+    reserved_names = reserved_names if reserved_names is not None else set()
+    stem = _safe_output_stem(input_path, fallback_index)
+    duplicate_index = 1
+    while True:
+        duplicate = "" if duplicate_index == 1 else f"_{duplicate_index}"
+        candidate = output_dir / f"{stem}{duplicate}_clean.mp4"
+        key = candidate.name.casefold()
+        if key not in reserved_names and not candidate.exists():
+            reserved_names.add(key)
+            return candidate
+        duplicate_index += 1
+
+
+def _rename_recovery_output(recovery_path: Path, intended_path: Path) -> Path:
+    """Move a video-only recovery file to its promised ``_clean`` name."""
+    recovery_path = Path(recovery_path)
+    intended_path = Path(intended_path)
+    if recovery_path.resolve() == intended_path.resolve():
+        return intended_path
+    intended_path.parent.mkdir(parents=True, exist_ok=True)
+    recovery_path.replace(intended_path)
+    return intended_path
 
 
 def process_video(
     input_video,
     cleaner_type: str = CleanerType.LAMA.value,
+    language: str = DEFAULT_LANGUAGE,
     progress=gr.Progress(),
 ):
-    """Process uploaded video and remove watermark.
-
-    Args:
-        input_video: Path to uploaded video file
-        progress: Gradio progress tracker
-
-    Returns:
-        tuple: (output_video_path, status_message)
-    """
+    """Clean one video while preserving the public single-file API."""
+    language = normalize_language(language)
     if input_video is None:
-        return None, "⚠️ Please upload a video first!"
+        return None, tr(language, "single_missing")
+
+    input_path = Path(input_video)
+    output_dir = GRADIO_OUTPUT_DIR
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_path = _next_clean_output_path(output_dir, input_path, 1)
+
+    def update_progress(pct: int):
+        pct = max(0, min(int(pct), 100))
+        progress(
+            pct / 100,
+            desc=f"{_progress_phase(pct, language)}... {pct}%",
+        )
 
     try:
-        # Setup paths
-        input_path = Path(input_video)
-        output_dir = GRADIO_OUTPUT_DIR
-        output_dir.mkdir(exist_ok=True)
-
-        selected_cleaner = CleanerType(cleaner_type)
-        output_filename = (
-            f"cleaned_{selected_cleaner.value}_{input_path.stem}.mp4"
+        progress(
+            0,
+            desc=tr(
+                language,
+                "progress_start",
+                index=1,
+                total=1,
+                name=input_path.name,
+            ),
         )
-        output_path = output_dir / output_filename
-
-        # Progress callback
-        def update_progress(pct: int):
-            progress(pct / 100, desc=f"{_progress_phase(pct)}... {pct}%")
-
-        # Process video
-        progress(0, desc="🚀 Starting watermark removal...")
-        sora_wm = processor.get_sora_wm(selected_cleaner)
+        sora_wm = processor.get_sora_wm(CleanerType(cleaner_type), language)
         sora_wm.run(
-            input_path, output_path, progress_callback=update_progress
+            input_path,
+            output_path,
+            progress_callback=update_progress,
         )
-
-        progress(1.0, desc="✅ Complete!")
-
+        progress(1.0, desc=tr(language, "progress_complete"))
         return (
             str(output_path),
-            f"✅ Successfully processed! Saved to: {output_filename}",
+            tr(language, "single_success", output=output_path.name),
         )
-
     except AudioMergeError as exc:
-        progress(1.0, desc="⚠️ Cleaned video ready without audio")
-        return (
-            str(exc.recovery_path),
-            "⚠️ The watermark was removed, but the audio merge failed. "
-            "Your cleaned video-only result is ready to download.",
+        recovered_path = _rename_recovery_output(
+            exc.recovery_path,
+            output_path,
         )
-    except Exception as e:
-        error_msg = f"❌ Error processing video: {str(e)}"
-        print(error_msg)
-        return None, error_msg
+        progress(1.0, desc=tr(language, "progress_complete"))
+        return (
+            str(recovered_path),
+            tr(
+                language,
+                "single_audio_warning",
+                output=recovered_path.name,
+            ),
+        )
+    except Exception as exc:
+        error_message = tr(language, "single_failed", error=str(exc))
+        print(error_message)
+        return None, error_message
+
+
+def _batch_status(
+    language: str,
+    completed: list[Path],
+    total: int,
+    failures: list[str],
+    warnings: list[str],
+) -> str:
+    status_lines = [
+        tr(
+            language,
+            "batch_summary",
+            completed=len(completed),
+            total=total,
+        )
+    ]
+    if failures:
+        status_lines.append(
+            tr(
+                language,
+                "batch_failures",
+                count=len(failures),
+                details=" | ".join(failures),
+            )
+        )
+    if warnings:
+        status_lines.append(
+            tr(
+                language,
+                "batch_warnings",
+                details=" | ".join(warnings),
+            )
+        )
+    return "\n".join(status_lines)
 
 
 def process_batch_videos(
-    input_videos: list[str] | None,
+    input_videos: list[str] | str | None,
     cleaner_type: str = CleanerType.LAMA.value,
+    language: str = DEFAULT_LANGUAGE,
     progress=gr.Progress(),
 ):
-    """Queue multiple videos and return individual files plus one ZIP archive."""
-    if not input_videos:
-        return [], None, "⚠️ Please select one or more videos first!"
+    """Stream each completed video into the UI as soon as it is ready."""
+    language = normalize_language(language)
+    input_paths = [Path(video) for video in _coerce_file_list(input_videos)]
+    if not input_paths:
+        yield (
+            [],
+            str(GRADIO_OUTPUT_DIR.resolve()),
+            tr(language, "no_videos"),
+        )
+        return
 
-    input_paths = [Path(video) for video in input_videos]
     total_videos = len(input_paths)
     batch_id = f"{datetime.now():%Y%m%d_%H%M%S}_{uuid4().hex[:6]}"
-    output_root = GRADIO_OUTPUT_DIR
-    batch_dir = output_root / f"batch_{batch_id}"
-    archive_path = output_root / f"cleaned_batch_{batch_id}.zip"
+    batch_dir = GRADIO_OUTPUT_DIR / f"cleaned_{batch_id}"
+    batch_dir.mkdir(parents=True, exist_ok=False)
+    folder_text = str(batch_dir.resolve())
+
+    yield (
+        [],
+        folder_text,
+        tr(
+            language,
+            "queue_ready",
+            total=total_videos,
+            folder=folder_text,
+        ),
+    )
+
     try:
-        batch_dir.mkdir(parents=True, exist_ok=True)
         selected_cleaner = CleanerType(cleaner_type)
-        sora_wm = processor.get_sora_wm(selected_cleaner)
+        sora_wm = processor.get_sora_wm(selected_cleaner, language)
     except Exception as exc:
-        error_message = f"❌ Could not start the batch queue: {exc}"
+        error_message = tr(
+            language,
+            "queue_start_failed",
+            error=str(exc),
+        )
         print(error_message)
-        return [], None, error_message
+        yield [], folder_text, error_message
+        return
 
     completed_paths: list[Path] = []
     failures: list[str] = []
     warnings: list[str] = []
+    reserved_names: set[str] = set()
 
     for video_index, input_path in enumerate(input_paths, start=1):
-        safe_stem = input_path.stem[:120].rstrip(" .") or f"video_{video_index:03d}"
-        output_path = (
-            batch_dir
-            / f"cleaned_{selected_cleaner.value}_{video_index:03d}_{safe_stem}.mp4"
+        output_path = _next_clean_output_path(
+            batch_dir,
+            input_path,
+            video_index,
+            reserved_names,
         )
 
         def update_progress(
@@ -209,13 +350,19 @@ def process_batch_videos(
                 overall_progress,
                 desc=(
                     f"[{current_index}/{total_videos}] {current_name}: "
-                    f"{_progress_phase(pct)}... {pct}%"
+                    f"{_progress_phase(pct, language)}... {pct}%"
                 ),
             )
 
         progress(
             (video_index - 1) / total_videos,
-            desc=f"🚀 Starting video {video_index}/{total_videos}: {input_path.name}",
+            desc=tr(
+                language,
+                "progress_start",
+                index=video_index,
+                total=total_videos,
+                name=input_path.name,
+            ),
         )
 
         try:
@@ -225,192 +372,215 @@ def process_batch_videos(
                 progress_callback=update_progress,
             )
             completed_paths.append(output_path)
+            item_status = tr(
+                language,
+                "item_complete",
+                index=video_index,
+                total=total_videos,
+                output=output_path.name,
+                completed=len(completed_paths),
+                failed=len(failures),
+            )
         except AudioMergeError as exc:
-            completed_paths.append(exc.recovery_path)
+            recovered_path = _rename_recovery_output(
+                exc.recovery_path,
+                output_path,
+            )
+            completed_paths.append(recovered_path)
             warnings.append(
-                f"{input_path.name}: cleaned successfully, but audio merge failed"
+                tr(
+                    language,
+                    "audio_warning_detail",
+                    name=input_path.name,
+                )
+            )
+            item_status = tr(
+                language,
+                "item_audio_warning",
+                index=video_index,
+                total=total_videos,
+                output=recovered_path.name,
+                completed=len(completed_paths),
+                failed=len(failures),
             )
         except Exception as exc:
             with suppress(OSError):
                 output_path.unlink()
-            failures.append(f"{input_path.name}: {exc}")
-            print(f"❌ Batch item failed: {input_path.name}: {exc}")
+            failure = f"{input_path.name}: {exc}"
+            failures.append(failure)
+            print(f"Batch item failed: {failure}")
+            item_status = tr(
+                language,
+                "item_failed",
+                index=video_index,
+                total=total_videos,
+                name=input_path.name,
+                error=str(exc),
+                completed=len(completed_paths),
+                failed=len(failures),
+            )
 
-    archive_result = None
-    archive_error = None
-    if completed_paths:
-        try:
-            with ZipFile(
-                archive_path, "w", compression=ZIP_STORED, allowZip64=True
-            ) as zip_file:
-                for output_path in completed_paths:
-                    zip_file.write(output_path, arcname=output_path.name)
-            archive_result = str(archive_path)
-        except Exception as exc:
-            with suppress(OSError):
-                archive_path.unlink()
-            archive_error = str(exc)
-            print(f"❌ Could not create batch ZIP: {exc}")
-
-    progress(1.0, desc="✅ Batch queue complete!")
-
-    success_count = len(completed_paths)
-    status_lines = [
-        f"✅ Completed {success_count} of {total_videos} video(s).",
-    ]
-    if archive_result:
-        status_lines.append(f"📦 ZIP ready: {archive_path.name}")
-    elif archive_error:
-        status_lines.append(
-            f"⚠️ Cleaned videos are ready, but ZIP creation failed: {archive_error}"
+        yield (
+            [str(path) for path in completed_paths],
+            folder_text,
+            item_status,
         )
-    if failures:
-        status_lines.append(f"❌ Failed {len(failures)}: " + " | ".join(failures))
-    if warnings:
-        status_lines.append("⚠️ " + " | ".join(warnings))
 
-    return (
+    progress(1.0, desc=tr(language, "progress_complete"))
+    yield (
         [str(path) for path in completed_paths],
-        archive_result,
-        "\n".join(status_lines),
+        folder_text,
+        _batch_status(
+            language,
+            completed_paths,
+            total_videos,
+            failures,
+            warnings,
+        ),
     )
 
 
-# Create Gradio interface
+def update_ui_language(
+    language: str,
+    current_cleaner: str = CleanerType.LAMA.value,
+):
+    """Update all visible app-authored strings without resetting file values."""
+    language = normalize_language(language)
+    cleaner_choices = [
+        (tr(language, "mode_lama"), CleanerType.LAMA.value),
+        (tr(language, "mode_e2fgvi"), CleanerType.E2FGVI_HQ.value),
+    ]
+    return (
+        tr(language, "header"),
+        get_runtime_status(language),
+        gr.update(
+            choices=cleaner_choices,
+            value=CleanerType(current_cleaner).value,
+            label=tr(language, "cleaning_mode_label"),
+            info=tr(language, "cleaning_mode_info"),
+        ),
+        tr(language, "select_heading"),
+        tr(language, "select_help"),
+        gr.update(label=tr(language, "browse_button")),
+        gr.update(label=tr(language, "selected_videos_label")),
+        gr.update(value=tr(language, "process_button")),
+        gr.update(label=tr(language, "status_label")),
+        gr.update(label=tr(language, "output_folder_label")),
+        gr.update(label=tr(language, "completed_outputs_label")),
+        tr(language, "instructions"),
+        tr(language, "footer"),
+    )
+
+
 with gr.Blocks(
-    title="🎬 Sora Watermark Cleaner",
+    title="Sora Watermark Cleaner",
     theme=gr.themes.Soft(),
 ) as demo:
-    # Header
-    gr.Markdown(
-        """
-        # 🎬 Sora Watermark Cleaner
-        ### Remove watermarks from Sora-generated videos with ease
-        
-        Process one video or select a whole batch and let the processing queue run!
-        """
-    )
-    gr.Markdown(get_runtime_status())
+    with gr.Row():
+        language = gr.Dropdown(
+            choices=LANGUAGE_CHOICES,
+            value=DEFAULT_LANGUAGE,
+            label="Language / Язык / Мова / Sprache / Chahta Anumpa",
+            filterable=False,
+            scale=0,
+            min_width=260,
+        )
+
+    header = gr.Markdown(tr(DEFAULT_LANGUAGE, "header"))
+    runtime_status = gr.Markdown(get_runtime_status(DEFAULT_LANGUAGE))
+
     cleaner_type = gr.Radio(
         choices=[
-            ("Fast — LaMa", CleanerType.LAMA.value),
+            (tr(DEFAULT_LANGUAGE, "mode_lama"), CleanerType.LAMA.value),
             (
-                "Temporal Quality — E2FGVI-HQ (CUDA required, slower)",
+                tr(DEFAULT_LANGUAGE, "mode_e2fgvi"),
                 CleanerType.E2FGVI_HQ.value,
             ),
         ],
         value=CleanerType.LAMA.value,
-        label="Cleaning mode",
-        info=(
-            "LaMa is fastest and has a slower CPU fallback. E2FGVI-HQ requires "
-            "an NVIDIA CUDA GPU and uses neighboring frames to reduce "
-            "flicker and downloads its verified model on first use. "
-            "E2FGVI-HQ is CC BY-NC 4.0 (non-commercial use only)."
-        ),
+        label=tr(DEFAULT_LANGUAGE, "cleaning_mode_label"),
+        info=tr(DEFAULT_LANGUAGE, "cleaning_mode_info"),
     )
 
-    with gr.Tabs():
-        with gr.Tab("🎬 One Video"):
-            with gr.Row():
-                with gr.Column():
-                    gr.Markdown("### 📤 Upload Video")
-                    input_video = gr.Video(
-                        label="Input Video",
-                        format="mp4",
-                        height=300,
-                    )
-
-                    process_btn = gr.Button(
-                        "🚀 Remove Watermark",
-                        variant="primary",
-                        size="lg",
-                    )
-
-                    status_text = gr.Textbox(
-                        label="Status",
-                        interactive=False,
-                        lines=2,
-                    )
-
-                with gr.Column():
-                    gr.Markdown("### ⬇️ Download Result")
-                    output_video = gr.Video(
-                        label="Cleaned Video",
-                        height=300,
-                    )
-
-        with gr.Tab("📚 Batch Queue"):
-            gr.Markdown(
-                """
-                Select all the videos you want to process. They run automatically
-                one after another while the selected model stays loaded in memory.
-                """
-            )
-            batch_input = gr.File(
-                label="Videos to process",
-                file_count="multiple",
-                file_types=[".mp4", ".mov", ".avi", ".mkv"],
-                type="filepath",
-                height=260,
-            )
-            batch_process_btn = gr.Button(
-                "🚀 Process All Videos",
-                variant="primary",
-                size="lg",
-            )
-            batch_status = gr.Textbox(
-                label="Batch Status",
-                interactive=False,
-                lines=5,
-            )
-            with gr.Row():
-                batch_outputs = gr.Files(
-                    label="Individual Cleaned Videos",
-                    interactive=False,
-                )
-                batch_archive = gr.File(
-                    label="Download Everything as ZIP",
-                    interactive=False,
-                )
-
-    # Examples section (optional)
-    gr.Markdown(
-        """
-        ---
-        ### 📝 Instructions
-        1. Use **One Video** for previewing a single result
-        2. Use **Batch Queue** to select many videos in one upload
-        3. Click the process button once and leave the queue running
-        4. Download individual results or the complete ZIP
-
-        **Supported formats:** MP4, AVI, MOV, MKV  
-        **Processing:** One video at a time; the selected model stays loaded on the active device
-        """
+    select_heading = gr.Markdown(tr(DEFAULT_LANGUAGE, "select_heading"))
+    select_help = gr.Markdown(tr(DEFAULT_LANGUAGE, "select_help"))
+    browse_button = gr.UploadButton(
+        label=tr(DEFAULT_LANGUAGE, "browse_button"),
+        file_count="multiple",
+        file_types=VIDEO_FILE_TYPES,
+        type="filepath",
+        variant="secondary",
+        size="lg",
+    )
+    batch_input = gr.Files(
+        label=tr(DEFAULT_LANGUAGE, "selected_videos_label"),
+        file_types=VIDEO_FILE_TYPES,
+        type="filepath",
+        height=240,
+        interactive=True,
+        allow_reordering=True,
+    )
+    batch_process_btn = gr.Button(
+        tr(DEFAULT_LANGUAGE, "process_button"),
+        variant="primary",
+        size="lg",
     )
 
-    # Footer
-    gr.Markdown(
-        """
-        ---
-        Original project by [linkedlist771](https://github.com/linkedlist771) ·
-        Portable CUDA, batch, and E2FGVI-HQ enhancements by **Lilitari** ·
-        [This fork](https://github.com/andreipemberton/SoraWatermarkCleaner)
-        """
+    with gr.Row():
+        batch_status = gr.Textbox(
+            label=tr(DEFAULT_LANGUAGE, "status_label"),
+            interactive=False,
+            lines=5,
+            scale=2,
+        )
+        output_folder = gr.Textbox(
+            value=str(GRADIO_OUTPUT_DIR.resolve()),
+            label=tr(DEFAULT_LANGUAGE, "output_folder_label"),
+            interactive=False,
+            show_copy_button=True,
+            lines=2,
+            scale=2,
+        )
+
+    batch_outputs = gr.Files(
+        label=tr(DEFAULT_LANGUAGE, "completed_outputs_label"),
+        interactive=False,
+    )
+    instructions = gr.Markdown(tr(DEFAULT_LANGUAGE, "instructions"))
+    footer = gr.Markdown(tr(DEFAULT_LANGUAGE, "footer"))
+
+    browse_button.upload(
+        fn=merge_video_selections,
+        inputs=[browse_button, batch_input],
+        outputs=[batch_input, browse_button],
+        queue=False,
     )
 
-    # Event handlers
-    process_btn.click(
-        fn=process_video,
-        inputs=[input_video, cleaner_type],
-        outputs=[output_video, status_text],
-        concurrency_limit=1,
-        concurrency_id="gpu-watermark-removal",
+    language.change(
+        fn=update_ui_language,
+        inputs=[language, cleaner_type],
+        outputs=[
+            header,
+            runtime_status,
+            cleaner_type,
+            select_heading,
+            select_help,
+            browse_button,
+            batch_input,
+            batch_process_btn,
+            batch_status,
+            output_folder,
+            batch_outputs,
+            instructions,
+            footer,
+        ],
+        queue=False,
     )
 
     batch_process_btn.click(
         fn=process_batch_videos,
-        inputs=[batch_input, cleaner_type],
-        outputs=[batch_outputs, batch_archive, batch_status],
+        inputs=[batch_input, cleaner_type, language],
+        outputs=[batch_outputs, output_folder, batch_status],
         concurrency_limit=1,
         concurrency_id="gpu-watermark-removal",
     )
@@ -427,4 +597,5 @@ if __name__ == "__main__":
         show_error=True,
         quiet=False,
         inbrowser=True,
+        allowed_paths=[str(GRADIO_OUTPUT_DIR.resolve())],
     )

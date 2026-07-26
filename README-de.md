@@ -1,0 +1,297 @@
+# SoraWatermarkCleaner — portable CUDA-Version mit Streaming-Stapelverarbeitung
+
+[English](README.md) | [Русский](README-ru.md) |
+[Українська](README-uk.md) | **Deutsch** |
+[Chahta Anumpa](README-cho.md) | [中文](README-zh.md)
+
+> Das ursprüngliche Projekt
+> [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
+> wurde von **linkedlist771** erstellt. Die portable Windows-Laufzeit, das
+> CUDA-Profil für die RTX-50-Serie, die Stapelwarteschlange, die
+> E2FGVI-HQ-Integration, der NVENC-Pfad und die Wiederherstellungsmechanismen
+> dieses Forks wurden von **Lilitari** entworfen und implementiert.
+
+SoraWatermarkCleaner erkennt das bewegliche Sora-Wasserzeichen mit einem
+YOLO-Modell und rekonstruiert den erkannten Bereich. Verwenden Sie das Programm
+nur für Videos, die Ihnen gehören oder die Sie bearbeiten dürfen.
+
+**Projektbeschreibung:** Windows-portabler Sora-Wasserzeichenentferner mit
+Mehrdatei-Stapelverarbeitung, einzelnen Ausgabevideos, LaMa, E2FGVI-HQ, NVENC,
+CUDA-Optimierung für die RTX-50-Serie und einer Weboberfläche in fünf Sprachen.
+E2FGVI-HQ erfordert CUDA; LaMa bietet einen langsameren CPU-Fallback. Erweitert
+von Lilitari.
+
+<table>
+  <tr>
+    <td width="50%">
+      <h3 align="center">Wasserzeichen entfernt</h3>
+      <video src="https://github.com/user-attachments/assets/8cdc075e-7d15-4d04-8fa2-53dd287e5f4c" width="100%"></video>
+    </td>
+    <td width="50%">
+      <h3 align="center">Original</h3>
+      <video src="https://github.com/user-attachments/assets/4f032fc7-97da-471b-9a54-9de2a434fa57" width="100%"></video>
+    </td>
+  </tr>
+</table>
+
+## Verbesserungen dieses Forks
+
+- Selbststartender Windows-Launcher, der unabhängig vom Speicherort
+  funktioniert
+- Private Python-3.12-Laufzeit und FFmpeg innerhalb des entpackten Ordners
+- Stabiles PyTorch mit CUDA 13.2 und nativer Unterstützung der RTX-50-Serie
+  (`sm_120`)
+- Mehrfachauswahl über den Dateidialog, wiederholtes Hinzufügen weiterer
+  Dateigruppen und Drag-and-drop
+- Sequenzielle GPU-Verarbeitung: Jedes fertige Video wird sofort als einzelne
+  Datei `*_clean.mp4` im angezeigten Ausgabeordner aufgeführt
+- Umschaltbare Weboberfläche auf Englisch, Russisch, Ukrainisch, Deutsch und
+  modernem Choctaw; Englisch ist immer die Standardsprache
+- Schneller, Frame-gebündelter LaMa-Modus und temporaler E2FGVI-HQ-Modus
+- H.264-Kodierung über NVENC mit automatischem Rückfall auf x264
+- Vollständiger Windows-Abhängigkeitssatz mit festgeschriebenen Hashes,
+  SHA-256-Prüfung und atomarer Installation von Python, pip, FFmpeg und allen
+  drei Modelldateien
+- Anwendungsnahe Microsoft-C++-Laufzeitdateien, sodass PyTorch keine
+  vorinstallierte Visual C++ Redistributable benötigt
+- Lokale Caches, Modelle, temporäre Dateien, Protokolle und Ausgaben — keine
+  Abhängigkeit von AppData oder dem Torch-Cache eines Entwicklers
+- Wiederherstellung bei Fehlern der Audiozusammenführung, die ein erfolgreich
+  bereinigtes Video bewahrt
+- Gradio ist standardmäßig nur lokal an `127.0.0.1` gebunden
+
+## CUDA-Anforderung — bitte zuerst lesen
+
+| Modus | Anforderung | Hinweise |
+|---|---|---|
+| **LaMa (schnell)** | NVIDIA CUDA empfohlen, aber nicht erforderlich | Bietet einen wesentlich langsameren CPU-Fallback |
+| **E2FGVI-HQ (temporale Qualität)** | **NVIDIA-GPU mit funktionierendem CUDA-Treiber erforderlich** | Verwendet benachbarte Frames zur Verringerung von Flimmern |
+| **NVENC-Ausgabe** | Kompatible NVIDIA-GPU und kompatibler Treiber | Fällt automatisch auf x264 zurück |
+
+Die portable Laufzeit enthält bereits die CUDA-13.2-Bibliotheken von PyTorch.
+Benutzer müssen **weder** CUDA Toolkit, System-Python, Git noch FFmpeg
+installieren und `PATH` nicht ändern. Für CUDA-Modi ist ein aktueller
+NVIDIA-Anzeigetreiber erforderlich. Besitzer einer GPU der RTX-50-Serie sollten
+einen Treiber installieren, der ihre GPU unterstützt.
+
+## Portable Windows-Nutzung mit einem Doppelklick
+
+### Voraussetzungen
+
+- 64-Bit-Windows 10 22H2 oder Windows 11
+- Internetzugang beim ersten Start
+- Ein beschreibbarer, entpackter Ordner
+- Ein aktueller NVIDIA-Treiber für E2FGVI-HQ sowie für beschleunigtes LaMa und
+  NVENC
+
+### Start
+
+1. [Laden Sie diesen Branch als ZIP herunter](https://github.com/andreipemberton/SoraWatermarkCleaner/archive/refs/heads/codex/rtx-5070ti-e2fgvi-batch.zip).
+2. Entpacken Sie das vollständige ZIP in einen normalen, beschreibbaren Ordner.
+3. Doppelklicken Sie auf **`run.bat`**.
+4. Lassen Sie das Fenster beim ersten Start geöffnet, während die private
+   Laufzeit vorbereitet wird.
+5. Die Anwendung öffnet sich im Browser; wählen Sie ein einzelnes Video oder
+   einen vollständigen Stapel in derselben Warteschlange.
+
+Beim ersten Start werden eine geprüfte eingebettete CPython-Laufzeit, die
+offiziellen PyTorch-CUDA-13.2-Wheels aus einer vollständigen Hash-Lockdatei und
+der festgeschriebene Windows-Build von FFmpeg
+`N-125773-g7002e01c19` heruntergeladen. Der Detektor und das gewählte
+Bereinigungsmodell werden bei ihrer jeweils ersten Verwendung heruntergeladen
+und geprüft. Nach diesen einmaligen Downloads kann der Ordner an einen anderen
+Speicherort oder auf ein anderes Laufwerk verschoben und ohne systemweite
+Softwareinstallation verwendet werden.
+
+Alle veränderlichen Dateien verbleiben in:
+
+```text
+models/       geprüfte Modelldateien
+user_data/    Ausgaben, Caches, Protokolle, temporäre Dateien und Gradio-Uploads
+python/       private Python- und CUDA-Laufzeit
+ffmpeg/       private Programme FFmpeg und ffprobe
+```
+
+Wird ein alter oder unvollständiger privater Ordner `python/` erkannt, bewahrt
+der Bootstrap ihn als `python.previous.<timestamp>` auf, bevor die geprüfte
+Laufzeit installiert wird.
+
+### Vorbereitetes portables ZIP erstellen
+
+Maintainer können die vollständige Laufzeit in einem sauberen
+Bereitstellungsordner erstellen und prüfen. Mit `-IncludeModels` ist das
+Ergebnis sofort offline nutzbar; ohne diesen Parameter wird jedes geprüfte
+Modell bei der ersten Verwendung heruntergeladen.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass `
+  -File .\scripts\portable\build_windows_portable.ps1 `
+  -IncludeModels -RequireCuda
+```
+
+Der Builder erzeugt unter `dist/` ein ZIP64-Archiv, eine
+`.sha256`-Prüfsumme und `PORTABLE_BUILD.json`. Er kopiert eine ausdrückliche
+Positivliste der Anwendungsdateien, anstatt die vorhandene Umgebung des
+Maintainers zu verpacken. Release-Builds lehnen einen veränderten Quellbaum ab;
+`-AllowDirty` ist ausschließlich für lokale Entwicklungs-Builds vorgesehen.
+
+## Bereinigungsmodi
+
+### LaMa — schnell
+
+LaMa verarbeitet erkannte Wasserzeichenausschnitte in GPU-Batches. Auf einer
+RTX 5070 Ti verwendet das automatische Profil FP16-YOLO-Batches mit 16 und
+sichere FP32-LaMa-Batches mit 8 Elementen. LaMa kann auf der CPU ausgeführt
+werden, die Videoverarbeitung ist dann jedoch erheblich langsamer.
+
+### E2FGVI-HQ — temporale Qualität
+
+E2FGVI-HQ verarbeitet geordnete Frames in überlappenden Clips, um zeitlichen
+Kontext zu nutzen und Flimmern zwischen Frames zu reduzieren. Das Profil für
+die RTX 5070 Ti verwendet standardmäßig:
+
+- Clips mit 24 Frames und einer Überlappung von 6 Frames
+- Einen Nachbarschaftsradius von 5 Frames und höchstens 3 Referenz-Frames
+- Einen stabilen Ausschnittrand von 128 Pixeln
+- Eine Erweiterung der Entfernungsmaske um 4 Pixel
+- Eine Obergrenze von 1,25 Millionen Pixeln für den aufgefüllten Ausschnitt
+- BF16-Inferenz mit einem kleinen FP32-Abschnitt für deformierbare Faltung
+
+E2FGVI-HQ und sein Checkpoint stehen unter **CC BY-NC 4.0** und dürfen ohne
+gesonderte Genehmigung nur nichtkommerziell verwendet werden.
+
+## Video-Stapelverarbeitung
+
+Klicken Sie auf **Videos durchsuchen und hinzufügen**, um den Windows-Dateidialog für die
+Mehrfachauswahl zu öffnen. Halten Sie Strg oder Umschalt gedrückt, um mehrere
+Dateien auszuwählen, klicken Sie erneut auf die Schaltfläche, um eine weitere
+Auswahl hinzuzufügen, oder ziehen Sie mehrere MP4-, MOV-, AVI- oder MKV-Dateien
+in die Liste. Wählen Sie einen Bereinigungsmodus und klicken Sie einmal auf
+**Ausgewählte Videos bereinigen**.
+
+Die Videos werden nacheinander verarbeitet, um die GPU-Speichernutzung stabil
+zu halten, während der Detektor und das ausgewählte Bereinigungsmodell geladen
+bleiben. Sobald ein Video fertig ist, erscheint es in der Liste abgeschlossener
+Dateien und verbleibt im angezeigten Ausgabeordner. Der Dateiname besteht aus
+dem ursprünglichen Namensstamm und `_clean.mp4`; bei Namenskollisionen werden
+`name_2_clean.mp4`, `name_3_clean.mp4` und so weiter verwendet. Die
+Weboberfläche wartet nicht mehr auf ein gemeinsames Ergebnis-ZIP und erstellt
+auch keines.
+
+## Sprachen der Weboberfläche
+
+Die Auswahl am oberen Rand der lokalen Seite bietet:
+
+- Englisch / English (`en`, Standard)
+- Russisch / Русский (`ru`)
+- Ukrainisch / Українська (`uk`)
+- Deutsch (`de`)
+- Modernes Choctaw / Chahta Anumpa (`cho`)
+
+Die Choctaw-Lokalisierung verwendet die zeitgenössische Orthografie der Choctaw
+Nation, wo eine dokumentierte Entsprechung verfügbar ist. Verständliche
+englische Fachbegriffe bleiben erhalten, wenn kein standardisierter
+Softwarebegriff bestätigt werden konnte. Eine Prüfung durch
+Muttersprachlerinnen, Muttersprachler und die Gemeinschaft ist willkommen.
+
+## Installation aus dem Quellcode
+
+Für Windows-Benutzer wird der oben beschriebene portable Launcher empfohlen.
+Entwickler können stattdessen mit [uv](https://docs.astral.sh/uv/) aus dem
+Quellcode installieren:
+
+```bash
+uv sync
+```
+
+Auf unterstützten 64-Bit-Systemen mit Windows oder Linux wählt dieses Projekt
+PyTorch 2.12.1 mit CUDA 13.2. Für eine manuell eingerichtete Umgebung muss
+FFmpeg installiert oder in `ffmpeg/` abgelegt sein.
+
+Gradio-Oberfläche starten:
+
+```bash
+python gradio_app.py
+```
+
+Grundlegende Python-Verwendung:
+
+```python
+from pathlib import Path
+
+from sorawm.core import SoraWM
+from sorawm.schemas import CleanerType
+
+input_path = Path("input.mp4")
+output_path = Path("cleaned.mp4")
+
+# Schneller Standard:
+cleaner = SoraWM(cleaner_type=CleanerType.LAMA)
+
+# Temporale Qualität (NVIDIA CUDA erforderlich):
+# cleaner = SoraWM(cleaner_type=CleanerType.E2FGVI_HQ)
+
+cleaner.run(input_path, output_path)
+```
+
+## Erweiterte Einstellungen
+
+Die portablen Standardwerte eignen sich für eine RTX 5070 Ti. Folgende
+optionale Umgebungsvariablen stehen zur Verfügung:
+
+- `SORAWM_DETECTION_BATCH_SIZE`
+- `SORAWM_INPAINT_BATCH_SIZE`
+- `SORAWM_USE_NVENC=0`, um Software-x264 zu erzwingen
+- `SORAWM_NVENC_PRESET` und `SORAWM_NVENC_CQ`
+- `SORAWM_GRADIO_PORT`, um einen festen lokalen Port anzufordern
+- `SORAWM_E2FGVI_CLIP_LENGTH`
+- `SORAWM_E2FGVI_OVERLAP`
+- `SORAWM_E2FGVI_NEIGHBOR_STRIDE`
+- `SORAWM_E2FGVI_MAX_REFS`
+- `SORAWM_E2FGVI_ROI_MARGIN`
+- `SORAWM_E2FGVI_MASK_PADDING`
+- `SORAWM_E2FGVI_MAX_ROI_PIXELS`
+- `SORAWM_E2FGVI_BF16`
+- `SORAWM_E2FGVI_COMPILE`
+
+## Datensatz
+
+Der ursprüngliche Autor hat den beschrifteten Detektor-Datensatz auf
+[Hugging Face](https://huggingface.co/datasets/LLinked/sora-watermark-dataset)
+veröffentlicht.
+
+## Lizenz und Hinweise
+
+Der Hauptquellcode von SoraWatermarkCleaner steht weiterhin unter Apache-2.0.
+Optionale und Laufzeitkomponenten behalten ihre eigenen Lizenzen, darunter die
+nichtkommerzielle Lizenz von E2FGVI-HQ, das AGPL-3.0-Paket von Ultralytics und
+der vom portablen Bootstrap verwendete GPL-Build von FFmpeg. Lesen Sie vor
+einer Weitergabe oder kommerziellen Nutzung
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Zitat
+
+Bitte bewahren Sie das Zitat des ursprünglichen Projekts:
+
+```bibtex
+@misc{sorawatermarkcleaner2025,
+  author = {linkedlist771},
+  title = {SoraWatermarkCleaner},
+  year = {2025},
+  url = {https://github.com/linkedlist771/SoraWatermarkCleaner}
+}
+```
+
+## Danksagungen
+
+- **linkedlist771** für das ursprüngliche SoraWatermarkCleaner-Projekt und den
+  Detektor
+- **Lilitari** für die portable Windows-Laufzeit, die CUDA-/RTX-50-Optimierung,
+  die Streaming-Stapelwarteschlange, die fünfsprachige Weboberfläche, die
+  E2FGVI-HQ-Integration, den NVENC-Pfad und Verbesserungen der Zuverlässigkeit
+- [IOPaint](https://github.com/Sanster/IOPaint) für die LaMa-Integration, auf
+  der der fokussierte Laufzeitpfad basiert
+- [E2FGVI](https://github.com/MCG-NKU/E2FGVI) für die Architektur zur temporalen
+  Video-Rekonstruktion
+- [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) für die
+  Objekterkennung

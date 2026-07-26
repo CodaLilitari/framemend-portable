@@ -304,6 +304,13 @@ def main() -> int:
         try:
             importlib.import_module("sorawm.core")
             importlib.import_module("gradio_app")
+            web_i18n = importlib.import_module("sorawm.web_i18n")
+            missing_translations = web_i18n.validate_translations()
+            if missing_translations:
+                raise RuntimeError(
+                    "incomplete web translations: "
+                    f"{missing_translations}"
+                )
             print("[OK] application imports")
         except Exception as exc:
             failures.append(f"application import failed: {exc}")

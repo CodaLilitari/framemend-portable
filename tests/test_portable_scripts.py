@@ -21,6 +21,25 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn("CUDA_CACHE_PATH", powershell_launcher)
         self.assertIn("127.0.0.1", powershell_launcher)
 
+    def test_portable_builder_includes_every_localized_readme(self):
+        repository_root = Path(__file__).resolve().parent.parent
+        builder = (
+            repository_root
+            / "scripts"
+            / "portable"
+            / "build_windows_portable.ps1"
+        ).read_text(encoding="utf-8")
+
+        for readme in (
+            "README.md",
+            "README-ru.md",
+            "README-uk.md",
+            "README-de.md",
+            "README-cho.md",
+            "README-zh.md",
+        ):
+            self.assertIn(f'"{readme}"', builder)
+
     def test_zip64_builder_uses_one_top_level_folder(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = Path(temp_dir)
@@ -81,6 +100,11 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn("autobuild-2026-07-26-13-28", bootstrap)
         self.assertIn("Install-AppLocalRuntime", bootstrap)
         self.assertNotIn("releases/latest", bootstrap)
+
+        preflight = (
+            repository_root / "scripts" / "portable" / "preflight.py"
+        ).read_text(encoding="utf-8")
+        self.assertIn("validate_translations", preflight)
 
 
 if __name__ == "__main__":

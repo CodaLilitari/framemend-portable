@@ -1,10 +1,13 @@
-# SoraWatermarkCleaner — Windows 便携 CUDA + 批处理分支
+# SoraWatermarkCleaner — Windows 便携 CUDA + 流式批处理分支
 
-[English](README.md) | 中文
+[English](README.md) | [Русский](README-ru.md) |
+[Українська](README-uk.md) | [Deutsch](README-de.md) |
+[Chahta Anumpa](README-cho.md) | **中文**
 
 > 原项目 [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > 由 **linkedlist771** 创建。本分支的 Windows 便携运行时、RTX 50 系 CUDA
-> 优化、批处理队列、E2FGVI-HQ、NVENC 与恢复机制由 **Lilitari** 设计并实现。
+> 优化、流式批处理队列、多语言界面、E2FGVI-HQ、NVENC 与恢复机制由
+> **Lilitari** 设计并实现。
 
 本项目使用 YOLO 检测移动的 Sora 水印，再对检测区域进行视频修复。请只处理你
 拥有或获准修改的视频。
@@ -14,7 +17,10 @@
 - 双击 `run.bat` 即可启动，不依赖系统 Python、Git、FFmpeg 或 `PATH`
 - Python、CUDA 13.2 PyTorch、FFmpeg、模型、缓存和输出都保存在解压目录中
 - 原生支持 RTX 50 系显卡的 `sm_120`
-- 支持一次选择多个视频，逐个稳定处理，并下载单个结果或完整 ZIP
+- 支持点击浏览多选、重复追加选择和拖放多个视频
+- 视频逐个稳定处理；每完成一个，就立即显示独立的 `*_clean.mp4` 结果，并
+  保存在界面列出的输出文件夹中
+- 网页界面可选择英语、俄语、乌克兰语、德语和现代乔克托语，默认英语
 - 快速 LaMa 与时序 E2FGVI-HQ 两种模式
 - NVENC 编码，无法使用时自动回退到 x264
 - Python、pip、FFmpeg 及三个模型文件均执行 SHA-256 校验和原子安装
@@ -41,7 +47,7 @@ E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 2. 完整解压到普通文件夹。
 3. 双击 **`run.bat`**。
 4. 首次启动时保持窗口打开，等待私有运行时准备完成。
-5. 浏览器打开后，可处理单个视频或使用 **Batch Queue**。
+5. 浏览器打开后，可在同一个队列中选择单个视频或一批视频。
 
 首次运行会下载并校验 CPython 嵌入式运行时、完整哈希锁定的官方 PyTorch CUDA 13.2 wheel
 和固定版本 FFmpeg。运行时还包含应用目录内的 Microsoft C++ 运行库，因此不依赖系统预装
@@ -84,9 +90,20 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 
 ## 批量处理
 
-打开 **Batch Queue**，一次选择所有 MP4、MOV、AVI 或 MKV 文件，选择模式后
-只需点击一次 **Process All Videos**。视频会逐个运行以保持显存稳定，模型在
-整个队列中保持加载。完成后既可单独下载，也可下载总 ZIP。
+点击 **Browse and add videos** 打开 Windows 多文件选择器；按住 Ctrl 或
+Shift 可选择多个文件，也可以再次点击来追加文件，或把多个 MP4、MOV、AVI、
+MKV 文件拖入列表。选择模式后，只需点击一次 **Clean selected videos**。
+
+视频会逐个运行以保持显存稳定，模型在整个队列中保持加载。每个视频完成后会
+立即出现在结果列表中，并保存在界面显示的输出文件夹里。文件名使用原名称加
+`_clean.mp4`；如有重名，则使用 `name_2_clean.mp4` 等形式。网页界面不再为
+处理结果创建总 ZIP。
+
+## 网页界面语言
+
+页面顶部可选择英语（默认）、俄语、乌克兰语、德语和现代乔克托语
+（Chahta Anumpa）。乔克托语翻译在有可靠资料时采用当代正字法；未能确认标准
+软件术语时保留清晰的英语技术词，欢迎社区审校。
 
 ## 源码安装
 
@@ -140,8 +157,8 @@ cleaner.run(Path("input.mp4"), Path("cleaned.mp4"))
 ## 致谢
 
 - **linkedlist771**：原始项目与检测器
-- **Lilitari**：Windows 便携运行时、RTX 50 系 CUDA 优化、批处理、
-  E2FGVI-HQ、NVENC 与可靠性改进
+- **Lilitari**：Windows 便携运行时、RTX 50 系 CUDA 优化、流式批处理、
+  五语言网页界面、E2FGVI-HQ、NVENC 与可靠性改进
 - [IOPaint](https://github.com/Sanster/IOPaint)：LaMa 集成基础
 - [E2FGVI](https://github.com/MCG-NKU/E2FGVI)：时序视频修复架构
 - [Ultralytics YOLO](https://github.com/ultralytics/ultralytics)：目标检测

@@ -1,6 +1,8 @@
-# SoraWatermarkCleaner — Portable CUDA + Batch Fork
+# SoraWatermarkCleaner — Portable CUDA + Streaming Batch Fork
 
-English | [中文](README-zh.md)
+**English** | [Русский](README-ru.md) | [Українська](README-uk.md) |
+[Deutsch](README-de.md) | [Chahta Anumpa](README-cho.md) |
+[中文](README-zh.md)
 
 > The original [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > was created by **linkedlist771**. This fork's Windows portability, RTX
@@ -10,6 +12,11 @@ English | [中文](README-zh.md)
 SoraWatermarkCleaner detects the moving Sora watermark with a YOLO model and
 inpaints the detected region. Use it only on videos you own or are authorized
 to modify.
+
+**Project description:** Windows-portable Sora watermark remover with
+multi-file batch processing, individual clean outputs, LaMa, E2FGVI-HQ,
+NVENC, RTX 50-series CUDA tuning, and a five-language web UI. CUDA is required
+for E2FGVI-HQ; LaMa has a slower CPU fallback. Enhanced by Lilitari.
 
 <table>
   <tr>
@@ -29,8 +36,12 @@ to modify.
 - A self-bootstrapping, location-independent Windows launcher
 - A private Python 3.12 runtime and FFmpeg kept inside the extracted folder
 - Stable CUDA 13.2 PyTorch with native RTX 50-series (`sm_120`) support
-- Multi-video selection, sequential GPU processing, individual downloads, and
-  one batch ZIP
+- Click-to-browse multi-video selection, repeated add-more selection, and
+  drag-and-drop
+- Sequential GPU processing with every completed video shown immediately as
+  an individual `*_clean.mp4` file in a listed output folder
+- Selectable English, Russian, Ukrainian, German, and modern Choctaw web UI;
+  English is always the default
 - Fast frame-batched LaMa and temporal E2FGVI-HQ cleaning modes
 - H.264 NVENC encoding with an automatic x264 fallback
 - A complete hash-locked Windows dependency set plus SHA-256 verification and
@@ -70,7 +81,8 @@ The portable runtime already contains the CUDA 13.2 PyTorch libraries. Users do
 2. Extract the complete ZIP to a normal writable folder.
 3. Double-click **`run.bat`**.
 4. Leave the first-launch window open while the private runtime is prepared.
-5. The app opens in your browser; select one video or use **Batch Queue**.
+5. The app opens in your browser; select one video or a whole batch in the
+   same queue.
 
 The first launch downloads a verified CPython embedded runtime, the official
 PyTorch CUDA 13.2 wheels from a complete hash lock, and the pinned FFmpeg
@@ -136,10 +148,32 @@ non-commercial use unless separate permission is obtained.
 
 ## Batch video processing
 
-Open **Batch Queue**, select all MP4, MOV, AVI, or MKV files, choose one
-cleaning mode, and click **Process All Videos** once. Videos run sequentially
-to keep GPU memory stable while the detector and selected cleaner remain
-loaded. Completed videos are returned individually and in one ZIP archive.
+Use **Browse and add videos** to open the Windows multi-file picker. Hold
+Ctrl or Shift to select several files, click the button again to add another
+selection, or drag multiple MP4, MOV, AVI, or MKV files into the list. Choose
+one cleaning mode and click **Clean selected videos** once.
+
+Videos run sequentially to keep GPU memory stable while the detector and
+selected cleaner remain loaded. As soon as a video finishes, it appears in
+the completed-files list and remains in the displayed output folder. Names
+use the original stem plus `_clean.mp4`; collisions become
+`name_2_clean.mp4`, `name_3_clean.mp4`, and so on. The web UI no longer waits
+for or creates a combined results ZIP.
+
+## Web UI languages
+
+The selector at the top of the local page provides:
+
+- English (`en`, default)
+- Russian / Русский (`ru`)
+- Ukrainian / Українська (`uk`)
+- German / Deutsch (`de`)
+- Modern Choctaw / Chahta Anumpa (`cho`)
+
+The Choctaw localization uses contemporary Choctaw Nation orthography where a
+documented equivalent is available and retains clear English technical terms
+where no standardized software term could be verified. Community review is
+welcome.
 
 ## Source installation
 
@@ -230,8 +264,8 @@ Please preserve the original project's citation:
 
 - **linkedlist771** for the original SoraWatermarkCleaner project and detector
 - **Lilitari** for this fork's portable Windows runtime, CUDA/RTX 50-series
-  optimization, batch queue, E2FGVI-HQ integration, NVENC path, and reliability
-  improvements
+  optimization, streaming batch queue, five-language web UI, E2FGVI-HQ
+  integration, NVENC path, and reliability improvements
 - [IOPaint](https://github.com/Sanster/IOPaint) for the LaMa integration on
   which the focused runtime path is based
 - [E2FGVI](https://github.com/MCG-NKU/E2FGVI) for the temporal inpainting
