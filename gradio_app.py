@@ -5,6 +5,7 @@ Built with Gradio framework - Simple and reliable!
 """
 
 import gc
+import os
 from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
@@ -15,6 +16,7 @@ from zipfile import ZIP_STORED, ZipFile
 import gradio as gr
 import torch
 
+from sorawm.configs import GRADIO_OUTPUT_DIR
 from sorawm.core import AudioMergeError, SoraWM
 from sorawm.schemas import CleanerType
 from sorawm.utils.devices_utils import (
@@ -40,6 +42,14 @@ class VideoProcessor:
     ) -> SoraWM:
         """Keep one selected GPU backend loaded and reuse it across the queue."""
         requested_type = CleanerType(cleaner_type)
+        if (
+            requested_type == CleanerType.E2FGVI_HQ
+            and not torch.cuda.is_available()
+        ):
+            raise RuntimeError(
+                "E2FGVI-HQ requires an NVIDIA GPU with CUDA. "
+                "Select LaMa to use the slower CPU fallback."
+            )
         if self.sora_wm is not None and self.cleaner_type != requested_type:
             close = getattr(self.sora_wm.cleaner, "close", None)
             if callable(close):
@@ -71,6 +81,11 @@ def _progress_phase(pct: int) -> str:
 def get_runtime_status() -> str:
     device = get_device()
     detector_precision = "FP16" if device.type == "cuda" else "FP32"
+    e2fgvi_status = (
+        f"E2FGVI-HQ {'BF16' if is_bf16_supported() else 'FP32'}"
+        if device.type == "cuda"
+        else "E2FGVI-HQ unavailable (CUDA required)"
+    )
     encoder = (
         "NVENC"
         if (
@@ -84,7 +99,7 @@ def get_runtime_status() -> str:
         f"**Acceleration:** {get_device_summary(device)} | "
         f"YOLO {detector_precision} batch {get_detection_batch_size(device)} | "
         f"LaMa FP32 batch {get_inpaint_batch_size(device)} | "
-        f"E2FGVI-HQ {'BF16' if is_bf16_supported() else 'FP32'} | {encoder}"
+        f"{e2fgvi_status} | {encoder}"
     )
 
 
@@ -108,7 +123,7 @@ def process_video(
     try:
         # Setup paths
         input_path = Path(input_video)
-        output_dir = Path("./gradio_outputs")
+        output_dir = GRADIO_OUTPUT_DIR
         output_dir.mkdir(exist_ok=True)
 
         selected_cleaner = CleanerType(cleaner_type)
@@ -160,7 +175,7 @@ def process_batch_videos(
     input_paths = [Path(video) for video in input_videos]
     total_videos = len(input_paths)
     batch_id = f"{datetime.now():%Y%m%d_%H%M%S}_{uuid4().hex[:6]}"
-    output_root = Path("./gradio_outputs")
+    output_root = GRADIO_OUTPUT_DIR
     batch_dir = output_root / f"batch_{batch_id}"
     archive_path = output_root / f"cleaned_batch_{batch_id}.zip"
     try:
@@ -272,7 +287,7 @@ with gr.Blocks(
         # 🎬 Sora Watermark Cleaner
         ### Remove watermarks from Sora-generated videos with ease
         
-        Process one video or select a whole batch and let the GPU queue run!
+        Process one video or select a whole batch and let the processing queue run!
         """
     )
     gr.Markdown(get_runtime_status())
@@ -280,14 +295,15 @@ with gr.Blocks(
         choices=[
             ("Fast — LaMa", CleanerType.LAMA.value),
             (
-                "Temporal Quality — E2FGVI-HQ (CUDA, slower)",
+                "Temporal Quality — E2FGVI-HQ (CUDA required, slower)",
                 CleanerType.E2FGVI_HQ.value,
             ),
         ],
         value=CleanerType.LAMA.value,
         label="Cleaning mode",
         info=(
-            "LaMa is fastest. E2FGVI-HQ uses neighboring frames to reduce "
+            "LaMa is fastest and has a slower CPU fallback. E2FGVI-HQ requires "
+            "an NVIDIA CUDA GPU and uses neighboring frames to reduce "
             "flicker and downloads its verified model on first use. "
             "E2FGVI-HQ is CC BY-NC 4.0 (non-commercial use only)."
         ),
@@ -327,7 +343,7 @@ with gr.Blocks(
             gr.Markdown(
                 """
                 Select all the videos you want to process. They run automatically
-                one after another while the models stay loaded on the GPU.
+                one after another while the selected model stays loaded in memory.
                 """
             )
             batch_input = gr.File(
@@ -368,7 +384,7 @@ with gr.Blocks(
         4. Download individual results or the complete ZIP
 
         **Supported formats:** MP4, AVI, MOV, MKV  
-        **Processing:** One video at a time; the selected GPU model stays loaded
+        **Processing:** One video at a time; the selected model stays loaded on the active device
         """
     )
 
@@ -376,8 +392,9 @@ with gr.Blocks(
     gr.Markdown(
         """
         ---
-        Built with ❤️ using Gradio and AI | 
-        [GitHub Repository](https://github.com/linkedlist771/SoraWatermarkCleaner)
+        Original project by [linkedlist771](https://github.com/linkedlist771) ·
+        Portable CUDA, batch, and E2FGVI-HQ enhancements by **Lilitari** ·
+        [This fork](https://github.com/andreipemberton/SoraWatermarkCleaner)
         """
     )
 
@@ -402,9 +419,10 @@ demo.queue(max_size=4, default_concurrency_limit=1)
 
 
 if __name__ == "__main__":
+    configured_port = os.environ.get("SORAWM_GRADIO_PORT")
     demo.launch(
-        server_name="0.0.0.0",
-        server_port=7860,
+        server_name=os.environ.get("SORAWM_GRADIO_HOST", "127.0.0.1"),
+        server_port=int(configured_port) if configured_port else None,
         share=False,
         show_error=True,
         quiet=False,

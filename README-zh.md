@@ -1,159 +1,132 @@
-# SoraWatermarkCleaner
+# SoraWatermarkCleaner — Windows 便携 CUDA + 批处理分支
 
 [English](README.md) | 中文
 
-这个项目提供了一种优雅的方式来移除 Sora2 生成视频中的 Sora 水印。
+> 原项目 [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
+> 由 **linkedlist771** 创建。本分支的 Windows 便携运行时、RTX 50 系 CUDA
+> 优化、批处理队列、E2FGVI-HQ、NVENC 与恢复机制由 **Lilitari** 设计并实现。
 
-<table>
-  <tr>
-    <td width="50%">
-      <h3 align="center">移除水印后</h3>
-      <video src="https://github.com/user-attachments/assets/8cdc075e-7d15-4d04-8fa2-53dd287e5f4c" width="100%"></video>
-    </td>
-    <td width="50%">
-      <h3 align="center">原始视频</h3>
-      <video src="https://github.com/user-attachments/assets/4f032fc7-97da-471b-9a54-9de2a434fa57" width="100%"></video>
-    </td>
-  </tr>
-</table>
-⭐️: 
+本项目使用 YOLO 检测移动的 Sora 水印，再对检测区域进行视频修复。请只处理你
+拥有或获准修改的视频。
 
-1. **YOLO 权重已更新** — 请尝试新版本的水印检测模型，效果会更好！
+## 本分支的改进
 
-2. **数据集已开源** — 我们已经将标注好的数据集上传到了 Hugging Face，查看[此数据集](https://huggingface.co/datasets/LLinked/sora-watermark-dataset)。欢迎训练你自己的检测模型或改进我们的模型！
+- 双击 `run.bat` 即可启动，不依赖系统 Python、Git、FFmpeg 或 `PATH`
+- Python、CUDA 13.2 PyTorch、FFmpeg、模型、缓存和输出都保存在解压目录中
+- 原生支持 RTX 50 系显卡的 `sm_120`
+- 支持一次选择多个视频，逐个稳定处理，并下载单个结果或完整 ZIP
+- 快速 LaMa 与时序 E2FGVI-HQ 两种模式
+- NVENC 编码，无法使用时自动回退到 x264
+- Python、pip、FFmpeg 及三个模型文件均执行 SHA-256 校验和原子安装
+- 音频合并失败时保留已成功清理的视频
+- 默认只监听本机 `127.0.0.1`
 
-3. **一键便携版已发布** — [点击这里下载](#3-一键便携版)，Windows 用户无需安装即可使用！
+## CUDA 要求
 
----
+| 模式 | 要求 | 说明 |
+|---|---|---|
+| **LaMa（快速）** | 建议 NVIDIA CUDA，但不是强制 | 可使用 CPU，但速度会慢很多 |
+| **E2FGVI-HQ（时序质量）** | **必须使用支持 CUDA 的 NVIDIA GPU 和驱动** | 利用相邻帧减少闪烁 |
+| **NVENC 输出** | 支持 NVENC 的 NVIDIA GPU/驱动 | 不可用时自动使用 x264 |
 
-💝 如果你觉得这个项目有帮助，欢迎[请我喝杯咖啡](mds/reward.md)支持项目开发！
+便携运行时已经包含 PyTorch 所需的 CUDA 13.2 库，因此不需要另行安装 CUDA
+Toolkit。使用 CUDA 模式仍需要较新的 NVIDIA 显卡驱动。
 
-## 1. 方法
+## Windows 一键便携使用
 
-SoraWatermarkCleaner（后面我们简称为 `SoraWm`）由两部分组成：
+要求：64 位 Windows 10 22H2 或 Windows 11、首次启动可联网、可写入的解压目录。
+E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 
-- SoraWaterMarkDetector：我们训练了一个 yolov11s 版本来检测 Sora 水印。（感谢 YOLO！）
+1. [下载本分支 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/archive/refs/heads/codex/rtx-5070ti-e2fgvi-batch.zip)。
+2. 完整解压到普通文件夹。
+3. 双击 **`run.bat`**。
+4. 首次启动时保持窗口打开，等待私有运行时准备完成。
+5. 浏览器打开后，可处理单个视频或使用 **Batch Queue**。
 
-- WaterMarkCleaner：我们参考了 IOPaint 的实现，使用 LAMA 模型进行水印移除。
+首次运行会下载并校验 CPython 嵌入式运行时、完整哈希锁定的官方 PyTorch CUDA 13.2 wheel
+和固定版本 FFmpeg。运行时还包含应用目录内的 Microsoft C++ 运行库，因此不依赖系统预装
+Visual C++ Redistributable。检测器以及所选修复模型会在第一次使用时下载并校验。准备完成后，
+整个目录可以移动到其他目录或磁盘，无需安装全局软件。
 
-  （此代码库来自 https://github.com/Sanster/IOPaint#，感谢他们的出色工作！）
+可变文件都保存在：
 
-我们的 SoraWm 完全由深度学习驱动，在许多生成的视频中都能产生良好的效果。
+```text
+models/       已校验的模型
+user_data/    输出、缓存、日志、临时文件与上传文件
+python/       私有 Python 和 CUDA 运行时
+ffmpeg/       私有 FFmpeg 和 ffprobe
+```
 
+维护者可以构建包含完整运行时和模型的 ZIP64 包：
 
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass `
+  -File .\scripts\portable\build_windows_portable.ps1 `
+  -IncludeModels -RequireCuda
+```
 
-## 2. 安装
-视频处理需要 [FFmpeg](https://ffmpeg.org/)，请先安装它。我们强烈推荐使用 `uv` 来安装环境：
+构建器会在 `dist/` 下生成 ZIP、`.sha256` 校验文件与
+`PORTABLE_BUILD.json`。
 
-1. 安装：
+## 修复模式
+
+### LaMa
+
+速度较快，并按批次处理水印区域。RTX 5070 Ti 默认使用 FP16 YOLO 批次 16
+和 FP32 LaMa 批次 8。也可在 CPU 上运行，但视频处理速度会明显变慢。
+
+### E2FGVI-HQ
+
+使用重叠片段和相邻帧减少逐帧闪烁，必须使用 NVIDIA CUDA。默认 RTX 5070 Ti
+配置为 24 帧片段、6 帧重叠、5 帧邻域、最多 3 个参考帧，以及受限的稳定
+水印裁剪区域。E2FGVI-HQ 及其权重使用 **CC BY-NC 4.0**，未经另行许可不可
+用于商业用途。
+
+## 批量处理
+
+打开 **Batch Queue**，一次选择所有 MP4、MOV、AVI 或 MKV 文件，选择模式后
+只需点击一次 **Process All Videos**。视频会逐个运行以保持显存稳定，模型在
+整个队列中保持加载。完成后既可单独下载，也可下载总 ZIP。
+
+## 源码安装
+
+Windows 用户建议使用上面的便携启动器。开发者也可以使用
+[uv](https://docs.astral.sh/uv/)：
 
 ```bash
 uv sync
+python gradio_app.py
 ```
 
-> 现在环境将被安装在 `.venv` 目录下，你可以使用以下命令激活环境：
->
-> ```bash
-> source .venv/bin/activate
-> ```
-
-2. 下载预训练模型：
-
-训练好的 YOLO 权重将存储在 `resources` 目录中，文件名为 `best.pt`。它将从 https://github.com/linkedlist771/SoraWatermarkCleaner/releases/download/V0.0.1/best.pt 自动下载。`Lama` 模型从 https://github.com/Sanster/models/releases/download/add_big_lama/big-lama.pt 下载，并将存储在 torch 缓存目录中。两者都是自动下载的，如果失败，请检查你的网络状态。
-
-## 3. 一键便携版
-
-对于不想手动安装的用户，我们提供了**一键便携版本**，包含所有预配置的依赖项，开箱即用。
-
-### 下载链接
-
-**Google Drive（谷歌云盘）：**
-- [从 Google Drive 下载](https://drive.google.com/file/d/1ujH28aHaCXGgB146g6kyfz3Qxd-wHR1c/view?usp=share_link)
-
-**百度网盘（推荐国内用户使用）：**
-- 链接：https://pan.baidu.com/s/1i4exYsPvXv0evnGs5MWcYA?pwd=3jr6
-- 提取码：`3jr6`
-
-### 特点
-- ✅ 无需安装
-- ✅ 包含所有依赖
-- ✅ 预配置环境
-- ✅ 开箱即用
-
-只需下载、解压并运行！
-
-## 4. 演示
-
-基本用法，只需尝试 `example.py`：
+基本 Python 用法：
 
 ```python
-
 from pathlib import Path
+
 from sorawm.core import SoraWM
+from sorawm.schemas import CleanerType
 
-
-if __name__ == "__main__":
-    input_video_path = Path(
-        "resources/dog_vs_sam.mp4"
-    )
-    output_video_path = Path("outputs/sora_watermark_removed.mp4")
-    sora_wm = SoraWM()
-    sora_wm.run(input_video_path, output_video_path)
-
+cleaner = SoraWM(cleaner_type=CleanerType.LAMA)
+# E2FGVI-HQ（必须使用 NVIDIA CUDA）：
+# cleaner = SoraWM(cleaner_type=CleanerType.E2FGVI_HQ)
+cleaner.run(Path("input.mp4"), Path("cleaned.mp4"))
 ```
 
-我们还提供了基于 `streamlit` 的交互式网页界面，使用以下命令尝试：
+## 数据集
 
-```bash
-streamlit run app.py
-```
+原作者已将标注数据集发布在
+[Hugging Face](https://huggingface.co/datasets/LLinked/sora-watermark-dataset)。
 
-<img src="resources/app.png" style="zoom: 25%;" />
+## 许可证
 
-## 5. WebServer
+主项目源码仍为 Apache-2.0。运行时组件保留各自许可证，包括 E2FGVI-HQ 的
+非商业许可证、Ultralytics 的 AGPL-3.0 以及便携引导程序使用的 GPL FFmpeg
+构建。重新分发或商业使用前请阅读
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-在这里，我们提供了一个基于 FastAPI 的 Web 服务器，可以快速将这个水印清除器转换为服务。
+## 引用
 
-只需运行：
-
-```python
-python start_server.py
-```
-
-Web 服务器将在端口 `5344` 启动，你可以查看 FastAPI [文档](http://localhost:5344/docs) 了解详情，有三个路由：
-
-1. submit_remove_task:
-
-   > 上传视频后，会返回一个任务 ID，该视频将立即被处理。
-
-   <img src="resources/53abf3fd-11a9-4dd7-a348-34920775f8ad.png" alt="image" style="zoom: 25%;" />
-
-2. get_results:
-
-你可以使用上面的任务 ID 检索任务状态，它会显示视频处理的百分比。一旦完成，返回的数据中会有下载 URL。
-
-3. downlaod:
-
-你可以使用第2步中的下载 URL 来获取清理后的视频。
-
-## 6. 数据集
-
-我们已经将标注好的数据集上传到了 Hugging Face，请查看 https://huggingface.co/datasets/LLinked/sora-watermark-dataset。欢迎训练你自己的检测模型或改进我们的模型！
-
-
-
-## 7. API
-
-打包为 Cog 并[发布到 Replicate](https://replicate.com/uglyrobot/sora2-watermark-remover)，便于基于 API 的简单使用。
-
-## 8. 许可证
-
-Apache License
-
-
-## 9. 引用
-
-如果你使用了这个项目，请引用：
+请保留原项目引用：
 
 ```bibtex
 @misc{sorawatermarkcleaner2025,
@@ -164,7 +137,11 @@ Apache License
 }
 ```
 
-## 10. 致谢
+## 致谢
 
-- [IOPaint](https://github.com/Sanster/IOPaint) 提供的 LAMA 实现
-- [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) 提供的目标检测
+- **linkedlist771**：原始项目与检测器
+- **Lilitari**：Windows 便携运行时、RTX 50 系 CUDA 优化、批处理、
+  E2FGVI-HQ、NVENC 与可靠性改进
+- [IOPaint](https://github.com/Sanster/IOPaint)：LaMa 集成基础
+- [E2FGVI](https://github.com/MCG-NKU/E2FGVI)：时序视频修复架构
+- [Ultralytics YOLO](https://github.com/ultralytics/ultralytics)：目标检测

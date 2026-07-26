@@ -1,0 +1,25 @@
+# Direct requirements for the private Windows x64 CPython 3.12 runtime.
+# Regenerate the hashed lock from the repository root:
+# .\python\Scripts\uv.exe pip compile requirements-portable-windows.in `
+#   --python-version 3.12.10 --python-platform x86_64-pc-windows-msvc `
+#   --index https://download.pytorch.org/whl/cu132 `
+#   --default-index https://pypi.org/simple --index-strategy unsafe-best-match `
+#   --generate-hashes --emit-index-url --emit-index-annotation `
+#   --output-file requirements-portable-windows.txt
+torch==2.12.1
+torchvision==0.27.1
+gradio==5.49.1
+ultralytics==8.3.213
+ffmpeg-python==0.2.0
+loguru==0.7.3
+requests==2.32.5
+numpy==2.2.6
+opencv-python==4.12.0.88
+pandas==2.3.3
+ruptures==1.1.10
+scikit-learn==1.7.2
+tqdm==4.67.1
+pydantic==2.11.10
+fastapi==0.115.12
+starlette==0.46.2
+uvicorn==0.34.2

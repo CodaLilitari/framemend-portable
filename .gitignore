@@ -232,6 +232,12 @@ working_dir
 data
 upload_to_huggingface.py
 python
+/python.installing/
+/python.previous.*/
+/models/
+/user_data/
+/ffmpeg.installing/
+/Ultralytics/
 
 ffmpeg/*
 !ffmpeg/.gitkeep
