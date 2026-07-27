@@ -40,6 +40,7 @@ class PortableScriptTests(unittest.TestCase):
         ):
             self.assertIn(f'"{readme}"', builder)
 
+        self.assertIn('"CHANGELOG.md"', builder)
         self.assertIn("Safeguarded existing portable user_data", builder)
         self.assertIn("Restored existing portable user_data", builder)
         self.assertIn("includes_models = $includesModels", builder)

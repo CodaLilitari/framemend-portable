@@ -14,6 +14,8 @@ SoraWatermarkCleaner detects the moving Sora watermark with a YOLO model and
 inpaints the detected region. Use it only on videos you own or are authorized
 to modify.
 
+Fork development history is tracked in [CHANGELOG.md](CHANGELOG.md).
+
 **Project description:** Windows-portable Sora watermark remover with
 multi-file batch processing, individual clean outputs, LaMa, E2FGVI-HQ,
 source-faithful NVENC and lossless-master output profiles, RTX 50-series CUDA

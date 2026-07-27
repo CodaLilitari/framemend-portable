@@ -119,7 +119,79 @@ class AudioRecoveryTests(unittest.TestCase):
                 sora_wm.run(input_path, output_path)
 
             self.assertEqual(output_path.read_bytes(), input_path.read_bytes())
-            self.assertFalse(any(root.glob("*.passthrough.mp4")))
+            self.assertFalse(any(root.glob(".swc-pass-*.mp4")))
+
+    def test_no_detection_long_lossless_name_uses_short_remux_staging(self):
+        class FakeVideoLoader:
+            width = 2
+            height = 2
+            fps = 30.0
+            frame_rate = "30/1"
+            total_frames = 2
+            original_bitrate = "1000"
+
+            def __init__(self, _path):
+                pass
+
+            def __iter__(self):
+                yield np.zeros((2, 2, 3), np.uint8)
+                yield np.zeros((2, 2, 3), np.uint8)
+
+        sora_wm = SoraWM.__new__(SoraWM)
+        sora_wm.detector = _NoWatermarkDetector()
+        sora_wm.cleaner = _UnusedCleaner()
+        sora_wm.cleaner_type = CleanerType.LAMA
+        sora_wm.encoder = "libx264"
+        commands = []
+
+        def successful_remux(command, capture_output, check):
+            commands.append(command)
+            staging_path = Path(command[-1])
+            self.assertTrue(staging_path.exists())
+            staging_path.write_bytes(b"losslessly-remuxed-source")
+            return subprocess.CompletedProcess(command, 0, b"", b"")
+
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "input.mp4"
+            input_path.write_bytes(b"source-video-bytes")
+            final_tail = "_clean.mkv"
+            target_final_units = 230
+            parent_units = len(f"{root.resolve()}{os.sep}".encode("utf-16-le")) // 2
+            stem_units = target_final_units - parent_units - len(final_tail)
+            output_path = root / f"{'x' * stem_units}{final_tail}"
+            legacy_staging_path = root / (
+                f".{output_path.stem}.{'0' * 32}.passthrough.mkv"
+            )
+            legacy_units = (
+                len(str(legacy_staging_path.resolve()).encode("utf-16-le")) // 2
+            )
+            self.assertGreaterEqual(legacy_units, 260)
+
+            with (
+                patch("sorawm.core.VideoLoader", FakeVideoLoader),
+                patch("sorawm.core.subprocess.run", side_effect=successful_remux),
+                patch(
+                    "sorawm.core.ffmpeg.input",
+                    side_effect=AssertionError("encoder must not start"),
+                ),
+            ):
+                sora_wm.run(
+                    input_path,
+                    output_path,
+                    output_quality=OutputQuality.LOSSLESS_MASTER,
+                )
+
+            self.assertEqual(output_path.read_bytes(), b"losslessly-remuxed-source")
+            self.assertEqual(len(commands), 1)
+            command = commands[0]
+            staging_path = Path(command[-1])
+            self.assertEqual(staging_path.parent, output_path.parent)
+            self.assertTrue(staging_path.name.startswith(".swc-pass-"))
+            self.assertEqual(staging_path.suffix, ".mkv")
+            self.assertNotIn(output_path.stem, staging_path.name)
+            self.assertEqual(command[command.index("-c") + 1], "copy")
+            self.assertFalse(staging_path.exists())
 
     def test_audio_mux_failure_preserves_cleaned_video_and_existing_output(self):
         sora_wm = SoraWM.__new__(SoraWM)
@@ -204,6 +276,7 @@ class AudioRecoveryTests(unittest.TestCase):
                 commands[0][commands[0].index("-c:a") + 1],
                 "copy",
             )
+            self.assertTrue(Path(commands[0][-1]).name.startswith(".swc-mux-"))
             self.assertIn("-map_metadata", commands[0])
             self.assertIn("-map_chapters", commands[0])
 

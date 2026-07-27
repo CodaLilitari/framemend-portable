@@ -82,6 +82,7 @@ try {
         "README-de.md",
         "README-cho.md",
         "README-zh.md",
+        "CHANGELOG.md",
         "LICENSE",
         "THIRD_PARTY_NOTICES.md",
         "requirements-portable-windows.in",

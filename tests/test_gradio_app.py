@@ -208,6 +208,67 @@ class GradioAppTests(unittest.TestCase):
                 )
             )
 
+    def test_clean_names_fit_deep_windows_paths_with_stable_hashes(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir) / ("deep_" + ("d" * 100))
+            reserved = set()
+            shared_prefix = "descriptive_" + ("x" * 180)
+            first = gradio_app._next_clean_output_path(
+                output_dir,
+                Path(f"{shared_prefix}_first.mp4"),
+                1,
+                reserved,
+                output_quality="lossless_master",
+            )
+            second = gradio_app._next_clean_output_path(
+                output_dir,
+                Path(f"{shared_prefix}_second.mp4"),
+                2,
+                reserved,
+                output_quality="lossless_master",
+            )
+            duplicate = gradio_app._next_clean_output_path(
+                output_dir,
+                Path(f"{shared_prefix}_first.mp4"),
+                3,
+                reserved,
+                output_quality="lossless_master",
+            )
+
+            for path in (first, second, duplicate):
+                self.assertLessEqual(
+                    gradio_app._utf16_code_units(str(path.resolve())),
+                    gradio_app._WINDOWS_OUTPUT_PATH_BUDGET,
+                )
+                self.assertTrue(path.name.endswith("_clean.mkv"))
+            self.assertNotEqual(first.name, second.name)
+            self.assertTrue(duplicate.name.endswith("_2_clean.mkv"))
+
+    def test_clean_name_budget_counts_utf16_and_rejects_impossibly_deep_folder(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            emoji_output = root / ("emoji_" + ("d" * 100))
+            emoji_path = gradio_app._next_clean_output_path(
+                emoji_output,
+                Path(f"{'😀' * 100}.mp4"),
+                1,
+            )
+            self.assertLessEqual(
+                gradio_app._utf16_code_units(str(emoji_path.resolve())),
+                gradio_app._WINDOWS_OUTPUT_PATH_BUDGET,
+            )
+
+            root_prefix_units = gradio_app._utf16_code_units(
+                f"{root.resolve()}{os.sep}"
+            )
+            impossible_output = root / ("d" * (235 - root_prefix_units))
+            with self.assertRaisesRegex(RuntimeError, "closer to the drive root"):
+                gradio_app._next_clean_output_path(
+                    impossible_output,
+                    Path("clip.mp4"),
+                    1,
+                )
+
     def test_batch_streams_each_completed_file_without_a_zip(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

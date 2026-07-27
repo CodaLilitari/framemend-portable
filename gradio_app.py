@@ -39,7 +39,9 @@ from sorawm.web_i18n import (
 VIDEO_FILE_TYPES = [".mp4", ".mov", ".avi", ".mkv"]
 _INVALID_WINDOWS_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _WINDOWS_UPLOAD_PATH_BUDGET = 240
+_WINDOWS_OUTPUT_PATH_BUDGET = 240
 _GRADIO_UPLOAD_HASH_LENGTH = 64
+_OUTPUT_NAME_HASH_LENGTH = 10
 _ORIGINAL_GRADIO_FILENAME_SANITIZER = (
     gradio_client_utils.strip_invalid_filename_characters
 )
@@ -264,8 +266,49 @@ def merge_video_selections(
 
 def _safe_output_stem(input_path: Path, fallback_index: int) -> str:
     stem = _INVALID_WINDOWS_FILENAME_CHARS.sub("_", input_path.stem)
-    stem = stem.strip(" .")[:120].rstrip(" .")
+    stem = stem.strip(" .")
     return stem or f"video_{fallback_index:03d}"
+
+
+def _fit_clean_output_stem(
+    stem: str,
+    input_path: Path,
+    output_dir: Path,
+    duplicate: str,
+    suffix: str,
+) -> str:
+    """Fit a descriptive output stem inside a legacy-Windows-safe path."""
+
+    output_prefix = f"{output_dir.expanduser().resolve()}{os.sep}"
+    fixed_tail = f"{duplicate}_clean{suffix}"
+    available_units = (
+        _WINDOWS_OUTPUT_PATH_BUDGET
+        - _utf16_code_units(output_prefix)
+        - _utf16_code_units(fixed_tail)
+    )
+    if available_units < 8:
+        raise RuntimeError(
+            "The output folder path is too deep for reliable Windows file "
+            "handling. Move SoraWatermarkCleaner closer to the drive root."
+        )
+    if _utf16_code_units(stem) <= available_units:
+        return stem
+
+    digest = hashlib.sha256(input_path.name.encode("utf-8")).hexdigest()[
+        :_OUTPUT_NAME_HASH_LENGTH
+    ]
+    digest_marker = f"_{digest}"
+    marker_units = _utf16_code_units(digest_marker)
+    if marker_units >= available_units:
+        return _truncate_utf16(digest, available_units)
+
+    shortened = _truncate_utf16(
+        stem,
+        available_units - marker_units,
+    ).rstrip(" .")
+    if not shortened:
+        return _truncate_utf16(digest, available_units)
+    return f"{shortened}{digest_marker}"
 
 
 def _next_clean_output_path(
@@ -287,7 +330,14 @@ def _next_clean_output_path(
     duplicate_index = 1
     while True:
         duplicate = "" if duplicate_index == 1 else f"_{duplicate_index}"
-        candidate = output_dir / f"{stem}{duplicate}_clean{suffix}"
+        fitted_stem = _fit_clean_output_stem(
+            stem,
+            input_path,
+            output_dir,
+            duplicate,
+            suffix,
+        )
+        candidate = output_dir / f"{fitted_stem}{duplicate}_clean{suffix}"
         key = candidate.name.casefold()
         if key not in reserved_names and not candidate.exists():
             reserved_names.add(key)

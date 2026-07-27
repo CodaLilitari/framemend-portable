@@ -1,12 +1,12 @@
 import os
 import shutil
 import subprocess
+import tempfile
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import suppress
 from dataclasses import replace
 from math import ceil, floor
 from pathlib import Path
-from uuid import uuid4
 
 import numpy as np
 from loguru import logger
@@ -36,6 +36,31 @@ from sorawm.watermark_cleaner import WaterMarkCleaner
 from sorawm.watermark_detector import SoraWaterMarkDetector
 
 init_ffmpeg()
+
+
+def _reserve_staging_path(
+    output_video_path: Path,
+    purpose: str,
+    suffix: str | None = None,
+) -> Path:
+    """Reserve a short same-directory path for atomic output promotion.
+
+    Staging names must not repeat the user-visible output stem. Doing so can
+    push an otherwise valid output past the legacy Windows MAX_PATH boundary.
+    ``mkstemp`` provides collision-safe reservation while the same directory
+    keeps the final ``replace`` atomic.
+    """
+
+    output_video_path = Path(output_video_path)
+    output_video_path.parent.mkdir(parents=True, exist_ok=True)
+    staging_suffix = suffix or output_video_path.suffix or ".tmp"
+    descriptor, staging_name = tempfile.mkstemp(
+        dir=output_video_path.parent,
+        prefix=f".swc-{purpose}-",
+        suffix=staging_suffix,
+    )
+    os.close(descriptor)
+    return Path(staging_name)
 
 
 def _resolve_output_quality(
@@ -235,8 +260,10 @@ class SoraWM:
 
         output_video_path.parent.mkdir(parents=True, exist_ok=True)
         suffix = output_video_path.suffix or input_video_path.suffix or ".video"
-        staging_path = output_video_path.parent / (
-            f".{output_video_path.stem}.{uuid4().hex}.passthrough{suffix}"
+        staging_path = _reserve_staging_path(
+            output_video_path,
+            "pass",
+            suffix,
         )
         try:
             if input_video_path.suffix.casefold() == output_video_path.suffix.casefold():
@@ -304,8 +331,6 @@ class SoraWM:
         height = input_video_loader.height
         fps = input_video_loader.fps
         total_frames = input_video_loader.total_frames
-
-        temp_output_path = output_video_path.parent / f"temp_{output_video_path.name}"
 
         frame_bboxes = {}
         detect_missed = []
@@ -420,19 +445,28 @@ class SoraWM:
             )
         )
         input_video_loader = VideoLoader(input_video_path)
-        process_out = (
-            ffmpeg.input(
-                "pipe:",
-                format="rawvideo",
-                pix_fmt="bgr24",
-                s=f"{width}x{height}",
-                r=input_video_loader.frame_rate,
-            )
-            .output(str(temp_output_path), **output_options)
-            .overwrite_output()
-            .global_args("-loglevel", "error")
-            .run_async(pipe_stdin=True)
+        temp_output_path = _reserve_staging_path(
+            output_video_path,
+            "video",
         )
+        try:
+            process_out = (
+                ffmpeg.input(
+                    "pipe:",
+                    format="rawvideo",
+                    pix_fmt="bgr24",
+                    s=f"{width}x{height}",
+                    r=input_video_loader.frame_rate,
+                )
+                .output(str(temp_output_path), **output_options)
+                .overwrite_output()
+                .global_args("-loglevel", "error")
+                .run_async(pipe_stdin=True)
+            )
+        except Exception:
+            with suppress(OSError):
+                temp_output_path.unlink()
+            raise
 
         encoding_complete = False
         try:
@@ -527,8 +561,10 @@ class SoraWM:
             for stream in streams
         )
         mux_suffix = output_video_path.suffix or ".mp4"
-        mux_output_path = output_video_path.parent / (
-            f".{output_video_path.stem}.{uuid4().hex}.mux{mux_suffix}"
+        mux_output_path = _reserve_staging_path(
+            output_video_path,
+            "mux",
+            mux_suffix,
         )
 
         attempts: list[tuple[bool, str, str | None]] = [(True, "copy", None)]
@@ -544,8 +580,6 @@ class SoraWM:
 
         last_error: Exception | None = None
         for include_ancillary, audio_codec, audio_bitrate in attempts:
-            with suppress(OSError):
-                mux_output_path.unlink()
             command = [
                 get_ffmpeg_executable(),
                 "-hide_banner",
