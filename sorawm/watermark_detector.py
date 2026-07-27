@@ -1,14 +1,14 @@
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 import numpy as np
 from loguru import logger
-from ultralytics import YOLO
 
 from sorawm.configs import WATER_MARK_DETECT_YOLO_WEIGHTS
 from sorawm.utils.devices_utils import get_detection_batch_size, get_device
 from sorawm.utils.download_utils import download_detector_weights
 from sorawm.utils.video_utils import VideoLoader
+from ultralytics import YOLO
 
 # based on the sora tempalte to detect the whole, and then got the icon part area.
 
@@ -41,8 +41,7 @@ class SoraWaterMarkDetector:
         # Get the first detection (highest confidence)
         box = result.boxes[0]
 
-        # Extract bounding box coordinates (xyxy format)
-        # Convert tensor to numpy, then to python float, finally to int
+        # Keep subpixel box coordinates until the mask is rounded outward.
         xyxy = box.xyxy[0].cpu().numpy()
         x1, y1, x2, y2 = float(xyxy[0]), float(xyxy[1]), float(xyxy[2]), float(xyxy[3])
         # Extract confidence score
@@ -53,7 +52,7 @@ class SoraWaterMarkDetector:
 
         return {
             "detected": True,
-            "bbox": (int(x1), int(y1), int(x2), int(y2)),
+            "bbox": (x1, y1, x2, y2),
             "confidence": confidence,
             "center": (int(center_x), int(center_y)),
         }
@@ -125,7 +124,9 @@ if __name__ == "__main__":
 
         if detection_result["detected"]:
             # 绘制边界框
-            x1, y1, x2, y2 = detection_result["bbox"]
+            x1, y1, x2, y2 = (
+                round(value) for value in detection_result["bbox"]
+            )
             cv2.rectangle(vis, (x1, y1), (x2, y2), (0, 255, 0), 2)
 
             # 绘制中心点
@@ -137,7 +138,7 @@ if __name__ == "__main__":
             label = f"Watermark: {conf:.2f}"
 
             # 文本背景
-            (text_w, text_h), baseline = cv2.getTextSize(
+            (text_w, text_h), _baseline = cv2.getTextSize(
                 label, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2
             )
             cv2.rectangle(

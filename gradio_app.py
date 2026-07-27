@@ -7,10 +7,10 @@ import hashlib
 import os
 import re
 import tempfile
+from collections.abc import Iterable
 from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
-from typing import Iterable, Optional
 from uuid import uuid4
 
 import gradio as gr
@@ -20,7 +20,7 @@ from gradio_client import utils as gradio_client_utils
 
 from sorawm.configs import GRADIO_OUTPUT_DIR
 from sorawm.core import AudioMergeError, SoraWM
-from sorawm.schemas import CleanerType
+from sorawm.schemas import CleanerType, OutputQuality
 from sorawm.utils.devices_utils import (
     get_detection_batch_size,
     get_device,
@@ -35,7 +35,6 @@ from sorawm.web_i18n import (
     normalize_language,
     tr,
 )
-
 
 VIDEO_FILE_TYPES = [".mp4", ".mov", ".avi", ".mkv"]
 _INVALID_WINDOWS_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
@@ -155,7 +154,7 @@ class VideoProcessor:
     """Keep one selected cleaner loaded while a local queue is running."""
 
     def __init__(self):
-        self.sora_wm: Optional[SoraWM] = None
+        self.sora_wm: SoraWM | None = None
         self.cleaner_type: CleanerType | None = None
 
     def get_sora_wm(
@@ -193,9 +192,13 @@ def _progress_phase(pct: int, language: str = DEFAULT_LANGUAGE) -> str:
     return tr(language, "phase_audio")
 
 
-def get_runtime_status(language: str = DEFAULT_LANGUAGE) -> str:
+def get_runtime_status(
+    language: str = DEFAULT_LANGUAGE,
+    output_quality: OutputQuality | str = OutputQuality.SOURCE_FAITHFUL,
+) -> str:
     """Describe the active acceleration path in the selected language."""
     language = normalize_language(language)
+    output_quality = OutputQuality(output_quality)
     device = get_device()
     detector_precision = "FP16" if device.type == "cuda" else "FP32"
     e2fgvi = (
@@ -207,15 +210,18 @@ def get_runtime_status(language: str = DEFAULT_LANGUAGE) -> str:
         if device.type == "cuda"
         else tr(language, "e2fgvi_unavailable")
     )
-    encoder = (
-        "NVENC"
-        if (
-            device.type == "cuda"
-            and nvenc_requested()
-            and is_encoder_usable("h264_nvenc")
+    if output_quality == OutputQuality.LOSSLESS_MASTER:
+        encoder = tr(language, "encoder_lossless")
+    else:
+        encoder = (
+            "NVENC"
+            if (
+                device.type == "cuda"
+                and nvenc_requested()
+                and is_encoder_usable("h264_nvenc")
+            )
+            else "x264"
         )
-        else "x264"
-    )
     return tr(
         language,
         "runtime",
@@ -267,14 +273,21 @@ def _next_clean_output_path(
     input_path: Path,
     fallback_index: int,
     reserved_names: set[str] | None = None,
+    output_quality: OutputQuality | str = OutputQuality.SOURCE_FAITHFUL,
 ) -> Path:
-    """Return a collision-safe name that always ends in ``_clean.mp4``."""
+    """Return a collision-safe ``_clean`` name with a truthful container suffix."""
     reserved_names = reserved_names if reserved_names is not None else set()
+    output_quality = OutputQuality(output_quality)
     stem = _safe_output_stem(input_path, fallback_index)
+    if output_quality == OutputQuality.LOSSLESS_MASTER:
+        suffix = ".mkv"
+    else:
+        input_suffix = input_path.suffix.casefold()
+        suffix = input_suffix if input_suffix in VIDEO_FILE_TYPES else ".mp4"
     duplicate_index = 1
     while True:
         duplicate = "" if duplicate_index == 1 else f"_{duplicate_index}"
-        candidate = output_dir / f"{stem}{duplicate}_clean.mp4"
+        candidate = output_dir / f"{stem}{duplicate}_clean{suffix}"
         key = candidate.name.casefold()
         if key not in reserved_names and not candidate.exists():
             reserved_names.add(key)
@@ -297,9 +310,15 @@ def process_video(
     input_video,
     cleaner_type: str = CleanerType.LAMA.value,
     language: str = DEFAULT_LANGUAGE,
+    output_quality: str = OutputQuality.SOURCE_FAITHFUL.value,
     progress=gr.Progress(),
 ):
     """Clean one video while preserving the public single-file API."""
+    if not isinstance(output_quality, (str, OutputQuality)):
+        # Before output profiles were added, progress was the fourth positional
+        # parameter. Keep those local/API callers working.
+        progress = output_quality
+        output_quality = OutputQuality.SOURCE_FAITHFUL.value
     language = normalize_language(language)
     if input_video is None:
         return None, tr(language, "single_missing")
@@ -307,7 +326,13 @@ def process_video(
     input_path = Path(input_video)
     output_dir = GRADIO_OUTPUT_DIR
     output_dir.mkdir(parents=True, exist_ok=True)
-    output_path = _next_clean_output_path(output_dir, input_path, 1)
+    selected_quality = OutputQuality(output_quality)
+    output_path = _next_clean_output_path(
+        output_dir,
+        input_path,
+        1,
+        output_quality=selected_quality,
+    )
 
     def update_progress(pct: int):
         pct = max(0, min(int(pct), 100))
@@ -332,6 +357,7 @@ def process_video(
             input_path,
             output_path,
             progress_callback=update_progress,
+            output_quality=selected_quality,
         )
         progress(1.0, desc=tr(language, "progress_complete"))
         return (
@@ -397,9 +423,14 @@ def process_batch_videos(
     input_videos: list[str] | str | None,
     cleaner_type: str = CleanerType.LAMA.value,
     language: str = DEFAULT_LANGUAGE,
+    output_quality: str = OutputQuality.SOURCE_FAITHFUL.value,
     progress=gr.Progress(),
 ):
     """Stream each completed video into the UI as soon as it is ready."""
+    if not isinstance(output_quality, (str, OutputQuality)):
+        # Preserve the pre-profile fourth positional progress argument.
+        progress = output_quality
+        output_quality = OutputQuality.SOURCE_FAITHFUL.value
     language = normalize_language(language)
     input_paths = [Path(video) for video in _coerce_file_list(input_videos)]
     if not input_paths:
@@ -411,6 +442,7 @@ def process_batch_videos(
         return
 
     total_videos = len(input_paths)
+    selected_quality = OutputQuality(output_quality)
     batch_id = f"{datetime.now():%Y%m%d_%H%M%S}_{uuid4().hex[:6]}"
     batch_dir = GRADIO_OUTPUT_DIR / f"cleaned_{batch_id}"
     batch_dir.mkdir(parents=True, exist_ok=False)
@@ -451,6 +483,7 @@ def process_batch_videos(
             input_path,
             video_index,
             reserved_names,
+            output_quality=selected_quality,
         )
 
         def update_progress(
@@ -484,6 +517,7 @@ def process_batch_videos(
                 input_path,
                 output_path,
                 progress_callback=update_progress,
+                output_quality=selected_quality,
             )
             completed_paths.append(output_path)
             item_status = tr(
@@ -557,6 +591,7 @@ def process_batch_videos(
 def update_ui_language(
     language: str,
     current_cleaner: str = CleanerType.LAMA.value,
+    current_quality: str = OutputQuality.SOURCE_FAITHFUL.value,
 ):
     """Update all visible app-authored strings without resetting file values."""
     language = normalize_language(language)
@@ -564,14 +599,31 @@ def update_ui_language(
         (tr(language, "mode_lama"), CleanerType.LAMA.value),
         (tr(language, "mode_e2fgvi"), CleanerType.E2FGVI_HQ.value),
     ]
+    quality_choices = [
+        (tr(language, "quality_balanced"), OutputQuality.BALANCED.value),
+        (
+            tr(language, "quality_source_faithful"),
+            OutputQuality.SOURCE_FAITHFUL.value,
+        ),
+        (
+            tr(language, "quality_lossless_master"),
+            OutputQuality.LOSSLESS_MASTER.value,
+        ),
+    ]
     return (
         tr(language, "header"),
-        get_runtime_status(language),
+        get_runtime_status(language, current_quality),
         gr.update(
             choices=cleaner_choices,
             value=CleanerType(current_cleaner).value,
             label=tr(language, "cleaning_mode_label"),
             info=tr(language, "cleaning_mode_info"),
+        ),
+        gr.update(
+            choices=quality_choices,
+            value=OutputQuality(current_quality).value,
+            label=tr(language, "output_quality_label"),
+            info=tr(language, "output_quality_info"),
         ),
         tr(language, "select_heading"),
         tr(language, "select_help"),
@@ -614,6 +666,26 @@ with gr.Blocks(
         value=CleanerType.LAMA.value,
         label=tr(DEFAULT_LANGUAGE, "cleaning_mode_label"),
         info=tr(DEFAULT_LANGUAGE, "cleaning_mode_info"),
+    )
+
+    output_quality = gr.Radio(
+        choices=[
+            (
+                tr(DEFAULT_LANGUAGE, "quality_balanced"),
+                OutputQuality.BALANCED.value,
+            ),
+            (
+                tr(DEFAULT_LANGUAGE, "quality_source_faithful"),
+                OutputQuality.SOURCE_FAITHFUL.value,
+            ),
+            (
+                tr(DEFAULT_LANGUAGE, "quality_lossless_master"),
+                OutputQuality.LOSSLESS_MASTER.value,
+            ),
+        ],
+        value=OutputQuality.SOURCE_FAITHFUL.value,
+        label=tr(DEFAULT_LANGUAGE, "output_quality_label"),
+        info=tr(DEFAULT_LANGUAGE, "output_quality_info"),
     )
 
     select_heading = gr.Markdown(tr(DEFAULT_LANGUAGE, "select_heading"))
@@ -672,11 +744,12 @@ with gr.Blocks(
 
     language.change(
         fn=update_ui_language,
-        inputs=[language, cleaner_type],
+        inputs=[language, cleaner_type, output_quality],
         outputs=[
             header,
             runtime_status,
             cleaner_type,
+            output_quality,
             select_heading,
             select_help,
             browse_button,
@@ -691,9 +764,16 @@ with gr.Blocks(
         queue=False,
     )
 
+    output_quality.change(
+        fn=get_runtime_status,
+        inputs=[language, output_quality],
+        outputs=runtime_status,
+        queue=False,
+    )
+
     batch_process_btn.click(
         fn=process_batch_videos,
-        inputs=[batch_input, cleaner_type, language],
+        inputs=[batch_input, cleaner_type, language, output_quality],
         outputs=[batch_outputs, output_folder, batch_status],
         concurrency_limit=1,
         concurrency_id="gpu-watermark-removal",

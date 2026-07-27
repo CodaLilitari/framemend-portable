@@ -7,7 +7,6 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from gradio.routes import App
 
-
 _YOLO_CONFIG_ROOT = (
     Path(__file__).resolve().parents[1] / "gradio_outputs" / ".ultralytics"
 )
@@ -28,14 +27,26 @@ class _ProgressRecorder:
 
 
 class _SuccessfulCleaner:
-    def run(self, input_path, output_path, progress_callback=None):
+    def run(
+        self,
+        input_path,
+        output_path,
+        progress_callback=None,
+        output_quality=None,
+    ):
         output_path.write_bytes(f"clean:{input_path.name}".encode())
         if progress_callback:
             progress_callback(100)
 
 
 class _MixedCleaner:
-    def run(self, input_path, output_path, progress_callback=None):
+    def run(
+        self,
+        input_path,
+        output_path,
+        progress_callback=None,
+        output_quality=None,
+    ):
         if input_path.stem == "fails":
             raise RuntimeError("simulated failure")
         if input_path.stem == "audio":
@@ -160,7 +171,7 @@ class GradioAppTests(unittest.TestCase):
                 gradio_app._WINDOWS_UPLOAD_PATH_BUDGET,
             )
 
-    def test_clean_names_keep_suffix_and_avoid_collisions(self):
+    def test_clean_names_preserve_containers_and_avoid_collisions(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             output_dir = Path(temp_dir)
             reserved = set()
@@ -184,11 +195,11 @@ class GradioAppTests(unittest.TestCase):
             )
 
             self.assertEqual(first.name, "clip_clean.mp4")
-            self.assertEqual(second.name, "clip_2_clean.mp4")
-            self.assertEqual(unsafe.name, "bad_name_clean.mp4")
+            self.assertEqual(second.name, "clip_clean.mov")
+            self.assertEqual(unsafe.name, "bad_name_clean.avi")
             self.assertTrue(
                 all(
-                    path.name.endswith("_clean.mp4")
+                    "_clean." in path.name
                     for path in [
                         first,
                         second,
@@ -229,7 +240,7 @@ class GradioAppTests(unittest.TestCase):
             self.assertTrue(output_folder.is_dir())
             self.assertEqual(
                 sorted(Path(path).name for path in updates[-1][0]),
-                ["one_clean.mp4", "two_clean.mp4"],
+                ["one_clean.mp4", "two_clean.mov"],
             )
             self.assertFalse(any(output_folder.glob("*.zip")))
             self.assertTrue(
@@ -293,6 +304,86 @@ class GradioAppTests(unittest.TestCase):
         cleaner_update = updates[2]
         self.assertEqual(cleaner_update["value"], "e2fgvi_hq")
         self.assertIn("Режим очищення", cleaner_update["label"])
+
+    def test_language_updates_preserve_output_quality_value(self):
+        updates = gradio_app.update_ui_language(
+            "de",
+            "e2fgvi_hq",
+            "lossless_master",
+        )
+        quality_update = updates[3]
+        self.assertEqual(quality_update["value"], "lossless_master")
+        self.assertIn("Ausgabequalität", quality_update["label"])
+
+    def test_lossless_batch_outputs_mkv_and_forwards_profile(self):
+        class RecordingCleaner(_SuccessfulCleaner):
+            output_qualities = []
+
+            def run(
+                self,
+                input_path,
+                output_path,
+                progress_callback=None,
+                output_quality=None,
+            ):
+                self.output_qualities.append(output_quality)
+                super().run(
+                    input_path,
+                    output_path,
+                    progress_callback,
+                    output_quality,
+                )
+
+        cleaner = RecordingCleaner()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "one.mp4"
+            input_path.write_bytes(b"one")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                    return_value=cleaner,
+                ),
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        output_quality="lossless_master",
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+        self.assertEqual(Path(updates[-1][0][0]).suffix, ".mkv")
+        self.assertEqual(cleaner.output_qualities, ["lossless_master"])
+
+    def test_legacy_fourth_positional_progress_argument_still_works(self):
+        cleaner = _SuccessfulCleaner()
+        progress = _ProgressRecorder()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "legacy.mp4"
+            input_path.write_bytes(b"legacy")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                    return_value=cleaner,
+                ),
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        "lama",
+                        "en",
+                        progress,
+                    )
+                )
+
+        self.assertEqual(Path(updates[-1][0][0]).name, "legacy_clean.mp4")
+        self.assertTrue(progress.calls)
 
     def test_cuda_requirement_error_is_localized(self):
         with patch("gradio_app.torch.cuda.is_available", return_value=False):

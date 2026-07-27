@@ -1,10 +1,11 @@
 import os
+import shutil
 import subprocess
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import suppress
 from dataclasses import replace
 from math import ceil, floor
 from pathlib import Path
-from typing import Callable, Iterable, Iterator
 from uuid import uuid4
 
 import numpy as np
@@ -12,9 +13,15 @@ from loguru import logger
 from tqdm import tqdm
 
 import ffmpeg
+from sorawm.cleaner.e2fgvi_hq_cleaner import (
+    E2FGVIHQCleaner,
+    E2FGVIHQConfig,
+)
+from sorawm.schemas import CleanerType, OutputQuality
 
 # 初始化ffmpeg路径配置（优先使用本地ffmpeg）
 from sorawm.utils.ffmpeg_utils import (
+    get_ffmpeg_executable,
     init_ffmpeg,
     is_encoder_usable,
     nvenc_requested,
@@ -24,16 +31,27 @@ from sorawm.utils.imputation_utils import (
     find_idxs_interval,
     get_interval_average_bbox,
 )
-from sorawm.schemas import CleanerType
-from sorawm.cleaner.e2fgvi_hq_cleaner import (
-    E2FGVIHQCleaner,
-    E2FGVIHQConfig,
-)
 from sorawm.utils.video_utils import VideoLoader
 from sorawm.watermark_cleaner import WaterMarkCleaner
 from sorawm.watermark_detector import SoraWaterMarkDetector
 
 init_ffmpeg()
+
+
+def _resolve_output_quality(
+    output_quality: OutputQuality | str | None,
+) -> OutputQuality:
+    configured = output_quality or os.environ.get(
+        "SORAWM_OUTPUT_QUALITY",
+        OutputQuality.SOURCE_FAITHFUL.value,
+    )
+    try:
+        return OutputQuality(configured)
+    except ValueError as exc:
+        choices = ", ".join(profile.value for profile in OutputQuality)
+        raise ValueError(
+            f"Unknown output quality {configured!r}; choose one of: {choices}"
+        ) from exc
 
 
 def _frame_batches(
@@ -128,17 +146,42 @@ class SoraWM:
             f"{self.encoder}"
         )
 
-    def _get_output_options(self, original_bitrate: str | None) -> dict[str, str]:
+    def _get_output_options(
+        self,
+        original_bitrate: str | None,
+        output_quality: OutputQuality | str = OutputQuality.SOURCE_FAITHFUL,
+    ) -> dict[str, str]:
+        output_quality = OutputQuality(output_quality)
+        if output_quality == OutputQuality.LOSSLESS_MASTER:
+            return {
+                "pix_fmt": "bgr0",
+                "vcodec": "ffv1",
+                "level": "3",
+                "coder": "1",
+                "context": "1",
+                "slicecrc": "1",
+            }
+
         if self.encoder == "h264_nvenc":
+            source_faithful = output_quality == OutputQuality.SOURCE_FAITHFUL
             options = {
                 "pix_fmt": "yuv420p",
                 "vcodec": "h264_nvenc",
-                "preset": os.environ.get("SORAWM_NVENC_PRESET", "p6"),
+                "preset": os.environ.get(
+                    "SORAWM_NVENC_PRESET",
+                    "p7" if source_faithful else "p6",
+                ),
                 "tune": "hq",
                 "profile": "high",
                 "rc": "vbr",
-                "cq": os.environ.get("SORAWM_NVENC_CQ", "18"),
-                "multipass": "qres",
+                "cq": os.environ.get(
+                    "SORAWM_NVENC_CQ",
+                    "16" if source_faithful else "18",
+                ),
+                "multipass": os.environ.get(
+                    "SORAWM_NVENC_MULTIPASS",
+                    "fullres" if source_faithful else "qres",
+                ),
                 "spatial-aq": "1",
                 "temporal-aq": "1",
                 "rc-lookahead": "20",
@@ -146,7 +189,11 @@ class SoraWM:
                 "b_ref_mode": "middle",
                 "gpu": "0",
             }
-            if original_bitrate:
+            if source_faithful:
+                # Constant-quality mode must not be constrained by a source-derived
+                # bitrate ceiling on complex scenes.
+                options["video_bitrate"] = "0"
+            elif original_bitrate:
                 target_bitrate = int(int(original_bitrate) * 1.2)
                 options["video_bitrate"] = str(target_bitrate)
                 options["maxrate"] = str(int(target_bitrate * 1.5))
@@ -160,18 +207,97 @@ class SoraWM:
             "vcodec": "libx264",
             "preset": "slow",
         }
-        if original_bitrate:
+        if output_quality == OutputQuality.SOURCE_FAITHFUL:
+            options["crf"] = "16"
+        elif original_bitrate:
             options["video_bitrate"] = str(int(int(original_bitrate) * 1.2))
         else:
             options["crf"] = "18"
         return options
+
+    @staticmethod
+    def _bbox_has_area(bbox) -> bool:
+        if bbox is None or len(bbox) < 4:
+            return False
+        return float(bbox[2]) > float(bbox[0]) and float(bbox[3]) > float(bbox[1])
+
+    @staticmethod
+    def _preserve_unmodified_input(
+        input_video_path: Path,
+        output_video_path: Path,
+    ) -> None:
+        """Atomically preserve a video whose detector found no watermark."""
+        input_video_path = Path(input_video_path)
+        output_video_path = Path(output_video_path)
+        if input_video_path.resolve() == output_video_path.resolve():
+            logger.info("No watermark detected; the source path is already the output")
+            return
+
+        output_video_path.parent.mkdir(parents=True, exist_ok=True)
+        suffix = output_video_path.suffix or input_video_path.suffix or ".video"
+        staging_path = output_video_path.parent / (
+            f".{output_video_path.stem}.{uuid4().hex}.passthrough{suffix}"
+        )
+        try:
+            if input_video_path.suffix.casefold() == output_video_path.suffix.casefold():
+                shutil.copy2(input_video_path, staging_path)
+            else:
+                command = [
+                    get_ffmpeg_executable(),
+                    "-hide_banner",
+                    "-loglevel",
+                    "error",
+                    "-y",
+                    "-i",
+                    str(input_video_path),
+                    "-map",
+                    "0",
+                    "-map_metadata",
+                    "0",
+                    "-map_chapters",
+                    "0",
+                    "-c",
+                    "copy",
+                    str(staging_path),
+                ]
+                result = subprocess.run(
+                    command,
+                    capture_output=True,
+                    check=False,
+                )
+                if result.returncode != 0:
+                    error = result.stderr.decode(errors="replace").strip()
+                    raise RuntimeError(
+                        "No watermark was detected, but FFmpeg could not "
+                        f"losslessly remux the source: {error or 'unknown error'}"
+                    )
+
+            staging_path.replace(output_video_path)
+        finally:
+            with suppress(OSError):
+                staging_path.unlink()
+
+        logger.info(
+            "No watermark detected; preserved the source without re-encoding at: {}",
+            output_video_path,
+        )
 
     def run(
         self,
         input_video_path: Path,
         output_video_path: Path,
         progress_callback: Callable[[int], None] | None = None,
+        output_quality: OutputQuality | str | None = None,
     ):
+        input_video_path = Path(input_video_path)
+        output_video_path = Path(output_video_path)
+        output_quality = _resolve_output_quality(output_quality)
+        if (
+            output_quality == OutputQuality.LOSSLESS_MASTER
+            and output_video_path.suffix.casefold() != ".mkv"
+        ):
+            raise ValueError("The lossless-master profile requires an .mkv output path")
+
         input_video_loader = VideoLoader(input_video_path)
         output_video_path.parent.mkdir(parents=True, exist_ok=True)
         width = input_video_loader.width
@@ -180,7 +306,6 @@ class SoraWM:
         total_frames = input_video_loader.total_frames
 
         temp_output_path = output_video_path.parent / f"temp_{output_video_path.name}"
-        output_options = self._get_output_options(input_video_loader.original_bitrate)
 
         frame_bboxes = {}
         detect_missed = []
@@ -190,7 +315,11 @@ class SoraWM:
         logger.debug(
             f"total frames: {total_frames}, fps: {fps}, width: {width}, height: {height}"
         )
-        logger.info("Runtime profile: {}", self.runtime_summary)
+        logger.info(
+            "Runtime profile: {} | output {}",
+            self.runtime_summary,
+            output_quality.value,
+        )
         detected_frames = 0
         with tqdm(total=total_frames, desc="Detect watermarks") as progress_bar:
             for frame_batch in _frame_batches(
@@ -223,6 +352,18 @@ class SoraWM:
                 detected_frames,
             )
             total_frames = detected_frames
+
+        if detected_frames == 0:
+            raise RuntimeError("FFmpeg decoded zero video frames")
+
+        if not any(
+            self._bbox_has_area(frame_info["bbox"])
+            for frame_info in frame_bboxes.values()
+        ):
+            self._preserve_unmodified_input(input_video_path, output_video_path)
+            if progress_callback:
+                progress_callback(99)
+            return
 
         logger.debug(f"detect missed frames: {detect_missed}")
         # logger.debug(f"bbox centers: \n{bbox_centers}")
@@ -269,6 +410,15 @@ class SoraWM:
             del bbox_centers
             del detect_missed
 
+        output_options = self._get_output_options(
+            input_video_loader.original_bitrate,
+            output_quality,
+        )
+        output_options.update(
+            input_video_loader.get_output_color_options(
+                rgb_lossless=output_quality == OutputQuality.LOSSLESS_MASTER,
+            )
+        )
         input_video_loader = VideoLoader(input_video_path)
         process_out = (
             ffmpeg.input(
@@ -276,7 +426,7 @@ class SoraWM:
                 format="rawvideo",
                 pix_fmt="bgr24",
                 s=f"{width}x{height}",
-                r=fps,
+                r=input_video_loader.frame_rate,
             )
             .output(str(temp_output_path), **output_options)
             .overwrite_output()
@@ -345,7 +495,9 @@ class SoraWM:
                     temp_output_path.unlink()
 
         if encoder_return_code != 0:
-            raise RuntimeError(f"{self.encoder} failed while encoding the output video")
+            raise RuntimeError(
+                f"{output_options['vcodec']} failed while encoding the output video"
+            )
 
         # 95% - 99%
         if progress_callback:
@@ -359,46 +511,144 @@ class SoraWM:
     def merge_audio_track(
         self, input_video_path: Path, temp_output_path: Path, output_video_path: Path
     ):
-        logger.info("Merging audio track...")
+        logger.info("Preserving source audio and metadata...")
         try:
             probe = ffmpeg.probe(str(input_video_path))
-            has_audio = any(
-                stream.get("codec_type") == "audio" for stream in probe["streams"]
-            )
+            streams = probe.get("streams", [])
+            audio_streams = [
+                stream for stream in streams if stream.get("codec_type") == "audio"
+            ]
         except Exception as exc:
             raise AudioMergeError(temp_output_path, exc) from exc
 
+        has_audio = bool(audio_streams)
+        has_ancillary_streams = any(
+            stream.get("codec_type") in {"subtitle", "data", "attachment"}
+            for stream in streams
+        )
+        mux_suffix = output_video_path.suffix or ".mp4"
+        mux_output_path = output_video_path.parent / (
+            f".{output_video_path.stem}.{uuid4().hex}.mux{mux_suffix}"
+        )
+
+        attempts: list[tuple[bool, str, str | None]] = [(True, "copy", None)]
+        if has_ancillary_streams:
+            attempts.append((False, "copy", None))
         if has_audio:
-            mux_suffix = output_video_path.suffix or ".mp4"
-            mux_output_path = output_video_path.parent / (
-                f".{output_video_path.stem}.{uuid4().hex}.mux{mux_suffix}"
+            channel_count = max(
+                (int(stream.get("channels", 2)) for stream in audio_streams),
+                default=2,
             )
-            try:
-                video_stream = ffmpeg.input(str(temp_output_path))
-                audio_stream = ffmpeg.input(str(input_video_path)).audio
-                (
-                    ffmpeg.output(
-                        video_stream,
-                        audio_stream,
-                        str(mux_output_path),
-                        vcodec="copy",
-                        acodec="aac",
-                    )
-                    .overwrite_output()
-                    .run(quiet=True)
+            fallback_kbps = min(max(channel_count * 128, 256), 768)
+            attempts.append((False, "aac", f"{fallback_kbps}k"))
+
+        last_error: Exception | None = None
+        for include_ancillary, audio_codec, audio_bitrate in attempts:
+            with suppress(OSError):
+                mux_output_path.unlink()
+            command = [
+                get_ffmpeg_executable(),
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-y",
+                "-i",
+                str(temp_output_path),
+                "-i",
+                str(input_video_path),
+                "-map",
+                "0:v:0",
+                "-map",
+                "1:a?",
+            ]
+            if include_ancillary:
+                command.extend(
+                    [
+                        "-map",
+                        "1:s?",
+                        "-map",
+                        "1:d?",
+                        "-map",
+                        "1:t?",
+                    ]
                 )
-                mux_output_path.replace(output_video_path)
-            except Exception as exc:
-                with suppress(OSError):
-                    mux_output_path.unlink()
-                raise AudioMergeError(temp_output_path, exc) from exc
-            else:
-                # The video-only intermediate is expendable only after atomic commit.
+            command.extend(
+                [
+                    "-map_metadata",
+                    "1",
+                    "-map_metadata:s:v:0",
+                    "1:s:v:0",
+                    "-map_chapters",
+                    "1",
+                    "-c:v",
+                    "copy",
+                    "-c:a",
+                    audio_codec,
+                ]
+            )
+            if audio_bitrate:
+                command.extend(["-b:a", audio_bitrate])
+            if include_ancillary:
+                command.extend(
+                    [
+                        "-c:s",
+                        "copy",
+                        "-c:d",
+                        "copy",
+                        "-c:t",
+                        "copy",
+                    ]
+                )
+            if mux_suffix.casefold() in {".mp4", ".mov"}:
+                command.extend(["-movflags", "+faststart"])
+            command.append(str(mux_output_path))
+
+            result = subprocess.run(
+                command,
+                capture_output=True,
+                check=False,
+            )
+            if result.returncode == 0:
+                try:
+                    mux_output_path.replace(output_video_path)
+                except OSError as exc:
+                    with suppress(OSError):
+                        mux_output_path.unlink()
+                    raise AudioMergeError(temp_output_path, exc) from exc
                 with suppress(OSError):
                     temp_output_path.unlink()
-        else:
-            logger.info("No audio track found; keeping the cleaned video only")
+                if not has_audio:
+                    logger.info("No source audio track; preserved source metadata")
+                elif audio_codec == "copy":
+                    logger.info("Copied compatible source audio without re-encoding")
+                else:
+                    logger.warning(
+                        "Source audio could not be copied into {}; used AAC {} fallback",
+                        mux_suffix,
+                        audio_bitrate,
+                    )
+                if has_ancillary_streams and not include_ancillary:
+                    logger.warning(
+                        "The output container could not preserve ancillary source streams"
+                    )
+                logger.info("Saved cleaned video at: {}", output_video_path)
+                return
+
+            error = result.stderr.decode(errors="replace").strip()
+            last_error = RuntimeError(error or "FFmpeg mux failed")
+
+        with suppress(OSError):
+            mux_output_path.unlink()
+        if not has_audio:
+            logger.warning(
+                "Source metadata could not be remuxed; keeping the cleaned video only"
+            )
             temp_output_path.replace(output_video_path)
+        else:
+            raise AudioMergeError(
+                temp_output_path,
+                last_error or RuntimeError("FFmpeg mux failed"),
+            )
 
         logger.info("Saved cleaned video at: {}", output_video_path)
 

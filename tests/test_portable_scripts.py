@@ -40,6 +40,10 @@ class PortableScriptTests(unittest.TestCase):
         ):
             self.assertIn(f'"{readme}"', builder)
 
+        self.assertIn("Safeguarded existing portable user_data", builder)
+        self.assertIn("Restored existing portable user_data", builder)
+        self.assertIn("includes_models = $includesModels", builder)
+
     def test_zip64_builder_uses_one_top_level_folder(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = Path(temp_dir)

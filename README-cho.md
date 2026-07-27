@@ -25,13 +25,15 @@
 
 Ilʋppʋt Sora video watermark a̱ pisa micha kashuffi. Video achʋffa micha
 video lawa a̱ kashuffi. Video achʋffa moma yʋt lushoma ma̱, mihmak haiyaka
-micha output folder anu̱ka `<original-name>_clean.mp4` hochefo hosh ilatoba.
+micha output folder anu̱ka source container isht
+`<original-name>_clean.<source-suffix>`, ki̱ma lossless master ka
+`<original-name>_clean.mkv`, hochefo hosh ilatoba.
 
 **Project description:** Windows-portable Sora watermark cleaner; multi-file
-batch, individual clean outputs, LaMa, E2FGVI-HQ, NVENC, RTX 50-series CUDA
-tuning, micha five-language web UI. E2FGVI-HQ isht toksʋli ma̱ CUDA yʋt
-poiyulla; LaMa yʋt CPU fallback eshi, amba sʋlaha. Lilitari yʋt
-achukmʋlichi tuk.
+batch, individual clean outputs, LaMa, E2FGVI-HQ, NVENC, source-faithful micha
+lossless-master output profile, RTX 50-series CUDA tuning, micha five-language
+web UI. E2FGVI-HQ isht toksʋli ma̱ CUDA yʋt poiyulla; LaMa yʋt CPU fallback
+eshi, amba sʋlaha. Lilitari yʋt achukmʋlichi tuk.
 
 Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
 
@@ -49,13 +51,19 @@ Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
 - GPU memory yʋt stable a̱sha ka, video yʋt achʋffa hosh queue anu̱ka
   toksʋli.
 - Video lushoma achʋffa moma yʋt mihmak web UI anu̱ka haiyaka micha listed
-  output folder anu̱ka individual `*_clean.mp4` hosh ilatoba.
+  output folder anu̱ka source container isht individual `*_clean`, ki̱ma
+  lossless master ka `*_clean.mkv`, hosh ilatoba.
 - Web UI anumpa yʋt English, Russian, Ukrainian, German, micha Chahta
   Anumpa anu̱ka atokoli ahinla; **English yʋt default**.
 - LaMa yʋt frame batch isht pʋlhki hosh toksʋli; E2FGVI-HQ yʋt temporal
   context isht toksʋli.
-- H.264 NVENC yʋt output a̱ encode; NVENC toksʋli kiyo ma̱, x264 fallback
-  yʋt ilet ishtia.
+- Balanced H.264, high-quality H.264, micha FFV1 lossless-master profile yʋt
+  atokoli ahinla; NVENC toksʋli kiyo ma̱, x264 fallback yʋt ilet ishtia.
+- Watermark ik pisa video yʋt exact passthrough isht ilatoba; re-encode kiyo.
+- Compatible source audio yʋt bit-for-bit a̱ copy; container yʋt ik
+  a̱lhpiso ma̱ bano, high-quality AAC fallback a̱ ishtia.
+- Source frame rate, color tag, container metadata, micha chapter yʋt output
+  format a̱lhpisa ma̱ a̱ ihollo.
 - Windows dependencies moma yʋt exact version micha SHA-256 isht
   ʋlhpisa; Python, pip, FFmpeg, micha model file tuchina yʋt atomic
   installation isht ilatoba.
@@ -72,7 +80,8 @@ Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
 |---|---|---|
 | **LaMa (Pʋlhki / Fast)** | NVIDIA CUDA yʋt achukma, amba poiyulla kiyo — **NVIDIA CUDA recommended, not mandatory** | CPU fallback eshi, amba sʋlaha fehna |
 | **E2FGVI-HQ (Temporal achukma / Quality)** | **NVIDIA GPU micha working CUDA driver yʋt poiyulla — required** | Neighboring frames isht flicker a̱ iskitinichi |
-| **NVENC output** | Compatible NVIDIA driver/GPU yʋt poiyulla | NVENC toksʋli kiyo ma̱, x264 a̱ ilet atokoli |
+| **High-quality output** | Compatible NVIDIA driver/GPU yʋt achukma | NVENC P7/CQ16; NVENC toksʋli kiyo ma̱ x264 a̱ ilet atokoli |
+| **Lossless master** | CPU FFV1 encoder yʋt portable runtime anu̱ka a̱sha | MKV file yʋt holisso fehna; archive micha editing isht ikbi |
 
 Portable runtime anu̱ka PyTorch CUDA 13.2 library moma a̱sha. User yʋt CUDA
 Toolkit, system Python, Git, FFmpeg install, ki̱ma `PATH` inlʋchi a̱ poiyulla
@@ -160,6 +169,26 @@ context isht frame-to-frame flicker a̱ iskitinichi. RTX 5070 Ti profile yʋt:
 > **License warning:** E2FGVI-HQ micha checkpoint yʋt **CC BY-NC 4.0**.
 > Commercial use yʋt ik ʋlhpeso, separate permission eshi kiyo hoke.
 
+## Output quality micha source preservation
+
+Web UI yʋt **High quality — recommended** isht default. CUDA system anu̱ka
+profile ilʋppa yʋt NVENC P7, CQ16, full-resolution multipass analysis, micha
+source bitrate ceiling iksho hosh isht toksʋli. H.264 yʋt lossy moma; amba
+video a̱ ik resize kiyo micha ik upscale kiyo. Balanced profile yʋt P6/CQ18
+isht file iskitini micha pʋlhki hosh ikbi.
+
+**Lossless master** yʋt cleaned BGR frame a̱ FFV1 level 3 isht MKV anu̱ka
+talali. Lossy video generation inla iksho, amba file yʋt holisso fehna micha
+Windows/browser native playback yʋt iskitini. VLC, mpv, FFmpeg, ki̱ma
+FFV1-capable editor yʋt recommended.
+
+Detector yʋt decoded frame moma anu̱ka watermark ik pisa ma̱, normal profile
+yʋt source file a̱ bit-for-bit `_clean` hochefo isht copy; decode micha
+re-encode kiyo. Lossless MKV profile ka, source stream moma a̱ re-encode kiyo
+hosh MKV anu̱ka remux. Edited video ka, compatible source audio yʋt re-encode
+kiyo hosh copy; output container yʋt original audio codec ik a̱lhpiso ma̱ bano,
+AAC conversion a̱ ishtia.
+
 ## Video lawa isht toksʋli — Batch processing
 
 **Browse and add videos** a̱ click hosh Windows multi-file picker a̱ tiwwi.
@@ -173,12 +202,14 @@ micha cleaner yʋt loaded hosh a̱sha. Video achʋffa yʋt lushoma ma̱, mihmak
 completed-files list anu̱ka haiyaka micha displayed output folder anu̱ka
 ilatoba.
 
-Output hochefo yʋt original stem micha `_clean.mp4`:
+Normal output yʋt source container suffix a̱ ihollo; lossless master yʋt
+`_clean.mkv`:
 
 ```text
 example.mp4          -> example_clean.mp4
+example.mov          -> example_clean.mov
 example.mp4 (again)  -> example_2_clean.mp4
-example.mp4 (again)  -> example_3_clean.mp4
+example.mp4 (lossless master) -> example_clean.mkv
 ```
 
 **Result ZIP iksho.** Web UI yʋt batch moma taha a̱ ik hoyo; ZIP a̱ ik ikbo.
@@ -225,7 +256,7 @@ Python isht toksʋli:
 from pathlib import Path
 
 from sorawm.core import SoraWM
-from sorawm.schemas import CleanerType
+from sorawm.schemas import CleanerType, OutputQuality
 
 input_path = Path("input.mp4")
 output_path = Path("cleaned.mp4")
@@ -236,7 +267,11 @@ cleaner = SoraWM(cleaner_type=CleanerType.LAMA)
 # Temporal achukma (NVIDIA CUDA yʋt poiyulla):
 # cleaner = SoraWM(cleaner_type=CleanerType.E2FGVI_HQ)
 
-cleaner.run(input_path, output_path)
+cleaner.run(
+    input_path,
+    output_path,
+    output_quality=OutputQuality.SOURCE_FAITHFUL,
+)
 ```
 
 ## Advanced overrides
@@ -247,7 +282,8 @@ yʋt optional:
 - `SORAWM_DETECTION_BATCH_SIZE`
 - `SORAWM_INPAINT_BATCH_SIZE`
 - `SORAWM_USE_NVENC=0` — software x264 a̱ force
-- `SORAWM_NVENC_PRESET` micha `SORAWM_NVENC_CQ`
+- `SORAWM_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
+- `SORAWM_NVENC_PRESET`, `SORAWM_NVENC_CQ`, micha `SORAWM_NVENC_MULTIPASS`
 - `SORAWM_GRADIO_PORT` — fixed local port
 - `SORAWM_E2FGVI_CLIP_LENGTH`
 - `SORAWM_E2FGVI_OVERLAP`

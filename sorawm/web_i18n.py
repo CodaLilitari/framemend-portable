@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from typing import Any
 
-
 DEFAULT_LANGUAGE = "en"
 
 LANGUAGE_CHOICES = [
@@ -27,7 +26,8 @@ ENGLISH = {
         "### Remove watermarks from one video or a whole batch\n\n"
         "Choose one or more videos. Each finished result appears immediately "
         "and is saved to the listed output folder as "
-        "`<original-name>_clean.mp4`."
+        "`<original-name>_clean` with its source container, or as MKV for a "
+        "lossless master."
     ),
     "runtime": (
         "**Acceleration:** {device} | YOLO {detector_precision} batch "
@@ -49,6 +49,16 @@ ENGLISH = {
     ),
     "mode_lama": "Fast — LaMa",
     "mode_e2fgvi": "Temporal Quality — E2FGVI-HQ (CUDA required, slower)",
+    "encoder_lossless": "FFV1 lossless master (CPU)",
+    "output_quality_label": "Output quality",
+    "output_quality_info": (
+        "High quality is the default. Videos with no detected watermark are "
+        "preserved without re-encoding. Lossless master stores edited frames "
+        "as FFV1/MKV and can be extremely large. No profile upscales."
+    ),
+    "quality_balanced": "Balanced — smaller and faster (lossy)",
+    "quality_source_faithful": "High quality — recommended (still lossy)",
+    "quality_lossless_master": "Lossless master — FFV1/MKV (very large)",
     "select_heading": "### 📤 Select videos",
     "select_help": (
         "Use **Browse and add videos** to open the Windows multi-file picker "
@@ -66,8 +76,9 @@ ENGLISH = {
         "### 📝 How it works\n"
         "1. Select one or many MP4, MOV, AVI, or MKV videos\n"
         "2. Choose LaMa or E2FGVI-HQ\n"
-        "3. Start the queue once; videos run one at a time for stable GPU use\n"
-        "4. Each completed `*_clean.mp4` appears immediately and remains in "
+        "3. Choose balanced, high-quality, or lossless-master output\n"
+        "4. Start the queue once; videos run one at a time for stable GPU use\n"
+        "5. Each completed `*_clean` video appears immediately and remains in "
         "the listed output folder\n\n"
         "**No ZIP step:** results stay as individual video files."
     ),
@@ -81,7 +92,7 @@ ENGLISH = {
     ),
     "phase_detect": "🔍 Detecting watermarks",
     "phase_remove": "🧹 Removing watermarks",
-    "phase_audio": "🎵 Merging audio",
+    "phase_audio": "🎵 Preserving audio and metadata",
     "progress_start": "🚀 Starting video {index}/{total}: {name}",
     "progress_complete": "✅ Queue complete",
     "no_videos": "⚠️ Select one or more videos first.",
@@ -122,7 +133,8 @@ RUSSIAN = {
         "### Удаление водяных знаков из одного видео или целой партии\n\n"
         "Выберите одно или несколько видео. Каждый готовый результат появится "
         "сразу и будет сохранён в указанной папке под именем "
-        "`<исходное-имя>_clean.mp4`."
+        "`<исходное-имя>_clean` в исходном контейнере или как MKV для "
+        "мастер-копии без потерь."
     ),
     "runtime": (
         "**Ускорение:** {device} | YOLO {detector_precision}, пакет "
@@ -145,6 +157,17 @@ RUSSIAN = {
     ),
     "mode_lama": "Быстро — LaMa",
     "mode_e2fgvi": "Качество во времени — E2FGVI-HQ (требуется CUDA, медленнее)",
+    "encoder_lossless": "FFV1 без потерь (CPU)",
+    "output_quality_label": "Качество вывода",
+    "output_quality_info": (
+        "По умолчанию выбрано высокое качество. Видео без обнаруженного "
+        "водяного знака сохраняются без перекодирования. Мастер-копия без "
+        "потерь хранит обработанные кадры как FFV1/MKV и может быть очень "
+        "большой. Ни один профиль не увеличивает разрешение."
+    ),
+    "quality_balanced": "Сбалансированно — меньше и быстрее (с потерями)",
+    "quality_source_faithful": "Высокое качество — рекомендуется (с потерями)",
+    "quality_lossless_master": "Мастер без потерь — FFV1/MKV (очень большой)",
     "select_heading": "### 📤 Выберите видео",
     "select_help": (
         "Нажмите **Обзор и добавление видео**, чтобы открыть системный выбор "
@@ -162,9 +185,10 @@ RUSSIAN = {
         "### 📝 Как это работает\n"
         "1. Выберите одно или несколько видео MP4, MOV, AVI или MKV\n"
         "2. Выберите LaMa или E2FGVI-HQ\n"
-        "3. Запустите очередь один раз; для стабильной работы GPU видео "
+        "3. Выберите сбалансированный, высококачественный вывод или мастер без потерь\n"
+        "4. Запустите очередь один раз; для стабильной работы GPU видео "
         "обрабатываются по одному\n"
-        "4. Каждый готовый файл `*_clean.mp4` сразу появляется ниже и "
+        "5. Каждый готовый файл `*_clean` сразу появляется ниже и "
         "остаётся в указанной папке\n\n"
         "**Без ZIP:** результаты сохраняются отдельными видеофайлами."
     ),
@@ -178,7 +202,7 @@ RUSSIAN = {
     ),
     "phase_detect": "🔍 Поиск водяных знаков",
     "phase_remove": "🧹 Удаление водяных знаков",
-    "phase_audio": "🎵 Объединение аудио",
+    "phase_audio": "🎵 Сохранение аудио и метаданных",
     "progress_start": "🚀 Запуск видео {index}/{total}: {name}",
     "progress_complete": "✅ Очередь завершена",
     "no_videos": "⚠️ Сначала выберите одно или несколько видео.",
@@ -219,7 +243,8 @@ UKRAINIAN = {
         "### Видалення водяних знаків з одного відео або цілої добірки\n\n"
         "Виберіть одне або кілька відео. Кожен готовий результат з’явиться "
         "одразу та буде збережений у вказаній папці під назвою "
-        "`<початкова-назва>_clean.mp4`."
+        "`<початкова-назва>_clean` у початковому контейнері або як MKV для "
+        "майстер-копії без втрат."
     ),
     "runtime": (
         "**Прискорення:** {device} | YOLO {detector_precision}, пакет "
@@ -242,6 +267,17 @@ UKRAINIAN = {
     ),
     "mode_lama": "Швидко — LaMa",
     "mode_e2fgvi": "Часова якість — E2FGVI-HQ (потрібна CUDA, повільніше)",
+    "encoder_lossless": "FFV1 без втрат (CPU)",
+    "output_quality_label": "Якість виведення",
+    "output_quality_info": (
+        "За замовчуванням вибрано високу якість. Відео без виявленого "
+        "водяного знака зберігаються без перекодування. Майстер-копія без "
+        "втрат зберігає оброблені кадри як FFV1/MKV і може бути дуже великою. "
+        "Жоден профіль не збільшує роздільну здатність."
+    ),
+    "quality_balanced": "Збалансовано — менше й швидше (зі втратами)",
+    "quality_source_faithful": "Висока якість — рекомендовано (зі втратами)",
+    "quality_lossless_master": "Майстер без втрат — FFV1/MKV (дуже великий)",
     "select_heading": "### 📤 Виберіть відео",
     "select_help": (
         "Натисніть **Огляд і додавання відео**, щоб відкрити системний вибір "
@@ -259,9 +295,10 @@ UKRAINIAN = {
         "### 📝 Як це працює\n"
         "1. Виберіть одне або кілька відео MP4, MOV, AVI чи MKV\n"
         "2. Виберіть LaMa або E2FGVI-HQ\n"
-        "3. Запустіть чергу один раз; для стабільної роботи GPU відео "
+        "3. Виберіть збалансований, високоякісний вихід або майстер без втрат\n"
+        "4. Запустіть чергу один раз; для стабільної роботи GPU відео "
         "обробляються по одному\n"
-        "4. Кожен готовий файл `*_clean.mp4` одразу з’являється нижче та "
+        "5. Кожен готовий файл `*_clean` одразу з’являється нижче та "
         "залишається у вказаній папці\n\n"
         "**Без ZIP:** результати зберігаються окремими відеофайлами."
     ),
@@ -275,7 +312,7 @@ UKRAINIAN = {
     ),
     "phase_detect": "🔍 Пошук водяних знаків",
     "phase_remove": "🧹 Видалення водяних знаків",
-    "phase_audio": "🎵 Об’єднання аудіо",
+    "phase_audio": "🎵 Збереження аудіо та метаданих",
     "progress_start": "🚀 Запуск відео {index}/{total}: {name}",
     "progress_complete": "✅ Чергу завершено",
     "no_videos": "⚠️ Спочатку виберіть одне або кілька відео.",
@@ -317,7 +354,8 @@ GERMAN = {
         "### Wasserzeichen aus einem Video oder einem ganzen Stapel entfernen\n\n"
         "Wählen Sie ein oder mehrere Videos aus. Jedes fertige Ergebnis "
         "erscheint sofort und wird im angegebenen Ausgabeordner als "
-        "`<Originalname>_clean.mp4` gespeichert."
+        "`<Originalname>_clean` im ursprünglichen Container oder als MKV-"
+        "Verlustfrei-Master gespeichert."
     ),
     "runtime": (
         "**Beschleunigung:** {device} | YOLO {detector_precision}, Stapel "
@@ -340,6 +378,17 @@ GERMAN = {
     ),
     "mode_lama": "Schnell — LaMa",
     "mode_e2fgvi": "Zeitliche Qualität — E2FGVI-HQ (CUDA nötig, langsamer)",
+    "encoder_lossless": "FFV1 verlustfrei (CPU)",
+    "output_quality_label": "Ausgabequalität",
+    "output_quality_info": (
+        "Hohe Qualität ist voreingestellt. Videos ohne erkanntes "
+        "Wasserzeichen bleiben ohne Neukodierung erhalten. Der verlustfreie "
+        "Master speichert bearbeitete Frames als FFV1/MKV und kann extrem "
+        "groß sein. Kein Profil skaliert die Auflösung hoch."
+    ),
+    "quality_balanced": "Ausgewogen — kleiner und schneller (verlustbehaftet)",
+    "quality_source_faithful": "Hohe Qualität — empfohlen (verlustbehaftet)",
+    "quality_lossless_master": "Verlustfreier Master — FFV1/MKV (sehr groß)",
     "select_heading": "### 📤 Videos auswählen",
     "select_help": (
         "Öffnen Sie mit **Videos durchsuchen und hinzufügen** die Windows-"
@@ -358,9 +407,10 @@ GERMAN = {
         "### 📝 So funktioniert es\n"
         "1. Wählen Sie ein oder mehrere MP4-, MOV-, AVI- oder MKV-Videos\n"
         "2. Wählen Sie LaMa oder E2FGVI-HQ\n"
-        "3. Starten Sie die Warteschlange einmal; für eine stabile GPU-"
+        "3. Wählen Sie ausgewogene, hohe oder verlustfreie Ausgabequalität\n"
+        "4. Starten Sie die Warteschlange einmal; für eine stabile GPU-"
         "Nutzung werden Videos nacheinander verarbeitet\n"
-        "4. Jede fertige Datei `*_clean.mp4` erscheint sofort unten und "
+        "5. Jede fertige Datei `*_clean` erscheint sofort unten und "
         "bleibt im angegebenen Ausgabeordner\n\n"
         "**Kein ZIP-Schritt:** Ergebnisse bleiben einzelne Videodateien."
     ),
@@ -374,7 +424,7 @@ GERMAN = {
     ),
     "phase_detect": "🔍 Wasserzeichen werden erkannt",
     "phase_remove": "🧹 Wasserzeichen werden entfernt",
-    "phase_audio": "🎵 Audio wird zusammengeführt",
+    "phase_audio": "🎵 Audio und Metadaten werden erhalten",
     "progress_start": "🚀 Video {index}/{total} wird gestartet: {name}",
     "progress_complete": "✅ Warteschlange abgeschlossen",
     "no_videos": "⚠️ Wählen Sie zuerst ein oder mehrere Videos aus.",
@@ -421,7 +471,8 @@ CHOCTAW = {
         "### Video achʋffa / video lawa a̱ watermark kashuffi\n\n"
         "Video achʋffa / video lawa a̱ atokoli. Output achʋffa moma yʋt "
         "lushoma ma̱, mihmak haiyaka micha output folder anu̱ka "
-        "`<original-name>_clean.mp4` hochefo hosh ilatoba."
+        "`<original-name>_clean` hochefo micha source container, or lossless "
+        "master ka MKV hosh ilatoba."
     ),
     "runtime": (
         "**Pʋlhki:** {device} | YOLO {detector_precision} batch "
@@ -444,6 +495,16 @@ CHOCTAW = {
     ),
     "mode_lama": "Pʋlhki — LaMa",
     "mode_e2fgvi": ("Temporal achukma — E2FGVI-HQ (CUDA yʋt poiyulla; sʋlaha)"),
+    "encoder_lossless": "FFV1 lossless master (CPU)",
+    "output_quality_label": "Output quality",
+    "output_quality_info": (
+        "High quality yʋt default. Watermark ik pisa video yʋt re-encode "
+        "kiyo hosh ilatoba. Lossless master yʋt frame kashofa FFV1/MKV hosh "
+        "ilhpakchi, amba file yʋt holisso. Profile ikbi moma yʋt upscale kiyo."
+    ),
+    "quality_balanced": "Balanced — file iskitini micha pʋlhki (lossy)",
+    "quality_source_faithful": "High quality — recommended (lossy)",
+    "quality_lossless_master": "Lossless master — FFV1/MKV (file holisso)",
     "select_heading": "### 📤 Video atokoli",
     "select_help": (
         "Windows multi-file picker a̱ tiwwi ka, "
@@ -462,9 +523,10 @@ CHOCTAW = {
         "### 📝 Isht toksʋli\n"
         "1. MP4, MOV, AVI, or MKV video achʋffa / video lawa a̱ atokoli\n"
         "2. LaMa / E2FGVI-HQ a̱ atokoli\n"
-        "3. Queue a̱ achʋffa ishtia; GPU yʋt stable toksʋli ka, video "
+        "3. Balanced, high quality, or lossless master a̱ atokoli\n"
+        "4. Queue a̱ achʋffa ishtia; GPU yʋt stable toksʋli ka, video "
         "yʋt achʋffa hosh toksʋli\n"
-        "4. File `*_clean.mp4` achʋffa moma yʋt lushoma ma̱, mihmak "
+        "5. File `*_clean` achʋffa moma yʋt lushoma ma̱, mihmak "
         "haiyaka micha output folder anu̱ka ilatoba\n\n"
         "**ZIP kiyo:** output yʋt individual video file hosh ilatoba."
     ),
@@ -478,7 +540,7 @@ CHOCTAW = {
     ),
     "phase_detect": "🔍 Watermark pisa",
     "phase_remove": "🧹 Watermark kashuffi",
-    "phase_audio": "🎵 Audio ittichakʋli",
+    "phase_audio": "🎵 Audio micha metadata a̱ ihollo",
     "progress_start": "🚀 Video {index}/{total} ishtia: {name}",
     "progress_complete": "✅ Queue yʋt lushoma",
     "no_videos": "⚠️ Ʋmmona, video achʋffa / video lawa a̱ atokoli.",

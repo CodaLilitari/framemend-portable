@@ -17,9 +17,9 @@ nur für Videos, die Ihnen gehören oder die Sie bearbeiten dürfen.
 
 **Projektbeschreibung:** Windows-portabler Sora-Wasserzeichenentferner mit
 Mehrdatei-Stapelverarbeitung, einzelnen Ausgabevideos, LaMa, E2FGVI-HQ, NVENC,
-CUDA-Optimierung für die RTX-50-Serie und einer Weboberfläche in fünf Sprachen.
-E2FGVI-HQ erfordert CUDA; LaMa bietet einen langsameren CPU-Fallback. Erweitert
-von Lilitari.
+quellenschonenden und verlustfreien Ausgabeprofilen, CUDA-Optimierung für die
+RTX-50-Serie und einer Weboberfläche in fünf Sprachen. E2FGVI-HQ erfordert
+CUDA; LaMa bietet einen langsameren CPU-Fallback. Erweitert von Lilitari.
 
 <table>
   <tr>
@@ -44,11 +44,19 @@ von Lilitari.
 - Mehrfachauswahl über den Dateidialog, wiederholtes Hinzufügen weiterer
   Dateigruppen und Drag-and-drop
 - Sequenzielle GPU-Verarbeitung: Jedes fertige Video wird sofort als einzelne
-  Datei `*_clean.mp4` im angezeigten Ausgabeordner aufgeführt
+  Datei `*_clean` im Quellcontainer beziehungsweise als MKV-Master im
+  angezeigten Ausgabeordner aufgeführt
 - Umschaltbare Weboberfläche auf Englisch, Russisch, Ukrainisch, Deutsch und
   modernem Choctaw; Englisch ist immer die Standardsprache
 - Schneller, Frame-gebündelter LaMa-Modus und temporaler E2FGVI-HQ-Modus
-- H.264-Kodierung über NVENC mit automatischem Rückfall auf x264
+- Wählbare Profile für ausgewogene oder hochwertige H.264-Ausgabe sowie
+  verlustfreie FFV1-Master, mit NVENC-Beschleunigung und automatischem
+  Rückfall auf x264
+- Exakte Ausgabe ohne Neukodierung, wenn kein Wasserzeichen erkannt wird
+- Bitgenaues Kopieren kompatibler Audiospuren; hochwertiges AAC dient nur als
+  Kompatibilitäts-Rückfall
+- Bildrate, Farbangaben, Container-Metadaten und Kapitel der Quelle bleiben
+  erhalten, soweit das bearbeitete Ausgabeformat dies zulässt
 - Vollständiger Windows-Abhängigkeitssatz mit festgeschriebenen Hashes,
   SHA-256-Prüfung und atomarer Installation von Python, pip, FFmpeg und allen
   drei Modelldateien
@@ -66,7 +74,8 @@ von Lilitari.
 |---|---|---|
 | **LaMa (schnell)** | NVIDIA CUDA empfohlen, aber nicht erforderlich | Bietet einen wesentlich langsameren CPU-Fallback |
 | **E2FGVI-HQ (temporale Qualität)** | **NVIDIA-GPU mit funktionierendem CUDA-Treiber erforderlich** | Verwendet benachbarte Frames zur Verringerung von Flimmern |
-| **NVENC-Ausgabe** | Kompatible NVIDIA-GPU und kompatibler Treiber | Fällt automatisch auf x264 zurück |
+| **Hochwertige Ausgabe** | Kompatible NVIDIA-GPU und kompatibler Treiber empfohlen | NVENC P7/CQ16; fällt automatisch auf x264 zurück |
+| **Verlustfreier Master** | CPU-Encoder FFV1 ist enthalten | Sehr große MKV-Datei; für Archivierung und Weiterbearbeitung vorgesehen |
 
 Die portable Laufzeit enthält bereits die CUDA-13.2-Bibliotheken von PyTorch.
 Benutzer müssen **weder** CUDA Toolkit, System-Python, Git noch FFmpeg
@@ -160,6 +169,29 @@ die RTX 5070 Ti verwendet standardmäßig:
 E2FGVI-HQ und sein Checkpoint stehen unter **CC BY-NC 4.0** und dürfen ohne
 gesonderte Genehmigung nur nichtkommerziell verwendet werden.
 
+## Ausgabequalität und Quellenerhaltung
+
+Die Weboberfläche verwendet standardmäßig **Hohe Qualität — empfohlen**. Auf
+CUDA-Systemen nutzt dieses Profil NVENC P7, CQ16 und eine
+Vollauflösungs-Mehrfachanalyse ohne eine von der Quellbitrate abgeleitete
+Obergrenze. Es bleibt H.264 und ist daher weiterhin verlustbehaftet; das Video
+wird jedoch weder skaliert noch hochskaliert. Das ausgewogene Profil behält
+das kleinere und schnellere Verhalten mit P6/CQ18 bei.
+
+**Verlustfreier Master** speichert die bereinigten BGR-Frames als FFV1 Level 3
+in einem MKV-Container. Dadurch entsteht keine weitere verlustbehaftete
+Videogeneration. Die Dateien sind jedoch sehr groß und werden von Windows und
+Browsern nur eingeschränkt direkt wiedergegeben; empfohlen werden VLC, mpv,
+FFmpeg oder ein FFV1-fähiges Schnittprogramm.
+
+Wenn der Detektor in keinem dekodierten Frame ein Wasserzeichen findet, wird
+die Quelle bei den normalen Profilen bitgenau unter ihrem `_clean`-Namen
+kopiert, statt erneut dekodiert und kodiert zu werden. Beim verlustfreien
+MKV-Profil werden die vorhandenen Streams ohne Neukodierung umgepackt. Bei
+bearbeiteten Videos werden kompatible Quell-Audiospuren ohne Neukodierung
+kopiert; eine AAC-Konvertierung erfolgt nur, wenn der Ausgabecontainer den
+ursprünglichen Audiocodec nicht aufnehmen kann.
+
 ## Video-Stapelverarbeitung
 
 Klicken Sie auf **Videos durchsuchen und hinzufügen**, um den Windows-Dateidialog für die
@@ -172,11 +204,11 @@ in die Liste. Wählen Sie einen Bereinigungsmodus und klicken Sie einmal auf
 Die Videos werden nacheinander verarbeitet, um die GPU-Speichernutzung stabil
 zu halten, während der Detektor und das ausgewählte Bereinigungsmodell geladen
 bleiben. Sobald ein Video fertig ist, erscheint es in der Liste abgeschlossener
-Dateien und verbleibt im angezeigten Ausgabeordner. Der Dateiname besteht aus
-dem ursprünglichen Namensstamm und `_clean.mp4`; bei Namenskollisionen werden
-`name_2_clean.mp4`, `name_3_clean.mp4` und so weiter verwendet. Die
-Weboberfläche wartet nicht mehr auf ein gemeinsames Ergebnis-ZIP und erstellt
-auch keines.
+Dateien und verbleibt im angezeigten Ausgabeordner. Normale Ausgaben behalten
+die Container-Endung der Quelle, beispielsweise `name_clean.mp4` oder
+`name_clean.mov`; verlustfreie Master verwenden `name_clean.mkv`. Numerische
+Zusätze werden nur bei Namenskollisionen angefügt. Die Weboberfläche wartet
+nicht mehr auf ein gemeinsames Ergebnis-ZIP und erstellt auch keines.
 
 ## Sprachen der Weboberfläche
 
@@ -220,7 +252,7 @@ Grundlegende Python-Verwendung:
 from pathlib import Path
 
 from sorawm.core import SoraWM
-from sorawm.schemas import CleanerType
+from sorawm.schemas import CleanerType, OutputQuality
 
 input_path = Path("input.mp4")
 output_path = Path("cleaned.mp4")
@@ -231,7 +263,11 @@ cleaner = SoraWM(cleaner_type=CleanerType.LAMA)
 # Temporale Qualität (NVIDIA CUDA erforderlich):
 # cleaner = SoraWM(cleaner_type=CleanerType.E2FGVI_HQ)
 
-cleaner.run(input_path, output_path)
+cleaner.run(
+    input_path,
+    output_path,
+    output_quality=OutputQuality.SOURCE_FAITHFUL,
+)
 ```
 
 ## Erweiterte Einstellungen
@@ -242,7 +278,8 @@ optionale Umgebungsvariablen stehen zur Verfügung:
 - `SORAWM_DETECTION_BATCH_SIZE`
 - `SORAWM_INPAINT_BATCH_SIZE`
 - `SORAWM_USE_NVENC=0`, um Software-x264 zu erzwingen
-- `SORAWM_NVENC_PRESET` und `SORAWM_NVENC_CQ`
+- `SORAWM_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
+- `SORAWM_NVENC_PRESET`, `SORAWM_NVENC_CQ` und `SORAWM_NVENC_MULTIPASS`
 - `SORAWM_GRADIO_PORT`, um einen festen lokalen Port anzufordern
 - `SORAWM_E2FGVI_CLIP_LENGTH`
 - `SORAWM_E2FGVI_OVERLAP`

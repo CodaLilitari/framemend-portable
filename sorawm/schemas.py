@@ -6,3 +6,11 @@ class CleanerType(str, Enum):
 
     LAMA = "lama"
     E2FGVI_HQ = "e2fgvi_hq"
+
+
+class OutputQuality(str, Enum):
+    """Output fidelity profiles exposed by the application."""
+
+    BALANCED = "balanced"
+    SOURCE_FAITHFUL = "source_faithful"
+    LOSSLESS_MASTER = "lossless_master"
