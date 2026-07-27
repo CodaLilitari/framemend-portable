@@ -99,6 +99,8 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn("--require-hashes", bootstrap)
         self.assertIn("autobuild-2026-07-26-13-28", bootstrap)
         self.assertIn("Install-AppLocalRuntime", bootstrap)
+        self.assertIn("Set-EmbeddedPythonPath", bootstrap)
+        self.assertIn("-IncludeApplicationRoot", bootstrap)
         self.assertNotIn("releases/latest", bootstrap)
 
         preflight = (

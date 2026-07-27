@@ -134,6 +134,25 @@ function Invoke-Checked {
     }
 }
 
+function Set-EmbeddedPythonPath {
+    param(
+        [Parameter(Mandatory = $true)][string]$PythonDirectory,
+        [Parameter()][switch]$IncludeApplicationRoot
+    )
+
+    $pathFile = Join-Path $PythonDirectory "python312._pth"
+    $pathEntries = @(
+        "python312.zip",
+        ".",
+        "Lib\site-packages"
+    )
+    if ($IncludeApplicationRoot) {
+        $pathEntries += ".."
+    }
+    $pathEntries += "import site"
+    $pathEntries | Set-Content -LiteralPath $pathFile -Encoding ASCII
+}
+
 function Install-AppLocalRuntime {
     param([Parameter(Mandatory = $true)][string]$PythonDirectory)
 
@@ -257,20 +276,14 @@ if (
     # A prior first-run attempt may have finished package installation before a
     # later preflight step failed. Adopt it only after exact-version, dependency,
     # path, FFmpeg, and application-import validation.
-    $existingPth = Join-Path $pythonRoot "python312._pth"
-    if (Test-Path -LiteralPath $existingPth -PathType Leaf) {
-        @(
-            "python312.zip",
-            ".",
-            "Lib\site-packages",
-            "..",
-            "import site"
-        ) | Set-Content -LiteralPath $existingPth -Encoding ASCII
-    }
+    Set-EmbeddedPythonPath -PythonDirectory $pythonRoot
     $existingPython = Join-Path $pythonRoot "python.exe"
     Install-AppLocalRuntime -PythonDirectory $pythonRoot
     & $existingPython -m pip check
     $pipCheckPassed = $LASTEXITCODE -eq 0
+    Set-EmbeddedPythonPath `
+        -PythonDirectory $pythonRoot `
+        -IncludeApplicationRoot
     & $existingPython $preflight --root $rootPath
     if ($pipCheckPassed -and $LASTEXITCODE -eq 0) {
         Write-Host "Adopting the fully validated existing private runtime." -ForegroundColor Green
@@ -288,14 +301,7 @@ if (-not $runtimeCurrent) {
     New-Item -ItemType Directory -Path $pythonInstalling -Force | Out-Null
     Expand-Archive -LiteralPath $pythonArchive -DestinationPath $pythonInstalling -Force
 
-    $pthPath = Join-Path $pythonInstalling "python312._pth"
-    @(
-        "python312.zip",
-        ".",
-        "Lib\site-packages",
-        "..",
-        "import site"
-    ) | Set-Content -LiteralPath $pthPath -Encoding ASCII
+    Set-EmbeddedPythonPath -PythonDirectory $pythonInstalling
 
     $sitePackages = Join-Path $pythonInstalling "Lib\site-packages"
     New-Item -ItemType Directory -Path $sitePackages -Force | Out-Null
@@ -318,6 +324,9 @@ if (-not $runtimeCurrent) {
         "-m", "pip", "check"
     ) -FailureMessage "The private Python dependency set is inconsistent"
     Install-AppLocalRuntime -PythonDirectory $pythonInstalling
+    Set-EmbeddedPythonPath `
+        -PythonDirectory $pythonInstalling `
+        -IncludeApplicationRoot
 
     if (Test-Path -LiteralPath $pythonRoot) {
         $backupName = "python.previous." + (Get-Date -Format "yyyyMMdd-HHmmss")
@@ -363,14 +372,30 @@ if ($installFfmpeg) {
     Copy-Item -LiteralPath $licenseFiles[0].FullName -Destination (Join-Path $ffmpegInstalling "FFMPEG-LICENSE.txt")
     Remove-PortableDirectory -Path $ffmpegExtracted
 
-    if (Test-Path -LiteralPath $ffmpegRoot) {
-        Remove-PortableDirectory -Path $ffmpegRoot
+    New-Item -ItemType Directory -Path $ffmpegRoot -Force | Out-Null
+    foreach ($runtimeName in @(
+        "ffmpeg.exe",
+        "ffprobe.exe",
+        "FFMPEG-LICENSE.txt"
+    )) {
+        $existingRuntime = Assert-PathUnderRoot -Path (
+            Join-Path $ffmpegRoot $runtimeName
+        )
+        if (Test-Path -LiteralPath $existingRuntime -PathType Leaf) {
+            Remove-Item -LiteralPath $existingRuntime -Force
+        }
+        Move-Item `
+            -LiteralPath (Join-Path $ffmpegInstalling $runtimeName) `
+            -Destination $existingRuntime
     }
-    Move-Item -LiteralPath $ffmpegInstalling -Destination $ffmpegRoot
+    Remove-PortableDirectory -Path $ffmpegInstalling
 }
 
 $env:PATH = $ffmpegRoot + ";" + $env:PATH
 $finalPython = Join-Path $pythonRoot "python.exe"
+Set-EmbeddedPythonPath `
+    -PythonDirectory $pythonRoot `
+    -IncludeApplicationRoot
 $preflightArguments = @($preflight, "--root", $rootPath)
 if ($RequireCuda) {
     $preflightArguments += "--require-cuda"

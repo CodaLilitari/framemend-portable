@@ -4,6 +4,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from fastapi.testclient import TestClient
+from gradio.routes import App
+
 
 _YOLO_CONFIG_ROOT = (
     Path(__file__).resolve().parents[1] / "gradio_outputs" / ".ultralytics"
@@ -81,6 +84,81 @@ class GradioAppTests(unittest.TestCase):
         )
         self.assertEqual(merged, ["a.mp4", "b.mp4", "c.mp4"])
         self.assertIsNone(cleared)
+
+    def test_windows_upload_names_stay_below_legacy_path_limit(self):
+        cache_root = (
+            Path("C:/SoraWatermarkCleaner")
+            / "dist"
+            / "SoraWatermarkCleaner-Windows-CUDA"
+            / "user_data"
+            / "cache"
+            / "gradio"
+        )
+        original = (
+            "697cc563e8b4819196f5b1276c21309f_"
+            "2026-01-30_Male_character_male_voice_same_design_"
+            "Silver_and_black_hair_Slightly_androgynous.mp4"
+        )
+
+        shortened = gradio_app._windows_safe_gradio_upload_name(
+            original,
+            cache_root,
+        )
+        destination = (
+            cache_root
+            / ("0" * gradio_app._GRADIO_UPLOAD_HASH_LENGTH)
+            / shortened
+        )
+
+        self.assertTrue(shortened.endswith(".mp4"))
+        self.assertLess(len(shortened), len(original))
+        self.assertLessEqual(
+            gradio_app._utf16_code_units(str(destination)),
+            gradio_app._WINDOWS_UPLOAD_PATH_BUDGET,
+        )
+
+    @unittest.skipUnless(os.name == "nt", "Windows path regression")
+    def test_long_upload_reaches_gradio_cache_on_windows(self):
+        original = (
+            "697cc563e8b4819196f5b1276c21309f_"
+            "2026-01-30_Male_character_male_voice_same_design_"
+            "Silver_and_black_hair_Slightly_androgynous.mp4"
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            cache_root = Path(temp_dir) / (
+                "portable-cache-with-a-deliberately-deep-windows-path"
+            )
+            cache_root.mkdir()
+            with patch.dict(
+                os.environ,
+                {"GRADIO_TEMP_DIR": str(cache_root)},
+            ):
+                with gradio_app.gr.Blocks() as upload_demo:
+                    gradio_app.gr.UploadButton(
+                        file_count="multiple",
+                        type="filepath",
+                    )
+                upload_demo.max_file_size = None
+                app = App.create_app(upload_demo)
+                with TestClient(app) as client:
+                    response = client.post(
+                        "/gradio_api/upload",
+                        files=[
+                            (
+                                "files",
+                                (original, b"test-video", "video/mp4"),
+                            )
+                        ],
+                    )
+
+            self.assertEqual(response.status_code, 200)
+            uploaded_path = Path(response.json()[0])
+            self.assertTrue(uploaded_path.is_file())
+            self.assertEqual(uploaded_path.read_bytes(), b"test-video")
+            self.assertLessEqual(
+                gradio_app._utf16_code_units(str(uploaded_path)),
+                gradio_app._WINDOWS_UPLOAD_PATH_BUDGET,
+            )
 
     def test_clean_names_keep_suffix_and_avoid_collisions(self):
         with tempfile.TemporaryDirectory() as temp_dir:

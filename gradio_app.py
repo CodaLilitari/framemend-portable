@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import gc
+import hashlib
 import os
 import re
+import tempfile
 from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
@@ -12,7 +14,9 @@ from typing import Iterable, Optional
 from uuid import uuid4
 
 import gradio as gr
+import gradio.routes as gradio_routes
 import torch
+from gradio_client import utils as gradio_client_utils
 
 from sorawm.configs import GRADIO_OUTPUT_DIR
 from sorawm.core import AudioMergeError, SoraWM
@@ -35,6 +39,116 @@ from sorawm.web_i18n import (
 
 VIDEO_FILE_TYPES = [".mp4", ".mov", ".avi", ".mkv"]
 _INVALID_WINDOWS_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+_WINDOWS_UPLOAD_PATH_BUDGET = 240
+_GRADIO_UPLOAD_HASH_LENGTH = 64
+_ORIGINAL_GRADIO_FILENAME_SANITIZER = (
+    gradio_client_utils.strip_invalid_filename_characters
+)
+
+
+def _utf16_code_units(value: str) -> int:
+    """Return the path length Windows uses for non-BMP characters."""
+    return len(value.encode("utf-16-le")) // 2
+
+
+def _truncate_utf16(value: str, maximum_units: int) -> str:
+    if maximum_units <= 0:
+        return ""
+    shortened: list[str] = []
+    used_units = 0
+    for character in value:
+        character_units = _utf16_code_units(character)
+        if used_units + character_units > maximum_units:
+            break
+        shortened.append(character)
+        used_units += character_units
+    return "".join(shortened)
+
+
+def _windows_safe_gradio_upload_name(
+    filename: str,
+    cache_root: str | Path | None = None,
+) -> str:
+    """Keep Gradio upload destinations below legacy Windows MAX_PATH."""
+    cleaned = _ORIGINAL_GRADIO_FILENAME_SANITIZER(filename)
+    if os.name != "nt" and cache_root is None:
+        return cleaned
+
+    configured_cache = cache_root or os.environ.get("GRADIO_TEMP_DIR")
+    if configured_cache is None:
+        configured_cache = Path(tempfile.gettempdir()) / "gradio"
+    cache_path = Path(configured_cache).expanduser().resolve()
+    destination_prefix = (
+        f"{cache_path}{os.sep}"
+        f"{'0' * _GRADIO_UPLOAD_HASH_LENGTH}{os.sep}"
+    )
+    filename_budget = max(
+        1,
+        _WINDOWS_UPLOAD_PATH_BUDGET
+        - _utf16_code_units(destination_prefix),
+    )
+    if _utf16_code_units(cleaned) <= filename_budget:
+        return cleaned
+
+    suffix = Path(cleaned).suffix
+    digest_marker = "_" + hashlib.sha256(
+        cleaned.encode("utf-8"),
+    ).hexdigest()[:10]
+    suffix_units = _utf16_code_units(suffix)
+    if suffix_units >= filename_budget:
+        raise RuntimeError(
+            "The portable folder path is too deep for Windows uploads. "
+            "Move SoraWatermarkCleaner closer to the drive root."
+        )
+    marker_budget = filename_budget - suffix_units
+    if _utf16_code_units(digest_marker) >= marker_budget:
+        digest = _truncate_utf16(
+            digest_marker.lstrip("_"),
+            marker_budget,
+        )
+        return f"{digest}{suffix}"
+
+    reserved_units = _utf16_code_units(digest_marker + suffix)
+    stem = cleaned[: -len(suffix)] if suffix else cleaned
+    stem = _truncate_utf16(
+        stem,
+        filename_budget - reserved_units,
+    ).rstrip(" .")
+    if not stem:
+        stem = "upload"
+        stem = _truncate_utf16(
+            stem,
+            filename_budget - reserved_units,
+        )
+    return f"{stem}{digest_marker}{suffix}"
+
+
+def _configure_windows_gradio_upload_safety() -> None:
+    """Apply the filename guard used by Gradio's local upload endpoint."""
+    if os.name != "nt":
+        return
+    _windows_safe_gradio_upload_name("upload.mp4")
+    current = gradio_routes.client_utils
+    if getattr(current, "_sorawm_windows_path_guard", False):
+        return
+
+    class _RoutesClientUtilsProxy:
+        _sorawm_windows_path_guard = True
+
+        def __init__(self, wrapped):
+            self._wrapped = wrapped
+
+        def __getattr__(self, name: str):
+            return getattr(self._wrapped, name)
+
+        @staticmethod
+        def strip_invalid_filename_characters(filename: str) -> str:
+            return _windows_safe_gradio_upload_name(filename)
+
+    gradio_routes.client_utils = _RoutesClientUtilsProxy(current)
+
+
+_configure_windows_gradio_upload_safety()
 
 
 class VideoProcessor:
