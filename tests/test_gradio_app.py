@@ -15,6 +15,7 @@ os.environ.setdefault("YOLO_CONFIG_DIR", str(_YOLO_CONFIG_ROOT))
 
 import gradio_app  # noqa: E402
 from sorawm.core import AudioMergeError  # noqa: E402
+from sorawm.schemas import CleanerType  # noqa: E402
 from sorawm.web_i18n import validate_translations  # noqa: E402
 
 
@@ -62,6 +63,35 @@ class _MixedCleaner:
 
 
 class GradioAppTests(unittest.TestCase):
+    def test_ui_exposes_every_cleaner_and_keeps_lama_as_default(self):
+        choices = gradio_app._cleaner_choices("en")
+        self.assertEqual(
+            [value for _, value in choices],
+            [
+                CleanerType.LAMA.value,
+                CleanerType.E2FGVI_HQ.value,
+                CleanerType.PROPAINTER.value,
+                CleanerType.DIFFUERASER.value,
+            ],
+        )
+        self.assertIn("High Quality", choices[2][0])
+        self.assertIn("on-demand", choices[2][0])
+        self.assertIn("Experimental", choices[3][0])
+        self.assertIn("very slow", choices[3][0])
+
+        components = gradio_app.demo.get_config_file()["components"]
+        cleaner_radios = [
+            component
+            for component in components
+            if component["type"] == "radio"
+            and component["props"].get("label") == "Cleaning mode"
+        ]
+        self.assertEqual(len(cleaner_radios), 1)
+        self.assertEqual(
+            cleaner_radios[0]["props"]["value"],
+            CleanerType.LAMA.value,
+        )
+
     def test_ui_exposes_explicit_multiple_file_controls(self):
         components = gradio_app.demo.get_config_file()["components"]
         upload_buttons = [
@@ -366,6 +396,104 @@ class GradioAppTests(unittest.TestCase):
         self.assertEqual(cleaner_update["value"], "e2fgvi_hq")
         self.assertIn("Режим очищення", cleaner_update["label"])
 
+    def test_language_updates_preserve_diffueraser_and_translate_its_label(self):
+        updates = gradio_app.update_ui_language("de", "diffueraser")
+        cleaner_update = updates[2]
+        self.assertEqual(cleaner_update["value"], "diffueraser")
+        labels = {
+            value: label for label, value in cleaner_update["choices"]
+        }
+        self.assertIn("Experimentell", labels["diffueraser"])
+        self.assertIn("sehr langsam", labels["diffueraser"])
+
+    def test_language_updates_preserve_noncommercial_acceptance(self):
+        updates = gradio_app.update_ui_language(
+            "de",
+            "diffueraser",
+            "source_faithful",
+            True,
+        )
+
+        acceptance_update = updates[4]
+        self.assertTrue(acceptance_update["value"])
+        self.assertIn("nichtkommerziell", acceptance_update["label"])
+
+    def test_optional_backend_requires_terms_before_any_model_setup(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "advanced.mp4"
+            input_path.write_bytes(b"advanced")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                ) as get_sora_wm,
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        cleaner_type="diffueraser",
+                        accept_noncommercial=False,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+        self.assertEqual(len(updates), 2)
+        self.assertIn("non-commercial", updates[-1][2])
+        get_sora_wm.assert_not_called()
+
+    def test_runtime_status_describes_the_selected_on_demand_backend(self):
+        with (
+            patch(
+                "gradio_app.get_device",
+                return_value=gradio_app.torch.device("cuda"),
+            ),
+            patch(
+                "gradio_app.get_device_summary",
+                return_value="Test CUDA GPU",
+            ),
+            patch(
+                "gradio_app.get_detection_batch_size",
+                return_value=16,
+            ),
+        ):
+            status = gradio_app.get_runtime_status(
+                "en",
+                "lossless_master",
+                "diffueraser",
+            )
+
+        self.assertIn("Selected backend", status)
+        self.assertIn("DiffuEraser", status)
+        self.assertIn("experimental", status)
+        self.assertIn("on-demand", status)
+        self.assertIn("very slow", status)
+
+    def test_runtime_status_marks_cuda_backend_unavailable_on_cpu(self):
+        with (
+            patch(
+                "gradio_app.get_device",
+                return_value=gradio_app.torch.device("cpu"),
+            ),
+            patch(
+                "gradio_app.get_device_summary",
+                return_value="CPU",
+            ),
+            patch(
+                "gradio_app.get_detection_batch_size",
+                return_value=1,
+            ),
+        ):
+            status = gradio_app.get_runtime_status(
+                "en",
+                "lossless_master",
+                "propainter",
+            )
+
+        self.assertIn("ProPainter unavailable", status)
+        self.assertIn("CUDA required", status)
+
     def test_language_updates_preserve_output_quality_value(self):
         updates = gradio_app.update_ui_language(
             "de",
@@ -456,6 +584,22 @@ class GradioAppTests(unittest.TestCase):
                     "e2fgvi_hq",
                     language="de",
                 )
+
+    def test_new_temporal_backends_share_localized_cuda_gating(self):
+        with patch("gradio_app.torch.cuda.is_available", return_value=False):
+            for backend, display_name in (
+                ("propainter", "ProPainter"),
+                ("diffueraser", "DiffuEraser"),
+            ):
+                with self.subTest(backend=backend):
+                    with self.assertRaisesRegex(
+                        RuntimeError,
+                        rf"{display_name}.*NVIDIA-GPU mit CUDA",
+                    ):
+                        gradio_app.VideoProcessor().get_sora_wm(
+                            backend,
+                            language="de",
+                        )
 
     def test_all_locales_have_the_same_keys(self):
         self.assertEqual(validate_translations(), {})

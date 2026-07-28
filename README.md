@@ -6,9 +6,9 @@
 
 > The original [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > was created by **linkedlist771**. This fork's Windows portability, RTX
-> 50-series CUDA profile, batch queue, E2FGVI-HQ integration, NVENC path, and
-> source-preservation/recovery hardening were designed and implemented by
-> **Lilitari**.
+> 50-series CUDA profile, batch queue, four-engine cleaning path, scene/track
+> temporal safety, NVENC path, and source-preservation/recovery hardening were
+> designed and implemented by **Lilitari**.
 
 SoraWatermarkCleaner detects the moving Sora watermark with a YOLO model and
 inpaints the detected region. Use it only on videos you own or are authorized
@@ -18,9 +18,10 @@ Fork development history is tracked in [CHANGELOG.md](CHANGELOG.md).
 
 **Project description:** Windows-portable Sora watermark remover with
 multi-file batch processing, individual clean outputs, LaMa, E2FGVI-HQ,
-source-faithful NVENC and lossless-master output profiles, RTX 50-series CUDA
-tuning, and a five-language web UI. CUDA is required for E2FGVI-HQ; LaMa has a
-slower CPU fallback. Enhanced by Lilitari.
+ProPainter, experimental DiffuEraser, source-faithful NVENC and lossless-master
+output profiles, RTX 50-series CUDA tuning, and five selectable Web UI locales.
+CUDA is required for all temporal engines; LaMa has a slower CPU fallback.
+Enhanced by Lilitari.
 
 <table>
   <tr>
@@ -46,7 +47,10 @@ slower CPU fallback. Enhanced by Lilitari.
   an individual `*_clean` file in a listed output folder
 - Selectable English, Russian, Ukrainian, German, and modern Choctaw web UI;
   English is always the default
-- Fast frame-batched LaMa and temporal E2FGVI-HQ cleaning modes
+- Four cleaning engines: fast frame-batched LaMa, E2FGVI-HQ, optional
+  ProPainter, and experimental DiffuEraser
+- Hard scene cuts and watermark-track jumps split temporal inference, so
+  unrelated shots or watermark positions are not mixed in one model window
 - Selectable balanced, high-quality H.264, and FFV1 lossless-master output
   profiles, with NVENC acceleration and automatic x264 fallback
 - Exact no-reencode passthrough when no watermark is detected
@@ -68,14 +72,18 @@ slower CPU fallback. Enhanced by Lilitari.
 | Mode | Requirement | Notes |
 |---|---|---|
 | **LaMa (Fast)** | NVIDIA CUDA recommended, not mandatory | Has a much slower CPU fallback |
-| **E2FGVI-HQ (Temporal Quality)** | **NVIDIA GPU with working CUDA driver required** | Uses neighboring frames to reduce flicker |
+| **E2FGVI-HQ (Temporal Quality)** | **NVIDIA GPU with working CUDA driver required** | Established temporal option; model downloads on demand |
+| **ProPainter (High Quality)** | **NVIDIA CUDA required** | Optional ~0.19 GiB non-commercial model pack |
+| **DiffuEraser (Experimental)** | **NVIDIA CUDA required** | Adds ~8.86 GiB after ProPainter; extremely slow and not GPU-output validated on this machine |
 | **High-quality output** | Compatible NVIDIA driver/GPU recommended | NVENC P7/CQ16; automatically falls back to x264 |
 | **Lossless master** | CPU FFV1 encoder included | Very large MKV; intended for archival/editing |
 
-The portable runtime already contains the CUDA 13.2 PyTorch libraries. Users do
-**not** need to install the CUDA Toolkit, system Python, Git, FFmpeg, or modify
-`PATH`. They do need a current NVIDIA display driver for CUDA modes. RTX
-50-series users should update to a driver that supports their GPU.
+The bootstrap fixes the runtime at **PyTorch 2.12.1+cu132** and TorchVision
+0.27.1+cu132, with native `sm_120` support. Users do **not** need to install the
+CUDA Toolkit, system Python, Git, FFmpeg, or modify `PATH`. They do need a
+current NVIDIA display driver for CUDA modes. Do not install an optional
+backend's upstream requirements over this runtime: DiffuEraser's upstream pins
+an older Torch build that would remove the proven RTX 50-series path.
 
 ## One-click portable Windows use
 
@@ -88,19 +96,20 @@ The portable runtime already contains the CUDA 13.2 PyTorch libraries. Users do
 
 ### Start it
 
-1. [Download this branch as a ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/archive/refs/heads/codex/rtx-5070ti-e2fgvi-batch.zip).
+1. [Download this branch as a ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/archive/refs/heads/codex/slim-diffueraser-rework.zip).
 2. Extract the complete ZIP to a normal writable folder.
 3. Double-click **`run.bat`**.
 4. Leave the first-launch window open while the private runtime is prepared.
 5. The app opens in your browser; select one video or a whole batch in the
    same queue.
 
-The first launch downloads a verified CPython embedded runtime, the official
-PyTorch CUDA 13.2 wheels from a complete hash lock, and the pinned FFmpeg
-`N-125773-g7002e01c19` Windows build. The detector and the selected cleaning
-model are downloaded and verified the first time each is needed. After those
-one-time downloads, the folder can be moved to another location or drive and
-used without installing system-wide software.
+The small starter ZIP intentionally omits the multi-gigabyte runtime and model
+weights. Its first launch downloads a verified CPython embedded runtime, the
+hash-locked **PyTorch 2.12.1+cu132** wheels, and pinned FFmpeg
+`N-125773-g7002e01c19`. The detector and cleaning-model packs remain on demand,
+are checked by exact size and SHA-256, and stay inside the portable folder.
+After those one-time downloads, the folder can be moved to another location or
+drive without installing system-wide software.
 
 All mutable files stay under:
 
@@ -115,16 +124,22 @@ If an old or incomplete private `python/` folder is detected, the bootstrap
 preserves it as `python.previous.<timestamp>` before installing the verified
 runtime.
 
-### Build a preassembled portable ZIP
+### Build starter or full/offline ZIPs
 
-Maintainers can build and validate the complete runtime in a clean staging
-folder. `-IncludeModels` makes the result usable offline immediately; omit it
-to let each verified model download on first use.
+The maintainer builder creates the small first-run starter by default:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass `
+  -File .\scripts\portable\build_windows_portable.ps1
+```
+
+Use the explicit full/offline mode to preassemble the core runtime, FFmpeg, and
+the three core model files:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\scripts\portable\build_windows_portable.ps1 `
-  -IncludeModels -RequireCuda
+  -FullOffline -RequireCuda
 ```
 
 The builder emits a ZIP64 archive, a `.sha256` checksum, and
@@ -156,6 +171,40 @@ context and reduce frame-to-frame flicker. The RTX 5070 Ti profile defaults to:
 
 E2FGVI-HQ and its checkpoint are licensed under **CC BY-NC 4.0** and are for
 non-commercial use unless separate permission is obtained.
+
+All temporal modes now stop their reference windows at detected hard scene
+cuts and watermark-track boundaries. This specifically avoids feeding
+unrelated shots or a different watermark corner into one temporal inference
+window, a common cause of tearing and ghosted reconstruction.
+
+### ProPainter — optional high quality
+
+ProPainter uses propagation and transformer-based video inpainting for harder
+motion and texture cases. Its verified on-demand pack is approximately
+**0.19 GiB** and is not included in the starter ZIP. Review and accept the
+S-Lab License 1.0 non-commercial terms before installing it:
+
+```powershell
+.\python\python.exe -m sorawm.model_packs install propainter --accept-noncommercial
+```
+
+### DiffuEraser — experimental
+
+DiffuEraser adds diffusion refinement on top of a ProPainter prior. Its own
+verified pack adds approximately **8.86 GiB**; with the ProPainter dependency,
+the optional download is about **9.05 GiB** total. The portable adapter uses
+native PyTorch SDPA, bounded native-resolution crops, and block-level CPU
+offload so a 16 GB GPU has a feasible path, but offload makes it extremely slow.
+
+```powershell
+.\python\python.exe -m sorawm.model_packs install diffueraser --accept-noncommercial
+```
+
+**Validation status:** model manifests, resumable downloads, dependency
+isolation, adapter imports, clip boundaries, and CPU/offload wiring have
+automated coverage. An actual DiffuEraser CUDA output render has **not** been
+validated on this machine; keep it experimental and use E2FGVI-HQ or ProPainter
+for dependable work until a representative GPU render passes.
 
 ## Output quality and source preservation
 
@@ -202,6 +251,10 @@ The selector at the top of the local page provides:
 - Ukrainian / Українська (`uk`)
 - German / Deutsch (`de`)
 - Modern Choctaw / Chahta Anumpa (`cho`)
+
+These are the five selectable in-app locales. The Chinese README is a
+documentation translation only; Chinese is not currently a sixth Web UI
+locale.
 
 The Choctaw localization uses contemporary Choctaw Nation orthography where a
 documented equivalent is available and retains clear English technical terms
@@ -280,10 +333,11 @@ The original author published the labelled detector dataset on
 ## License and notices
 
 The main SoraWatermarkCleaner source remains Apache-2.0. Optional/runtime
-components retain their own licenses, including E2FGVI-HQ's non-commercial
-license, Ultralytics' AGPL-3.0 package, and the GPL FFmpeg build used by the
-portable bootstrap. Review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
-before redistribution or commercial use.
+components retain their own licenses, including E2FGVI-HQ's CC BY-NC terms,
+ProPainter's S-Lab 1.0 non-commercial terms, Stable Diffusion's OpenRAIL terms,
+Ultralytics' AGPL-3.0 package, and the GPL FFmpeg build used by the portable
+bootstrap. Review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before
+redistribution or commercial use.
 
 ## Citation
 
@@ -302,12 +356,15 @@ Please preserve the original project's citation:
 
 - **linkedlist771** for the original SoraWatermarkCleaner project and detector
 - **Lilitari** for this fork's portable Windows runtime, CUDA/RTX 50-series
-  optimization, streaming batch queue, five-language web UI, E2FGVI-HQ
-  integration, source-preserving output profiles, NVENC path, and reliability
-  improvements
+  optimization, streaming batch queue, five selectable Web UI locales, four-engine
+  integration, scene/track temporal safety, optional verified model packs,
+  source-preserving output profiles, NVENC path, and reliability improvements
 - [IOPaint](https://github.com/Sanster/IOPaint) for the LaMa integration on
   which the focused runtime path is based
 - [E2FGVI](https://github.com/MCG-NKU/E2FGVI) for the temporal inpainting
   architecture
+- [ProPainter](https://github.com/sczhou/ProPainter) and
+  [DiffuEraser](https://github.com/lixiaowen-xw/DiffuEraser) for their optional
+  video-inpainting architectures
 - [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) for object
   detection

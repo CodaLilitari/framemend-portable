@@ -31,6 +31,9 @@ MODEL_SPECS = {
 }
 
 PACKAGE_VERSIONS = {
+    "accelerate": "1.14.0",
+    "diffusers": "0.39.0",
+    "einops": "0.8.2",
     "fastapi": "0.115.12",
     "ffmpeg-python": "0.2.0",
     "gradio": "5.49.1",
@@ -38,12 +41,16 @@ PACKAGE_VERSIONS = {
     "numpy": "2.2.6",
     "opencv-python": "4.12.0.88",
     "pandas": "2.3.3",
+    "peft": "0.19.1",
     "pydantic": "2.11.10",
     "requests": "2.32.5",
     "ruptures": "1.1.10",
+    "safetensors": "0.8.0",
     "scikit-learn": "1.7.2",
+    "scipy": "1.18.0",
     "starlette": "0.46.2",
     "tqdm": "4.67.1",
+    "transformers": "5.14.1",
     "ultralytics": "8.3.213",
     "uvicorn": "0.34.2",
 }
@@ -184,6 +191,9 @@ def main() -> int:
             failures.append(f"{variable} escapes the portable folder: {value}")
 
     imports = {
+        "accelerate": "Accelerate",
+        "diffusers": "Diffusers",
+        "einops": "Einops",
         "torch": "PyTorch",
         "torchvision": "TorchVision",
         "cv2": "OpenCV",
@@ -193,6 +203,10 @@ def main() -> int:
         "ruptures": "ruptures",
         "sklearn": "scikit-learn",
         "requests": "requests",
+        "peft": "PEFT",
+        "safetensors": "Safetensors",
+        "scipy": "SciPy",
+        "transformers": "Transformers",
     }
     imported = {}
     for module_name, display_name in imports.items():
@@ -249,7 +263,7 @@ def main() -> int:
         else:
             message = (
                 "CUDA is unavailable. LaMa can use its slow CPU fallback; "
-                "E2FGVI-HQ is disabled."
+                "E2FGVI-HQ, ProPainter, and DiffuEraser are disabled."
             )
             if args.require_cuda:
                 failures.append(message)

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import gc
 import os
+from itertools import islice
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Iterator, Sequence
@@ -193,8 +194,45 @@ class E2FGVIHQCleaner:
     def iter_clean(
         self,
         frame_mask_pairs: Iterable[tuple[np.ndarray, np.ndarray]],
+        segment_boundaries: Sequence[int] | None = None,
     ) -> Iterator[np.ndarray]:
-        """Yield cleaned BGR frames in order using overlapping temporal clips."""
+        """Yield cleaned BGR frames without mixing references across shots."""
+        if segment_boundaries is None:
+            yield from self._iter_clean_segment(frame_mask_pairs)
+            return
+
+        boundaries = [int(boundary) for boundary in segment_boundaries]
+        if (
+            len(boundaries) < 2
+            or boundaries[0] != 0
+            or any(right <= left for left, right in zip(boundaries, boundaries[1:]))
+        ):
+            raise ValueError(
+                "segment_boundaries must start at zero and be strictly increasing"
+            )
+
+        iterator = iter(frame_mask_pairs)
+        emitted = 0
+        for left, right in zip(boundaries, boundaries[1:]):
+            segment_length = right - left
+            segment = islice(iterator, segment_length)
+            for cleaned_frame in self._iter_clean_segment(segment):
+                emitted += 1
+                yield cleaned_frame
+        try:
+            next(iterator)
+        except StopIteration:
+            return
+        raise ValueError(
+            "segment_boundaries end before the frame stream; "
+            f"processed {emitted} frames"
+        )
+
+    def _iter_clean_segment(
+        self,
+        frame_mask_pairs: Iterable[tuple[np.ndarray, np.ndarray]],
+    ) -> Iterator[np.ndarray]:
+        """Clean one shot using overlapping temporal clips."""
         clip_length = max(2, self.config.clip_length)
         overlap = min(
             max(0, self.config.overlap_frames),

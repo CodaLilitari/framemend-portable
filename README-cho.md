@@ -20,8 +20,9 @@
 
 > Original [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > yʋt **linkedlist771** ikbi tuk. Fork ilʋppa im portable Windows runtime,
-> RTX 50-series CUDA profile, batch queue, E2FGVI-HQ integration, NVENC path,
-> micha recovery hardening yʋt **Lilitari** ikbi tuk.
+> RTX 50-series CUDA profile, batch queue, cleaning engine ushta, scene/track
+> boundary temporal safety, NVENC path, micha recovery hardening yʋt
+> **Lilitari** ikbi tuk.
 
 Ilʋppʋt Sora video watermark a̱ pisa micha kashuffi. Video achʋffa micha
 video lawa a̱ kashuffi. Video achʋffa moma yʋt lushoma ma̱, mihmak haiyaka
@@ -30,10 +31,11 @@ micha output folder anu̱ka source container isht
 `<original-name>_clean.mkv`, hochefo hosh ilatoba.
 
 **Project description:** Windows-portable Sora watermark cleaner; multi-file
-batch, individual clean outputs, LaMa, E2FGVI-HQ, NVENC, source-faithful micha
-lossless-master output profile, RTX 50-series CUDA tuning, micha five-language
-web UI. E2FGVI-HQ isht toksʋli ma̱ CUDA yʋt poiyulla; LaMa yʋt CPU fallback
-eshi, amba sʋlaha. Lilitari yʋt achukmʋlichi tuk.
+batch, individual clean outputs, LaMa, E2FGVI-HQ, ProPainter, experimental
+DiffuEraser, NVENC, source-faithful micha lossless-master output profile, RTX
+50-series CUDA tuning, micha five selectable Web UI locales. Temporal engine isht toksʋli
+ma̱ CUDA yʋt poiyulla; LaMa yʋt CPU fallback eshi, amba sʋlaha. Lilitari yʋt
+achukmʋlichi tuk.
 
 Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
 
@@ -55,8 +57,10 @@ Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
   lossless master ka `*_clean.mkv`, hosh ilatoba.
 - Web UI anumpa yʋt English, Russian, Ukrainian, German, micha Chahta
   Anumpa anu̱ka atokoli ahinla; **English yʋt default**.
-- LaMa yʋt frame batch isht pʋlhki hosh toksʋli; E2FGVI-HQ yʋt temporal
-  context isht toksʋli.
+- Cleaning engine ushta: LaMa yʋt pʋlhki, E2FGVI-HQ, optional ProPainter,
+  micha experimental DiffuEraser.
+- Hard scene cut micha watermark track jump yʋt temporal window a̱
+  ibbak foka; scene ki̱ma corner inla a̱ ik ibbak pisa kiyo.
 - Balanced H.264, high-quality H.264, micha FFV1 lossless-master profile yʋt
   atokoli ahinla; NVENC toksʋli kiyo ma̱, x264 fallback yʋt ilet ishtia.
 - Watermark ik pisa video yʋt exact passthrough isht ilatoba; re-encode kiyo.
@@ -79,15 +83,17 @@ Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
 | Mode | Requirement | Notes |
 |---|---|---|
 | **LaMa (Pʋlhki / Fast)** | NVIDIA CUDA yʋt achukma, amba poiyulla kiyo — **NVIDIA CUDA recommended, not mandatory** | CPU fallback eshi, amba sʋlaha fehna |
-| **E2FGVI-HQ (Temporal achukma / Quality)** | **NVIDIA GPU micha working CUDA driver yʋt poiyulla — required** | Neighboring frames isht flicker a̱ iskitinichi |
+| **E2FGVI-HQ (Temporal achukma / Quality)** | **NVIDIA GPU micha working CUDA driver yʋt poiyulla — required** | Temporal option; model yʋt need ma̱ download |
+| **ProPainter (High quality)** | **NVIDIA CUDA yʋt poiyulla** | Optional non-commercial model pack ~0.19 GiB |
+| **DiffuEraser (Experimental)** | **NVIDIA CUDA yʋt poiyulla** | ProPainter okla̱ ~8.86 GiB inla; sʋlaha fehna; machine ilʋppa CUDA output ik ʋlhpiso kiyo |
 | **High-quality output** | Compatible NVIDIA driver/GPU yʋt achukma | NVENC P7/CQ16; NVENC toksʋli kiyo ma̱ x264 a̱ ilet atokoli |
 | **Lossless master** | CPU FFV1 encoder yʋt portable runtime anu̱ka a̱sha | MKV file yʋt holisso fehna; archive micha editing isht ikbi |
 
-Portable runtime anu̱ka PyTorch CUDA 13.2 library moma a̱sha. User yʋt CUDA
-Toolkit, system Python, Git, FFmpeg install, ki̱ma `PATH` inlʋchi a̱ poiyulla
-kiyo. CUDA mode isht toksʋli ka, current NVIDIA display driver yʋt
-poiyulla. RTX 50-series GPU user yʋt GPU im current driver a̱ install la
-chi̱.
+Bootstrap yʋt **PyTorch 2.12.1+cu132** micha TorchVision 0.27.1+cu132
+`sm_120` isht ʋlhpisa. User yʋt CUDA Toolkit, system Python, Git, FFmpeg
+install, ki̱ma `PATH` inlʋchi a̱ poiyulla kiyo. DiffuEraser upstream
+`requirements.txt` a̱ ik install kiyo; Torch sipokni a̱ atokoli hosh RTX
+50-series path a̱ tibʋlli hinla.
 
 ## Windows one-click portable isht toksʋli
 
@@ -100,17 +106,18 @@ chi̱.
 
 ### Ishtia — Start
 
-1. [Branch ilʋppa ZIP a̱ ishi](https://github.com/andreipemberton/SoraWatermarkCleaner/archive/refs/heads/codex/rtx-5070ti-e2fgvi-batch.zip).
+1. [Branch ilʋppa ZIP a̱ ishi](https://github.com/andreipemberton/SoraWatermarkCleaner/archive/refs/heads/codex/slim-diffueraser-rework.zip).
 2. ZIP moma a̱ normal writable folder anu̱ka extract.
 3. **`run.bat`** a̱ double-click.
 4. Ʋmmona launch window a̱ ik akʋmmo; private runtime yʋt atahli achi̱.
 5. App yʋt browser anu̱ka tiwa; video achʋffa ki̱ma video lawa a̱ queue
    achʋffa anu̱ka atokoli.
 
-Ʋmmona launch yʋt verified CPython embedded runtime, official PyTorch CUDA
-13.2 wheels, complete hash lock, micha pinned FFmpeg
+Starter ZIP iskitini yʋt runtime micha model holisso lawa a̱ ik ishi kiyo.
+Ʋmmona launch yʋt verified CPython embedded runtime,
+**PyTorch 2.12.1+cu132** hash-locked wheels, micha pinned FFmpeg
 `N-125773-g7002e01c19` Windows build a̱ download. Detector micha cleaning
-model atokoli yʋt ʋmmona use ma̱ download micha SHA-256 isht ʋlhpisa.
+model pack yʋt need ma̱ download micha exact size/SHA-256 isht ʋlhpisa.
 Download yʋmma taha ma̱, folder a̱ hina inla ki̱ma drive inla pila hosh
 system-wide software install kiyo hosh isht toksʋli ahinla.
 
@@ -127,16 +134,21 @@ Private `python/` folder sipokni ki̱ma ik lushomo yʋt haiyaka ma̱, bootstrap
 yʋt `python.previous.<timestamp>` hochefo hosh ilatoba, mihmak verified
 runtime a̱ install.
 
-### Preassembled portable ZIP ikbi
+### Starter ki̱ma full/offline portable ZIP ikbi
 
-Maintainer yʋt clean staging folder anu̱ka complete runtime a̱ ikbi micha
-ʋlhpisa hinla. `-IncludeModels` isht ikbi ma̱ result yʋt mihmak offline isht
-toksʋli; omit ma̱ model yʋt ʋmmona use ma̱ verified download.
+Builder yʋt default hosh starter package iskitini a̱ ikbi:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass `
+  -File .\scripts\portable\build_windows_portable.ps1
+```
+
+Core runtime, FFmpeg, micha core model tuchina preassembled full/offline ka:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\scripts\portable\build_windows_portable.ps1 `
-  -IncludeModels -RequireCuda
+  -FullOffline -RequireCuda
 ```
 
 Builder yʋt ZIP64 archive, `.sha256` checksum, micha
@@ -168,6 +180,36 @@ context isht frame-to-frame flicker a̱ iskitinichi. RTX 5070 Ti profile yʋt:
 
 > **License warning:** E2FGVI-HQ micha checkpoint yʋt **CC BY-NC 4.0**.
 > Commercial use yʋt ik ʋlhpeso, separate permission eshi kiyo hoke.
+
+Temporal mode moma yʋt hard scene cut micha watermark-track boundary ma̱
+reference window a̱ isht akʋmmichi. Scene ik ibbak a̱lhpiso ki̱ma watermark
+corner inla yʋt clip achʋffa anu̱ka ik ibbak pisa kiyo; ilʋppʋt tearing micha
+ghost a̱ iskitinichi.
+
+### ProPainter — optional high quality
+
+ProPainter verified pack yʋt **~0.19 GiB**, need ma̱ download, micha starter ZIP
+anu̱ka iksho. S-Lab License 1.0 non-commercial terms a̱ pisa micha accept:
+
+```powershell
+.\python\python.exe -m sorawm.model_packs install propainter --accept-noncommercial
+```
+
+### DiffuEraser — experimental
+
+DiffuEraser yʋt ProPainter prior isht diffusion refinement a̱ ikbi. Im pack yʋt
+**~8.86 GiB** inla; ProPainter falama ka **~9.05 GiB** total. 16 GB GPU ka,
+native-resolution ROI, PyTorch SDPA, micha block CPU offload a̱ ishtia; CPU
+offload yʋt sʋlaha fehna.
+
+```powershell
+.\python\python.exe -m sorawm.model_packs install diffueraser --accept-noncommercial
+```
+
+> **Validation / Ʋlhpisa:** Manifest, resumable download, dependency isolation,
+> clip boundary, micha offload wiring yʋt automated test eshi. Machine ilʋppa
+> actual DiffuEraser CUDA output render **ik ʋlhpiso kiyo**. Mode yʋt
+> experimental bano a̱sha.
 
 ## Output quality micha source preservation
 
@@ -225,6 +267,9 @@ Local page pakna selector yʋt:
 - Ukrainian / Українська (`uk`)
 - German / Deutsch (`de`)
 - Chahta Anumpa (`cho`)
+
+Ilʋppa yʋt in-app locale talhlhapi atokoli ahinla. Chinese README yʋt
+documentation translation bano; Chinese yʋt Web UI locale inla kiyo.
 
 English yʋt app ishtia ma̱ default. User yʋt anumpa inla a̱ atokoli hinla.
 Chahta locale yʋt Choctaw Nation of Oklahoma im contemporary orthography
@@ -307,6 +352,8 @@ SoraWatermarkCleaner main source yʋt Apache-2.0. Optional/runtime component
 yʋt im license eshi:
 
 - E2FGVI-HQ — **CC BY-NC 4.0**, non-commercial
+- ProPainter — **S-Lab License 1.0**, non-commercial
+- Stable Diffusion components — **CreativeML Open RAIL-M**
 - Ultralytics package — AGPL-3.0
 - Portable bootstrap im FFmpeg build — GPL
 
@@ -330,8 +377,9 @@ Original project im citation a̱ ilatoba:
 
 - **linkedlist771** — original SoraWatermarkCleaner project micha detector
 - **Lilitari** — portable Windows runtime, CUDA/RTX 50-series optimization,
-  streaming batch queue, five-language web UI, E2FGVI-HQ integration, NVENC
-  path, micha reliability improvements
+  streaming batch queue, five selectable Web UI locales, engine ushta integration,
+  scene/track boundary safety, verified on-demand packs, NVENC path, micha
+  reliability improvements
 - [IOPaint](https://github.com/Sanster/IOPaint) — focused LaMa runtime path im
   foundation
 - [E2FGVI](https://github.com/MCG-NKU/E2FGVI) — temporal inpainting

@@ -5,6 +5,15 @@ portable bootstrap downloads independent runtime components that retain their
 own licenses. This notice is a convenience summary, not legal advice or a
 replacement for the corresponding license texts.
 
+Any release archive that contains third-party source or model files must also
+carry the corresponding complete license texts. The links below identify the
+upstream terms; a notice or SPDX identifier alone is not a substitute where a
+license requires its text to accompany redistribution.
+
+The portable archive carries the applicable complete texts under `licenses/`.
+When an optional model pack is installed, its schema-2 verification marker
+also tracks copies placed in that pack's own `licenses/` directory.
+
 ## Original SoraWatermarkCleaner
 
 - Project: [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
@@ -12,8 +21,8 @@ replacement for the corresponding license texts.
 - License: Apache License 2.0
 
 This fork preserves the original attribution. Portable Windows, RTX 50-series
-CUDA, batch, E2FGVI-HQ, NVENC, and recovery enhancements are credited to
-Lilitari.
+CUDA, batch, four-engine integration, scene/track temporal safety, verified
+on-demand packs, NVENC, and recovery enhancements are credited to Lilitari.
 
 ## E2FGVI-HQ
 
@@ -32,6 +41,52 @@ holders. This fork removes the obsolete MMCV runtime dependency, uses
 TorchVision's deformable-convolution operator, and adds bounded temporal
 windows and stable watermark-region crops; those adaptations do not change the
 upstream license.
+
+## ProPainter
+
+The optional ProPainter cleaner uses the upstream architecture and three
+on-demand weight files:
+
+- Project: [sczhou/ProPainter](https://github.com/sczhou/ProPainter)
+- Paper: *ProPainter: Improving Propagation and Transformer for Video
+  Inpainting* (ICCV 2023)
+- License:
+  [S-Lab License 1.0](https://github.com/sczhou/ProPainter/blob/main/LICENSE),
+  non-commercial
+- Optional download: approximately 0.19 GiB, including the pinned portable
+  adapter source
+
+ProPainter code and weights may be used only for non-commercial purposes under
+the upstream terms unless the authors grant separate permission. The installer
+requires explicit non-commercial acceptance before downloading this pack.
+
+## DiffuEraser and diffusion components
+
+The experimental DiffuEraser path uses a pinned adapter source and
+content-addressed model artifacts:
+
+- Project: [lixiaowen-xw/DiffuEraser](https://github.com/lixiaowen-xw/DiffuEraser)
+- DiffuEraser code and primary weights:
+  [Apache-2.0](https://github.com/lixiaowen-xw/DiffuEraser/blob/master/LICENSE)
+- Portable adapter source:
+  [smthemex/ComfyUI_DiffuEraser](https://github.com/smthemex/ComfyUI_DiffuEraser),
+  pinned at commit `c8461876ad092206ccb1f951bb2ef5820ad7028f`;
+  [MIT](https://github.com/smthemex/ComfyUI_DiffuEraser/blob/c8461876ad092206ccb1f951bb2ef5820ad7028f/LICENSE)
+- Stable Diffusion 1.5 components:
+  [CreativeML Open RAIL-M](https://github.com/CompVis/stable-diffusion/blob/main/LICENSE)
+- Stable Diffusion VAE:
+  [MIT](https://huggingface.co/stabilityai/sd-vae-ft-mse)
+- Phased Consistency Model component:
+  [Apache-2.0](https://github.com/G-U-N/Phased-Consistency-Model/blob/master/LICENSE)
+- Additional DiffuEraser download: approximately 8.86 GiB; approximately
+  9.05 GiB total with its required ProPainter pack
+
+DiffuEraser uses ProPainter as its temporal prior, so the ProPainter
+non-commercial restriction applies to the combined path even though the
+DiffuEraser components themselves use other licenses. Model files are omitted
+from the starter ZIP, downloaded only after explicit acceptance, and verified
+by exact size and SHA-256. An actual DiffuEraser CUDA output render has not been
+validated on this machine; inclusion of notices is not a quality certification.
 
 ## LaMa / IOPaint model integration
 
@@ -84,9 +139,12 @@ notices are preserved in its `.dist-info` directory.
 ## PyTorch and TorchVision
 
 - Project: [PyTorch](https://pytorch.org/)
-- Portable wheels: PyTorch 2.12.1 and TorchVision 0.27.1 from the official CUDA
-  13.2 wheel index
+- Portable wheels: PyTorch **2.12.1+cu132** and TorchVision
+  **0.27.1+cu132** from the official CUDA 13.2 wheel index
 - License: BSD-style licenses; see the packages' included license files
+
+The optional engines do not install their upstream Torch pins. They reuse this
+fixed runtime to preserve native RTX 50-series (`sm_120`) support.
 
 ## Gradio and other Python packages
 

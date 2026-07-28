@@ -4,6 +4,9 @@ param(
     [string]$OutputDirectory = "",
 
     [Parameter()]
+    [switch]$FullOffline,
+
+    [Parameter()]
     [switch]$IncludeModels,
 
     [Parameter()]
@@ -19,6 +22,29 @@ param(
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version 2.0
 
+$legacyIncludeModels = [bool]$IncludeModels
+if ($legacyIncludeModels) {
+    Write-Warning (
+        "-IncludeModels is retained as a compatibility alias for -FullOffline. " +
+        "New release builds should use -FullOffline."
+    )
+    $FullOffline = $true
+}
+if ($RequireCuda -and -not $FullOffline) {
+    throw (
+        "-RequireCuda applies only to a preassembled runtime. Use " +
+        "-FullOffline -RequireCuda, or omit -RequireCuda for the default " +
+        "first-run bootstrap package."
+    )
+}
+if ($ReuseStage -and -not $FullOffline) {
+    throw (
+        "-ReuseStage applies only to -FullOffline builds. A starter build " +
+        "must use a fresh allowlisted stage so no runtime, model, or user " +
+        "files can leak into the archive."
+    )
+}
+
 $sourceRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\..")).TrimEnd("\")
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
     $OutputDirectory = Join-Path $sourceRoot "dist"
@@ -27,6 +53,7 @@ $outputRoot = [IO.Path]::GetFullPath($OutputDirectory).TrimEnd("\")
 $outputPrefix = $outputRoot + "\"
 $stageName = "SoraWatermarkCleaner-Windows-CUDA"
 $stageRoot = [IO.Path]::GetFullPath((Join-Path $outputRoot $stageName))
+$stagePrefix = $stageRoot + "\"
 $gitCommit = ""
 $sourceDirty = $true
 try {
@@ -82,6 +109,7 @@ try {
         "README-de.md",
         "README-cho.md",
         "README-zh.md",
+        "one-click-portable.md",
         "CHANGELOG.md",
         "LICENSE",
         "THIRD_PARTY_NOTICES.md",
@@ -94,6 +122,19 @@ try {
             -Destination (Join-Path $stageRoot $relativePath) `
             -Force
     }
+    $licenseSource = Join-Path $sourceRoot "licenses"
+    if (-not (Test-Path -LiteralPath $licenseSource -PathType Container)) {
+        throw "The required third-party license bundle is missing: $licenseSource"
+    }
+    Copy-Item `
+        -LiteralPath $licenseSource `
+        -Destination $stageRoot `
+        -Recurse `
+        -Force
+    Copy-Item `
+        -LiteralPath (Join-Path $sourceRoot "LICENSE") `
+        -Destination (Join-Path $stageRoot "licenses\Apache-2.0.txt") `
+        -Force
 
     $sorawmTarget = Join-Path $stageRoot "sorawm"
     New-Item -ItemType Directory -Path $sorawmTarget -Force | Out-Null
@@ -131,7 +172,39 @@ try {
         -Destination (Join-Path $stageRoot "resources\watermark_template.png") `
         -Force
 
-    if ($IncludeModels -and -not $ReuseStage) {
+    # Source folders may contain ignored bytecode created by local tests. Keep
+    # it out of both starter and full/offline artifacts: it can embed local
+    # paths, is not portable across Python builds, and is never required.
+    $stagedCacheDirectories = @(
+        Get-ChildItem -LiteralPath $stageRoot -Directory -Recurse -Force |
+            Where-Object { $_.Name -eq "__pycache__" }
+    )
+    foreach ($cacheDirectory in $stagedCacheDirectories) {
+        $cachePath = [IO.Path]::GetFullPath($cacheDirectory.FullName)
+        if (-not $cachePath.StartsWith(
+            $stagePrefix,
+            [StringComparison]::OrdinalIgnoreCase
+        )) {
+            throw "Refusing to remove a cache outside the portable stage: $cachePath"
+        }
+        Remove-Item -LiteralPath $cachePath -Recurse -Force
+    }
+    $stagedBytecodeFiles = @(
+        Get-ChildItem -LiteralPath $stageRoot -File -Recurse -Force |
+            Where-Object { $_.Extension -in @(".pyc", ".pyo") }
+    )
+    foreach ($bytecodeFile in $stagedBytecodeFiles) {
+        $bytecodePath = [IO.Path]::GetFullPath($bytecodeFile.FullName)
+        if (-not $bytecodePath.StartsWith(
+            $stagePrefix,
+            [StringComparison]::OrdinalIgnoreCase
+        )) {
+            throw "Refusing to remove bytecode outside the portable stage: $bytecodePath"
+        }
+        Remove-Item -LiteralPath $bytecodePath -Force
+    }
+
+    if ($FullOffline -and -not $ReuseStage) {
         $modelCopies = @{
             (Join-Path $sourceRoot "resources\best.pt") = (Join-Path $stageRoot "models\best.pt")
             (Join-Path $sourceRoot "resources\big-lama.pt") = (Join-Path $stageRoot "models\big-lama.pt")
@@ -145,20 +218,22 @@ try {
         }
     }
 
-    $bootstrap = Join-Path $stageRoot "scripts\portable\bootstrap_windows.ps1"
-    $bootstrapArguments = @(
-        "-NoLogo",
-        "-NoProfile",
-        "-ExecutionPolicy", "Bypass",
-        "-File", $bootstrap,
-        "-Root", $stageRoot
-    )
-    if ($RequireCuda) {
-        $bootstrapArguments += "-RequireCuda"
-    }
-    & powershell.exe @bootstrapArguments
-    if ($LASTEXITCODE -ne 0) {
-        throw "Portable runtime bootstrap failed with exit code $LASTEXITCODE"
+    if ($FullOffline) {
+        $bootstrap = Join-Path $stageRoot "scripts\portable\bootstrap_windows.ps1"
+        $bootstrapArguments = @(
+            "-NoLogo",
+            "-NoProfile",
+            "-ExecutionPolicy", "Bypass",
+            "-File", $bootstrap,
+            "-Root", $stageRoot
+        )
+        if ($RequireCuda) {
+            $bootstrapArguments += "-RequireCuda"
+        }
+        & powershell.exe @bootstrapArguments
+        if ($LASTEXITCODE -ne 0) {
+            throw "Portable runtime bootstrap failed with exit code $LASTEXITCODE"
+        }
     }
 
     if (Test-Path -LiteralPath $stageUserData) {
@@ -174,21 +249,33 @@ try {
         $requiredStageModels |
             Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) }
     )
-    if ($IncludeModels -and $missingStageModels.Count -gt 0) {
+    if ($FullOffline -and $missingStageModels.Count -gt 0) {
         throw (
-            "The staged portable build is missing requested models: " +
+            "The staged full/offline build is missing required models: " +
             ($missingStageModels -join ", ")
         )
     }
     $includesModels = $missingStageModels.Count -eq 0
+    $runtimeMetadata = $null
+    if ($FullOffline) {
+        $runtimeMetadata = (
+            Get-Content `
+                -LiteralPath (Join-Path $stageRoot "python\.sorawm-portable-runtime.json") `
+                -Raw |
+                ConvertFrom-Json
+        )
+    }
 
     $buildManifest = [ordered]@{
-        build_schema = 1
+        build_schema = 2
         built_utc = [DateTime]::UtcNow.ToString("o")
         source_commit = $gitCommit
         source_dirty = $sourceDirty
+        package_flavor = $(if ($FullOffline) { "full_offline" } else { "starter" })
+        first_run_bootstrap = -not $FullOffline
+        runtime_included = [bool]$FullOffline
         includes_models = $includesModels
-        runtime = Get-Content -LiteralPath (Join-Path $stageRoot "python\.sorawm-portable-runtime.json") -Raw | ConvertFrom-Json
+        runtime = $runtimeMetadata
     }
     $buildManifest |
         ConvertTo-Json -Depth 5 |
@@ -199,10 +286,37 @@ try {
         Remove-Item -LiteralPath $archivePath -Force
     }
     $archiveScript = Join-Path $stageRoot "scripts\portable\create_archive.py"
-    $stagePython = Join-Path $stageRoot "python\python.exe"
-    & $stagePython $archiveScript $stageRoot $archivePath
-    if ($LASTEXITCODE -ne 0) {
-        throw "ZIP64 archive creation failed with exit code $LASTEXITCODE"
+    if ($FullOffline) {
+        $archivePython = Join-Path $stageRoot "python\python.exe"
+        & $archivePython $archiveScript $stageRoot $archivePath
+        if ($LASTEXITCODE -ne 0) {
+            throw "ZIP64 archive creation failed with exit code $LASTEXITCODE"
+        }
+    } else {
+        $sourcePython = Join-Path $sourceRoot "python\python.exe"
+        if (Test-Path -LiteralPath $sourcePython -PathType Leaf) {
+            & $sourcePython $archiveScript $stageRoot $archivePath
+            if ($LASTEXITCODE -ne 0) {
+                throw "Starter archive creation failed with exit code $LASTEXITCODE"
+            }
+        } else {
+            $temporaryArchive = $archivePath + ".part.zip"
+            if (Test-Path -LiteralPath $temporaryArchive) {
+                Remove-Item -LiteralPath $temporaryArchive -Force
+            }
+            try {
+                Compress-Archive `
+                    -LiteralPath $stageRoot `
+                    -DestinationPath $temporaryArchive `
+                    -CompressionLevel Optimal
+                Move-Item -LiteralPath $temporaryArchive -Destination $archivePath
+            } catch {
+                if (Test-Path -LiteralPath $temporaryArchive) {
+                    Remove-Item -LiteralPath $temporaryArchive -Force
+                }
+                throw
+            }
+        }
     }
 
     $archiveHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -214,6 +328,7 @@ try {
 
     Write-Host ""
     Write-Host "Portable Windows artifact is ready." -ForegroundColor Green
+    Write-Host "Flavor: $($buildManifest.package_flavor)"
     Write-Host "Folder: $stageRoot"
     Write-Host "Archive: $archivePath"
     Write-Host "SHA-256: $archiveHash"

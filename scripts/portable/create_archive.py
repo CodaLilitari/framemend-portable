@@ -22,6 +22,16 @@ ALREADY_COMPRESSED = {
     ".zip",
 }
 FIXED_TIME = (2025, 1, 1, 0, 0, 0)
+IGNORED_DIRECTORY_NAMES = {"__pycache__"}
+IGNORED_SUFFIXES = {".pyc", ".pyo"}
+
+
+def _is_ignored_build_artifact(path: Path, source: Path) -> bool:
+    relative = path.relative_to(source)
+    return bool(
+        IGNORED_DIRECTORY_NAMES.intersection(relative.parts)
+        or path.suffix.lower() in IGNORED_SUFFIXES
+    )
 
 
 def main() -> int:
@@ -51,7 +61,7 @@ def main() -> int:
             allowZip64=True,
         ) as archive:
             for path in sorted(source.rglob("*")):
-                if path.is_dir():
+                if path.is_dir() or _is_ignored_build_artifact(path, source):
                     continue
                 if path.is_symlink():
                     raise RuntimeError(f"symbolic links are not portable: {path}")

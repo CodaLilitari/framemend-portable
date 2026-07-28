@@ -7,19 +7,21 @@
 > Das ursprüngliche Projekt
 > [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > wurde von **linkedlist771** erstellt. Die portable Windows-Laufzeit, das
-> CUDA-Profil für die RTX-50-Serie, die Stapelwarteschlange, die
-> E2FGVI-HQ-Integration, der NVENC-Pfad und die Wiederherstellungsmechanismen
-> dieses Forks wurden von **Lilitari** entworfen und implementiert.
+> CUDA-Profil für die RTX-50-Serie, die Stapelwarteschlange, vier
+> Bereinigungs-Engines, die temporale Szenen-/Spurabsicherung, der NVENC-Pfad
+> und die Wiederherstellungsmechanismen dieses Forks wurden von **Lilitari**
+> entworfen und implementiert.
 
 SoraWatermarkCleaner erkennt das bewegliche Sora-Wasserzeichen mit einem
 YOLO-Modell und rekonstruiert den erkannten Bereich. Verwenden Sie das Programm
 nur für Videos, die Ihnen gehören oder die Sie bearbeiten dürfen.
 
 **Projektbeschreibung:** Windows-portabler Sora-Wasserzeichenentferner mit
-Mehrdatei-Stapelverarbeitung, einzelnen Ausgabevideos, LaMa, E2FGVI-HQ, NVENC,
-quellenschonenden und verlustfreien Ausgabeprofilen, CUDA-Optimierung für die
-RTX-50-Serie und einer Weboberfläche in fünf Sprachen. E2FGVI-HQ erfordert
-CUDA; LaMa bietet einen langsameren CPU-Fallback. Erweitert von Lilitari.
+Mehrdatei-Stapelverarbeitung, einzelnen Ausgabevideos, LaMa, E2FGVI-HQ,
+ProPainter, experimentellem DiffuEraser, NVENC, quellenschonenden und
+verlustfreien Ausgabeprofilen, CUDA-Optimierung für die RTX-50-Serie und einer
+Weboberfläche in fünf Sprachen. Temporale Engines erfordern CUDA; LaMa bietet
+einen langsameren CPU-Fallback. Erweitert von Lilitari.
 
 <table>
   <tr>
@@ -48,7 +50,10 @@ CUDA; LaMa bietet einen langsameren CPU-Fallback. Erweitert von Lilitari.
   angezeigten Ausgabeordner aufgeführt
 - Umschaltbare Weboberfläche auf Englisch, Russisch, Ukrainisch, Deutsch und
   modernem Choctaw; Englisch ist immer die Standardsprache
-- Schneller, Frame-gebündelter LaMa-Modus und temporaler E2FGVI-HQ-Modus
+- Vier Engines: schneller LaMa-Modus, E2FGVI-HQ, optionaler ProPainter und
+  experimenteller DiffuEraser
+- Harte Szenenschnitte und Sprünge der Wasserzeichenspur teilen temporale
+  Fenster, damit ein Modelllauf keine verschiedenen Szenen oder Ecken mischt
 - Wählbare Profile für ausgewogene oder hochwertige H.264-Ausgabe sowie
   verlustfreie FFV1-Master, mit NVENC-Beschleunigung und automatischem
   Rückfall auf x264
@@ -73,15 +78,17 @@ CUDA; LaMa bietet einen langsameren CPU-Fallback. Erweitert von Lilitari.
 | Modus | Anforderung | Hinweise |
 |---|---|---|
 | **LaMa (schnell)** | NVIDIA CUDA empfohlen, aber nicht erforderlich | Bietet einen wesentlich langsameren CPU-Fallback |
-| **E2FGVI-HQ (temporale Qualität)** | **NVIDIA-GPU mit funktionierendem CUDA-Treiber erforderlich** | Verwendet benachbarte Frames zur Verringerung von Flimmern |
+| **E2FGVI-HQ (temporale Qualität)** | **NVIDIA-GPU mit funktionierendem CUDA-Treiber erforderlich** | Bewährte temporale Option; Modell wird bei Bedarf geladen |
+| **ProPainter (hohe Qualität)** | **NVIDIA CUDA erforderlich** | Optionales, nichtkommerzielles Paket mit etwa 0,19 GiB |
+| **DiffuEraser (experimentell)** | **NVIDIA CUDA erforderlich** | Weitere etwa 8,86 GiB nach ProPainter; extrem langsam und CUDA-Ausgabe auf diesem Rechner nicht validiert |
 | **Hochwertige Ausgabe** | Kompatible NVIDIA-GPU und kompatibler Treiber empfohlen | NVENC P7/CQ16; fällt automatisch auf x264 zurück |
 | **Verlustfreier Master** | CPU-Encoder FFV1 ist enthalten | Sehr große MKV-Datei; für Archivierung und Weiterbearbeitung vorgesehen |
 
-Die portable Laufzeit enthält bereits die CUDA-13.2-Bibliotheken von PyTorch.
-Benutzer müssen **weder** CUDA Toolkit, System-Python, Git noch FFmpeg
-installieren und `PATH` nicht ändern. Für CUDA-Modi ist ein aktueller
-NVIDIA-Anzeigetreiber erforderlich. Besitzer einer GPU der RTX-50-Serie sollten
-einen Treiber installieren, der ihre GPU unterstützt.
+Der Bootstrap fixiert die Laufzeit auf **PyTorch 2.12.1+cu132** und TorchVision
+0.27.1+cu132 mit `sm_120`-Unterstützung. Benutzer müssen **weder** CUDA Toolkit,
+System-Python, Git noch FFmpeg installieren und `PATH` nicht ändern.
+Installieren Sie DiffuErasers Upstream-`requirements.txt` nicht darüber: Es
+fixiert ein älteres Torch und würde den geprüften RTX-50-Pfad beschädigen.
 
 ## Portable Windows-Nutzung mit einem Doppelklick
 
@@ -95,7 +102,7 @@ einen Treiber installieren, der ihre GPU unterstützt.
 
 ### Start
 
-1. [Laden Sie diesen Branch als ZIP herunter](https://github.com/andreipemberton/SoraWatermarkCleaner/archive/refs/heads/codex/rtx-5070ti-e2fgvi-batch.zip).
+1. [Laden Sie diesen Branch als ZIP herunter](https://github.com/andreipemberton/SoraWatermarkCleaner/archive/refs/heads/codex/slim-diffueraser-rework.zip).
 2. Entpacken Sie das vollständige ZIP in einen normalen, beschreibbaren Ordner.
 3. Doppelklicken Sie auf **`run.bat`**.
 4. Lassen Sie das Fenster beim ersten Start geöffnet, während die private
@@ -103,14 +110,12 @@ einen Treiber installieren, der ihre GPU unterstützt.
 5. Die Anwendung öffnet sich im Browser; wählen Sie ein einzelnes Video oder
    einen vollständigen Stapel in derselben Warteschlange.
 
-Beim ersten Start werden eine geprüfte eingebettete CPython-Laufzeit, die
-offiziellen PyTorch-CUDA-13.2-Wheels aus einer vollständigen Hash-Lockdatei und
-der festgeschriebene Windows-Build von FFmpeg
-`N-125773-g7002e01c19` heruntergeladen. Der Detektor und das gewählte
-Bereinigungsmodell werden bei ihrer jeweils ersten Verwendung heruntergeladen
-und geprüft. Nach diesen einmaligen Downloads kann der Ordner an einen anderen
-Speicherort oder auf ein anderes Laufwerk verschoben und ohne systemweite
-Softwareinstallation verwendet werden.
+Das kleine Starter-ZIP lässt die mehrere Gigabyte große Laufzeit und Gewichte
+bewusst weg. Beim ersten Start werden eine geprüfte eingebettete
+CPython-Laufzeit, die hashgesperrten Wheels **PyTorch 2.12.1+cu132** und der
+FFmpeg-Build `N-125773-g7002e01c19` geladen. Detektor und Modellpakete werden
+bei Bedarf geladen, nach exakter Größe und SHA-256 geprüft und bleiben im
+portablen Ordner.
 
 Alle veränderlichen Dateien verbleiben in:
 
@@ -125,17 +130,21 @@ Wird ein alter oder unvollständiger privater Ordner `python/` erkannt, bewahrt
 der Bootstrap ihn als `python.previous.<timestamp>` auf, bevor die geprüfte
 Laufzeit installiert wird.
 
-### Vorbereitetes portables ZIP erstellen
+### Starter- oder vollständiges Offline-ZIP erstellen
 
-Maintainer können die vollständige Laufzeit in einem sauberen
-Bereitstellungsordner erstellen und prüfen. Mit `-IncludeModels` ist das
-Ergebnis sofort offline nutzbar; ohne diesen Parameter wird jedes geprüfte
-Modell bei der ersten Verwendung heruntergeladen.
+Der Builder erstellt standardmäßig das kleine Starter-Paket:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass `
+  -File .\scripts\portable\build_windows_portable.ps1
+```
+
+Für die vorbereitete Kernlaufzeit, FFmpeg und die drei Kernmodelle:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\scripts\portable\build_windows_portable.ps1 `
-  -IncludeModels -RequireCuda
+  -FullOffline -RequireCuda
 ```
 
 Der Builder erzeugt unter `dist/` ein ZIP64-Archiv, eine
@@ -168,6 +177,37 @@ die RTX 5070 Ti verwendet standardmäßig:
 
 E2FGVI-HQ und sein Checkpoint stehen unter **CC BY-NC 4.0** und dürfen ohne
 gesonderte Genehmigung nur nichtkommerziell verwendet werden.
+
+Alle temporalen Modi beenden Referenzfenster nun an harten Szenenschnitten und
+Grenzen der Wasserzeichenspur. So werden keine unabhängigen Frames vermischt,
+was häufig als Riss oder Geisterbild sichtbar wird.
+
+### ProPainter — optionale hohe Qualität
+
+Das geprüfte ProPainter-Paket mit etwa **0,19 GiB** wird bei Bedarf geladen und
+ist nicht im Starter-ZIP enthalten. Vor der Installation müssen die
+nichtkommerziellen Bedingungen der S-Lab License 1.0 akzeptiert werden:
+
+```powershell
+.\python\python.exe -m sorawm.model_packs install propainter --accept-noncommercial
+```
+
+### DiffuEraser — experimentell
+
+DiffuEraser verfeinert ein ProPainter-Ergebnis per Diffusion. Sein Paket fügt
+etwa **8,86 GiB** hinzu; zusammen mit ProPainter sind es etwa **9,05 GiB**.
+Für eine 16-GB-GPU verwendet der Adapter begrenzte Ausschnitte in
+Originalauflösung, PyTorch SDPA und blockweises CPU-Offloading. Dieses
+Offloading macht die Verarbeitung extrem langsam.
+
+```powershell
+.\python\python.exe -m sorawm.model_packs install diffueraser --accept-noncommercial
+```
+
+**Validierungsstatus:** Manifeste, fortsetzbare Downloads,
+Abhängigkeitsisolation, Clipgrenzen und Offloading-Verkabelung sind automatisch
+getestet. Ein tatsächlicher DiffuEraser-CUDA-Ausgaberender wurde auf diesem
+Rechner **nicht** validiert; der Modus bleibt experimentell.
 
 ## Ausgabequalität und Quellenerhaltung
 
@@ -219,6 +259,10 @@ Die Auswahl am oberen Rand der lokalen Seite bietet:
 - Ukrainisch / Українська (`uk`)
 - Deutsch (`de`)
 - Modernes Choctaw / Chahta Anumpa (`cho`)
+
+Dies sind die fünf auswählbaren Lokalisierungen der Anwendung. Die chinesische
+README ist nur eine Dokumentationsübersetzung; Chinesisch ist derzeit keine
+sechste Sprache der Weboberfläche.
 
 Die Choctaw-Lokalisierung verwendet die zeitgenössische Orthografie der Choctaw
 Nation, wo eine dokumentierte Entsprechung verfügbar ist. Verständliche
@@ -301,8 +345,9 @@ veröffentlicht.
 
 Der Hauptquellcode von SoraWatermarkCleaner steht weiterhin unter Apache-2.0.
 Optionale und Laufzeitkomponenten behalten ihre eigenen Lizenzen, darunter die
-nichtkommerzielle Lizenz von E2FGVI-HQ, das AGPL-3.0-Paket von Ultralytics und
-der vom portablen Bootstrap verwendete GPL-Build von FFmpeg. Lesen Sie vor
+nichtkommerziellen Bedingungen von E2FGVI-HQ und ProPainter, die
+OpenRAIL-Bedingungen der Stable-Diffusion-Komponenten, das AGPL-3.0-Paket von
+Ultralytics und der GPL-Build von FFmpeg. Lesen Sie vor
 einer Weitergabe oder kommerziellen Nutzung
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
@@ -325,7 +370,8 @@ Bitte bewahren Sie das Zitat des ursprünglichen Projekts:
   Detektor
 - **Lilitari** für die portable Windows-Laufzeit, die CUDA-/RTX-50-Optimierung,
   die Streaming-Stapelwarteschlange, die fünfsprachige Weboberfläche, die
-  E2FGVI-HQ-Integration, den NVENC-Pfad und Verbesserungen der Zuverlässigkeit
+  Integration von vier Engines, Szenen-/Spurgrenzen, geprüfte Bedarfspakete,
+  den NVENC-Pfad und Verbesserungen der Zuverlässigkeit
 - [IOPaint](https://github.com/Sanster/IOPaint) für die LaMa-Integration, auf
   der der fokussierte Laufzeitpfad basiert
 - [E2FGVI](https://github.com/MCG-NKU/E2FGVI) für die Architektur zur temporalen

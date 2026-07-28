@@ -6,7 +6,7 @@
 
 > 原项目 [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > 由 **linkedlist771** 创建。本分支的 Windows 便携运行时、RTX 50 系 CUDA
-> 优化、流式批处理队列、多语言界面、E2FGVI-HQ、NVENC 与恢复机制由
+> 优化、流式批处理队列、四种修复引擎、场景/轨迹边界保护、NVENC 与恢复机制由
 > **Lilitari** 设计并实现。
 
 本项目使用 YOLO 检测移动的 Sora 水印，再对检测区域进行视频修复。请只处理你
@@ -21,7 +21,8 @@
 - 视频逐个稳定处理；每完成一个，就立即显示独立的 `*_clean` 结果，并
   保存在界面列出的输出文件夹中
 - 网页界面可选择英语、俄语、乌克兰语、德语和现代乔克托语，默认英语
-- 快速 LaMa 与时序 E2FGVI-HQ 两种模式
+- 四种引擎：快速 LaMa、E2FGVI-HQ、可选 ProPainter 和实验性 DiffuEraser
+- 在硬切镜头和水印轨迹跳变处拆分时序窗口，避免一个推理片段混入不同镜头或角落
 - 可选均衡、高质量 H.264 和 FFV1/MKV 无损母版；NVENC 不可用时回退到 x264
 - 未检测到水印时直接复制源文件，不重新编码；兼容音频也会逐比特复制
 - Python、pip、FFmpeg 及三个模型文件均执行 SHA-256 校验和原子安装
@@ -33,28 +34,32 @@
 | 模式 | 要求 | 说明 |
 |---|---|---|
 | **LaMa（快速）** | 建议 NVIDIA CUDA，但不是强制 | 可使用 CPU，但速度会慢很多 |
-| **E2FGVI-HQ（时序质量）** | **必须使用支持 CUDA 的 NVIDIA GPU 和驱动** | 利用相邻帧减少闪烁 |
+| **E2FGVI-HQ（时序质量）** | **必须使用支持 CUDA 的 NVIDIA GPU 和驱动** | 已建立的时序方案；模型按需下载 |
+| **ProPainter（高质量）** | **必须使用 NVIDIA CUDA** | 可选非商业模型包约 0.19 GiB |
+| **DiffuEraser（实验性）** | **必须使用 NVIDIA CUDA** | 在 ProPainter 之外再增加约 8.86 GiB；极慢，尚未在本机验证 CUDA 输出 |
 | **高质量输出** | 建议支持 NVENC 的 NVIDIA GPU/驱动 | P7/CQ16；不可用时自动使用 x264 |
 | **无损母版** | 内置 CPU FFV1 编码器 | MKV 文件非常大，适合归档或后期编辑 |
 
-便携运行时已经包含 PyTorch 所需的 CUDA 13.2 库，因此不需要另行安装 CUDA
-Toolkit。使用 CUDA 模式仍需要较新的 NVIDIA 显卡驱动。
+引导程序将运行时固定为 **PyTorch 2.12.1+cu132** 与 TorchVision
+0.27.1+cu132，并保留 `sm_120` 支持，因此不需要另行安装 CUDA Toolkit。
+不要覆盖安装 DiffuEraser 上游 `requirements.txt`；其中固定的旧版 Torch 会破坏
+已验证的 RTX 50 系运行路径。
 
 ## Windows 一键便携使用
 
 要求：64 位 Windows 10 22H2 或 Windows 11、首次启动可联网、可写入的解压目录。
 E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 
-1. [下载本分支 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/archive/refs/heads/codex/rtx-5070ti-e2fgvi-batch.zip)。
+1. [下载本分支 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/archive/refs/heads/codex/slim-diffueraser-rework.zip)。
 2. 完整解压到普通文件夹。
 3. 双击 **`run.bat`**。
 4. 首次启动时保持窗口打开，等待私有运行时准备完成。
 5. 浏览器打开后，可在同一个队列中选择单个视频或一批视频。
 
-首次运行会下载并校验 CPython 嵌入式运行时、完整哈希锁定的官方 PyTorch CUDA 13.2 wheel
-和固定版本 FFmpeg。运行时还包含应用目录内的 Microsoft C++ 运行库，因此不依赖系统预装
-Visual C++ Redistributable。检测器以及所选修复模型会在第一次使用时下载并校验。准备完成后，
-整个目录可以移动到其他目录或磁盘，无需安装全局软件。
+小型启动 ZIP 有意不包含数 GiB 的运行时和模型。首次运行会下载并校验 CPython
+嵌入式运行时、哈希锁定的 **PyTorch 2.12.1+cu132** wheel 和固定版本 FFmpeg。
+检测器与模型包按需下载，并按精确大小和 SHA-256 校验。准备完成后，整个目录可以
+移动到其他目录或磁盘，无需安装全局软件。
 
 可变文件都保存在：
 
@@ -65,12 +70,19 @@ python/       私有 Python 和 CUDA 运行时
 ffmpeg/       私有 FFmpeg 和 ffprobe
 ```
 
-维护者可以构建包含完整运行时和模型的 ZIP64 包：
+维护者直接运行构建器时，默认生成小型启动包：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass `
+  -File .\scripts\portable\build_windows_portable.ps1
+```
+
+如需预装核心运行时、FFmpeg 与三个核心模型的完整离线包：
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\scripts\portable\build_windows_portable.ps1 `
-  -IncludeModels -RequireCuda
+  -FullOffline -RequireCuda
 ```
 
 构建器会在 `dist/` 下生成 ZIP、`.sha256` 校验文件与
@@ -89,6 +101,32 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 配置为 24 帧片段、6 帧重叠、5 帧邻域、最多 3 个参考帧，以及受限的稳定
 水印裁剪区域。E2FGVI-HQ 及其权重使用 **CC BY-NC 4.0**，未经另行许可不可
 用于商业用途。
+
+所有时序模式现在都会在硬切镜头和水印轨迹边界处停止参考窗口，避免无关画面被
+送入同一次推理。这能减少常见的撕裂和残影。
+
+### ProPainter
+
+ProPainter 的已校验模型包约 **0.19 GiB**，按需下载且不包含在启动 ZIP 中。
+安装前必须审阅并接受 S-Lab License 1.0 的非商业条款：
+
+```powershell
+.\python\python.exe -m sorawm.model_packs install propainter --accept-noncommercial
+```
+
+### DiffuEraser（实验性）
+
+DiffuEraser 在 ProPainter 先验结果上进行扩散细化。它自身再增加约
+**8.86 GiB**，连同 ProPainter 共约 **9.05 GiB**。为了给 16 GB GPU 提供可行
+路径，适配器采用原生分辨率受限 ROI、PyTorch SDPA 与分块 CPU 卸载；卸载会使
+处理速度极慢。
+
+```powershell
+.\python\python.exe -m sorawm.model_packs install diffueraser --accept-noncommercial
+```
+
+**验证状态：**清单、可续传下载、依赖隔离、片段边界与卸载接线有自动化测试；
+本机尚未实际验证 DiffuEraser 的 CUDA 输出渲染，因此该模式仍是实验性功能。
 
 ## 输出质量
 
@@ -118,6 +156,9 @@ MKV 文件拖入列表。选择模式后，只需点击一次 **Clean selected v
 页面顶部可选择英语（默认）、俄语、乌克兰语、德语和现代乔克托语
 （Chahta Anumpa）。乔克托语翻译在有可靠资料时采用当代正字法；未能确认标准
 软件术语时保留清晰的英语技术词，欢迎社区审校。
+
+以上是应用内可选择的五种界面语言。本中文 README 仅为文档翻译；中文目前
+不是第六种网页界面语言。
 
 ## 源码安装
 
@@ -150,9 +191,9 @@ cleaner.run(Path("input.mp4"), Path("cleaned.mp4"))
 
 ## 许可证
 
-主项目源码仍为 Apache-2.0。运行时组件保留各自许可证，包括 E2FGVI-HQ 的
-非商业许可证、Ultralytics 的 AGPL-3.0 以及便携引导程序使用的 GPL FFmpeg
-构建。重新分发或商业使用前请阅读
+主项目源码仍为 Apache-2.0。运行时组件保留各自许可证，包括 E2FGVI-HQ 与
+ProPainter 的非商业条款、Stable Diffusion 组件的 OpenRAIL 条款、Ultralytics
+的 AGPL-3.0 以及 GPL FFmpeg 构建。重新分发或商业使用前请阅读
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## 引用
@@ -172,7 +213,8 @@ cleaner.run(Path("input.mp4"), Path("cleaned.mp4"))
 
 - **linkedlist771**：原始项目与检测器
 - **Lilitari**：Windows 便携运行时、RTX 50 系 CUDA 优化、流式批处理、
-  五语言网页界面、E2FGVI-HQ、NVENC 与可靠性改进
+  五种可选网页界面语言、四引擎集成、场景/轨迹边界保护、按需校验模型包、NVENC
+  与可靠性改进
 - [IOPaint](https://github.com/Sanster/IOPaint)：LaMa 集成基础
 - [E2FGVI](https://github.com/MCG-NKU/E2FGVI)：时序视频修复架构
 - [Ultralytics YOLO](https://github.com/ultralytics/ultralytics)：目标检测

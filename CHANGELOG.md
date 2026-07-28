@@ -7,8 +7,38 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 
 ## Unreleased
 
+### Added
+
+- Added selectable ProPainter and experimental DiffuEraser paths alongside
+  LaMa and E2FGVI-HQ, for four Web UI cleaning-engine choices.
+- Added verified, resumable, on-demand model packs with explicit license
+  acceptance: approximately 0.19 GiB for ProPainter and an additional
+  8.86 GiB for DiffuEraser (about 9.05 GiB with its ProPainter dependency).
+- Added bounded native-resolution adapters, PyTorch SDPA, and block-level CPU
+  offload for a feasible—though extremely slow—DiffuEraser path on a 16 GB GPU.
+- Added model-pack manifests, dependency isolation, safe source extraction, and
+  tests for artifact verification, clip boundaries, and offload wiring.
+- Added complete S-Lab, CreativeML Open RAIL-M, MIT, and Apache license texts
+  to portable archives; optional pack installs preserve and verify the
+  applicable copies beside their downloaded artifacts.
+
+### Changed
+
+- Made the small first-run starter ZIP the default release artifact. It
+  downloads the hash-locked private runtime, pinned FFmpeg, detector, and
+  selected model packs on demand; `-FullOffline` retains the preassembled core
+  runtime build.
+- Kept the portable CUDA foundation fixed at **PyTorch 2.12.1+cu132** and
+  TorchVision 0.27.1+cu132 instead of accepting DiffuEraser's older upstream
+  Torch pins, preserving RTX 50-series `sm_120` support.
+- Extended Lilitari's fork credit to the four-engine integration, on-demand
+  verified packs, and scene/track temporal-safety rework.
+
 ### Fixed
 
+- Split temporal inference at hard scene cuts and watermark-track boundaries,
+  preventing unrelated shots or watermark corners from sharing one reference
+  window and reducing a source of tearing and ghosted reconstruction.
 - Replaced source-name-derived passthrough, encoded-video, and audio-mux
   staging filenames with short, collision-safe names in the destination
   directory. This prevents misleading `WinError 3` failures at the legacy
@@ -19,6 +49,18 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 - Added regression coverage for long no-watermark lossless remuxes, short
   atomic staging paths, deep output folders, duplicate names, and non-BMP
   Unicode filenames.
+- Enforced ProPainter's fixed 960-pixel native-side limit before either
+  advanced engine starts, preventing its upstream code from silently resizing
+  a thin crop and avoiding a late shape mismatch.
+- Removed local `__pycache__`, `.pyc`, and `.pyo` files from starter and
+  full/offline archives so release ZIPs do not leak local paths or stale
+  bytecode.
+
+### Validation note
+
+- DiffuEraser model/download, adapter, dependency, clip, and offload paths have
+  automated coverage, but an actual DiffuEraser CUDA output render has **not**
+  been validated on this machine. The engine remains explicitly experimental.
 
 ## 2026-07-26 — Portable CUDA and streaming batch fork
 

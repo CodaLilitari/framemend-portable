@@ -41,9 +41,34 @@ class PortableScriptTests(unittest.TestCase):
             self.assertIn(f'"{readme}"', builder)
 
         self.assertIn('"CHANGELOG.md"', builder)
+        self.assertIn('"one-click-portable.md"', builder)
+        self.assertIn('$licenseSource = Join-Path $sourceRoot "licenses"', builder)
+        self.assertIn('"licenses\\Apache-2.0.txt"', builder)
         self.assertIn("Safeguarded existing portable user_data", builder)
         self.assertIn("Restored existing portable user_data", builder)
         self.assertIn("includes_models = $includesModels", builder)
+        self.assertIn('Where-Object { $_.Name -eq "__pycache__" }', builder)
+        self.assertIn('Where-Object { $_.Extension -in @(".pyc", ".pyo") }', builder)
+
+    def test_portable_builder_defaults_to_a_first_run_starter(self):
+        repository_root = Path(__file__).resolve().parent.parent
+        builder = (
+            repository_root
+            / "scripts"
+            / "portable"
+            / "build_windows_portable.ps1"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn("[switch]$FullOffline", builder)
+        self.assertIn('package_flavor = $(if ($FullOffline)', builder)
+        self.assertIn("first_run_bootstrap = -not $FullOffline", builder)
+        self.assertIn("runtime_included = [bool]$FullOffline", builder)
+        self.assertIn("if ($FullOffline) {", builder)
+        self.assertIn("Compress-Archive", builder)
+        self.assertIn(
+            "-IncludeModels is retained as a compatibility alias for -FullOffline",
+            builder,
+        )
 
     def test_zip64_builder_uses_one_top_level_folder(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -54,6 +79,16 @@ class PortableScriptTests(unittest.TestCase):
             nested = source / "scripts"
             nested.mkdir()
             (nested / "check.txt").write_text("ok\n", encoding="utf-8")
+            cache = nested / "__pycache__"
+            cache.mkdir()
+            (cache / "local.cpython-312.pyc").write_bytes(b"local-build-path")
+            (nested / "legacy.pyo").write_bytes(b"legacy-bytecode")
+            licenses = source / "licenses"
+            licenses.mkdir()
+            (licenses / "upstream.txt").write_text(
+                "upstream terms\n",
+                encoding="utf-8",
+            )
             archive = temp_path / "portable.zip"
 
             import sys
@@ -69,7 +104,11 @@ class PortableScriptTests(unittest.TestCase):
             with ZipFile(archive) as zip_file:
                 self.assertEqual(
                     sorted(zip_file.namelist()),
-                    ["Portable App/run.bat", "Portable App/scripts/check.txt"],
+                    [
+                        "Portable App/licenses/upstream.txt",
+                        "Portable App/run.bat",
+                        "Portable App/scripts/check.txt",
+                    ],
                 )
 
     def test_native_binaries_are_compressed(self):

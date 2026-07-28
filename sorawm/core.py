@@ -31,6 +31,7 @@ from sorawm.utils.imputation_utils import (
     find_idxs_interval,
     get_interval_average_bbox,
 )
+from sorawm.utils.scene_utils import SceneCutDetector, merge_segment_boundaries
 from sorawm.utils.video_utils import VideoLoader
 from sorawm.watermark_cleaner import WaterMarkCleaner
 from sorawm.watermark_detector import SoraWaterMarkDetector
@@ -121,6 +122,47 @@ class AudioMergeError(RuntimeError):
         self.__cause__ = cause
 
 
+def _create_cleaner(
+    cleaner_type: CleanerType,
+    *,
+    enable_torch_compile: bool | None = None,
+    use_bf16: bool | None = None,
+):
+    """Construct exactly the selected backend with no silent fallback."""
+    if cleaner_type == CleanerType.LAMA:
+        cleaner = WaterMarkCleaner()
+        return cleaner, 0
+
+    if cleaner_type == CleanerType.E2FGVI_HQ:
+        temporal_config = E2FGVIHQConfig.from_environment()
+        if enable_torch_compile is not None:
+            temporal_config = replace(
+                temporal_config,
+                enable_torch_compile=enable_torch_compile,
+            )
+        if use_bf16 is not None:
+            temporal_config = replace(
+                temporal_config,
+                use_bf16=use_bf16,
+            )
+        cleaner = E2FGVIHQCleaner(config=temporal_config)
+        return cleaner, temporal_config.mask_padding
+
+    if cleaner_type == CleanerType.PROPAINTER:
+        from sorawm.cleaner.propainter_cleaner import ProPainterCleaner
+
+        cleaner = ProPainterCleaner()
+        return cleaner, int(getattr(cleaner.config, "mask_padding", 6))
+
+    if cleaner_type == CleanerType.DIFFUERASER:
+        from sorawm.cleaner.diffueraser_cleaner import DiffuEraserCleaner
+
+        cleaner = DiffuEraserCleaner()
+        return cleaner, int(getattr(cleaner.config, "mask_padding", 8))
+
+    raise ValueError(f"Unsupported cleaning backend: {cleaner_type}")
+
+
 class SoraWM:
     def __init__(
         self,
@@ -129,24 +171,12 @@ class SoraWM:
         use_bf16: bool | None = None,
     ):
         self.cleaner_type = CleanerType(cleaner_type)
-        self.mask_padding = 0
         self.detector = SoraWaterMarkDetector()
-        if self.cleaner_type == CleanerType.LAMA:
-            self.cleaner = WaterMarkCleaner()
-        else:
-            temporal_config = E2FGVIHQConfig.from_environment()
-            if enable_torch_compile is not None:
-                temporal_config = replace(
-                    temporal_config,
-                    enable_torch_compile=enable_torch_compile,
-                )
-            if use_bf16 is not None:
-                temporal_config = replace(
-                    temporal_config,
-                    use_bf16=use_bf16,
-                )
-            self.mask_padding = temporal_config.mask_padding
-            self.cleaner = E2FGVIHQCleaner(config=temporal_config)
+        self.cleaner, self.mask_padding = _create_cleaner(
+            self.cleaner_type,
+            enable_torch_compile=enable_torch_compile,
+            use_bf16=use_bf16,
+        )
         self.encoder = (
             "h264_nvenc"
             if (
@@ -336,6 +366,8 @@ class SoraWM:
         detect_missed = []
         bbox_centers = []
         bboxes = []
+        scene_boundaries = []
+        scene_detector = SceneCutDetector()
 
         logger.debug(
             f"total frames: {total_frames}, fps: {fps}, width: {width}, height: {height}"
@@ -351,8 +383,10 @@ class SoraWM:
                 input_video_loader, self.detector.batch_size
             ):
                 detection_batch = self.detector.detect_batch(frame_batch)
-                for detection_result in detection_batch:
+                for frame, detection_result in zip(frame_batch, detection_batch):
                     idx = detected_frames
+                    if scene_detector.update(frame, idx):
+                        scene_boundaries.append(idx)
                     if detection_result["detected"]:
                         frame_bboxes[idx] = {"bbox": detection_result["bbox"]}
                         x1, y1, x2, y2 = detection_result["bbox"]
@@ -391,12 +425,21 @@ class SoraWM:
             return
 
         logger.debug(f"detect missed frames: {detect_missed}")
+        bbox_boundaries = find_2d_data_bkps(bbox_centers)
+        segment_boundaries = merge_segment_boundaries(
+            total_frames,
+            scene_boundaries,
+            bbox_boundaries,
+        )
+        if len(segment_boundaries) > 2:
+            logger.info(
+                "Temporal safety: {} shot/watermark-track segments",
+                len(segment_boundaries) - 1,
+            )
         # logger.debug(f"bbox centers: \n{bbox_centers}")
         if detect_missed:
-            # 1. find the bkps of the bbox centers
-            bkps = find_2d_data_bkps(bbox_centers)
             # add the start and end position, to form the complete interval boundaries
-            bkps_full = [0] + bkps + [total_frames]
+            bkps_full = segment_boundaries
             # logger.debug(f"bkps intervals: {bkps_full}")
 
             # 2. calculate the average bbox of each interval
@@ -421,15 +464,13 @@ class SoraWM:
                         f" {interval_bboxes[interval_idx]}"
                     )
                 else:
-                    # if the interval has no valid bbox, use the previous and next frame to complete (fallback strategy)
-                    before = max(missed_idx - 1, 0)
-                    after = min(missed_idx + 1, total_frames - 1)
-                    before_box = frame_bboxes[before]["bbox"]
-                    after_box = frame_bboxes[after]["bbox"]
-                    if before_box:
-                        frame_bboxes[missed_idx]["bbox"] = before_box
-                    elif after_box:
-                        frame_bboxes[missed_idx]["bbox"] = after_box
+                    # Never borrow a detection from another shot. If an entire
+                    # segment has no detection, leave its mask empty.
+                    logger.debug(
+                        "Left missed frame {} unmasked because its segment "
+                        "contains no verified watermark detection",
+                        missed_idx,
+                    )
         else:
             del bboxes
             del bbox_centers
@@ -506,7 +547,10 @@ class SoraWM:
                                 self.mask_padding,
                             )
 
-                    for cleaned_frame in self.cleaner.iter_clean(frame_mask_pairs()):
+                    for cleaned_frame in self.cleaner.iter_clean(
+                        frame_mask_pairs(),
+                        segment_boundaries=segment_boundaries,
+                    ):
                         process_out.stdin.write(cleaned_frame.tobytes())
                         cleaned_frames += 1
                         progress_bar.update(1)

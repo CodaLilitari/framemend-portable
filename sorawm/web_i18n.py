@@ -31,24 +31,44 @@ ENGLISH = {
     ),
     "runtime": (
         "**Acceleration:** {device} | YOLO {detector_precision} batch "
-        "{detector_batch} | LaMa FP32 batch {lama_batch} | {e2fgvi} | "
-        "{encoder}"
+        "{detector_batch} | Selected backend: {backend} | {encoder}"
     ),
-    "e2fgvi_ready": "E2FGVI-HQ {precision}",
-    "e2fgvi_unavailable": "E2FGVI-HQ unavailable (CUDA required)",
+    "backend_lama_ready": "LaMa FP32 batch {batch}",
+    "backend_e2fgvi_ready": "E2FGVI-HQ {precision}",
+    "backend_e2fgvi_unavailable": "E2FGVI-HQ unavailable (CUDA required)",
+    "backend_propainter_ready": (
+        "ProPainter available (CUDA; model downloads on demand)"
+    ),
+    "backend_propainter_unavailable": (
+        "ProPainter unavailable (CUDA required)"
+    ),
+    "backend_diffueraser_ready": (
+        "DiffuEraser available (experimental; on-demand; very slow)"
+    ),
+    "backend_diffueraser_unavailable": (
+        "DiffuEraser unavailable (CUDA required)"
+    ),
     "cuda_required_error": (
-        "E2FGVI-HQ requires an NVIDIA GPU with CUDA. "
+        "{backend} requires an NVIDIA GPU with CUDA. "
         "Select LaMa to use the slower CPU fallback."
     ),
     "cleaning_mode_label": "Cleaning mode",
     "cleaning_mode_info": (
         "LaMa is fastest and has a slower CPU fallback. E2FGVI-HQ requires "
         "an NVIDIA CUDA GPU and uses neighboring frames to reduce flicker. "
-        "Its verified model downloads on first use. E2FGVI-HQ is CC BY-NC "
-        "4.0 (non-commercial use only)."
+        "ProPainter is the high-quality temporal option. DiffuEraser is "
+        "experimental and very slow. Their large models download on demand. "
+        "E2FGVI-HQ, ProPainter, and DiffuEraser's ProPainter prior are for "
+        "non-commercial use only."
     ),
     "mode_lama": "Fast — LaMa",
     "mode_e2fgvi": "Temporal Quality — E2FGVI-HQ (CUDA required, slower)",
+    "mode_propainter": (
+        "High Quality — ProPainter (CUDA; on-demand model)"
+    ),
+    "mode_diffueraser": (
+        "Experimental — DiffuEraser (CUDA; on-demand; very slow)"
+    ),
     "encoder_lossless": "FFV1 lossless master (CPU)",
     "output_quality_label": "Output quality",
     "output_quality_info": (
@@ -75,7 +95,7 @@ ENGLISH = {
         "---\n"
         "### 📝 How it works\n"
         "1. Select one or many MP4, MOV, AVI, or MKV videos\n"
-        "2. Choose LaMa or E2FGVI-HQ\n"
+        "2. Choose LaMa, E2FGVI-HQ, ProPainter, or experimental DiffuEraser\n"
         "3. Choose balanced, high-quality, or lossless-master output\n"
         "4. Start the queue once; videos run one at a time for stable GPU use\n"
         "5. Each completed `*_clean` video appears immediately and remains in "
@@ -138,25 +158,45 @@ RUSSIAN = {
     ),
     "runtime": (
         "**Ускорение:** {device} | YOLO {detector_precision}, пакет "
-        "{detector_batch} | LaMa FP32, пакет {lama_batch} | {e2fgvi} | "
-        "{encoder}"
+        "{detector_batch} | Выбранный модуль: {backend} | {encoder}"
     ),
-    "e2fgvi_ready": "E2FGVI-HQ {precision}",
-    "e2fgvi_unavailable": "E2FGVI-HQ недоступен (требуется CUDA)",
+    "backend_lama_ready": "LaMa FP32, пакет {batch}",
+    "backend_e2fgvi_ready": "E2FGVI-HQ {precision}",
+    "backend_e2fgvi_unavailable": "E2FGVI-HQ недоступен (требуется CUDA)",
+    "backend_propainter_ready": (
+        "ProPainter доступен (CUDA; модель загружается по требованию)"
+    ),
+    "backend_propainter_unavailable": (
+        "ProPainter недоступен (требуется CUDA)"
+    ),
+    "backend_diffueraser_ready": (
+        "DiffuEraser доступен (экспериментально; по требованию; очень медленно)"
+    ),
+    "backend_diffueraser_unavailable": (
+        "DiffuEraser недоступен (требуется CUDA)"
+    ),
     "cuda_required_error": (
-        "Для E2FGVI-HQ нужна видеокарта NVIDIA с CUDA. "
+        "Для {backend} нужна видеокарта NVIDIA с CUDA. "
         "Выберите LaMa для более медленной работы на CPU."
     ),
     "cleaning_mode_label": "Режим очистки",
     "cleaning_mode_info": (
         "LaMa работает быстрее всего и может медленно работать на CPU. "
         "E2FGVI-HQ требует видеокарту NVIDIA с CUDA и использует соседние "
-        "кадры для уменьшения мерцания. Проверенная модель загружается при "
-        "первом запуске. Лицензия E2FGVI-HQ — CC BY-NC 4.0 (только "
-        "некоммерческое использование)."
+        "кадры для уменьшения мерцания. ProPainter — высококачественный "
+        "временной режим. DiffuEraser экспериментален и работает очень "
+        "медленно. Их большие модели загружаются по требованию. E2FGVI-HQ, "
+        "ProPainter и используемая DiffuEraser модель ProPainter разрешены "
+        "только для некоммерческого использования."
     ),
     "mode_lama": "Быстро — LaMa",
     "mode_e2fgvi": "Качество во времени — E2FGVI-HQ (требуется CUDA, медленнее)",
+    "mode_propainter": (
+        "Высокое качество — ProPainter (CUDA; модель по требованию)"
+    ),
+    "mode_diffueraser": (
+        "Экспериментально — DiffuEraser (CUDA; по требованию; очень медленно)"
+    ),
     "encoder_lossless": "FFV1 без потерь (CPU)",
     "output_quality_label": "Качество вывода",
     "output_quality_info": (
@@ -184,7 +224,7 @@ RUSSIAN = {
         "---\n"
         "### 📝 Как это работает\n"
         "1. Выберите одно или несколько видео MP4, MOV, AVI или MKV\n"
-        "2. Выберите LaMa или E2FGVI-HQ\n"
+        "2. Выберите LaMa, E2FGVI-HQ, ProPainter или экспериментальный DiffuEraser\n"
         "3. Выберите сбалансированный, высококачественный вывод или мастер без потерь\n"
         "4. Запустите очередь один раз; для стабильной работы GPU видео "
         "обрабатываются по одному\n"
@@ -248,25 +288,45 @@ UKRAINIAN = {
     ),
     "runtime": (
         "**Прискорення:** {device} | YOLO {detector_precision}, пакет "
-        "{detector_batch} | LaMa FP32, пакет {lama_batch} | {e2fgvi} | "
-        "{encoder}"
+        "{detector_batch} | Вибраний модуль: {backend} | {encoder}"
     ),
-    "e2fgvi_ready": "E2FGVI-HQ {precision}",
-    "e2fgvi_unavailable": "E2FGVI-HQ недоступний (потрібна CUDA)",
+    "backend_lama_ready": "LaMa FP32, пакет {batch}",
+    "backend_e2fgvi_ready": "E2FGVI-HQ {precision}",
+    "backend_e2fgvi_unavailable": "E2FGVI-HQ недоступний (потрібна CUDA)",
+    "backend_propainter_ready": (
+        "ProPainter доступний (CUDA; модель завантажується за потреби)"
+    ),
+    "backend_propainter_unavailable": (
+        "ProPainter недоступний (потрібна CUDA)"
+    ),
+    "backend_diffueraser_ready": (
+        "DiffuEraser доступний (експериментально; за потреби; дуже повільно)"
+    ),
+    "backend_diffueraser_unavailable": (
+        "DiffuEraser недоступний (потрібна CUDA)"
+    ),
     "cuda_required_error": (
-        "Для E2FGVI-HQ потрібна відеокарта NVIDIA з CUDA. "
+        "Для {backend} потрібна відеокарта NVIDIA з CUDA. "
         "Виберіть LaMa для повільнішої роботи на CPU."
     ),
     "cleaning_mode_label": "Режим очищення",
     "cleaning_mode_info": (
         "LaMa працює найшвидше й має повільніший режим CPU. E2FGVI-HQ "
         "потребує відеокарту NVIDIA з CUDA та використовує сусідні кадри, "
-        "щоб зменшити мерехтіння. Перевірена модель завантажується під час "
-        "першого використання. Ліцензія E2FGVI-HQ — CC BY-NC 4.0 (лише "
-        "некомерційне використання)."
+        "щоб зменшити мерехтіння. ProPainter — високоякісний часовий режим. "
+        "DiffuEraser експериментальний і дуже повільний. Їхні великі моделі "
+        "завантажуються за потреби. E2FGVI-HQ, ProPainter і модель ProPainter, "
+        "яку використовує DiffuEraser, призначені лише для некомерційного "
+        "використання."
     ),
     "mode_lama": "Швидко — LaMa",
     "mode_e2fgvi": "Часова якість — E2FGVI-HQ (потрібна CUDA, повільніше)",
+    "mode_propainter": (
+        "Висока якість — ProPainter (CUDA; модель за потреби)"
+    ),
+    "mode_diffueraser": (
+        "Експериментально — DiffuEraser (CUDA; за потреби; дуже повільно)"
+    ),
     "encoder_lossless": "FFV1 без втрат (CPU)",
     "output_quality_label": "Якість виведення",
     "output_quality_info": (
@@ -294,7 +354,7 @@ UKRAINIAN = {
         "---\n"
         "### 📝 Як це працює\n"
         "1. Виберіть одне або кілька відео MP4, MOV, AVI чи MKV\n"
-        "2. Виберіть LaMa або E2FGVI-HQ\n"
+        "2. Виберіть LaMa, E2FGVI-HQ, ProPainter або експериментальний DiffuEraser\n"
         "3. Виберіть збалансований, високоякісний вихід або майстер без втрат\n"
         "4. Запустіть чергу один раз; для стабільної роботи GPU відео "
         "обробляються по одному\n"
@@ -359,25 +419,47 @@ GERMAN = {
     ),
     "runtime": (
         "**Beschleunigung:** {device} | YOLO {detector_precision}, Stapel "
-        "{detector_batch} | LaMa FP32, Stapel {lama_batch} | {e2fgvi} | "
-        "{encoder}"
+        "{detector_batch} | Gewähltes Modul: {backend} | {encoder}"
     ),
-    "e2fgvi_ready": "E2FGVI-HQ {precision}",
-    "e2fgvi_unavailable": "E2FGVI-HQ nicht verfügbar (CUDA erforderlich)",
+    "backend_lama_ready": "LaMa FP32, Stapel {batch}",
+    "backend_e2fgvi_ready": "E2FGVI-HQ {precision}",
+    "backend_e2fgvi_unavailable": (
+        "E2FGVI-HQ nicht verfügbar (CUDA erforderlich)"
+    ),
+    "backend_propainter_ready": (
+        "ProPainter verfügbar (CUDA; Modell wird bei Bedarf geladen)"
+    ),
+    "backend_propainter_unavailable": (
+        "ProPainter nicht verfügbar (CUDA erforderlich)"
+    ),
+    "backend_diffueraser_ready": (
+        "DiffuEraser verfügbar (experimentell; bei Bedarf; sehr langsam)"
+    ),
+    "backend_diffueraser_unavailable": (
+        "DiffuEraser nicht verfügbar (CUDA erforderlich)"
+    ),
     "cuda_required_error": (
-        "E2FGVI-HQ benötigt eine NVIDIA-GPU mit CUDA. "
+        "{backend} benötigt eine NVIDIA-GPU mit CUDA. "
         "Wählen Sie LaMa für den langsameren CPU-Modus."
     ),
     "cleaning_mode_label": "Bereinigungsmodus",
     "cleaning_mode_info": (
         "LaMa ist am schnellsten und bietet einen langsameren CPU-Modus. "
         "E2FGVI-HQ benötigt eine NVIDIA-GPU mit CUDA und verwendet benachbarte "
-        "Frames, um Flimmern zu verringern. Das verifizierte Modell wird bei "
-        "der ersten Verwendung heruntergeladen. E2FGVI-HQ steht unter "
-        "CC BY-NC 4.0 (nur nichtkommerzielle Nutzung)."
+        "Frames, um Flimmern zu verringern. ProPainter ist die hochwertige "
+        "zeitliche Option. DiffuEraser ist experimentell und sehr langsam. "
+        "Die großen Modelle werden bei Bedarf geladen. E2FGVI-HQ, ProPainter "
+        "und das von DiffuEraser verwendete ProPainter-Modell dürfen nur "
+        "nichtkommerziell genutzt werden."
     ),
     "mode_lama": "Schnell — LaMa",
     "mode_e2fgvi": "Zeitliche Qualität — E2FGVI-HQ (CUDA nötig, langsamer)",
+    "mode_propainter": (
+        "Hohe Qualität — ProPainter (CUDA; Modell bei Bedarf)"
+    ),
+    "mode_diffueraser": (
+        "Experimentell — DiffuEraser (CUDA; bei Bedarf; sehr langsam)"
+    ),
     "encoder_lossless": "FFV1 verlustfrei (CPU)",
     "output_quality_label": "Ausgabequalität",
     "output_quality_info": (
@@ -406,7 +488,7 @@ GERMAN = {
         "---\n"
         "### 📝 So funktioniert es\n"
         "1. Wählen Sie ein oder mehrere MP4-, MOV-, AVI- oder MKV-Videos\n"
-        "2. Wählen Sie LaMa oder E2FGVI-HQ\n"
+        "2. Wählen Sie LaMa, E2FGVI-HQ, ProPainter oder den experimentellen DiffuEraser\n"
         "3. Wählen Sie ausgewogene, hohe oder verlustfreie Ausgabequalität\n"
         "4. Starten Sie die Warteschlange einmal; für eine stabile GPU-"
         "Nutzung werden Videos nacheinander verarbeitet\n"
@@ -476,25 +558,46 @@ CHOCTAW = {
     ),
     "runtime": (
         "**Pʋlhki:** {device} | YOLO {detector_precision} batch "
-        "{detector_batch} | LaMa FP32 batch {lama_batch} | {e2fgvi} | "
-        "{encoder}"
+        "{detector_batch} | Backend atokolit: {backend} | {encoder}"
     ),
-    "e2fgvi_ready": "E2FGVI-HQ {precision}",
-    "e2fgvi_unavailable": "E2FGVI-HQ unavailable (CUDA yʋt poiyulla)",
+    "backend_lama_ready": "LaMa FP32 batch {batch}",
+    "backend_e2fgvi_ready": "E2FGVI-HQ {precision}",
+    "backend_e2fgvi_unavailable": (
+        "E2FGVI-HQ unavailable (CUDA yʋt poiyulla)"
+    ),
+    "backend_propainter_ready": (
+        "ProPainter available (CUDA; model yʋt need ma̱ download)"
+    ),
+    "backend_propainter_unavailable": (
+        "ProPainter unavailable (CUDA yʋt poiyulla)"
+    ),
+    "backend_diffueraser_ready": (
+        "DiffuEraser available (experimental; need ma̱ download; sʋlaha fehna)"
+    ),
+    "backend_diffueraser_unavailable": (
+        "DiffuEraser unavailable (CUDA yʋt poiyulla)"
+    ),
     "cuda_required_error": (
-        "E2FGVI-HQ yʋt NVIDIA CUDA GPU a̱ poiyulla. "
+        "{backend} yʋt NVIDIA CUDA GPU a̱ poiyulla. "
         "CPU sʋlaha isht toksʋli ka, LaMa a̱ atokoli."
     ),
     "cleaning_mode_label": "Kashuffi mode",
     "cleaning_mode_info": (
         "LaMa yʋt pʋlhki moma; CPU fallback yʋt sʋlaha. "
         "E2FGVI-HQ yʋt NVIDIA CUDA GPU a̱ poiyulla micha neighboring "
-        "frames isht flicker a̱ iskitinichi. Verified model yʋt use "
-        "ʋmmona ma̱ download. E2FGVI-HQ yʋt CC BY-NC 4.0 "
-        "(commercial use kiyo)."
+        "frames isht flicker a̱ iskitinichi. ProPainter yʋt temporal high "
+        "quality mode. DiffuEraser yʋt experimental micha sʋlaha fehna. "
+        "Model holisso yʋt need ma̱ download. E2FGVI-HQ, ProPainter, micha "
+        "DiffuEraser im ProPainter prior yʋt commercial use kiyo."
     ),
     "mode_lama": "Pʋlhki — LaMa",
     "mode_e2fgvi": ("Temporal achukma — E2FGVI-HQ (CUDA yʋt poiyulla; sʋlaha)"),
+    "mode_propainter": (
+        "High quality — ProPainter (CUDA; model yʋt need ma̱ download)"
+    ),
+    "mode_diffueraser": (
+        "Experimental — DiffuEraser (CUDA; need ma̱ download; sʋlaha fehna)"
+    ),
     "encoder_lossless": "FFV1 lossless master (CPU)",
     "output_quality_label": "Output quality",
     "output_quality_info": (
@@ -522,7 +625,7 @@ CHOCTAW = {
         "---\n"
         "### 📝 Isht toksʋli\n"
         "1. MP4, MOV, AVI, or MKV video achʋffa / video lawa a̱ atokoli\n"
-        "2. LaMa / E2FGVI-HQ a̱ atokoli\n"
+        "2. LaMa / E2FGVI-HQ / ProPainter / experimental DiffuEraser a̱ atokoli\n"
         "3. Balanced, high quality, or lossless master a̱ atokoli\n"
         "4. Queue a̱ achʋffa ishtia; GPU yʋt stable toksʋli ka, video "
         "yʋt achʋffa hosh toksʋli\n"
@@ -582,6 +685,100 @@ TRANSLATIONS = {
     "de": GERMAN,
     "cho": CHOCTAW,
 }
+
+_OPTIONAL_MODEL_SETUP_TRANSLATIONS = {
+    "en": {
+        "noncommercial_accept_label": (
+            "I understand that E2FGVI-HQ, ProPainter, and DiffuEraser's "
+            "ProPainter prior are for non-commercial use only"
+        ),
+        "noncommercial_accept_info": (
+            "Required only when preparing ProPainter or DiffuEraser. "
+            "Their verified model packs download on demand."
+        ),
+        "noncommercial_accept_error": (
+            "Review and accept the non-commercial model terms before "
+            "preparing {backend}."
+        ),
+        "model_setup_progress": (
+            "Preparing {backend}: {artifact} ({percent}%)"
+        ),
+    },
+    "ru": {
+        "noncommercial_accept_label": (
+            "Я понимаю, что E2FGVI-HQ, ProPainter и используемая "
+            "DiffuEraser модель ProPainter разрешены только для "
+            "некоммерческого использования"
+        ),
+        "noncommercial_accept_info": (
+            "Требуется только для подготовки ProPainter или DiffuEraser. "
+            "Проверенные модели загружаются по требованию."
+        ),
+        "noncommercial_accept_error": (
+            "Ознакомьтесь и примите условия некоммерческого использования "
+            "моделей перед подготовкой {backend}."
+        ),
+        "model_setup_progress": (
+            "Подготовка {backend}: {artifact} ({percent}%)"
+        ),
+    },
+    "uk": {
+        "noncommercial_accept_label": (
+            "Я розумію, що E2FGVI-HQ, ProPainter і модель ProPainter, яку "
+            "використовує DiffuEraser, призначені лише для некомерційного "
+            "використання"
+        ),
+        "noncommercial_accept_info": (
+            "Потрібно лише для підготовки ProPainter або DiffuEraser. "
+            "Перевірені моделі завантажуються на вимогу."
+        ),
+        "noncommercial_accept_error": (
+            "Перегляньте й прийміть умови некомерційного використання "
+            "моделей перед підготовкою {backend}."
+        ),
+        "model_setup_progress": (
+            "Підготовка {backend}: {artifact} ({percent}%)"
+        ),
+    },
+    "de": {
+        "noncommercial_accept_label": (
+            "Mir ist bewusst, dass E2FGVI-HQ, ProPainter und das von "
+            "DiffuEraser verwendete ProPainter-Modell nur nichtkommerziell "
+            "genutzt werden dürfen"
+        ),
+        "noncommercial_accept_info": (
+            "Nur zur Vorbereitung von ProPainter oder DiffuEraser nötig. "
+            "Die geprüften Modellpakete werden bei Bedarf geladen."
+        ),
+        "noncommercial_accept_error": (
+            "Prüfen und akzeptieren Sie vor der Vorbereitung von {backend} "
+            "die Bedingungen zur nichtkommerziellen Modellnutzung."
+        ),
+        "model_setup_progress": (
+            "{backend} wird vorbereitet: {artifact} ({percent} %)"
+        ),
+    },
+    "cho": {
+        "noncommercial_accept_label": (
+            "E2FGVI-HQ, ProPainter, micha DiffuEraser im ProPainter prior "
+            "yʋt commercial use kiyo hosh iti̱ tanampo"
+        ),
+        "noncommercial_accept_info": (
+            "ProPainter ho̱ DiffuEraser isht hoponi haklo a̱ poiyohmi. "
+            "Model pack yʋt need ma̱ download."
+        ),
+        "noncommercial_accept_error": (
+            "{backend} isht hoponi hinla ka, non-commercial model terms "
+            "a̱ pisa micha iti̱ tanampo."
+        ),
+        "model_setup_progress": (
+            "{backend} isht hoponi: {artifact} ({percent}%)"
+        ),
+    },
+}
+
+for _language, _strings in _OPTIONAL_MODEL_SETUP_TRANSLATIONS.items():
+    TRANSLATIONS[_language].update(_strings)
 
 
 def normalize_language(language: str | None) -> str:

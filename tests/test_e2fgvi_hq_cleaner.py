@@ -69,6 +69,35 @@ class E2FGVIHQCleanerTests(unittest.TestCase):
             expected_red = np.array([0, 0, 255], np.uint8)
             self.assertTrue(np.all(output[mask > 0] == expected_red))
 
+    def test_iter_clean_never_builds_a_clip_across_segment_boundaries(self):
+        cleaner, _ = make_cleaner(clip_length=4, overlap_frames=2)
+        frames = [np.full((40, 40, 3), index, np.uint8) for index in range(10)]
+        masks = []
+        for _ in frames:
+            mask = np.zeros((40, 40), np.uint8)
+            mask[18:22, 18:22] = 255
+            masks.append(mask)
+
+        observed_clips = []
+        original_clean_clip = cleaner.clean_clip
+
+        def recording_clean_clip(clip_frames, clip_masks):
+            observed_clips.append([int(frame[0, 0, 0]) for frame in clip_frames])
+            return original_clean_clip(clip_frames, clip_masks)
+
+        cleaner.clean_clip = recording_clean_clip
+        outputs = list(
+            cleaner.iter_clean(
+                zip(frames, masks),
+                segment_boundaries=[0, 5, 10],
+            )
+        )
+
+        self.assertEqual(len(outputs), len(frames))
+        self.assertTrue(observed_clips)
+        for clip in observed_clips:
+            self.assertTrue(all(index < 5 for index in clip) or all(index >= 5 for index in clip))
+
     def test_empty_clip_is_copied_without_running_the_model(self):
         cleaner, model = make_cleaner()
         frames = [np.full((32, 32, 3), 17, np.uint8) for _ in range(3)]

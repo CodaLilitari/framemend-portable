@@ -45,6 +45,23 @@ _OUTPUT_NAME_HASH_LENGTH = 10
 _ORIGINAL_GRADIO_FILENAME_SANITIZER = (
     gradio_client_utils.strip_invalid_filename_characters
 )
+_CUDA_REQUIRED_CLEANERS = frozenset(
+    {
+        CleanerType.E2FGVI_HQ,
+        CleanerType.PROPAINTER,
+        CleanerType.DIFFUERASER,
+    }
+)
+_CLEANER_NAMES = {
+    CleanerType.LAMA: "LaMa",
+    CleanerType.E2FGVI_HQ: "E2FGVI-HQ",
+    CleanerType.PROPAINTER: "ProPainter",
+    CleanerType.DIFFUERASER: "DiffuEraser",
+}
+_OPTIONAL_MODEL_PACK_NAMES = {
+    CleanerType.PROPAINTER: "propainter",
+    CleanerType.DIFFUERASER: "diffueraser",
+}
 
 
 def _utf16_code_units(value: str) -> int:
@@ -165,8 +182,17 @@ class VideoProcessor:
         language: str = DEFAULT_LANGUAGE,
     ) -> SoraWM:
         requested_type = CleanerType(cleaner_type)
-        if requested_type == CleanerType.E2FGVI_HQ and not torch.cuda.is_available():
-            raise RuntimeError(tr(language, "cuda_required_error"))
+        if (
+            requested_type in _CUDA_REQUIRED_CLEANERS
+            and not torch.cuda.is_available()
+        ):
+            raise RuntimeError(
+                tr(
+                    language,
+                    "cuda_required_error",
+                    backend=_CLEANER_NAMES[requested_type],
+                )
+            )
         if self.sora_wm is not None and self.cleaner_type != requested_type:
             close = getattr(self.sora_wm.cleaner, "close", None)
             if callable(close):
@@ -186,6 +212,56 @@ class VideoProcessor:
 processor = VideoProcessor()
 
 
+def _prepare_optional_model_pack(
+    cleaner_type: CleanerType,
+    *,
+    accept_noncommercial: bool,
+    language: str,
+    progress,
+) -> None:
+    """Prepare a selected heavyweight pack before loading its CUDA runtime."""
+    pack_name = _OPTIONAL_MODEL_PACK_NAMES.get(cleaner_type)
+    if pack_name is None:
+        return
+    if not accept_noncommercial:
+        raise RuntimeError(
+            tr(
+                language,
+                "noncommercial_accept_error",
+                backend=_CLEANER_NAMES[cleaner_type],
+            )
+        )
+
+    from sorawm.model_packs import (
+        get_model_pack,
+        inspect_model_pack,
+        install_model_pack,
+    )
+
+    pack = get_model_pack(pack_name)
+    if inspect_model_pack(pack).ready:
+        return
+
+    def report_download(artifact, completed: int, total: int) -> None:
+        percent = int((completed / max(total, 1)) * 100)
+        progress(
+            min(0.09, max(0.001, percent / 1000)),
+            desc=tr(
+                language,
+                "model_setup_progress",
+                backend=_CLEANER_NAMES[cleaner_type],
+                artifact=artifact.name,
+                percent=percent,
+            ),
+        )
+
+    install_model_pack(
+        pack,
+        accept_noncommercial=True,
+        progress_callback=report_download,
+    )
+
+
 def _progress_phase(pct: int, language: str = DEFAULT_LANGUAGE) -> str:
     if pct < 50:
         return tr(language, "phase_detect")
@@ -197,21 +273,42 @@ def _progress_phase(pct: int, language: str = DEFAULT_LANGUAGE) -> str:
 def get_runtime_status(
     language: str = DEFAULT_LANGUAGE,
     output_quality: OutputQuality | str = OutputQuality.SOURCE_FAITHFUL,
+    cleaner_type: CleanerType | str = CleanerType.LAMA,
 ) -> str:
     """Describe the active acceleration path in the selected language."""
     language = normalize_language(language)
     output_quality = OutputQuality(output_quality)
+    cleaner_type = CleanerType(cleaner_type)
     device = get_device()
     detector_precision = "FP16" if device.type == "cuda" else "FP32"
-    e2fgvi = (
-        tr(
+    if cleaner_type == CleanerType.LAMA:
+        backend = tr(
             language,
-            "e2fgvi_ready",
-            precision="BF16" if is_bf16_supported() else "FP32",
+            "backend_lama_ready",
+            batch=get_inpaint_batch_size(device),
         )
-        if device.type == "cuda"
-        else tr(language, "e2fgvi_unavailable")
-    )
+    elif cleaner_type == CleanerType.E2FGVI_HQ:
+        backend = (
+            tr(
+                language,
+                "backend_e2fgvi_ready",
+                precision="BF16" if is_bf16_supported() else "FP32",
+            )
+            if device.type == "cuda"
+            else tr(language, "backend_e2fgvi_unavailable")
+        )
+    elif cleaner_type == CleanerType.PROPAINTER:
+        backend = (
+            tr(language, "backend_propainter_ready")
+            if device.type == "cuda"
+            else tr(language, "backend_propainter_unavailable")
+        )
+    else:
+        backend = (
+            tr(language, "backend_diffueraser_ready")
+            if device.type == "cuda"
+            else tr(language, "backend_diffueraser_unavailable")
+        )
     if output_quality == OutputQuality.LOSSLESS_MASTER:
         encoder = tr(language, "encoder_lossless")
     else:
@@ -230,10 +327,19 @@ def get_runtime_status(
         device=get_device_summary(device),
         detector_precision=detector_precision,
         detector_batch=get_detection_batch_size(device),
-        lama_batch=get_inpaint_batch_size(device),
-        e2fgvi=e2fgvi,
+        backend=backend,
         encoder=encoder,
     )
+
+
+def _cleaner_choices(language: str) -> list[tuple[str, str]]:
+    """Return localized backend labels without changing their stable values."""
+    return [
+        (tr(language, "mode_lama"), CleanerType.LAMA.value),
+        (tr(language, "mode_e2fgvi"), CleanerType.E2FGVI_HQ.value),
+        (tr(language, "mode_propainter"), CleanerType.PROPAINTER.value),
+        (tr(language, "mode_diffueraser"), CleanerType.DIFFUERASER.value),
+    ]
 
 
 def _coerce_file_list(
@@ -474,6 +580,7 @@ def process_batch_videos(
     cleaner_type: str = CleanerType.LAMA.value,
     language: str = DEFAULT_LANGUAGE,
     output_quality: str = OutputQuality.SOURCE_FAITHFUL.value,
+    accept_noncommercial: bool = False,
     progress=gr.Progress(),
 ):
     """Stream each completed video into the UI as soon as it is ready."""
@@ -481,6 +588,11 @@ def process_batch_videos(
         # Preserve the pre-profile fourth positional progress argument.
         progress = output_quality
         output_quality = OutputQuality.SOURCE_FAITHFUL.value
+    if not isinstance(accept_noncommercial, bool):
+        # Preserve callers that passed progress as the fifth positional value
+        # after output profiles were introduced.
+        progress = accept_noncommercial
+        accept_noncommercial = False
     language = normalize_language(language)
     input_paths = [Path(video) for video in _coerce_file_list(input_videos)]
     if not input_paths:
@@ -511,6 +623,12 @@ def process_batch_videos(
 
     try:
         selected_cleaner = CleanerType(cleaner_type)
+        _prepare_optional_model_pack(
+            selected_cleaner,
+            accept_noncommercial=bool(accept_noncommercial),
+            language=language,
+            progress=progress,
+        )
         sora_wm = processor.get_sora_wm(selected_cleaner, language)
     except Exception as exc:
         error_message = tr(
@@ -642,13 +760,11 @@ def update_ui_language(
     language: str,
     current_cleaner: str = CleanerType.LAMA.value,
     current_quality: str = OutputQuality.SOURCE_FAITHFUL.value,
+    current_noncommercial_acceptance: bool = False,
 ):
     """Update all visible app-authored strings without resetting file values."""
     language = normalize_language(language)
-    cleaner_choices = [
-        (tr(language, "mode_lama"), CleanerType.LAMA.value),
-        (tr(language, "mode_e2fgvi"), CleanerType.E2FGVI_HQ.value),
-    ]
+    cleaner_choices = _cleaner_choices(language)
     quality_choices = [
         (tr(language, "quality_balanced"), OutputQuality.BALANCED.value),
         (
@@ -662,7 +778,7 @@ def update_ui_language(
     ]
     return (
         tr(language, "header"),
-        get_runtime_status(language, current_quality),
+        get_runtime_status(language, current_quality, current_cleaner),
         gr.update(
             choices=cleaner_choices,
             value=CleanerType(current_cleaner).value,
@@ -674,6 +790,11 @@ def update_ui_language(
             value=OutputQuality(current_quality).value,
             label=tr(language, "output_quality_label"),
             info=tr(language, "output_quality_info"),
+        ),
+        gr.update(
+            value=bool(current_noncommercial_acceptance),
+            label=tr(language, "noncommercial_accept_label"),
+            info=tr(language, "noncommercial_accept_info"),
         ),
         tr(language, "select_heading"),
         tr(language, "select_help"),
@@ -703,16 +824,15 @@ with gr.Blocks(
         )
 
     header = gr.Markdown(tr(DEFAULT_LANGUAGE, "header"))
-    runtime_status = gr.Markdown(get_runtime_status(DEFAULT_LANGUAGE))
+    runtime_status = gr.Markdown(
+        get_runtime_status(
+            DEFAULT_LANGUAGE,
+            cleaner_type=CleanerType.LAMA,
+        )
+    )
 
     cleaner_type = gr.Radio(
-        choices=[
-            (tr(DEFAULT_LANGUAGE, "mode_lama"), CleanerType.LAMA.value),
-            (
-                tr(DEFAULT_LANGUAGE, "mode_e2fgvi"),
-                CleanerType.E2FGVI_HQ.value,
-            ),
-        ],
+        choices=_cleaner_choices(DEFAULT_LANGUAGE),
         value=CleanerType.LAMA.value,
         label=tr(DEFAULT_LANGUAGE, "cleaning_mode_label"),
         info=tr(DEFAULT_LANGUAGE, "cleaning_mode_info"),
@@ -736,6 +856,11 @@ with gr.Blocks(
         value=OutputQuality.SOURCE_FAITHFUL.value,
         label=tr(DEFAULT_LANGUAGE, "output_quality_label"),
         info=tr(DEFAULT_LANGUAGE, "output_quality_info"),
+    )
+    accept_noncommercial = gr.Checkbox(
+        value=False,
+        label=tr(DEFAULT_LANGUAGE, "noncommercial_accept_label"),
+        info=tr(DEFAULT_LANGUAGE, "noncommercial_accept_info"),
     )
 
     select_heading = gr.Markdown(tr(DEFAULT_LANGUAGE, "select_heading"))
@@ -794,12 +919,18 @@ with gr.Blocks(
 
     language.change(
         fn=update_ui_language,
-        inputs=[language, cleaner_type, output_quality],
+        inputs=[
+            language,
+            cleaner_type,
+            output_quality,
+            accept_noncommercial,
+        ],
         outputs=[
             header,
             runtime_status,
             cleaner_type,
             output_quality,
+            accept_noncommercial,
             select_heading,
             select_help,
             browse_button,
@@ -816,14 +947,27 @@ with gr.Blocks(
 
     output_quality.change(
         fn=get_runtime_status,
-        inputs=[language, output_quality],
+        inputs=[language, output_quality, cleaner_type],
+        outputs=runtime_status,
+        queue=False,
+    )
+
+    cleaner_type.change(
+        fn=get_runtime_status,
+        inputs=[language, output_quality, cleaner_type],
         outputs=runtime_status,
         queue=False,
     )
 
     batch_process_btn.click(
         fn=process_batch_videos,
-        inputs=[batch_input, cleaner_type, language, output_quality],
+        inputs=[
+            batch_input,
+            cleaner_type,
+            language,
+            output_quality,
+            accept_noncommercial,
+        ],
         outputs=[batch_outputs, output_folder, batch_status],
         concurrency_limit=1,
         concurrency_id="gpu-watermark-removal",
