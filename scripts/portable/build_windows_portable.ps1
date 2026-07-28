@@ -267,7 +267,7 @@ try {
     }
 
     $buildManifest = [ordered]@{
-        build_schema = 2
+        build_schema = 3
         built_utc = [DateTime]::UtcNow.ToString("o")
         source_commit = $gitCommit
         source_dirty = $sourceDirty

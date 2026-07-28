@@ -10,9 +10,10 @@ carry the corresponding complete license texts. The links below identify the
 upstream terms; a notice or SPDX identifier alone is not a substitute where a
 license requires its text to accompany redistribution.
 
-The portable archive carries the applicable complete texts under `licenses/`.
-When an optional model pack is installed, its schema-2 verification marker
-also tracks copies placed in that pack's own `licenses/` directory.
+The portable archive carries the applicable complete texts under `licenses/`;
+the complete Apache License 2.0 text is also present as the root `LICENSE`.
+When an optional model pack is installed, its verification marker also tracks
+copies placed in that pack's own `licenses/` directory.
 
 ## Original SoraWatermarkCleaner
 
@@ -22,7 +23,8 @@ also tracks copies placed in that pack's own `licenses/` directory.
 
 This fork preserves the original attribution. Portable Windows, RTX 50-series
 CUDA, batch, four-engine integration, scene/track temporal safety, verified
-on-demand packs, NVENC, and recovery enhancements are credited to Lilitari.
+on-demand packs, two-phase SeedVR2 post-processing, NVENC, and recovery
+enhancements are credited to Lilitari.
 
 ## E2FGVI-HQ
 
@@ -87,6 +89,43 @@ DiffuEraser components themselves use other licenses. Model files are omitted
 from the starter ZIP, downloaded only after explicit acceptance, and verified
 by exact size and SHA-256. An actual DiffuEraser CUDA output render has not been
 validated on this machine; inclusion of notices is not a quality certification.
+
+## SeedVR2 and NumZ standalone inference
+
+The optional post-process uses the SeedVR2 architecture and a pinned standalone
+inference path from NumZ:
+
+- Original project:
+  [ByteDance-Seed/SeedVR](https://github.com/ByteDance-Seed/SeedVR)
+- Standalone implementation:
+  [numz/ComfyUI-SeedVR2_VideoUpscaler](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler),
+  pinned at commit `4490bd1f482e026674543386bb2a4d176da245b9`
+- Model hosts:
+  [AInVFX/SeedVR2_comfyUI](https://huggingface.co/AInVFX/SeedVR2_comfyUI)
+  (standard 7B FP8 DiT) and
+  [numz/SeedVR2_comfyUI](https://huggingface.co/numz/SeedVR2_comfyUI)
+  (FP16 VAE)
+- Code and model license: Apache License 2.0
+- Standard non-sharp DiT:
+  `seedvr2_ema_7b_fp8_e4m3fn_mixed_block35_fp16.safetensors`
+  (8,466,296,338 bytes)
+- VAE: `ema_vae_fp16.safetensors` (501,324,814 bytes)
+- Verified first-use pack, including pinned source: approximately 8.36 GiB
+
+SeedVR2, the NumZ implementation, and the referenced model repository identify
+their releases as Apache-2.0. The complete Apache License 2.0 text is already
+distributed in the repository root as `LICENSE`; installed pinned source also
+retains its upstream license file.
+
+The lean starter does not redistribute these model artifacts. They are
+downloaded only when the user first selects SeedVR2 and are accepted only after
+exact size and SHA-256 verification. The optional worker runs after watermark
+removal and normally creates a separate lossy `*_clean_upscaled.mp4`
+derivative; it does not replace the native clean master. When the clean master
+is MKV, the derivative is named `*_clean_upscaled.mkv`, but its video remains
+lossy H.264; the MKV suffix describes the container, not lossless encoding.
+Inclusion of these notices is not a claim that model-generated detail is
+source-authentic or a quality certification.
 
 ## LaMa / IOPaint model integration
 

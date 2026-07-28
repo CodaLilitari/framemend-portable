@@ -8,9 +8,10 @@
 > [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > wurde von **linkedlist771** erstellt. Die portable Windows-Laufzeit, das
 > CUDA-Profil für die RTX-50-Serie, die Stapelwarteschlange, vier
-> Bereinigungs-Engines, die temporale Szenen-/Spurabsicherung, der NVENC-Pfad
-> und die Wiederherstellungsmechanismen dieses Forks wurden von **Lilitari**
-> entworfen und implementiert.
+> Bereinigungs-Engines, die temporale Szenen-/Spurabsicherung, die optionale
+> SeedVR2-Nachbearbeitung, der NVENC-Pfad und die
+> Wiederherstellungsmechanismen dieses Forks wurden von **Lilitari** entworfen
+> und implementiert.
 
 SoraWatermarkCleaner erkennt das bewegliche Sora-Wasserzeichen mit einem
 YOLO-Modell und rekonstruiert den erkannten Bereich. Verwenden Sie das Programm
@@ -20,8 +21,9 @@ nur für Videos, die Ihnen gehören oder die Sie bearbeiten dürfen.
 Mehrdatei-Stapelverarbeitung, einzelnen Ausgabevideos, LaMa, E2FGVI-HQ,
 ProPainter, experimentellem DiffuEraser, NVENC, quellenschonenden und
 verlustfreien Ausgabeprofilen, CUDA-Optimierung für die RTX-50-Serie und einer
-Weboberfläche in fünf Sprachen. Temporale Engines erfordern CUDA; LaMa bietet
-einen langsameren CPU-Fallback. Erweitert von Lilitari.
+optionalen SeedVR2-7B-FP8-Hochskalierung sowie einer Weboberfläche in fünf
+Sprachen. Temporale Engines und SeedVR2 erfordern CUDA; LaMa bietet einen
+langsameren CPU-Fallback. Erweitert von Lilitari.
 
 <table>
   <tr>
@@ -52,6 +54,10 @@ einen langsameren CPU-Fallback. Erweitert von Lilitari.
   modernem Choctaw; Englisch ist immer die Standardsprache
 - Vier Engines: schneller LaMa-Modus, E2FGVI-HQ, optionaler ProPainter und
   experimenteller DiffuEraser
+- Optionale SeedVR2-7B-FP8-Nachbearbeitung nach der Bereinigung, mit separaten
+  `*_clean_upscaled.mp4`-Ableitungen beziehungsweise
+  `*_clean_upscaled.mkv` für alle MKV-Bereinigungsmaster und geprüftem Download
+  bei der ersten Verwendung
 - Harte Szenenschnitte und Sprünge der Wasserzeichenspur teilen temporale
   Fenster, damit ein Modelllauf keine verschiedenen Szenen oder Ecken mischt
 - Wählbare Profile für ausgewogene oder hochwertige H.264-Ausgabe sowie
@@ -81,6 +87,7 @@ einen langsameren CPU-Fallback. Erweitert von Lilitari.
 | **E2FGVI-HQ (temporale Qualität)** | **NVIDIA-GPU mit funktionierendem CUDA-Treiber erforderlich** | Bewährte temporale Option; Modell wird bei Bedarf geladen |
 | **ProPainter (hohe Qualität)** | **NVIDIA CUDA erforderlich** | Optionales, nichtkommerzielles Paket mit etwa 0,19 GiB |
 | **DiffuEraser (experimentell)** | **NVIDIA CUDA erforderlich** | Weitere etwa 8,86 GiB nach ProPainter; extrem langsam und CUDA-Ausgabe auf diesem Rechner nicht validiert |
+| **SeedVR2 7B FP8 (optionale Nachbearbeitung)** | **NVIDIA CUDA erforderlich** | Geprüfter Download von etwa 8,36 GiB bei der ersten Verwendung; für die portable RTX-50-Laufzeit abgestimmt |
 | **Hochwertige Ausgabe** | Kompatible NVIDIA-GPU und kompatibler Treiber empfohlen | NVENC P7/CQ16; fällt automatisch auf x264 zurück |
 | **Verlustfreier Master** | CPU-Encoder FFV1 ist enthalten | Sehr große MKV-Datei; für Archivierung und Weiterbearbeitung vorgesehen |
 
@@ -116,6 +123,9 @@ CPython-Laufzeit, die hashgesperrten Wheels **PyTorch 2.12.1+cu132** und der
 FFmpeg-Build `N-125773-g7002e01c19` geladen. Detektor und Modellpakete werden
 bei Bedarf geladen, nach exakter Größe und SHA-256 geprüft und bleiben im
 portablen Ordner.
+SeedVR2 ist ebenfalls nicht im Starter-ZIP enthalten: Bei der ersten Auswahl
+dieser Nachbearbeitung lädt und prüft die Anwendung etwa **8,36 GiB**
+festgeschriebener Quell- und Modellartefakte.
 
 Alle veränderlichen Dateien verbleiben in:
 
@@ -209,14 +219,67 @@ Abhängigkeitsisolation, Clipgrenzen und Offloading-Verkabelung sind automatisch
 getestet. Ein tatsächlicher DiffuEraser-CUDA-Ausgaberender wurde auf diesem
 Rechner **nicht** validiert; der Modus bleibt experimentell.
 
+## Optionale SeedVR2-7B-FP8-Nachbearbeitung
+
+SeedVR2 ist eine optionale zweite Phase und keine Engine zur Entfernung des
+Wasserzeichens. Wählen Sie sie, wenn nach der Bereinigung eine hochskalierte
+Ableitung gewünscht ist. Das schlanke Starter-ZIP enthält die Gewichte nicht.
+Bei der ersten Auswahl lädt und prüft die Anwendung etwa **8,36 GiB**: den
+standardmäßigen 7B-FP8-DiT ohne Nachschärfung, den FP16-VAE und die
+festgeschriebenen NumZ-Quellen für den eigenständigen Betrieb. Die Dateien
+bleiben für spätere Läufe im portablen Ordner. ComfyUI wird dafür weder
+installiert noch gestartet.
+
+Die Voreinstellung zielt auf eine **kurze Kante von 1080 Pixeln bei höchstens
+1920 Pixeln an der langen Kante**. Die Anwendung skaliert nur dann hoch, wenn
+das Video unter Einhaltung **beider** Grenzen tatsächlich vergrößert werden
+kann. Andernfalls bleibt das native `*_clean`-Ergebnis erhalten und die
+Ableitung wird ohne verstecktes Herunterskalieren übersprungen. `1920x720`
+wird beispielsweise übersprungen: Die kurze Kante liegt zwar unter 1080, aber
+jede Vergrößerung würde die lange Kante über 1920 hinausführen.
+
+Ein Stapel läuft bewusst in zwei GPU-Phasen:
+
+1. Alle ausgewählten Videos werden nacheinander bereinigt; jeder
+   `*_clean`-Master wird sofort nach Fertigstellung veröffentlicht.
+2. Detektor und Bereinigungs-Engine werden vollständig entladen. Ein isolierter
+   NumZ/SeedVR2-Unterprozess lädt das Modell einmal, verarbeitet alle
+   erfolgreichen Ergebnisse und veröffentlicht die separaten
+   `*_clean_upscaled.mp4`-Ableitungen einzeln; aus jedem
+   MKV-Bereinigungsmaster entsteht stattdessen `*_clean_upscaled.mkv`.
+3. Beim Beenden des Unterprozesses wird sein CUDA-Kontext freigegeben. Ein
+   späterer Stapel lädt die gewählte Wasserzeichen-Engine bei Bedarf neu.
+
+Während eines langen 7B-Elements zeigt die Seite regelmäßig die verstrichene
+Zeit an. So wirkt der Auftrag auch zwischen Fortschrittsereignissen des
+Upstream-Modells nicht eingefroren.
+
+Die nativen Master werden nie überschrieben. Sie bleiben verfügbar, wenn die
+Hochskalierung übersprungen, abgebrochen oder mit einem Fehler beendet wird.
+Soweit der Ausgabecontainer dies zulässt, übernimmt die Ableitung kompatible Audio-,
+Untertitel-/Daten-Streams, Kapitel und Container-Metadaten aus dem bereinigten
+Master.
+
+SeedVR2 rekonstruiert plausible Feindetails, kann aber keine im Ausgangsmaterial
+nicht vorhandenen Informationen wiederherstellen; manche Texturen sind daher
+vom Modell erfunden. Die Ableitung wird außerdem hochwertig, aber
+**verlustbehaftet mit H.264** kodiert. Das gilt auch für
+`*_clean_upscaled.mkv`: MKV ist hier nur der Container und macht die
+hochskalierte Ableitung **nicht** verlustfrei. Bewahren Sie `*_clean`—wenn der
+Speicherplatz reicht vorzugsweise als verlustfreien Master—als Archiv- und
+Schnittquelle auf. Prüfen Sie Gesichter, Text, dünne Linien und schnelle
+Bewegungen vor der Auslieferung. Hochskalierung verbessert die Darstellung,
+nicht die Genauigkeit der Wasserzeichenentfernung.
+
 ## Ausgabequalität und Quellenerhaltung
 
 Die Weboberfläche verwendet standardmäßig **Hohe Qualität — empfohlen**. Auf
 CUDA-Systemen nutzt dieses Profil NVENC P7, CQ16 und eine
 Vollauflösungs-Mehrfachanalyse ohne eine von der Quellbitrate abgeleitete
 Obergrenze. Es bleibt H.264 und ist daher weiterhin verlustbehaftet; das Video
-wird jedoch weder skaliert noch hochskaliert. Das ausgewogene Profil behält
-das kleinere und schnellere Verhalten mit P6/CQ18 bei.
+wird beim Bereinigungs-Encode jedoch weder skaliert noch hochskaliert. Die
+optionale SeedVR2-Ableitung ist eine separate Nachbearbeitung. Das ausgewogene
+Profil behält das kleinere und schnellere Verhalten mit P6/CQ18 bei.
 
 **Verlustfreier Master** speichert die bereinigten BGR-Frames als FFV1 Level 3
 in einem MKV-Container. Dadurch entsteht keine weitere verlustbehaftete
@@ -249,6 +312,21 @@ die Container-Endung der Quelle, beispielsweise `name_clean.mp4` oder
 `name_clean.mov`; verlustfreie Master verwenden `name_clean.mkv`. Numerische
 Zusätze werden nur bei Namenskollisionen angefügt. Die Weboberfläche wartet
 nicht mehr auf ein gemeinsames Ergebnis-ZIP und erstellt auch keines.
+
+Ist SeedVR2 ausgewählt, wird zunächst die normale Bereinigungsphase
+abgeschlossen. Danach wird die Bereinigungs-Engine entladen und alle
+erfolgreichen Ergebnisse durchlaufen eine gemeinsame Nachbearbeitungsphase.
+Hochskalierte Dateien erscheinen einzeln als `name_clean_upscaled.mp4`. Aus
+jedem Bereinigungsmaster `name_clean.mkv` entsteht die verlustbehaftete
+H.264-Ableitung `name_clean_upscaled.mkv`; die ursprünglichen
+`name_clean.*`-Dateien bleiben daneben erhalten.
+
+**Aktuellen Stapel stoppen** sendet die Abbruchanforderung außerhalb der
+GPU-Warteschlange. Während SeedVR2 prüft die Aufsicht das Signal etwa alle
+0,25 Sekunden und beendet den gesamten Worker-Prozessbaum; alle bereits
+fertigen nativen `*_clean`-Dateien bleiben erhalten. Läuft gerade eine
+Bereinigung oder ein geprüfter Download, endet sie kooperativ am nächsten
+sicheren Punkt.
 
 ## Sprachen der Weboberfläche
 
@@ -347,8 +425,8 @@ Der Hauptquellcode von SoraWatermarkCleaner steht weiterhin unter Apache-2.0.
 Optionale und Laufzeitkomponenten behalten ihre eigenen Lizenzen, darunter die
 nichtkommerziellen Bedingungen von E2FGVI-HQ und ProPainter, die
 OpenRAIL-Bedingungen der Stable-Diffusion-Komponenten, das AGPL-3.0-Paket von
-Ultralytics und der GPL-Build von FFmpeg. Lesen Sie vor
-einer Weitergabe oder kommerziellen Nutzung
+Ultralytics, die Apache-2.0-Integration von NumZ/SeedVR2 und der GPL-Build von
+FFmpeg. Lesen Sie vor einer Weitergabe oder kommerziellen Nutzung
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Zitat
@@ -371,10 +449,15 @@ Bitte bewahren Sie das Zitat des ursprünglichen Projekts:
 - **Lilitari** für die portable Windows-Laufzeit, die CUDA-/RTX-50-Optimierung,
   die Streaming-Stapelwarteschlange, die fünfsprachige Weboberfläche, die
   Integration von vier Engines, Szenen-/Spurgrenzen, geprüfte Bedarfspakete,
-  den NVENC-Pfad und Verbesserungen der Zuverlässigkeit
+  die zweiphasige SeedVR2-Nachbearbeitung, den NVENC-Pfad und Verbesserungen
+  der Zuverlässigkeit
 - [IOPaint](https://github.com/Sanster/IOPaint) für die LaMa-Integration, auf
   der der fokussierte Laufzeitpfad basiert
 - [E2FGVI](https://github.com/MCG-NKU/E2FGVI) für die Architektur zur temporalen
   Video-Rekonstruktion
+- [ByteDance SeedVR2](https://github.com/ByteDance-Seed/SeedVR) für die
+  Architektur und Gewichte zur Videowiederherstellung
+- [NumZ SeedVR2 Video Upscaler](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler)
+  für den optionalen eigenständigen SeedVR2-Inferenzpfad
 - [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) für die
   Objekterkennung

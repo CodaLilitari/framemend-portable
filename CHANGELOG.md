@@ -9,6 +9,27 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 
 ### Added
 
+- Added an optional standalone **SeedVR2 7B FP8** post-process. The lean starter
+  downloads and verifies its approximately **8.36 GiB** standard non-sharp
+  DiT, FP16 VAE, and pinned NumZ source only when the option is first selected.
+- Added a two-phase batch path: all native `*_clean` masters stream first, then
+  a single SeedVR2 worker processes successful items and streams separate
+  `*_clean_upscaled.mp4` derivatives one by one. Any MKV clean master produces
+  a `*_clean_upscaled.mkv` derivative whose video is still lossy H.264.
+- Added a conservative 1080-short-edge/1920-long-edge-maximum upscale preset,
+  which skips any input that cannot be enlarged while respecting both caps,
+  including `1920x720`, instead of silently downscaling it.
+- Added periodic elapsed-time status updates so long-running 7B items remain
+  visibly active between upstream progress events.
+- Added a localized **Stop current batch** action with an out-of-band
+  cancellation signal. The SeedVR2 supervisor polls it about every 0.25
+  seconds and terminates the worker process tree while retaining completed
+  native clean files; active cleaners and verified downloads stop at their
+  next safe point.
+- Added post-process stream preservation and recovery: compatible audio,
+  subtitles/data, chapters, and metadata are remuxed where the derivative's
+  output container permits, while native clean masters remain available after
+  a skip, cancellation, worker failure, or mux fallback.
 - Added selectable ProPainter and experimental DiffuEraser paths alongside
   LaMa and E2FGVI-HQ, for four Web UI cleaning-engine choices.
 - Added verified, resumable, on-demand model packs with explicit license
@@ -21,9 +42,18 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 - Added complete S-Lab, CreativeML Open RAIL-M, MIT, and Apache license texts
   to portable archives; optional pack installs preserve and verify the
   applicable copies beside their downloaded artifacts.
+- Added Apache-2.0 notice and attribution for the pinned NumZ standalone
+  SeedVR2 integration.
 
 ### Changed
 
+- The batch lifecycle now fully releases the detector and watermark-removal
+  engine before post-processing. SeedVR2 runs in one isolated subprocess,
+  reuses one model load for the post-process phase, and releases its CUDA
+  context on exit; a later batch lazily reloads its cleaner.
+- Documented that SeedVR2 reconstructs plausible rather than source-authentic
+  fine detail and produces a high-quality lossy derivative. The native clean
+  output remains the archival/editing master.
 - Made the small first-run starter ZIP the default release artifact. It
   downloads the hash-locked private runtime, pinned FFmpeg, detector, and
   selected model packs on demand; `-FullOffline` retains the preassembled core
@@ -32,10 +62,20 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
   TorchVision 0.27.1+cu132 instead of accepting DiffuEraser's older upstream
   Torch pins, preserving RTX 50-series `sm_120` support.
 - Extended Lilitari's fork credit to the four-engine integration, on-demand
-  verified packs, and scene/track temporal-safety rework.
+  verified packs, scene/track temporal-safety rework, and two-phase SeedVR2
+  post-processing.
 
 ### Fixed
 
+- Prevented optional upscaling from overwriting or replacing a successful
+  native-resolution clean master.
+- Isolated SeedVR2 control events from upstream stdout/stderr progress output,
+  so partial log lines cannot hide a completed item, and made every upstream
+  item exception stop the shared cached worker before another video can reuse
+  uncertain model state.
+- Prevented already-large inputs from being silently downscaled to the
+  SeedVR2 preset and then enlarged again, including wide inputs whose long
+  edge already reaches 1920 even when the short edge is below 1080.
 - Split temporal inference at hard scene cuts and watermark-track boundaries,
   preventing unrelated shots or watermark corners from sharing one reference
   window and reducing a source of tearing and ghosted reconstruction.
@@ -58,6 +98,10 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 
 ### Validation note
 
+- SeedVR2 downloads are size- and SHA-256-verified, and its standalone source
+  is pinned to commit `4490bd1f482e026674543386bb2a4d176da245b9`. A
+  representative SeedVR2 CUDA derivative still needs user quality validation;
+  no upscale result should replace the accepted `*_clean` master.
 - DiffuEraser model/download, adapter, dependency, clip, and offload paths have
   automated coverage, but an actual DiffuEraser CUDA output render has **not**
   been validated on this machine. The engine remains explicitly experimental.

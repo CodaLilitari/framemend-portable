@@ -26,6 +26,17 @@ def get_ffmpeg_executable() -> str:
     return str(local_path) if local_path.exists() else "ffmpeg"
 
 
+def get_ffprobe_executable() -> str:
+    """Return the configured FFprobe executable."""
+    executable = os.environ.get("FFPROBE_BINARY")
+    if executable:
+        return executable
+
+    local_name = "ffprobe.exe" if sys.platform == "win32" else "ffprobe"
+    local_path = FFMPEG_DIR_PATH / local_name
+    return str(local_path) if local_path.exists() else "ffprobe"
+
+
 def nvenc_requested() -> bool:
     """Return whether the user has enabled NVENC."""
     return os.environ.get("SORAWM_USE_NVENC", "1").strip().lower() not in (

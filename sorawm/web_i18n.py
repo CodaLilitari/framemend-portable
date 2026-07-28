@@ -780,6 +780,316 @@ _OPTIONAL_MODEL_SETUP_TRANSLATIONS = {
 for _language, _strings in _OPTIONAL_MODEL_SETUP_TRANSLATIONS.items():
     TRANSLATIONS[_language].update(_strings)
 
+_POSTPROCESS_TRANSLATIONS = {
+    "en": {
+        "postprocess_label": "Optional post-process",
+        "postprocess_info": (
+            "Cleaning finishes first and every native *_clean file is kept. "
+            "SeedVR2 then creates separate *_clean_upscaled versions at a "
+            "1080px short edge (1920px maximum). First use downloads a verified "
+            "~8.36 GiB pack. Upscaling re-encodes and may invent detail."
+        ),
+        "postprocess_none": "None — keep native clean output only",
+        "postprocess_seedvr2": (
+            "SeedVR2 7B FP8 — temporal upscale after cleaning (CUDA)"
+        ),
+        "runtime_postprocess": " | Post-process: {postprocess}",
+        "postprocess_none_status": "none",
+        "postprocess_seedvr2_ready": (
+            "SeedVR2 7B FP8 available (verified first-use download)"
+        ),
+        "postprocess_seedvr2_unavailable": (
+            "SeedVR2 7B FP8 unavailable (CUDA required)"
+        ),
+        "phase_release_cleaner": "Releasing watermark-removal models",
+        "phase_prepare_upscaler": "Preparing SeedVR2 7B FP8",
+        "phase_upscale": "Upscaling with SeedVR2",
+        "upscale_phase_start": (
+            "Cleaning is complete. Native clean files are safe. Starting "
+            "SeedVR2 for {total} eligible video(s)."
+        ),
+        "item_upscale_complete": (
+            "Upscaled {index}/{total}: {output}. Native clean file retained."
+        ),
+        "item_upscale_failed": (
+            "Upscale failed {index}/{total}: {name}: {error}. "
+            "Native clean file retained."
+        ),
+        "upscale_setup_failed": (
+            "SeedVR2 could not start: {error}. All native clean files remain."
+        ),
+        "batch_upscale_summary": (
+            "SeedVR2 created {completed} of {total} eligible derivative(s)."
+        ),
+        "batch_upscale_failures": "SeedVR2 failed {count}: {details}",
+        "upscale_skipped_resolution": (
+            "{name}: skipped at {width}x{height}; the 1080px-short/"
+            "1920px-long preset would not enlarge it without downscaling"
+        ),
+        "upscale_mux_warning": (
+            "{name}: upscale completed with a stream-preservation warning: "
+            "{details}"
+        ),
+        "stop_button": "Stop current batch",
+        "cancel_requested": (
+            "Stop requested. The current operation will stop at the next "
+            "safe point."
+        ),
+        "batch_cancelled": (
+            "Batch stopped by user; completed native clean files were kept."
+        ),
+    },
+    "ru": {
+        "postprocess_label": "Дополнительная обработка",
+        "postprocess_info": (
+            "Сначала завершается очистка, и каждый исходный файл *_clean "
+            "сохраняется. Затем SeedVR2 создаёт отдельные версии "
+            "*_clean_upscaled с короткой стороной 1080 пикселей (максимум "
+            "1920). При первом запуске загружается проверенный пакет ~8,36 ГиБ. "
+            "Масштабирование перекодирует видео и может дорисовывать детали."
+        ),
+        "postprocess_none": "Нет — оставить только исходное очищенное видео",
+        "postprocess_seedvr2": (
+            "SeedVR2 7B FP8 — временное масштабирование после очистки (CUDA)"
+        ),
+        "runtime_postprocess": " | Доп. обработка: {postprocess}",
+        "postprocess_none_status": "нет",
+        "postprocess_seedvr2_ready": (
+            "SeedVR2 7B FP8 доступен (проверенная загрузка при первом запуске)"
+        ),
+        "postprocess_seedvr2_unavailable": (
+            "SeedVR2 7B FP8 недоступен (требуется CUDA)"
+        ),
+        "phase_release_cleaner": "Выгрузка моделей удаления водяного знака",
+        "phase_prepare_upscaler": "Подготовка SeedVR2 7B FP8",
+        "phase_upscale": "Масштабирование с SeedVR2",
+        "upscale_phase_start": (
+            "Очистка завершена. Исходные очищенные файлы сохранены. "
+            "SeedVR2 запускается для {total} подходящих видео."
+        ),
+        "item_upscale_complete": (
+            "Масштабировано {index}/{total}: {output}. "
+            "Исходный очищенный файл сохранён."
+        ),
+        "item_upscale_failed": (
+            "Ошибка масштабирования {index}/{total}: {name}: {error}. "
+            "Исходный очищенный файл сохранён."
+        ),
+        "upscale_setup_failed": (
+            "Не удалось запустить SeedVR2: {error}. "
+            "Все исходные очищенные файлы сохранены."
+        ),
+        "batch_upscale_summary": (
+            "SeedVR2 создал {completed} из {total} подходящих версий."
+        ),
+        "batch_upscale_failures": "Ошибок SeedVR2: {count}: {details}",
+        "upscale_skipped_resolution": (
+            "{name}: пропущено при {width}x{height}; профиль 1080 пикс. по "
+            "короткой стороне и 1920 по длинной не увеличит его без уменьшения"
+        ),
+        "upscale_mux_warning": (
+            "{name}: масштабирование завершено с предупреждением о сохранении "
+            "потоков: {details}"
+        ),
+        "stop_button": "Остановить текущую очередь",
+        "cancel_requested": (
+            "Остановка запрошена. Текущая операция завершится в ближайшей "
+            "безопасной точке."
+        ),
+        "batch_cancelled": (
+            "Очередь остановлена пользователем; готовые исходные файлы *_clean "
+            "сохранены."
+        ),
+    },
+    "uk": {
+        "postprocess_label": "Додаткова обробка",
+        "postprocess_info": (
+            "Спочатку завершується очищення, і кожен початковий файл *_clean "
+            "зберігається. Потім SeedVR2 створює окремі версії "
+            "*_clean_upscaled із короткою стороною 1080 пікселів (максимум "
+            "1920). Під час першого запуску завантажується перевірений пакет "
+            "~8,36 ГіБ. Масштабування перекодовує відео й може домальовувати "
+            "деталі."
+        ),
+        "postprocess_none": "Немає — залишити лише початкове очищене відео",
+        "postprocess_seedvr2": (
+            "SeedVR2 7B FP8 — часове масштабування після очищення (CUDA)"
+        ),
+        "runtime_postprocess": " | Додаткова обробка: {postprocess}",
+        "postprocess_none_status": "немає",
+        "postprocess_seedvr2_ready": (
+            "SeedVR2 7B FP8 доступний (перевірене завантаження під час першого запуску)"
+        ),
+        "postprocess_seedvr2_unavailable": (
+            "SeedVR2 7B FP8 недоступний (потрібна CUDA)"
+        ),
+        "phase_release_cleaner": "Вивантаження моделей видалення водяного знака",
+        "phase_prepare_upscaler": "Підготовка SeedVR2 7B FP8",
+        "phase_upscale": "Масштабування за допомогою SeedVR2",
+        "upscale_phase_start": (
+            "Очищення завершено. Початкові очищені файли збережено. "
+            "SeedVR2 запускається для {total} придатних відео."
+        ),
+        "item_upscale_complete": (
+            "Масштабовано {index}/{total}: {output}. "
+            "Початковий очищений файл збережено."
+        ),
+        "item_upscale_failed": (
+            "Помилка масштабування {index}/{total}: {name}: {error}. "
+            "Початковий очищений файл збережено."
+        ),
+        "upscale_setup_failed": (
+            "Не вдалося запустити SeedVR2: {error}. "
+            "Усі початкові очищені файли збережено."
+        ),
+        "batch_upscale_summary": (
+            "SeedVR2 створив {completed} із {total} придатних версій."
+        ),
+        "batch_upscale_failures": "Помилок SeedVR2: {count}: {details}",
+        "upscale_skipped_resolution": (
+            "{name}: пропущено при {width}x{height}; профіль 1080 пікс. за "
+            "короткою стороною і 1920 за довгою не збільшить його без зменшення"
+        ),
+        "upscale_mux_warning": (
+            "{name}: масштабування завершено з попередженням про збереження "
+            "потоків: {details}"
+        ),
+        "stop_button": "Зупинити поточну чергу",
+        "cancel_requested": (
+            "Запит на зупинку прийнято. Поточна операція зупиниться в найближчій "
+            "безпечній точці."
+        ),
+        "batch_cancelled": (
+            "Чергу зупинено користувачем; готові початкові файли *_clean "
+            "збережено."
+        ),
+    },
+    "de": {
+        "postprocess_label": "Optionale Nachbearbeitung",
+        "postprocess_info": (
+            "Zuerst wird die Bereinigung abgeschlossen und jede native "
+            "*_clean-Datei bleibt erhalten. Danach erstellt SeedVR2 separate "
+            "*_clean_upscaled-Versionen mit 1080 px kurzer Kante (maximal "
+            "1920 px). Beim ersten Einsatz wird ein geprüftes Paket von "
+            "~8,36 GiB geladen. Die Skalierung kodiert neu und kann Details "
+            "erfinden."
+        ),
+        "postprocess_none": "Keine — nur native bereinigte Ausgabe behalten",
+        "postprocess_seedvr2": (
+            "SeedVR2 7B FP8 — temporale Skalierung nach der Bereinigung (CUDA)"
+        ),
+        "runtime_postprocess": " | Nachbearbeitung: {postprocess}",
+        "postprocess_none_status": "keine",
+        "postprocess_seedvr2_ready": (
+            "SeedVR2 7B FP8 verfügbar (geprüfter Download beim ersten Einsatz)"
+        ),
+        "postprocess_seedvr2_unavailable": (
+            "SeedVR2 7B FP8 nicht verfügbar (CUDA erforderlich)"
+        ),
+        "phase_release_cleaner": "Modelle zur Wasserzeichenentfernung entladen",
+        "phase_prepare_upscaler": "SeedVR2 7B FP8 vorbereiten",
+        "phase_upscale": "Mit SeedVR2 skalieren",
+        "upscale_phase_start": (
+            "Bereinigung abgeschlossen. Native bereinigte Dateien sind sicher. "
+            "SeedVR2 startet für {total} geeignete Video(s)."
+        ),
+        "item_upscale_complete": (
+            "Skaliert {index}/{total}: {output}. "
+            "Native bereinigte Datei bleibt erhalten."
+        ),
+        "item_upscale_failed": (
+            "Skalierung fehlgeschlagen {index}/{total}: {name}: {error}. "
+            "Native bereinigte Datei bleibt erhalten."
+        ),
+        "upscale_setup_failed": (
+            "SeedVR2 konnte nicht gestartet werden: {error}. "
+            "Alle nativen bereinigten Dateien bleiben erhalten."
+        ),
+        "batch_upscale_summary": (
+            "SeedVR2 erstellte {completed} von {total} geeigneten Ableitungen."
+        ),
+        "batch_upscale_failures": "SeedVR2-Fehler {count}: {details}",
+        "upscale_skipped_resolution": (
+            "{name}: bei {width}x{height} übersprungen; die Vorgabe 1080 px "
+            "kurz/1920 px lang würde es ohne Verkleinerung nicht vergrößern"
+        ),
+        "upscale_mux_warning": (
+            "{name}: Skalierung mit Warnung zur Stream-Erhaltung "
+            "abgeschlossen: {details}"
+        ),
+        "stop_button": "Aktuellen Stapel stoppen",
+        "cancel_requested": (
+            "Stopp angefordert. Der laufende Vorgang endet am nächsten "
+            "sicheren Punkt."
+        ),
+        "batch_cancelled": (
+            "Stapel vom Benutzer gestoppt; fertige native *_clean-Dateien "
+            "wurden behalten."
+        ),
+    },
+    "cho": {
+        "postprocess_label": "Optional post-process",
+        "postprocess_info": (
+            "Cleaning a̱ isht taloa moma, native *_clean file moma a̱ kanchi. "
+            "SeedVR2 yʋt 1080px short edge, 1920px max isht "
+            "*_clean_upscaled pisa. First use a̱ verified ~8.36 GiB pack "
+            "download. Upscale yʋt video re-encode micha detail himona "
+            "ikbi hinla."
+        ),
+        "postprocess_none": "Kiyo — native clean output ʋlla kanchi",
+        "postprocess_seedvr2": (
+            "SeedVR2 7B FP8 — cleaning ʋno temporal upscale (CUDA)"
+        ),
+        "runtime_postprocess": " | Post-process: {postprocess}",
+        "postprocess_none_status": "kiyo",
+        "postprocess_seedvr2_ready": (
+            "SeedVR2 7B FP8 achukma (verified first-use download)"
+        ),
+        "postprocess_seedvr2_unavailable": (
+            "SeedVR2 7B FP8 ik achukmo (CUDA a̱ poiyohmi)"
+        ),
+        "phase_release_cleaner": "Watermark-removal model moma release",
+        "phase_prepare_upscaler": "SeedVR2 7B FP8 isht hoponi",
+        "phase_upscale": "SeedVR2 isht upscale",
+        "upscale_phase_start": (
+            "Cleaning a̱ isht taloa. Native clean file moma a̱ kanchi. "
+            "SeedVR2 yʋt video {total} isht ia."
+        ),
+        "item_upscale_complete": (
+            "Upscale {index}/{total} isht taloa: {output}. "
+            "Native clean file a̱ kanchi."
+        ),
+        "item_upscale_failed": (
+            "Upscale {index}/{total} ik asha: {name}: {error}. "
+            "Native clean file a̱ kanchi."
+        ),
+        "upscale_setup_failed": (
+            "SeedVR2 ik ia: {error}. Native clean file moma a̱ kanchi."
+        ),
+        "batch_upscale_summary": (
+            "SeedVR2 yʋt eligible derivative {completed}/{total} ikbi."
+        ),
+        "batch_upscale_failures": "SeedVR2 ik asha {count}: {details}",
+        "upscale_skipped_resolution": (
+            "{name}: {width}x{height} ʋba, yʋt skip; 1080 short/1920 long "
+            "preset yʋt downscale keyu ka ik upscali hinla"
+        ),
+        "upscale_mux_warning": (
+            "{name}: upscale isht taloa, stream kanchi warning: {details}"
+        ),
+        "stop_button": "Batch yʋt isht kobafa",
+        "cancel_requested": (
+            "Kobafa a̱ bínni. Current work yʋt safe point ma̱ kobafa."
+        ),
+        "batch_cancelled": (
+            "User yʋt batch kobafa; completed native *_clean file yʋt kanchi."
+        ),
+    },
+}
+
+for _language, _strings in _POSTPROCESS_TRANSLATIONS.items():
+    TRANSLATIONS[_language].update(_strings)
+
 
 def normalize_language(language: str | None) -> str:
     """Return a supported locale code, defaulting explicitly to English."""

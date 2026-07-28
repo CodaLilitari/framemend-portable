@@ -1,3 +1,4 @@
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -140,6 +141,7 @@ class PortableScriptTests(unittest.TestCase):
             repository_root / "scripts" / "portable" / "bootstrap_windows.ps1"
         ).read_text(encoding="utf-8")
 
+        self.assertIn("$runtimeSchema = 5", bootstrap)
         self.assertIn("--require-hashes", bootstrap)
         self.assertIn("autobuild-2026-07-26-13-28", bootstrap)
         self.assertIn("Install-AppLocalRuntime", bootstrap)
@@ -151,6 +153,83 @@ class PortableScriptTests(unittest.TestCase):
             repository_root / "scripts" / "portable" / "preflight.py"
         ).read_text(encoding="utf-8")
         self.assertIn("validate_translations", preflight)
+
+    def test_seedvr2_worker_and_module_are_included_by_the_portable_builder(self):
+        repository_root = Path(__file__).resolve().parent.parent
+        builder = (
+            repository_root
+            / "scripts"
+            / "portable"
+            / "build_windows_portable.ps1"
+        ).read_text(encoding="utf-8")
+
+        self.assertTrue((repository_root / "sorawm" / "seedvr2.py").is_file())
+        self.assertTrue(
+            (
+                repository_root
+                / "scripts"
+                / "portable"
+                / "seedvr2_worker.py"
+            ).is_file()
+        )
+        self.assertIn(
+            'Get-ChildItem -LiteralPath (Join-Path $sourceRoot "sorawm") -File',
+            builder,
+        )
+        self.assertIn(
+            '-LiteralPath (Join-Path $sourceRoot "scripts\\portable")',
+            builder,
+        )
+        self.assertIn("build_schema = 3", builder)
+
+    def test_seedvr2_dependency_pins_are_direct_hashed_and_preflighted(self):
+        repository_root = Path(__file__).resolve().parent.parent
+        direct = (
+            repository_root / "requirements-portable-windows.in"
+        ).read_text(encoding="utf-8")
+        locked = (
+            repository_root / "requirements-portable-windows.txt"
+        ).read_text(encoding="utf-8")
+        preflight = (
+            repository_root / "scripts" / "portable" / "preflight.py"
+        ).read_text(encoding="utf-8")
+
+        for package, version, import_name in (
+            ("omegaconf", "2.3.1", "omegaconf"),
+            (
+                "rotary-embedding-torch",
+                "0.9.1",
+                "rotary_embedding_torch",
+            ),
+            ("gguf", "0.19.0", "gguf"),
+        ):
+            with self.subTest(package=package):
+                self.assertRegex(
+                    direct,
+                    rf"(?m)^{re.escape(package)}=={re.escape(version)}$",
+                )
+                lock_lines = locked.splitlines()
+                package_index = next(
+                    index
+                    for index, line in enumerate(lock_lines)
+                    if line.startswith(f"{package}=={version} ")
+                )
+                self.assertTrue(lock_lines[package_index].endswith("\\"))
+                hash_lines = []
+                for line in lock_lines[package_index + 1 :]:
+                    if line.startswith("    #"):
+                        break
+                    hash_lines.append(line)
+                self.assertTrue(
+                    any(
+                        re.fullmatch(
+                            r"    --hash=sha256:[0-9a-f]{64}( \\)?",
+                            line,
+                        )
+                        for line in hash_lines
+                    )
+                )
+                self.assertIn(f'"{import_name}"', preflight)
 
 
 if __name__ == "__main__":

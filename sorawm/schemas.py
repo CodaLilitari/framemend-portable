@@ -16,3 +16,10 @@ class OutputQuality(str, Enum):
     BALANCED = "balanced"
     SOURCE_FAITHFUL = "source_faithful"
     LOSSLESS_MASTER = "lossless_master"
+
+
+class PostProcess(str, Enum):
+    """Optional second-phase processing applied after cleaning completes."""
+
+    NONE = "none"
+    SEEDVR2_7B_FP8 = "seedvr2_7b_fp8"

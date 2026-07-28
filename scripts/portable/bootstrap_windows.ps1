@@ -14,7 +14,7 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version 2.0
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$runtimeSchema = 4
+$runtimeSchema = 5
 $pythonVersion = "3.12.10"
 $pythonArchiveName = "python-3.12.10-embed-amd64.zip"
 $pythonUrl = "https://www.python.org/ftp/python/3.12.10/$pythonArchiveName"

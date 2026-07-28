@@ -83,6 +83,10 @@ class WaterMarkCleaner:
     def clean(self, input_image: np.ndarray, watermark_mask: np.ndarray) -> np.ndarray:
         return self.clean_batch([input_image], [watermark_mask])[0]
 
+    def close(self) -> None:
+        """Release the LaMa model before another large CUDA phase."""
+        self.model = None
+
     def clean_batch(
         self,
         input_images: Sequence[np.ndarray],

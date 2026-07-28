@@ -75,6 +75,10 @@ class SoraWaterMarkDetector:
     def detect(self, input_image: np.ndarray):
         return self.detect_batch([input_image])[0]
 
+    def close(self) -> None:
+        """Release the detector model before another large CUDA phase."""
+        self.model = None
+
 
 if __name__ == "__main__":
     from pathlib import Path

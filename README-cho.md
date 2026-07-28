@@ -21,8 +21,8 @@
 > Original [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > yʋt **linkedlist771** ikbi tuk. Fork ilʋppa im portable Windows runtime,
 > RTX 50-series CUDA profile, batch queue, cleaning engine ushta, scene/track
-> boundary temporal safety, NVENC path, micha recovery hardening yʋt
-> **Lilitari** ikbi tuk.
+> boundary temporal safety, optional SeedVR2 post-process, NVENC path, micha
+> recovery hardening yʋt **Lilitari** ikbi tuk.
 
 Ilʋppʋt Sora video watermark a̱ pisa micha kashuffi. Video achʋffa micha
 video lawa a̱ kashuffi. Video achʋffa moma yʋt lushoma ma̱, mihmak haiyaka
@@ -33,9 +33,10 @@ micha output folder anu̱ka source container isht
 **Project description:** Windows-portable Sora watermark cleaner; multi-file
 batch, individual clean outputs, LaMa, E2FGVI-HQ, ProPainter, experimental
 DiffuEraser, NVENC, source-faithful micha lossless-master output profile, RTX
-50-series CUDA tuning, micha five selectable Web UI locales. Temporal engine isht toksʋli
-ma̱ CUDA yʋt poiyulla; LaMa yʋt CPU fallback eshi, amba sʋlaha. Lilitari yʋt
-achukmʋlichi tuk.
+50-series CUDA tuning, optional SeedVR2 7B FP8 upscale, micha five selectable
+Web UI locales. Temporal engine ki̱ma SeedVR2 isht toksʋli ma̱ CUDA yʋt
+poiyulla; LaMa yʋt CPU fallback eshi, amba sʋlaha. Lilitari yʋt achukmʋlichi
+tuk.
 
 Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
 
@@ -59,6 +60,9 @@ Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
   Anumpa anu̱ka atokoli ahinla; **English yʋt default**.
 - Cleaning engine ushta: LaMa yʋt pʋlhki, E2FGVI-HQ, optional ProPainter,
   micha experimental DiffuEraser.
+- Optional SeedVR2 7B FP8 post-process yʋt cleaning falama isht toksʋli;
+  separate `*_clean_upscaled.mp4` derivative, ki̱ma MKV clean master ka
+  `*_clean_upscaled.mkv`, micha verified first-use download.
 - Hard scene cut micha watermark track jump yʋt temporal window a̱
   ibbak foka; scene ki̱ma corner inla a̱ ik ibbak pisa kiyo.
 - Balanced H.264, high-quality H.264, micha FFV1 lossless-master profile yʋt
@@ -86,6 +90,7 @@ Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
 | **E2FGVI-HQ (Temporal achukma / Quality)** | **NVIDIA GPU micha working CUDA driver yʋt poiyulla — required** | Temporal option; model yʋt need ma̱ download |
 | **ProPainter (High quality)** | **NVIDIA CUDA yʋt poiyulla** | Optional non-commercial model pack ~0.19 GiB |
 | **DiffuEraser (Experimental)** | **NVIDIA CUDA yʋt poiyulla** | ProPainter okla̱ ~8.86 GiB inla; sʋlaha fehna; machine ilʋppa CUDA output ik ʋlhpiso kiyo |
+| **SeedVR2 7B FP8 (Optional post-process)** | **NVIDIA CUDA yʋt poiyulla** | First use ma̱ verified ~8.36 GiB download; portable RTX 50-series runtime isht ʋlhpisa |
 | **High-quality output** | Compatible NVIDIA driver/GPU yʋt achukma | NVENC P7/CQ16; NVENC toksʋli kiyo ma̱ x264 a̱ ilet atokoli |
 | **Lossless master** | CPU FFV1 encoder yʋt portable runtime anu̱ka a̱sha | MKV file yʋt holisso fehna; archive micha editing isht ikbi |
 
@@ -118,6 +123,9 @@ Starter ZIP iskitini yʋt runtime micha model holisso lawa a̱ ik ishi kiyo.
 **PyTorch 2.12.1+cu132** hash-locked wheels, micha pinned FFmpeg
 `N-125773-g7002e01c19` Windows build a̱ download. Detector micha cleaning
 model pack yʋt need ma̱ download micha exact size/SHA-256 isht ʋlhpisa.
+SeedVR2 yʋt starter ZIP anu̱ka iksho. Post-process ilʋppa ʋmmona atokoli ma̱,
+app yʋt pinned source micha model artifact **~8.36 GiB** a̱ download micha
+ʋlhpisa.
 Download yʋmma taha ma̱, folder a̱ hina inla ki̱ma drive inla pila hosh
 system-wide software install kiyo hosh isht toksʋli ahinla.
 
@@ -211,13 +219,58 @@ offload yʋt sʋlaha fehna.
 > actual DiffuEraser CUDA output render **ik ʋlhpiso kiyo**. Mode yʋt
 > experimental bano a̱sha.
 
+## Optional SeedVR2 7B FP8 post-process
+
+SeedVR2 yʋt optional second phase bano; watermark cleaning engine kiyo.
+Cleaned video im upscaled derivative ish bano ma̱ atokoli. Lean starter ZIP
+yʋt im weight ik ishi kiyo. Ʋmmona selection ma̱ app yʋt standard non-sharp
+7B FP8 DiT, FP16 VAE, micha pinned NumZ standalone source — total
+**~8.36 GiB** — a̱ download micha exact size/SHA-256 isht ʋlhpisa. File yʋmma
+yʋt portable folder anu̱ka a̱sha. ComfyUI yʋt ik install kiyo micha ik
+launch kiyo.
+
+Preset yʋt **1080-pixel short edge micha 1920-pixel maximum long edge**.
+App yʋt limit tuklo moma a̱ ihollo hosh video a̱ holisso hinla ma̱ bano
+upscale. Ik holisso hinla ma̱, native `*_clean` result a̱ ihollo micha
+derivative a̱ skip; silent downscale kiyo. `1920x720` yʋt skip, yummak osh
+upscale ma̱ long edge 1920 a̱ ʋlhpisa.
+
+Batch yʋt GPU phase tuklo isht toksʋli:
+
+1. Video moma yʋt achʋffa hosh clean; `*_clean` master lushoma ma̱ mihmak
+   haiyaka.
+2. Detector micha cleaner yʋt moma unload. Isolated NumZ/SeedVR2 subprocess
+   yʋt model achʋffa hosh load, successful clean output moma a̱ toksʋli,
+   micha separate `*_clean_upscaled.mp4` a̱ achʋffa hosh haiyaka. MKV clean
+   master moma ka `*_clean_upscaled.mkv` a̱ ikbi.
+3. Subprocess yʋt akʋmmichi ma̱ im CUDA context a̱ release. Batch inla yʋt
+   watermark-removal model a̱ need ma̱ reload.
+
+7B item yʋt sʋlaha ma̱, page yʋt periodic elapsed-time update a̱ ishi; upstream
+progress event iksho ho̱kia job yʋt frozen a̱ ik pisa kiyo.
+
+Native clean master yʋt ik overwrite kiyo. Upscale a̱ skip, cancel, ki̱ma
+tibʋlli ma̱, `*_clean` yʋt a̱sha bano. Output container a̱lhpisa ma̱ derivative yʋt
+compatible audio, subtitle/data stream, chapter, micha container metadata a̱
+clean master okla̱ remux.
+
+> **Quality clarification:** SeedVR2 reconstructs plausible detail; it cannot
+> recover detail absent from the source, so some texture is invented. The
+> derivative also uses a high-quality **lossy H.264** video encode. This is
+> also true for `*_clean_upscaled.mkv`: MKV is the container and does **not**
+> make the upscaled derivative lossless. Keep `*_clean` (preferably a lossless
+> master when storage allows) for archive/editing, and inspect faces, text,
+> thin lines, and fast motion. Upscaling does not improve watermark-removal
+> accuracy.
+
 ## Output quality micha source preservation
 
 Web UI yʋt **High quality — recommended** isht default. CUDA system anu̱ka
 profile ilʋppa yʋt NVENC P7, CQ16, full-resolution multipass analysis, micha
 source bitrate ceiling iksho hosh isht toksʋli. H.264 yʋt lossy moma; amba
-video a̱ ik resize kiyo micha ik upscale kiyo. Balanced profile yʋt P6/CQ18
-isht file iskitini micha pʋlhki hosh ikbi.
+cleaning encode ma̱ video a̱ ik resize kiyo micha ik upscale kiyo. Optional
+SeedVR2 derivative yʋt separate post-process. Balanced profile yʋt P6/CQ18 isht
+file iskitini micha pʋlhki hosh ikbi.
 
 **Lossless master** yʋt cleaned BGR frame a̱ FFV1 level 3 isht MKV anu̱ka
 talali. Lossy video generation inla iksho, amba file yʋt holisso fehna micha
@@ -257,6 +310,18 @@ example.mp4 (lossless master) -> example_clean.mkv
 **Result ZIP iksho.** Web UI yʋt batch moma taha a̱ ik hoyo; ZIP a̱ ik ikbo.
 Individual video lushoma achʋffa moma yʋt mihmak output folder anu̱ka
 ilatoba micha UI anu̱ka haiyaka.
+
+SeedVR2 atokoli ma̱, normal cleaning phase yʋt ʋmmona taha. Mihmak remover a̱
+unload micha successful output moma yʋt post-process phase achʋffa anu̱ka
+toksʋli. Upscaled file yʋt `name_clean_upscaled.mp4` hochefo isht achʋffa
+hosh haiyaka. `name_clean.mkv` clean master moma ka, lossy H.264
+`name_clean_upscaled.mkv` a̱ ikbi; original `name_clean.*` yʋt a̱sha bano.
+
+**Batch yʋt isht kobafa** a̱ click ma̱ cancel signal yʋt GPU queue okla̱
+outside hosh bínni. SeedVR2 toksʋli ma̱ supervisor yʋt ~0.25 second moma signal
+a̱ pisa micha worker process tree a̱ kobafa; completed native `*_clean` file
+moma yʋt kanchi. Cleaner ki̱ma verified download yʋt running ma̱, next safe
+point ma̱ cooperative stop.
 
 ## Web UI anumpa
 
@@ -354,6 +419,7 @@ yʋt im license eshi:
 - E2FGVI-HQ — **CC BY-NC 4.0**, non-commercial
 - ProPainter — **S-Lab License 1.0**, non-commercial
 - Stable Diffusion components — **CreativeML Open RAIL-M**
+- NumZ / SeedVR2 standalone integration — **Apache-2.0**
 - Ultralytics package — AGPL-3.0
 - Portable bootstrap im FFmpeg build — GPL
 
@@ -378,12 +444,16 @@ Original project im citation a̱ ilatoba:
 - **linkedlist771** — original SoraWatermarkCleaner project micha detector
 - **Lilitari** — portable Windows runtime, CUDA/RTX 50-series optimization,
   streaming batch queue, five selectable Web UI locales, engine ushta integration,
-  scene/track boundary safety, verified on-demand packs, NVENC path, micha
-  reliability improvements
+  scene/track boundary safety, verified on-demand packs, two-phase SeedVR2
+  post-process, NVENC path, micha reliability improvements
 - [IOPaint](https://github.com/Sanster/IOPaint) — focused LaMa runtime path im
   foundation
 - [E2FGVI](https://github.com/MCG-NKU/E2FGVI) — temporal inpainting
   architecture
+- [ByteDance SeedVR2](https://github.com/ByteDance-Seed/SeedVR) — video
+  restoration architecture micha weights
+- [NumZ SeedVR2 Video Upscaler](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler)
+  — optional standalone SeedVR2 inference path
 - [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) — object
   detection
 

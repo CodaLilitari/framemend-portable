@@ -2,7 +2,8 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from fastapi.testclient import TestClient
 from gradio.routes import App
@@ -15,8 +16,9 @@ os.environ.setdefault("YOLO_CONFIG_DIR", str(_YOLO_CONFIG_ROOT))
 
 import gradio_app  # noqa: E402
 from sorawm.core import AudioMergeError  # noqa: E402
-from sorawm.schemas import CleanerType  # noqa: E402
-from sorawm.web_i18n import validate_translations  # noqa: E402
+from sorawm.schemas import CleanerType, PostProcess  # noqa: E402
+from sorawm.seedvr2 import SeedVR2Outcome  # noqa: E402
+from sorawm.web_i18n import tr, validate_translations  # noqa: E402
 
 
 class _ProgressRecorder:
@@ -63,6 +65,77 @@ class _MixedCleaner:
 
 
 class GradioAppTests(unittest.TestCase):
+    def test_seedvr2_postprocess_is_opt_in_and_all_locales_keep_stable_values(self):
+        components = gradio_app.demo.get_config_file()["components"]
+        postprocess_radios = [
+            component
+            for component in components
+            if component["type"] == "radio"
+            and component["props"].get("label") == "Optional post-process"
+        ]
+        self.assertEqual(len(postprocess_radios), 1)
+        self.assertEqual(
+            postprocess_radios[0]["props"]["value"],
+            PostProcess.NONE.value,
+        )
+
+        for language in ("en", "ru", "uk", "de", "cho"):
+            with self.subTest(language=language):
+                choices = gradio_app._postprocess_choices(language)
+                self.assertEqual(
+                    [value for _, value in choices],
+                    [
+                        PostProcess.NONE.value,
+                        PostProcess.SEEDVR2_7B_FP8.value,
+                    ],
+                )
+                self.assertEqual(
+                    choices[1][0],
+                    tr(language, "postprocess_seedvr2"),
+                )
+
+                updates = gradio_app.update_ui_language(
+                    language,
+                    CleanerType.LAMA.value,
+                    "source_faithful",
+                    False,
+                    PostProcess.SEEDVR2_7B_FP8.value,
+                )
+                postprocess_update = updates[5]
+                self.assertEqual(
+                    postprocess_update["value"],
+                    PostProcess.SEEDVR2_7B_FP8.value,
+                )
+                self.assertEqual(
+                    postprocess_update["label"],
+                    tr(language, "postprocess_label"),
+                )
+                self.assertEqual(
+                    updates[11]["value"],
+                    tr(language, "stop_button"),
+                )
+
+        stop_buttons = [
+            component
+            for component in components
+            if component["type"] == "button"
+            and component["props"].get("variant") == "stop"
+        ]
+        self.assertEqual(len(stop_buttons), 1)
+        self.assertEqual(
+            stop_buttons[0]["props"]["value"],
+            tr("en", "stop_button"),
+        )
+
+    def test_stop_request_sets_out_of_band_event_and_returns_localized_status(self):
+        gradio_app._BATCH_CANCEL_EVENT.clear()
+        try:
+            status = gradio_app.request_batch_cancel("de")
+            self.assertTrue(gradio_app._BATCH_CANCEL_EVENT.is_set())
+            self.assertEqual(status, tr("de", "cancel_requested"))
+        finally:
+            gradio_app._BATCH_CANCEL_EVENT.clear()
+
     def test_ui_exposes_every_cleaner_and_keeps_lama_as_default(self):
         choices = gradio_app._cleaner_choices("en")
         self.assertEqual(
@@ -299,6 +372,38 @@ class GradioAppTests(unittest.TestCase):
                     1,
                 )
 
+    def test_upscaled_names_keep_clean_suffix_avoid_collisions_and_fit_utf16(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            output_dir = root / ("portable-output-" + ("d" * 90))
+            output_dir.mkdir()
+            reserved = set()
+            clean_path = output_dir / (
+                f"{'😀' * 90}_very-long-clean-name_clean.mkv"
+            )
+
+            first = gradio_app._next_upscaled_output_path(
+                output_dir,
+                clean_path,
+                1,
+                reserved,
+            )
+            second = gradio_app._next_upscaled_output_path(
+                output_dir,
+                clean_path,
+                1,
+                reserved,
+            )
+
+            self.assertTrue(first.name.endswith("_clean_upscaled.mkv"))
+            self.assertTrue(second.name.endswith("_2_clean_upscaled.mkv"))
+            self.assertNotEqual(first.name.casefold(), second.name.casefold())
+            for path in (first, second):
+                self.assertLessEqual(
+                    gradio_app._utf16_code_units(str(path.resolve())),
+                    gradio_app._WINDOWS_OUTPUT_PATH_BUDGET,
+                )
+
     def test_batch_streams_each_completed_file_without_a_zip(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -338,6 +443,272 @@ class GradioAppTests(unittest.TestCase):
                 all(Path(path).parent == output_folder for path in updates[-1][0])
             )
             self.assertTrue(progress.calls)
+
+    def test_default_none_batch_does_not_release_or_start_seedvr2(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "native.mp4"
+            input_path.write_bytes(b"benign-placeholder")
+            self.addCleanup(gradio_app._BATCH_CANCEL_EVENT.clear)
+            gradio_app._BATCH_CANCEL_EVENT.set()
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                    return_value=_SuccessfulCleaner(),
+                ),
+                patch.object(gradio_app.processor, "release") as release,
+                patch.object(
+                    gradio_app,
+                    "_prepare_postprocess_model_pack",
+                ) as prepare_postprocess,
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+        self.assertEqual(Path(updates[-1][0][0]).name, "native_clean.mp4")
+        self.assertFalse(gradio_app._BATCH_CANCEL_EVENT.is_set())
+        release.assert_not_called()
+        prepare_postprocess.assert_not_called()
+
+    def test_seedvr2_batch_is_two_phase_and_streams_separate_derivatives(self):
+        events = []
+
+        class RecordingCleaner(_SuccessfulCleaner):
+            def run(self, input_path, output_path, **kwargs):
+                events.append(f"clean:{input_path.name}")
+                super().run(input_path, output_path, **kwargs)
+
+        def fake_upscale(
+            jobs,
+            *,
+            event_callback=None,
+            cancel_event=None,
+        ):
+            events.append("upscale")
+            self.assertIs(cancel_event, gradio_app._BATCH_CANCEL_EVENT)
+            self.assertFalse(cancel_event.is_set())
+            for index, job in enumerate(jobs, start=1):
+                if event_callback is not None:
+                    event_callback(
+                        {
+                            "event": "item_start",
+                            "index": index,
+                            "total": len(jobs),
+                            "token": job.token,
+                        }
+                    )
+                job.output_path.write_bytes(b"benign-upscaled-placeholder")
+                yield SeedVR2Outcome(
+                    job=job,
+                    output_path=job.output_path,
+                )
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            inputs = []
+            for name in ("one.mp4", "two.mp4"):
+                path = root / name
+                path.write_bytes(b"benign-placeholder")
+                inputs.append(str(path))
+
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                    return_value=RecordingCleaner(),
+                ),
+                patch.object(
+                    gradio_app.processor,
+                    "release",
+                    side_effect=lambda: events.append("release"),
+                ) as release,
+                patch.object(
+                    gradio_app,
+                    "_prepare_postprocess_model_pack",
+                    side_effect=lambda *args, **kwargs: events.append("prepare"),
+                ) as prepare,
+                patch(
+                    "sorawm.seedvr2.seedvr2_candidate",
+                    return_value=(
+                        True,
+                        SimpleNamespace(short_edge=704),
+                    ),
+                ),
+                patch(
+                    "sorawm.seedvr2.run_seedvr2_batch",
+                    side_effect=fake_upscale,
+                ),
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        inputs,
+                        postprocess=PostProcess.SEEDVR2_7B_FP8.value,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+            published = [Path(path) for path in updates[-1][0]]
+            self.assertEqual(
+                [path.name for path in published],
+                [
+                    "one_clean.mp4",
+                    "two_clean.mp4",
+                    "one_clean_upscaled.mp4",
+                    "two_clean_upscaled.mp4",
+                ],
+            )
+            self.assertTrue(all(path.is_file() for path in published))
+            self.assertEqual(
+                events,
+                [
+                    "clean:one.mp4",
+                    "clean:two.mp4",
+                    "release",
+                    "prepare",
+                    "upscale",
+                ],
+            )
+            self.assertEqual(
+                [len(update[0]) for update in updates],
+                [0, 1, 2, 2, 3, 4, 4],
+            )
+            release.assert_called_once_with()
+            prepare.assert_called_once()
+
+    def test_seedvr2_setup_failure_preserves_every_native_clean_output(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "setup-failure.mp4"
+            input_path.write_bytes(b"benign-placeholder")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                    return_value=_SuccessfulCleaner(),
+                ),
+                patch.object(gradio_app.processor, "release"),
+                patch(
+                    "sorawm.seedvr2.seedvr2_candidate",
+                    return_value=(
+                        True,
+                        SimpleNamespace(short_edge=704),
+                    ),
+                ),
+                patch.object(
+                    gradio_app,
+                    "_prepare_postprocess_model_pack",
+                    side_effect=RuntimeError("offline setup failed"),
+                ),
+                patch(
+                    "sorawm.seedvr2.run_seedvr2_batch",
+                ) as run_upscale,
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        postprocess=PostProcess.SEEDVR2_7B_FP8.value,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+            clean_path = Path(updates[-1][0][0])
+            self.assertEqual(clean_path.name, "setup-failure_clean.mp4")
+            self.assertTrue(clean_path.is_file())
+            self.assertIn("offline setup failed", updates[-1][2])
+            run_upscale.assert_not_called()
+
+    def test_seedvr2_on_cpu_fails_before_loading_or_running_a_cleaner(self):
+        cleaner = Mock()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "cpu-gated.mp4"
+            input_path.write_bytes(b"benign-placeholder")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch(
+                    "gradio_app.torch.cuda.is_available",
+                    return_value=False,
+                ),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                    return_value=cleaner,
+                ) as get_sora_wm,
+                patch.object(gradio_app.processor, "release") as release,
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        postprocess=PostProcess.SEEDVR2_7B_FP8.value,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+        self.assertTrue(updates)
+        self.assertTrue(all(update[0] == [] for update in updates))
+        self.assertIn("CUDA", updates[-1][2])
+        get_sora_wm.assert_not_called()
+        cleaner.run.assert_not_called()
+        release.assert_not_called()
+
+    def test_seedvr2_item_failure_preserves_clean_and_continues(self):
+        def failed_upscale(
+            jobs,
+            *,
+            event_callback=None,
+            cancel_event=None,
+        ):
+            self.assertIs(cancel_event, gradio_app._BATCH_CANCEL_EVENT)
+            for job in jobs:
+                yield SeedVR2Outcome(job=job, error="simulated worker failure")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "worker-failure.mp4"
+            input_path.write_bytes(b"benign-placeholder")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                    return_value=_SuccessfulCleaner(),
+                ),
+                patch.object(gradio_app.processor, "release"),
+                patch.object(gradio_app, "_prepare_postprocess_model_pack"),
+                patch(
+                    "sorawm.seedvr2.seedvr2_candidate",
+                    return_value=(
+                        True,
+                        SimpleNamespace(short_edge=704),
+                    ),
+                ),
+                patch(
+                    "sorawm.seedvr2.run_seedvr2_batch",
+                    side_effect=failed_upscale,
+                ),
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        postprocess=PostProcess.SEEDVR2_7B_FP8.value,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+            self.assertEqual(
+                [Path(path).name for path in updates[-1][0]],
+                ["worker-failure_clean.mp4"],
+            )
+            self.assertTrue(Path(updates[-1][0][0]).is_file())
+            self.assertIn("simulated worker failure", updates[-1][2])
 
     def test_failure_continues_and_audio_recovery_is_renamed(self):
         with tempfile.TemporaryDirectory() as temp_dir:

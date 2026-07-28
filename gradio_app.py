@@ -7,6 +7,7 @@ import hashlib
 import os
 import re
 import tempfile
+import threading
 from collections.abc import Iterable
 from contextlib import suppress
 from datetime import datetime
@@ -17,10 +18,11 @@ import gradio as gr
 import gradio.routes as gradio_routes
 import torch
 from gradio_client import utils as gradio_client_utils
+from loguru import logger
 
 from sorawm.configs import GRADIO_OUTPUT_DIR
 from sorawm.core import AudioMergeError, SoraWM
-from sorawm.schemas import CleanerType, OutputQuality
+from sorawm.schemas import CleanerType, OutputQuality, PostProcess
 from sorawm.utils.devices_utils import (
     get_detection_batch_size,
     get_device,
@@ -62,6 +64,11 @@ _OPTIONAL_MODEL_PACK_NAMES = {
     CleanerType.PROPAINTER: "propainter",
     CleanerType.DIFFUERASER: "diffueraser",
 }
+_POSTPROCESS_NAMES = {
+    PostProcess.NONE: "None",
+    PostProcess.SEEDVR2_7B_FP8: "SeedVR2 7B FP8",
+}
+_BATCH_CANCEL_EVENT = threading.Event()
 
 
 def _utf16_code_units(value: str) -> int:
@@ -176,6 +183,30 @@ class VideoProcessor:
         self.sora_wm: SoraWM | None = None
         self.cleaner_type: CleanerType | None = None
 
+    def release(self) -> None:
+        """Release the complete cleaner/detector graph and cached CUDA memory."""
+        sora_wm, self.sora_wm = self.sora_wm, None
+        self.cleaner_type = None
+        if sora_wm is not None:
+            close = getattr(sora_wm, "close", None)
+            if callable(close):
+                try:
+                    close()
+                except Exception as exc:
+                    logger.warning(
+                        "Cleaner release reported an error; continuing: {}",
+                        exc,
+                    )
+        gc.collect()
+        if torch.cuda.is_available():
+            try:
+                torch.cuda.empty_cache()
+            except Exception as exc:
+                logger.warning(
+                    "CUDA cache release reported an error; continuing: {}",
+                    exc,
+                )
+
     def get_sora_wm(
         self,
         cleaner_type: CleanerType | str = CleanerType.LAMA,
@@ -194,14 +225,7 @@ class VideoProcessor:
                 )
             )
         if self.sora_wm is not None and self.cleaner_type != requested_type:
-            close = getattr(self.sora_wm.cleaner, "close", None)
-            if callable(close):
-                close()
-            self.sora_wm = None
-            self.cleaner_type = None
-            gc.collect()
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
+            self.release()
 
         if self.sora_wm is None:
             self.sora_wm = SoraWM(cleaner_type=requested_type)
@@ -262,6 +286,70 @@ def _prepare_optional_model_pack(
     )
 
 
+def _prepare_postprocess_model_pack(
+    postprocess: PostProcess,
+    *,
+    language: str,
+    progress,
+) -> None:
+    """Prepare a selected post-process only after the cleaner is released."""
+    if postprocess == PostProcess.NONE:
+        return
+    if postprocess != PostProcess.SEEDVR2_7B_FP8:
+        raise ValueError(f"Unsupported post-process: {postprocess}")
+    if _BATCH_CANCEL_EVENT.is_set():
+        raise RuntimeError(tr(language, "batch_cancelled"))
+    if not torch.cuda.is_available():
+        raise RuntimeError(
+            tr(
+                language,
+                "cuda_required_error",
+                backend=_POSTPROCESS_NAMES[postprocess],
+            )
+        )
+
+    from sorawm.model_packs import (
+        get_model_pack,
+        inspect_model_pack,
+        install_model_pack,
+    )
+
+    pack = get_model_pack("seedvr2_7b_fp8")
+    if inspect_model_pack(pack).ready:
+        return
+
+    completed_before: dict[object, int] = {}
+    running_bytes = 0
+    for pack_artifact in pack.artifacts:
+        completed_before[pack_artifact.relative_path] = running_bytes
+        running_bytes += pack_artifact.size
+
+    def report_download(artifact, completed: int, total: int) -> None:
+        if _BATCH_CANCEL_EVENT.is_set():
+            raise RuntimeError(tr(language, "batch_cancelled"))
+        artifact_percent = int((completed / max(total, 1)) * 100)
+        completed_pack_bytes = (
+            completed_before.get(artifact.relative_path, 0)
+            + min(max(completed, 0), artifact.size)
+        )
+        pack_fraction = completed_pack_bytes / max(pack.total_size, 1)
+        progress(
+            0.58 + 0.12 * min(max(pack_fraction, 0.0), 1.0),
+            desc=tr(
+                language,
+                "model_setup_progress",
+                backend=_POSTPROCESS_NAMES[postprocess],
+                artifact=artifact.name,
+                percent=artifact_percent,
+            ),
+        )
+
+    install_model_pack(
+        pack,
+        progress_callback=report_download,
+    )
+
+
 def _progress_phase(pct: int, language: str = DEFAULT_LANGUAGE) -> str:
     if pct < 50:
         return tr(language, "phase_detect")
@@ -274,11 +362,13 @@ def get_runtime_status(
     language: str = DEFAULT_LANGUAGE,
     output_quality: OutputQuality | str = OutputQuality.SOURCE_FAITHFUL,
     cleaner_type: CleanerType | str = CleanerType.LAMA,
+    postprocess: PostProcess | str = PostProcess.NONE,
 ) -> str:
     """Describe the active acceleration path in the selected language."""
     language = normalize_language(language)
     output_quality = OutputQuality(output_quality)
     cleaner_type = CleanerType(cleaner_type)
+    postprocess = PostProcess(postprocess)
     device = get_device()
     detector_precision = "FP16" if device.type == "cuda" else "FP32"
     if cleaner_type == CleanerType.LAMA:
@@ -321,7 +411,7 @@ def get_runtime_status(
             )
             else "x264"
         )
-    return tr(
+    runtime = tr(
         language,
         "runtime",
         device=get_device_summary(device),
@@ -329,6 +419,17 @@ def get_runtime_status(
         detector_batch=get_detection_batch_size(device),
         backend=backend,
         encoder=encoder,
+    )
+    if postprocess == PostProcess.NONE:
+        postprocess_status = tr(language, "postprocess_none_status")
+    elif device.type == "cuda":
+        postprocess_status = tr(language, "postprocess_seedvr2_ready")
+    else:
+        postprocess_status = tr(language, "postprocess_seedvr2_unavailable")
+    return runtime + tr(
+        language,
+        "runtime_postprocess",
+        postprocess=postprocess_status,
     )
 
 
@@ -339,6 +440,17 @@ def _cleaner_choices(language: str) -> list[tuple[str, str]]:
         (tr(language, "mode_e2fgvi"), CleanerType.E2FGVI_HQ.value),
         (tr(language, "mode_propainter"), CleanerType.PROPAINTER.value),
         (tr(language, "mode_diffueraser"), CleanerType.DIFFUERASER.value),
+    ]
+
+
+def _postprocess_choices(language: str) -> list[tuple[str, str]]:
+    """Return localized post-process labels with stable values."""
+    return [
+        (tr(language, "postprocess_none"), PostProcess.NONE.value),
+        (
+            tr(language, "postprocess_seedvr2"),
+            PostProcess.SEEDVR2_7B_FP8.value,
+        ),
     ]
 
 
@@ -382,11 +494,12 @@ def _fit_clean_output_stem(
     output_dir: Path,
     duplicate: str,
     suffix: str,
+    visible_suffix: str = "_clean",
 ) -> str:
     """Fit a descriptive output stem inside a legacy-Windows-safe path."""
 
     output_prefix = f"{output_dir.expanduser().resolve()}{os.sep}"
-    fixed_tail = f"{duplicate}_clean{suffix}"
+    fixed_tail = f"{duplicate}{visible_suffix}{suffix}"
     available_units = (
         _WINDOWS_OUTPUT_PATH_BUDGET
         - _utf16_code_units(output_prefix)
@@ -444,6 +557,43 @@ def _next_clean_output_path(
             suffix,
         )
         candidate = output_dir / f"{fitted_stem}{duplicate}_clean{suffix}"
+        key = candidate.name.casefold()
+        if key not in reserved_names and not candidate.exists():
+            reserved_names.add(key)
+            return candidate
+        duplicate_index += 1
+
+
+def _next_upscaled_output_path(
+    output_dir: Path,
+    clean_path: Path,
+    fallback_index: int,
+    reserved_names: set[str] | None = None,
+) -> Path:
+    """Return a collision-safe ``*_clean_upscaled`` derivative path."""
+    reserved_names = reserved_names if reserved_names is not None else set()
+    clean_stem = _safe_output_stem(clean_path, fallback_index)
+    if clean_stem.casefold().endswith("_clean"):
+        stem = clean_stem[:-len("_clean")]
+        visible_suffix = "_clean_upscaled"
+    else:
+        stem = clean_stem
+        visible_suffix = "_upscaled"
+    suffix = ".mkv" if clean_path.suffix.casefold() == ".mkv" else ".mp4"
+    duplicate_index = 1
+    while True:
+        duplicate = "" if duplicate_index == 1 else f"_{duplicate_index}"
+        fitted_stem = _fit_clean_output_stem(
+            stem,
+            clean_path,
+            output_dir,
+            duplicate,
+            suffix,
+            visible_suffix=visible_suffix,
+        )
+        candidate = output_dir / (
+            f"{fitted_stem}{duplicate}{visible_suffix}{suffix}"
+        )
         key = candidate.name.casefold()
         if key not in reserved_names and not candidate.exists():
             reserved_names.add(key)
@@ -546,6 +696,10 @@ def _batch_status(
     total: int,
     failures: list[str],
     warnings: list[str],
+    *,
+    upscale_total: int | None = None,
+    upscale_completed: int = 0,
+    upscale_failures: list[str] | None = None,
 ) -> str:
     status_lines = [
         tr(
@@ -572,7 +726,31 @@ def _batch_status(
                 details=" | ".join(warnings),
             )
         )
+    if upscale_total is not None:
+        status_lines.append(
+            tr(
+                language,
+                "batch_upscale_summary",
+                completed=upscale_completed,
+                total=upscale_total,
+            )
+        )
+    if upscale_failures:
+        status_lines.append(
+            tr(
+                language,
+                "batch_upscale_failures",
+                count=len(upscale_failures),
+                details=" | ".join(upscale_failures),
+            )
+        )
     return "\n".join(status_lines)
+
+
+def request_batch_cancel(language: str = DEFAULT_LANGUAGE) -> str:
+    """Request cooperative cancellation from a non-queued UI event."""
+    _BATCH_CANCEL_EVENT.set()
+    return tr(normalize_language(language), "cancel_requested")
 
 
 def process_batch_videos(
@@ -581,9 +759,10 @@ def process_batch_videos(
     language: str = DEFAULT_LANGUAGE,
     output_quality: str = OutputQuality.SOURCE_FAITHFUL.value,
     accept_noncommercial: bool = False,
+    postprocess: str = PostProcess.NONE.value,
     progress=gr.Progress(),
 ):
-    """Stream each completed video into the UI as soon as it is ready."""
+    """Clean a batch, then optionally stream separate SeedVR2 derivatives."""
     if not isinstance(output_quality, (str, OutputQuality)):
         # Preserve the pre-profile fourth positional progress argument.
         progress = output_quality
@@ -593,7 +772,12 @@ def process_batch_videos(
         # after output profiles were introduced.
         progress = accept_noncommercial
         accept_noncommercial = False
+    if not isinstance(postprocess, (str, PostProcess)):
+        # Preserve callers that passed progress in the sixth position.
+        progress = postprocess
+        postprocess = PostProcess.NONE.value
     language = normalize_language(language)
+    _BATCH_CANCEL_EVENT.clear()
     input_paths = [Path(video) for video in _coerce_file_list(input_videos)]
     if not input_paths:
         yield (
@@ -605,6 +789,27 @@ def process_batch_videos(
 
     total_videos = len(input_paths)
     selected_quality = OutputQuality(output_quality)
+    selected_postprocess = PostProcess(postprocess)
+    if (
+        selected_postprocess == PostProcess.SEEDVR2_7B_FP8
+        and not torch.cuda.is_available()
+    ):
+        error_message = tr(
+            language,
+            "queue_start_failed",
+            error=tr(
+                language,
+                "cuda_required_error",
+                backend=_POSTPROCESS_NAMES[selected_postprocess],
+            ),
+        )
+        yield [], str(GRADIO_OUTPUT_DIR.resolve()), error_message
+        return
+    cleaning_progress_weight = (
+        0.55
+        if selected_postprocess == PostProcess.SEEDVR2_7B_FP8
+        else 1.0
+    )
     batch_id = f"{datetime.now():%Y%m%d_%H%M%S}_{uuid4().hex[:6]}"
     batch_dir = GRADIO_OUTPUT_DIR / f"cleaned_{batch_id}"
     batch_dir.mkdir(parents=True, exist_ok=False)
@@ -641,11 +846,15 @@ def process_batch_videos(
         return
 
     completed_paths: list[Path] = []
+    published_paths: list[Path] = []
     failures: list[str] = []
     warnings: list[str] = []
     reserved_names: set[str] = set()
 
     for video_index, input_path in enumerate(input_paths, start=1):
+        if _BATCH_CANCEL_EVENT.is_set():
+            warnings.append(tr(language, "batch_cancelled"))
+            break
         output_path = _next_clean_output_path(
             batch_dir,
             input_path,
@@ -660,7 +869,9 @@ def process_batch_videos(
             current_name: str = input_path.name,
         ):
             pct = max(0, min(int(pct), 100))
-            overall_progress = ((current_index - 1) + pct / 100) / total_videos
+            overall_progress = cleaning_progress_weight * (
+                ((current_index - 1) + pct / 100) / total_videos
+            )
             progress(
                 overall_progress,
                 desc=(
@@ -670,7 +881,8 @@ def process_batch_videos(
             )
 
         progress(
-            (video_index - 1) / total_videos,
+            cleaning_progress_weight
+            * ((video_index - 1) / total_videos),
             desc=tr(
                 language,
                 "progress_start",
@@ -688,6 +900,7 @@ def process_batch_videos(
                 output_quality=selected_quality,
             )
             completed_paths.append(output_path)
+            published_paths.append(output_path)
             item_status = tr(
                 language,
                 "item_complete",
@@ -703,6 +916,7 @@ def process_batch_videos(
                 output_path,
             )
             completed_paths.append(recovered_path)
+            published_paths.append(recovered_path)
             warnings.append(
                 tr(
                     language,
@@ -737,14 +951,206 @@ def process_batch_videos(
             )
 
         yield (
-            [str(path) for path in completed_paths],
+            [str(path) for path in published_paths],
             folder_text,
             item_status,
         )
 
+    if _BATCH_CANCEL_EVENT.is_set():
+        progress(1.0, desc=tr(language, "batch_cancelled"))
+        yield (
+            [str(path) for path in published_paths],
+            folder_text,
+            _batch_status(
+                language,
+                completed_paths,
+                total_videos,
+                failures,
+                warnings,
+            ),
+        )
+        return
+
+    if selected_postprocess == PostProcess.NONE:
+        progress(1.0, desc=tr(language, "progress_complete"))
+        yield (
+            [str(path) for path in published_paths],
+            folder_text,
+            _batch_status(
+                language,
+                completed_paths,
+                total_videos,
+                failures,
+                warnings,
+            ),
+        )
+        return
+
+    # The native files are now durable. Remove every local/model reference
+    # before the isolated 7B worker creates its own CUDA context.
+    progress(0.56, desc=tr(language, "phase_release_cleaner"))
+    sora_wm = None
+    processor.release()
+
+    from sorawm.seedvr2 import SeedVR2Job, seedvr2_candidate
+
+    upscale_jobs: list[SeedVR2Job] = []
+    upscale_failures: list[str] = []
+    for candidate_index, clean_path in enumerate(completed_paths, start=1):
+        try:
+            eligible, details = seedvr2_candidate(clean_path)
+            if not eligible:
+                warnings.append(
+                    tr(
+                        language,
+                        "upscale_skipped_resolution",
+                        name=clean_path.name,
+                        width=details.width,
+                        height=details.height,
+                    )
+                )
+                continue
+            upscale_jobs.append(
+                SeedVR2Job(
+                    token=f"video-{candidate_index:04d}",
+                    input_path=clean_path,
+                    output_path=_next_upscaled_output_path(
+                        batch_dir,
+                        clean_path,
+                        candidate_index,
+                        reserved_names,
+                    ),
+                )
+            )
+        except Exception as exc:
+            upscale_failures.append(f"{clean_path.name}: {exc}")
+            continue
+
+    upscale_total = len(upscale_jobs)
+    phase_status = tr(
+        language,
+        "upscale_phase_start",
+        total=upscale_total,
+    )
+    yield (
+        [str(path) for path in published_paths],
+        folder_text,
+        phase_status,
+    )
+
+    if upscale_jobs:
+        try:
+            progress(0.58, desc=tr(language, "phase_prepare_upscaler"))
+            _prepare_postprocess_model_pack(
+                selected_postprocess,
+                language=language,
+                progress=progress,
+            )
+        except Exception as exc:
+            upscale_failures.append(str(exc))
+            setup_error = tr(
+                language,
+                "upscale_setup_failed",
+                error=str(exc),
+            )
+            print(setup_error)
+            progress(1.0, desc=tr(language, "progress_complete"))
+            yield (
+                [str(path) for path in published_paths],
+                folder_text,
+                _batch_status(
+                    language,
+                    completed_paths,
+                    total_videos,
+                    failures,
+                    warnings,
+                    upscale_total=upscale_total,
+                    upscale_completed=0,
+                    upscale_failures=upscale_failures,
+                ),
+            )
+            return
+
+    upscaled_paths: list[Path] = []
+    if upscale_jobs:
+        from sorawm.seedvr2 import run_seedvr2_batch
+
+        def report_upscale_event(event: dict[str, object]) -> None:
+            event_name = event.get("event")
+            if event_name not in {"item_start", "heartbeat"}:
+                return
+            index = max(1, int(event.get("index", 1)))
+            total = max(1, int(event.get("total", upscale_total)))
+            elapsed_suffix = ""
+            if event_name == "heartbeat":
+                elapsed = max(0, int(event.get("elapsed_seconds", 0)))
+                elapsed_suffix = f" ({elapsed // 60:02d}:{elapsed % 60:02d})"
+            progress(
+                0.70 + 0.30 * ((index - 1) / total),
+                desc=(
+                    f"[{index}/{total}] "
+                    f"{tr(language, 'phase_upscale')}{elapsed_suffix}"
+                ),
+            )
+
+        for outcome_index, outcome in enumerate(
+            run_seedvr2_batch(
+                upscale_jobs,
+                event_callback=report_upscale_event,
+                cancel_event=_BATCH_CANCEL_EVENT,
+            ),
+            start=1,
+        ):
+            progress(
+                0.70
+                + 0.30
+                * (min(outcome_index, upscale_total) / max(upscale_total, 1)),
+                desc=tr(language, "phase_upscale"),
+            )
+            if outcome.success:
+                assert outcome.output_path is not None
+                upscaled_paths.append(outcome.output_path)
+                published_paths.append(outcome.output_path)
+                if outcome.warning:
+                    warnings.append(
+                        tr(
+                            language,
+                            "upscale_mux_warning",
+                            name=outcome.job.input_path.name,
+                            details=outcome.warning,
+                        )
+                    )
+                item_status = tr(
+                    language,
+                    "item_upscale_complete",
+                    index=outcome_index,
+                    total=upscale_total,
+                    output=outcome.output_path.name,
+                )
+            else:
+                failure = (
+                    f"{outcome.job.input_path.name}: "
+                    f"{outcome.error or 'unknown SeedVR2 error'}"
+                )
+                upscale_failures.append(failure)
+                print(f"SeedVR2 item failed: {failure}")
+                item_status = tr(
+                    language,
+                    "item_upscale_failed",
+                    index=outcome_index,
+                    total=upscale_total,
+                    name=outcome.job.input_path.name,
+                    error=outcome.error or "unknown SeedVR2 error",
+                )
+            yield (
+                [str(path) for path in published_paths],
+                folder_text,
+                item_status,
+            )
+
     progress(1.0, desc=tr(language, "progress_complete"))
     yield (
-        [str(path) for path in completed_paths],
+        [str(path) for path in published_paths],
         folder_text,
         _batch_status(
             language,
@@ -752,6 +1158,9 @@ def process_batch_videos(
             total_videos,
             failures,
             warnings,
+            upscale_total=upscale_total,
+            upscale_completed=len(upscaled_paths),
+            upscale_failures=upscale_failures,
         ),
     )
 
@@ -761,6 +1170,7 @@ def update_ui_language(
     current_cleaner: str = CleanerType.LAMA.value,
     current_quality: str = OutputQuality.SOURCE_FAITHFUL.value,
     current_noncommercial_acceptance: bool = False,
+    current_postprocess: str = PostProcess.NONE.value,
 ):
     """Update all visible app-authored strings without resetting file values."""
     language = normalize_language(language)
@@ -778,7 +1188,12 @@ def update_ui_language(
     ]
     return (
         tr(language, "header"),
-        get_runtime_status(language, current_quality, current_cleaner),
+        get_runtime_status(
+            language,
+            current_quality,
+            current_cleaner,
+            current_postprocess,
+        ),
         gr.update(
             choices=cleaner_choices,
             value=CleanerType(current_cleaner).value,
@@ -796,11 +1211,18 @@ def update_ui_language(
             label=tr(language, "noncommercial_accept_label"),
             info=tr(language, "noncommercial_accept_info"),
         ),
+        gr.update(
+            choices=_postprocess_choices(language),
+            value=PostProcess(current_postprocess).value,
+            label=tr(language, "postprocess_label"),
+            info=tr(language, "postprocess_info"),
+        ),
         tr(language, "select_heading"),
         tr(language, "select_help"),
         gr.update(label=tr(language, "browse_button")),
         gr.update(label=tr(language, "selected_videos_label")),
         gr.update(value=tr(language, "process_button")),
+        gr.update(value=tr(language, "stop_button")),
         gr.update(label=tr(language, "status_label")),
         gr.update(label=tr(language, "output_folder_label")),
         gr.update(label=tr(language, "completed_outputs_label")),
@@ -857,6 +1279,12 @@ with gr.Blocks(
         label=tr(DEFAULT_LANGUAGE, "output_quality_label"),
         info=tr(DEFAULT_LANGUAGE, "output_quality_info"),
     )
+    postprocess = gr.Radio(
+        choices=_postprocess_choices(DEFAULT_LANGUAGE),
+        value=PostProcess.NONE.value,
+        label=tr(DEFAULT_LANGUAGE, "postprocess_label"),
+        info=tr(DEFAULT_LANGUAGE, "postprocess_info"),
+    )
     accept_noncommercial = gr.Checkbox(
         value=False,
         label=tr(DEFAULT_LANGUAGE, "noncommercial_accept_label"),
@@ -881,11 +1309,17 @@ with gr.Blocks(
         interactive=True,
         allow_reordering=True,
     )
-    batch_process_btn = gr.Button(
-        tr(DEFAULT_LANGUAGE, "process_button"),
-        variant="primary",
-        size="lg",
-    )
+    with gr.Row():
+        batch_process_btn = gr.Button(
+            tr(DEFAULT_LANGUAGE, "process_button"),
+            variant="primary",
+            size="lg",
+        )
+        batch_stop_btn = gr.Button(
+            tr(DEFAULT_LANGUAGE, "stop_button"),
+            variant="stop",
+            size="lg",
+        )
 
     with gr.Row():
         batch_status = gr.Textbox(
@@ -924,6 +1358,7 @@ with gr.Blocks(
             cleaner_type,
             output_quality,
             accept_noncommercial,
+            postprocess,
         ],
         outputs=[
             header,
@@ -931,11 +1366,13 @@ with gr.Blocks(
             cleaner_type,
             output_quality,
             accept_noncommercial,
+            postprocess,
             select_heading,
             select_help,
             browse_button,
             batch_input,
             batch_process_btn,
+            batch_stop_btn,
             batch_status,
             output_folder,
             batch_outputs,
@@ -947,14 +1384,21 @@ with gr.Blocks(
 
     output_quality.change(
         fn=get_runtime_status,
-        inputs=[language, output_quality, cleaner_type],
+        inputs=[language, output_quality, cleaner_type, postprocess],
         outputs=runtime_status,
         queue=False,
     )
 
     cleaner_type.change(
         fn=get_runtime_status,
-        inputs=[language, output_quality, cleaner_type],
+        inputs=[language, output_quality, cleaner_type, postprocess],
+        outputs=runtime_status,
+        queue=False,
+    )
+
+    postprocess.change(
+        fn=get_runtime_status,
+        inputs=[language, output_quality, cleaner_type, postprocess],
         outputs=runtime_status,
         queue=False,
     )
@@ -967,10 +1411,17 @@ with gr.Blocks(
             language,
             output_quality,
             accept_noncommercial,
+            postprocess,
         ],
         outputs=[batch_outputs, output_folder, batch_status],
         concurrency_limit=1,
         concurrency_id="gpu-watermark-removal",
+    )
+    batch_stop_btn.click(
+        fn=request_batch_cancel,
+        inputs=[language],
+        outputs=[batch_status],
+        queue=False,
     )
 
 demo.queue(max_size=4, default_concurrency_limit=1)

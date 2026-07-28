@@ -242,7 +242,7 @@ class AudioRecoveryTests(unittest.TestCase):
         sora_wm = SoraWM.__new__(SoraWM)
         commands = []
 
-        def successful_mux(command, capture_output, check):
+        def successful_mux(command, capture_output, check, timeout=None):
             commands.append(command)
             Path(command[-1]).write_bytes(b"muxed-with-original-audio")
             return subprocess.CompletedProcess(command, 0, b"", b"")
@@ -284,7 +284,12 @@ class AudioRecoveryTests(unittest.TestCase):
         sora_wm = SoraWM.__new__(SoraWM)
         commands = []
 
-        def copy_fails_then_aac_succeeds(command, capture_output, check):
+        def copy_fails_then_aac_succeeds(
+            command,
+            capture_output,
+            check,
+            timeout=None,
+        ):
             commands.append(command)
             audio_codec = command[command.index("-c:a") + 1]
             if audio_codec == "copy":
@@ -326,7 +331,7 @@ class AudioRecoveryTests(unittest.TestCase):
     def test_atomic_mux_replace_failure_keeps_video_recovery(self):
         sora_wm = SoraWM.__new__(SoraWM)
 
-        def successful_mux(command, capture_output, check):
+        def successful_mux(command, capture_output, check, timeout=None):
             Path(command[-1]).write_bytes(b"staged-mux")
             return subprocess.CompletedProcess(command, 0, b"", b"")
 
@@ -368,7 +373,7 @@ class AudioRecoveryTests(unittest.TestCase):
         sora_wm = SoraWM.__new__(SoraWM)
         commands = []
 
-        def successful_mux(command, capture_output, check):
+        def successful_mux(command, capture_output, check, timeout=None):
             commands.append(command)
             Path(command[-1]).write_bytes(b"completed-cleaned-video")
             return subprocess.CompletedProcess(command, 0, b"", b"")

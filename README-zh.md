@@ -6,8 +6,8 @@
 
 > 原项目 [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > 由 **linkedlist771** 创建。本分支的 Windows 便携运行时、RTX 50 系 CUDA
-> 优化、流式批处理队列、四种修复引擎、场景/轨迹边界保护、NVENC 与恢复机制由
-> **Lilitari** 设计并实现。
+> 优化、流式批处理队列、四种修复引擎、场景/轨迹边界保护、可选 SeedVR2
+> 后处理、NVENC 与恢复机制由 **Lilitari** 设计并实现。
 
 本项目使用 YOLO 检测移动的 Sora 水印，再对检测区域进行视频修复。请只处理你
 拥有或获准修改的视频。
@@ -22,6 +22,9 @@
   保存在界面列出的输出文件夹中
 - 网页界面可选择英语、俄语、乌克兰语、德语和现代乔克托语，默认英语
 - 四种引擎：快速 LaMa、E2FGVI-HQ、可选 ProPainter 和实验性 DiffuEraser
+- 可在清理后选择 SeedVR2 7B FP8 后处理；单独生成
+  `*_clean_upscaled.mp4`；任何 MKV 清理母版则生成
+  `*_clean_upscaled.mkv`。首次使用时下载并校验模型
 - 在硬切镜头和水印轨迹跳变处拆分时序窗口，避免一个推理片段混入不同镜头或角落
 - 可选均衡、高质量 H.264 和 FFV1/MKV 无损母版；NVENC 不可用时回退到 x264
 - 未检测到水印时直接复制源文件，不重新编码；兼容音频也会逐比特复制
@@ -37,6 +40,7 @@
 | **E2FGVI-HQ（时序质量）** | **必须使用支持 CUDA 的 NVIDIA GPU 和驱动** | 已建立的时序方案；模型按需下载 |
 | **ProPainter（高质量）** | **必须使用 NVIDIA CUDA** | 可选非商业模型包约 0.19 GiB |
 | **DiffuEraser（实验性）** | **必须使用 NVIDIA CUDA** | 在 ProPainter 之外再增加约 8.86 GiB；极慢，尚未在本机验证 CUDA 输出 |
+| **SeedVR2 7B FP8（可选后处理）** | **必须使用 NVIDIA CUDA** | 首次使用下载并校验约 8.36 GiB；针对 RTX 50 系便携运行时配置 |
 | **高质量输出** | 建议支持 NVENC 的 NVIDIA GPU/驱动 | P7/CQ16；不可用时自动使用 x264 |
 | **无损母版** | 内置 CPU FFV1 编码器 | MKV 文件非常大，适合归档或后期编辑 |
 
@@ -60,6 +64,8 @@ E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 嵌入式运行时、哈希锁定的 **PyTorch 2.12.1+cu132** wheel 和固定版本 FFmpeg。
 检测器与模型包按需下载，并按精确大小和 SHA-256 校验。准备完成后，整个目录可以
 移动到其他目录或磁盘，无需安装全局软件。
+SeedVR2 也不包含在启动 ZIP 中；第一次选择该后处理时，应用会下载并校验约
+**8.36 GiB** 的固定源码与模型文件。
 
 可变文件都保存在：
 
@@ -128,11 +134,47 @@ DiffuEraser 在 ProPainter 先验结果上进行扩散细化。它自身再增�
 **验证状态：**清单、可续传下载、依赖隔离、片段边界与卸载接线有自动化测试；
 本机尚未实际验证 DiffuEraser 的 CUDA 输出渲染，因此该模式仍是实验性功能。
 
+## 可选 SeedVR2 7B FP8 后处理
+
+SeedVR2 是清理后的第二阶段，并不是水印移除引擎。需要放大版衍生文件时再选择
+它。精简启动包不包含其权重；首次选择时会下载并校验约 **8.36 GiB**：
+标准非锐化 7B FP8 DiT、FP16 VAE，以及固定版本的 NumZ 独立运行源码。
+下载内容保存在便携目录中，后续无需重复获取；该路径不会安装或启动 ComfyUI。
+
+预设目标是**短边 1080 像素、长边最大 1920 像素**。只有在同时遵守**两个**
+上限的情况下确实能够放大时才会处理；否则保留原生 `*_clean` 结果并跳过衍生
+文件，不会静默缩小。例如 `1920x720` 会被跳过：虽然短边低于 1080，但任何放大
+都会超过 1920 的长边上限。
+
+批处理明确分为两个 GPU 阶段：
+
+1. 先逐个清理所有视频，每个 `*_clean` 母版完成后立即显示。
+2. 完全卸载检测器与清理模型，再启动一个隔离的 NumZ/SeedVR2 子进程。模型只
+   加载一次，依次处理全部成功结果，并逐个显示独立的
+   `*_clean_upscaled.mp4`；任何 MKV 清理母版改为生成
+   `*_clean_upscaled.mkv`。
+3. 子进程退出时会释放其 CUDA 上下文；下一批任务会按需重新加载清理模型。
+
+单个 7B 项目处理时间较长时，页面会定期显示已用时间；即使上游模型暂时没有新的
+帧级进度事件，任务也不会看起来像卡死。
+
+原生清理母版永远不会被覆盖。即使放大被跳过、取消或失败，`*_clean` 仍会保留。
+在输出容器允许的范围内，衍生文件会从清理母版重封装兼容的音频、字幕/数据流、章节
+和容器元数据。
+
+SeedVR2 会重建看似合理的细节，但无法找回源视频中从未存在的信息，因此部分纹理
+是模型推测出来的。衍生文件也会进行高质量但**有损的 H.264** 视频编码。这同样
+适用于 `*_clean_upscaled.mkv`：MKV 只是容器，并**不**代表放大衍生视频无损。
+请保留 `*_clean`（存储允许时最好使用无损母版）作为归档和编辑源，并在交付前
+检查人脸、文字、细线和快速运动。放大可改善观感，但不会提高水印移除本身的
+准确度。
+
 ## 输出质量
 
 网页界面默认使用高质量模式：在 CUDA 系统上采用 NVENC P7、CQ16 和全分辨率
-多遍分析，不设置由源码率推导的上限，也不会缩放或放大画面。它仍是有损
-H.264。均衡模式保留体积更小、速度更快的 P6/CQ18。
+多遍分析，不设置由源码率推导的上限。清理母版编码本身不会缩放或放大画面；
+可选 SeedVR2 衍生文件是独立的后处理。高质量模式仍是有损 H.264。均衡模式保留
+体积更小、速度更快的 P6/CQ18。
 
 无损母版使用 FFV1 level 3 和 MKV 保存清理后的 BGR 帧，不再引入一次有损视频
 编码，但文件会非常大，建议使用 VLC、mpv、FFmpeg 或支持 FFV1 的编辑器。
@@ -150,6 +192,16 @@ MKV 文件拖入列表。选择模式后，只需点击一次 **Clean selected v
 立即出现在结果列表中，并保存在界面显示的输出文件夹里。普通输出保留源容器
 扩展名，例如 `name_clean.mp4` 或 `name_clean.mov`；无损母版使用
 `name_clean.mkv`。重名时自动添加数字。网页界面不再为处理结果创建总 ZIP。
+
+选择 SeedVR2 时，程序会先完成上述普通清理阶段，再卸载移除模型，并对全部成功
+结果执行一次后处理阶段。普通放大文件会逐个显示为
+`name_clean_upscaled.mp4`；任何 `name_clean.mkv` 清理母版则生成包含有损 H.264
+视频的 `name_clean_upscaled.mkv`。原始 `name_clean.*` 文件会保留在旁边。
+
+点击随界面语言本地化的 **Stop current batch** 可直接发出取消信号，无需排在 GPU
+队列后面。SeedVR2 运行期间，监督器约每 0.25 秒检查一次信号并终止整个工作进程树；
+已经完成的原生 `*_clean` 文件都会保留。如果当时正在运行清理器或经过校验的下载，
+则会在下一个安全点协作停止。
 
 ## 网页界面语言
 
@@ -192,8 +244,9 @@ cleaner.run(Path("input.mp4"), Path("cleaned.mp4"))
 ## 许可证
 
 主项目源码仍为 Apache-2.0。运行时组件保留各自许可证，包括 E2FGVI-HQ 与
-ProPainter 的非商业条款、Stable Diffusion 组件的 OpenRAIL 条款、Ultralytics
-的 AGPL-3.0 以及 GPL FFmpeg 构建。重新分发或商业使用前请阅读
+ProPainter 的非商业条款、Stable Diffusion 组件的 OpenRAIL 条款、
+Apache-2.0 的 NumZ/SeedVR2 集成、Ultralytics 的 AGPL-3.0 以及 GPL FFmpeg
+构建。重新分发或商业使用前请阅读
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ## 引用
@@ -213,8 +266,11 @@ ProPainter 的非商业条款、Stable Diffusion 组件的 OpenRAIL 条款、Ult
 
 - **linkedlist771**：原始项目与检测器
 - **Lilitari**：Windows 便携运行时、RTX 50 系 CUDA 优化、流式批处理、
-  五种可选网页界面语言、四引擎集成、场景/轨迹边界保护、按需校验模型包、NVENC
-  与可靠性改进
+  五种可选网页界面语言、四引擎集成、场景/轨迹边界保护、按需校验模型包、
+  NVENC、两阶段 SeedVR2 后处理与可靠性改进
 - [IOPaint](https://github.com/Sanster/IOPaint)：LaMa 集成基础
 - [E2FGVI](https://github.com/MCG-NKU/E2FGVI)：时序视频修复架构
+- [ByteDance SeedVR2](https://github.com/ByteDance-Seed/SeedVR)：视频恢复架构与权重
+- [NumZ SeedVR2 Video Upscaler](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler)：
+  可选的独立 SeedVR2 推理路径
 - [Ultralytics YOLO](https://github.com/ultralytics/ultralytics)：目标检测

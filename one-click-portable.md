@@ -3,11 +3,13 @@
 This fork has its own self-bootstrapping Windows launcher. The old upstream
 Google Drive and Baidu packages are historical and do not contain this fork's
 streaming batch queue, five selectable Web UI locales, four cleaning engines,
-scene/track-safe temporal processing, RTX 50-series runtime, source-preserving
-output profiles, or portability hardening by Lilitari.
+scene/track-safe temporal processing, optional SeedVR2 post-processing, RTX
+50-series runtime, source-preserving output profiles, or portability hardening
+by Lilitari.
 
 本分支提供独立的 Windows 自举启动器。旧版 Google Drive 和百度网盘压缩包不包含本分支的
-流式批处理、五种可选网页界面语言、四种修复引擎、场景/轨迹安全时序处理、RTX 50 系显卡运行时和便携性修复，
+流式批处理、五种可选网页界面语言、四种修复引擎、场景/轨迹安全时序处理、可选 SeedVR2
+后处理、RTX 50 系显卡运行时和便携性修复，
 因此不再推荐。
 
 ## Download | 下载
@@ -20,11 +22,14 @@ The recommended **starter ZIP** contains only the application and its verified
 bootstrap metadata. On first launch, `run.bat` downloads and installs the
 pinned **PyTorch 2.12.1+cu132** private runtime and FFmpeg inside the extracted
 folder. Detector and cleaning-model weights download only when first needed.
-Nothing is installed system-wide, and Windows PowerShell 5.1 is sufficient.
+The optional SeedVR2 post-process downloads its verified ~8.36 GiB pack only
+when first selected. Nothing is installed system-wide, and Windows PowerShell
+5.1 is sufficient.
 
 推荐使用的**启动版 ZIP**只包含应用程序和经过验证的自举元数据。首次运行时，
 `run.bat` 会在解压目录内下载并安装固定的 **PyTorch 2.12.1+cu132** 私有运行时和 FFmpeg。
 检测器和清理模型权重仅在首次需要时下载。不会在系统范围内安装任何内容，
+可选 SeedVR2 后处理也只在首次选择时下载并校验约 8.36 GiB 的模型包。
 Windows PowerShell 5.1 即可使用。
 
 ## Requirements | 要求
@@ -35,10 +40,12 @@ Windows PowerShell 5.1 即可使用。
 - A current NVIDIA driver for all temporal modes, CUDA-accelerated LaMa, and NVENC
 
 LaMa has a slower CPU fallback. E2FGVI-HQ, ProPainter, and DiffuEraser require
-a working NVIDIA CUDA GPU. The CUDA Toolkit is not required. Do not install
-DiffuEraser's upstream requirements over the fixed RTX 50-series runtime.
+a working NVIDIA CUDA GPU. SeedVR2 also requires CUDA and is configured for
+the fixed RTX 50-series portable runtime. The CUDA Toolkit is not required.
+Do not install DiffuEraser's upstream requirements over that runtime.
 
 LaMa 可以使用较慢的 CPU 回退模式；三种时序引擎必须使用可用的 NVIDIA CUDA GPU。
+SeedVR2 同样必须使用 CUDA，并针对固定的 RTX 50 系便携运行时配置。
 私有运行时已经包含支持 CUDA 的 PyTorch，无需另行安装 CUDA Toolkit，也不要覆盖安装
 DiffuEraser 上游固定的旧版 Torch。
 
@@ -52,11 +59,15 @@ DiffuEraser 上游固定的旧版 Torch。
 4. Select one or many videos in the local browser page. The **Browse and add
    videos** button supports Windows multi-select with Ctrl/Shift, repeated
    add-more selections, and drag-and-drop.
-5. Choose balanced, high-quality (default), or FFV1 lossless-master output.
+5. Choose balanced, high-quality (default), or FFV1 lossless-master output,
+   and optionally select SeedVR2 7B FP8 post-processing.
 6. Each completed result appears immediately as an individual
    `<original-name>_clean.<source-format>` file, or `.mkv` for a lossless
-   master. The page lists the permanent output folder; no combined results
-   ZIP is created.
+   master. With SeedVR2 selected, separate
+   `<original-name>_clean_upscaled.mp4` derivatives appear during the second
+   phase; any MKV clean master instead produces the lossy H.264 derivative
+   `<original-name>_clean_upscaled.mkv`. The page lists the
+   permanent output folder; no combined results ZIP is created.
 
 首次准备完成后，Python、CUDA 库、FFmpeg、模型、缓存和输出都保存在解压目录内。
 整个文件夹可以移动到其他目录或磁盘，无需安装系统 Python、Git、FFmpeg 或 CUDA Toolkit。
@@ -91,10 +102,76 @@ non-commercial terms:
 - **实验性 — DiffuEraser：**在 ProPainter 之外增加约 8.86 GiB；16 GB GPU
   使用 CPU 分块卸载，速度极慢。本机尚未验证实际 CUDA 输出。
 
+## Optional SeedVR2 post-process | 可选 SeedVR2 后处理
+
+SeedVR2 7B FP8 is an optional second phase, not a watermark-removal engine.
+The lean starter omits it. The first selection downloads and verifies about
+**8.36 GiB**: the standard non-sharp 7B FP8 DiT, FP16 VAE, and pinned NumZ
+standalone source. Those files remain in the portable folder.
+This path does not install or launch ComfyUI.
+
+The preset targets a **1080-pixel short edge with a 1920-pixel maximum long
+edge**. The app proceeds only when it can enlarge the video while respecting
+**both** caps. Otherwise it keeps the native clean master and skips the
+derivative instead of downscaling. A `1920x720` input is therefore skipped:
+enlarging its short edge would exceed the 1920-pixel long-edge cap.
+
+The batch runs in two phases. First, every video is cleaned sequentially and
+each `*_clean` master appears immediately. Then the detector and cleaner are
+fully unloaded, one isolated SeedVR2 subprocess loads the model once, and
+successful items appear one by one as `*_clean_upscaled.mp4`, or
+`*_clean_upscaled.mkv` for any MKV clean master. Periodic elapsed-time
+updates keep long 7B items visibly active between upstream progress events.
+Process exit releases the SeedVR2 CUDA context. Clean masters are never
+replaced and remain available if the upscale is skipped, cancelled, or fails.
+Compatible audio, subtitle/data streams, chapters, and metadata are remuxed
+where the output container permits.
+
+**Stop current batch** sends its cancellation signal outside the GPU queue.
+During SeedVR2, the supervisor checks it about every 0.25 seconds and
+terminates the worker process tree while retaining completed native `*_clean`
+files. A currently running cleaner or verified download stops cooperatively at
+its next safe point.
+
+SeedVR2 can invent plausible texture but cannot recover detail absent from the
+source. The derivative also uses a high-quality **lossy** encode. Retain
+`*_clean`—preferably an FFV1 lossless master when storage allows—for
+archive/editing, and inspect faces, text, thin lines, and fast motion. This
+option improves presentation, not watermark-removal accuracy. An upscaled
+`.mkv` derivative still contains lossy H.264 video; MKV does not make it
+lossless.
+
+SeedVR2 7B FP8 是清理后的可选第二阶段，并不是水印移除引擎。精简启动包不包含其
+权重；首次选择时会下载并校验约 **8.36 GiB** 的标准非锐化 7B FP8 DiT、FP16 VAE
+和固定版本 NumZ 独立运行源码，之后文件保留在便携目录内。
+该路径不会安装或启动 ComfyUI。
+
+预设目标是**短边 1080 像素、长边最大 1920 像素**。只有在同时遵守两个上限的情况下
+确实能够放大时才会处理；否则保留原生母版并跳过衍生文件，不会静默缩小。
+例如 `1920x720` 会被跳过，因为任何放大都会超过 1920 的长边上限。批处理先逐个
+输出所有 `*_clean`，然后完全卸载检测器和清理模型，再由一个隔离的 SeedVR2
+子进程只加载一次模型。普通结果逐个输出为 `*_clean_upscaled.mp4`；任何 MKV 清理
+母版则输出 `*_clean_upscaled.mkv`，但其中的视频仍是有损 H.264。长时间处理 7B
+项目时，页面会定期显示已用时间，避免看起来像卡死。子进程退出即释放其 CUDA
+上下文。放大被跳过、取消或失败时，清理母版仍会保留；在输出容器允许的范围内，
+还会重封装兼容的音频、字幕/数据流、章节和元数据。
+
+随界面语言本地化的 **Stop current batch** 会从 GPU 队列之外直接发送取消信号。
+SeedVR2 运行期间，监督器约每 0.25 秒检查一次并终止整个工作进程树，同时保留已经
+完成的原生 `*_clean` 文件。当前正在运行的清理器或经过校验的下载会在下一个安全点
+协作停止。
+
+SeedVR2 只能推测看似合理的细节，无法找回源视频中不存在的信息；衍生视频也使用
+高质量但**有损**的编码。请保留 `*_clean`（存储允许时最好选择 FFV1 无损母版）
+用于归档和编辑，并检查人脸、文字、细线和快速运动。该选项改善观感，不会提高
+水印移除本身的准确度。`*_clean_upscaled.mkv` 中的 MKV 只是容器，并不代表放大
+衍生视频是无损的。
+
 ## Output quality | 输出质量
 
 - **High quality — recommended:** NVENC P7/CQ16 with full-resolution encoder
-  analysis and no upscale. It remains lossy H.264; x264 is used if NVENC is
+  analysis and no upscale during the cleaning encode. SeedVR2 is a separate
+  optional post-process. H.264 remains lossy; x264 is used if NVENC is
   unavailable.
 - **Balanced:** smaller/faster P6/CQ18 output.
 - **Lossless master:** FFV1/MKV without another lossy video generation. Files
@@ -102,8 +179,9 @@ non-commercial terms:
 - If no watermark is detected, the source is copied without re-encoding.
   Compatible source audio is also copied bit-for-bit; AAC is only a fallback.
 
-- **高质量（推荐）：** 使用 NVENC P7/CQ16 和全分辨率编码分析，不会放大视频；
-  仍为有损 H.264，NVENC 不可用时回退到 x264。
+- **高质量（推荐）：** 使用 NVENC P7/CQ16 和全分辨率编码分析，清理编码本身不会
+  放大视频；SeedVR2 是独立的可选后处理。H.264 仍为有损编码，NVENC 不可用时
+  回退到 x264。
 - **均衡：** 使用体积更小、速度更快的 P6/CQ18。
 - **无损母版：** 使用 FFV1/MKV，不再进行一次有损视频编码；文件会非常大，
   需要支持 FFV1 的播放器或编辑器。
@@ -130,7 +208,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 
 For a preassembled package containing the private runtime, FFmpeg, and the
 three core model files, use the explicit **full/offline** mode. Optional
-ProPainter/DiffuEraser packs remain on demand:
+ProPainter/DiffuEraser packs and the ~8.36 GiB SeedVR2 post-process pack remain
+on demand:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
@@ -144,5 +223,5 @@ per-asset upload limit. `-IncludeModels` remains a compatibility alias for
 
 构建脚本现在默认创建体积较小、首次运行时自举的**启动版**。使用
 `-FullOffline -RequireCuda` 可创建包含私有运行时、FFmpeg 和三个核心模型文件的
-**完整离线版**；ProPainter 与 DiffuEraser 仍按需下载。完整离线版有数 GB，
-可能超过 GitHub 的单文件上传限制。
+**完整离线版**；ProPainter、DiffuEraser 和约 8.36 GiB 的 SeedVR2 后处理包仍按需
+下载。完整离线版有数 GB，可能超过 GitHub 的单文件上传限制。

@@ -25,6 +25,10 @@ annotated-types==0.8.0 \
     --hash=sha256:f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0
     # via pydantic
     # from https://pypi.org/simple
+antlr4-python3-runtime==4.9.3 \
+    --hash=sha256:f224469b4168294902bb1efa80a8bf7855f24c99aef99cbefc1bcd3cce77881b
+    # via omegaconf
+    # from https://pypi.org/simple
 anyio==4.14.2 \
     --hash=sha256:9f505dda5ac9f0c8309b5e8bd445a8c2bf7246f3ce950121e45ea15bc41d1494 \
     --hash=sha256:cfa139f3ed1a23ee8f88a145ddb5ac7605b8bbfd8592baacd7ce3d8bb4313c7f
@@ -343,7 +347,9 @@ diffusers==0.39.0 \
 einops==0.8.2 \
     --hash=sha256:54058201ac7087911181bfec4af6091bb59380360f069276601256a76af08193 \
     --hash=sha256:609da665570e5e265e27283aab09e7f279ade90c4f01bcfca111f3d3e13f2827
-    # via -r requirements-portable-windows.in
+    # via
+    #   -r requirements-portable-windows.in
+    #   rotary-embedding-torch
     # from https://pypi.org/simple
 fastapi==0.115.12 \
     --hash=sha256:1e2c2a2646905f9e83d32f04a3f86aff4a286669c6c950ca95b5fd68c2602681 \
@@ -435,6 +441,11 @@ future==1.0.0 \
     --hash=sha256:929292d34f5872e70396626ef385ec22355a1fae8ad29e1a734c3e43f9fbc216 \
     --hash=sha256:bd2968309307861edae1458a4f8a4f3598c03be43b97521076aebf5d94c07b05
     # via ffmpeg-python
+    # from https://pypi.org/simple
+gguf==0.19.0 \
+    --hash=sha256:70bcd10edfe697fb2dad6e40af2234b9d8ece9a41a99761405121ebda1c3c1cd \
+    --hash=sha256:dbadcd6cc7ccd44256f2229fe7c2dff5e8aa5cf0612ab987fd2b1a57e428923f
+    # via -r requirements-portable-windows.in
     # from https://pypi.org/simple
 gradio==5.49.1 \
     --hash=sha256:1b19369387801a26a6ba7fd2f74d46c5b0e2ac9ddef14f24ddc0d11fb19421b7 \
@@ -790,6 +801,7 @@ numpy==2.2.6 \
     #   accelerate
     #   contourpy
     #   diffusers
+    #   gguf
     #   gradio
     #   matplotlib
     #   opencv-python
@@ -803,6 +815,11 @@ numpy==2.2.6 \
     #   ultralytics
     #   ultralytics-thop
     # from https://download.pytorch.org/whl/cu132
+omegaconf==2.3.1 \
+    --hash=sha256:3d701d14e9a8828f1edd28bb70b725908b34277cdd72cf7d6a83f94dadc6b6a0 \
+    --hash=sha256:e5e7de64aeebeddaf8e6d3f7a783b32ac2a01c0fbd9c878012caecb891a1f42a
+    # via -r requirements-portable-windows.in
+    # from https://pypi.org/simple
 opencv-python==4.12.0.88 \
     --hash=sha256:092c16da4c5a163a818f120c22c5e4a2f96e0db4f24e659c701f1fe629a690f9 \
     --hash=sha256:51fd981c7df6af3e8f70b1556696b05224c4e6b6777bdd2a46b3d4fb09de1a92 \
@@ -1345,8 +1362,10 @@ pyyaml==6.0.3 \
     --hash=sha256:fc09d0aa354569bc501d4e787133afc08552722d3ab34836a80547331bb5d4a0
     # via
     #   accelerate
+    #   gguf
     #   gradio
     #   huggingface-hub
+    #   omegaconf
     #   peft
     #   transformers
     #   ultralytics
@@ -1476,12 +1495,18 @@ requests==2.32.5 \
     # via
     #   -r requirements-portable-windows.in
     #   diffusers
+    #   gguf
     #   ultralytics
     # from https://pypi.org/simple
 rich==15.0.0 \
     --hash=sha256:33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb \
     --hash=sha256:edd07a4824c6b40189fb7ac9bc4c52536e9780fbbfbddf6f1e2502c31b068c36
     # via typer
+    # from https://pypi.org/simple
+rotary-embedding-torch==0.9.1 \
+    --hash=sha256:489ef53e21ab4c4eb35c0c97b551d724f5eea71c2bca39acb8fee8d88b142a76 \
+    --hash=sha256:f43c39cd9c0aaa17d47e876db89a552a203dd8af35e7980f484ab7ad7ea8bf69
+    # via -r requirements-portable-windows.in
     # from https://pypi.org/simple
 ruff==0.16.0 \
     --hash=sha256:0ff4a79ce3ec0172f3241943835de1c4cb4e2dcd07f0f8c2d02603dbbbee4b17 \
@@ -1738,6 +1763,7 @@ torch==2.12.1+cu132 \
     #   -r requirements-portable-windows.in
     #   accelerate
     #   peft
+    #   rotary-embedding-torch
     #   torchvision
     #   ultralytics
     #   ultralytics-thop
@@ -1770,6 +1796,7 @@ tqdm==4.67.1 \
     --hash=sha256:f8aef9c52c08c13a65f30ea34f4e5aac3fd1a34959879d7e59e63027286627f2
     # via
     #   -r requirements-portable-windows.in
+    #   gguf
     #   huggingface-hub
     #   peft
     #   transformers

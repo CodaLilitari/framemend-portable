@@ -7,8 +7,9 @@
 > The original [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > was created by **linkedlist771**. This fork's Windows portability, RTX
 > 50-series CUDA profile, batch queue, four-engine cleaning path, scene/track
-> temporal safety, NVENC path, and source-preservation/recovery hardening were
-> designed and implemented by **Lilitari**.
+> temporal safety, optional SeedVR2 post-process, NVENC path, and
+> source-preservation/recovery hardening were designed and implemented by
+> **Lilitari**.
 
 SoraWatermarkCleaner detects the moving Sora watermark with a YOLO model and
 inpaints the detected region. Use it only on videos you own or are authorized
@@ -19,9 +20,9 @@ Fork development history is tracked in [CHANGELOG.md](CHANGELOG.md).
 **Project description:** Windows-portable Sora watermark remover with
 multi-file batch processing, individual clean outputs, LaMa, E2FGVI-HQ,
 ProPainter, experimental DiffuEraser, source-faithful NVENC and lossless-master
-output profiles, RTX 50-series CUDA tuning, and five selectable Web UI locales.
-CUDA is required for all temporal engines; LaMa has a slower CPU fallback.
-Enhanced by Lilitari.
+output profiles, optional SeedVR2 7B FP8 upscaling, RTX 50-series CUDA tuning,
+and five selectable Web UI locales. CUDA is required for all temporal engines
+and SeedVR2; LaMa has a slower CPU fallback. Enhanced by Lilitari.
 
 <table>
   <tr>
@@ -49,6 +50,9 @@ Enhanced by Lilitari.
   English is always the default
 - Four cleaning engines: fast frame-batched LaMa, E2FGVI-HQ, optional
   ProPainter, and experimental DiffuEraser
+- Optional SeedVR2 7B FP8 post-processing after cleaning, with separate
+  `*_clean_upscaled.mp4` derivatives—or `*_clean_upscaled.mkv` for
+  MKV clean masters—and verified first-use downloads
 - Hard scene cuts and watermark-track jumps split temporal inference, so
   unrelated shots or watermark positions are not mixed in one model window
 - Selectable balanced, high-quality H.264, and FFV1 lossless-master output
@@ -75,6 +79,7 @@ Enhanced by Lilitari.
 | **E2FGVI-HQ (Temporal Quality)** | **NVIDIA GPU with working CUDA driver required** | Established temporal option; model downloads on demand |
 | **ProPainter (High Quality)** | **NVIDIA CUDA required** | Optional ~0.19 GiB non-commercial model pack |
 | **DiffuEraser (Experimental)** | **NVIDIA CUDA required** | Adds ~8.86 GiB after ProPainter; extremely slow and not GPU-output validated on this machine |
+| **SeedVR2 7B FP8 (optional post-process)** | **NVIDIA CUDA required** | Verified ~8.36 GiB first-use download; tuned for the portable RTX 50-series runtime |
 | **High-quality output** | Compatible NVIDIA driver/GPU recommended | NVENC P7/CQ16; automatically falls back to x264 |
 | **Lossless master** | CPU FFV1 encoder included | Very large MKV; intended for archival/editing |
 
@@ -108,8 +113,10 @@ weights. Its first launch downloads a verified CPython embedded runtime, the
 hash-locked **PyTorch 2.12.1+cu132** wheels, and pinned FFmpeg
 `N-125773-g7002e01c19`. The detector and cleaning-model packs remain on demand,
 are checked by exact size and SHA-256, and stay inside the portable folder.
-After those one-time downloads, the folder can be moved to another location or
-drive without installing system-wide software.
+SeedVR2 is also omitted: selecting its post-process for the first time downloads
+and verifies about **8.36 GiB** of pinned source and model artifacts. After
+those one-time downloads, the folder can be moved to another location or drive
+without installing system-wide software.
 
 All mutable files stay under:
 
@@ -206,13 +213,60 @@ automated coverage. An actual DiffuEraser CUDA output render has **not** been
 validated on this machine; keep it experimental and use E2FGVI-HQ or ProPainter
 for dependable work until a representative GPU render passes.
 
+## Optional SeedVR2 7B FP8 post-process
+
+SeedVR2 is an optional second phase, not a watermark-removal engine. Choose it
+when you want an upscaled derivative after the cleaner has produced the native
+result. The lean starter does not include its weights. On first selection, the
+app downloads and verifies approximately **8.36 GiB**: the standard non-sharp
+7B FP8 DiT, FP16 VAE, and pinned NumZ standalone source. The files stay under
+the portable folder for later runs. This path does not install or launch
+ComfyUI.
+
+The preset targets a **1080-pixel short edge with a 1920-pixel maximum long
+edge**. The app upscales only when it can make the video larger while staying
+within **both** limits. Otherwise it keeps the native `*_clean` result and
+skips the derivative rather than silently downscaling. For example,
+`1920x720` is skipped: its short edge is below 1080, but any enlargement would
+push its long edge beyond 1920.
+
+Batch execution deliberately has two GPU phases:
+
+1. All selected videos are cleaned sequentially, and each `*_clean` master is
+   published as soon as it finishes.
+2. The detector and cleaner are fully released. One isolated NumZ/SeedVR2
+   subprocess then loads the model once and processes the successful clean
+   outputs, publishing separate `*_clean_upscaled.mp4` derivatives one by one;
+   an MKV clean master instead produces `*_clean_upscaled.mkv`.
+3. The subprocess exits and releases its CUDA context. A later batch lazily
+   reloads the selected watermark-removal model.
+
+During a long 7B item, the page posts periodic elapsed-time updates so the job
+does not appear frozen even when the upstream model has no new frame-level
+progress to report.
+
+The native clean masters are never overwritten. They remain available if the
+upscale is skipped, cancelled, or fails. The derivative remuxes compatible
+audio, subtitle/data streams, chapters, and container metadata from the clean
+master where the derivative's output container permits.
+
+SeedVR2 reconstructs plausible fine detail; it cannot recover information that
+was never present in the source, so some texture is invented. Its derivative
+also uses a high-quality **lossy H.264** video encode. This remains true for
+`*_clean_upscaled.mkv`: MKV is only the container and does **not** make that
+upscaled derivative lossless. Keep `*_clean`—preferably a lossless master when
+storage allows—as the archival/editing source, and inspect the upscaled
+derivative for faces, text, thin lines, and fast motion before delivery.
+Upscaling improves presentation, not watermark-removal accuracy.
+
 ## Output quality and source preservation
 
 The web UI defaults to **High quality — recommended**. On CUDA systems this
 uses NVENC P7, CQ16, full-resolution multipass analysis, and no
 source-bitrate-derived ceiling. It is still H.264 and therefore still lossy,
-but no resizing or upscaling is applied. The balanced profile retains the
-smaller/faster P6/CQ18 behavior.
+but no resizing or upscaling is applied during the cleaning encode. The
+optional SeedVR2 derivative is a separate post-process. The balanced profile
+retains the smaller/faster P6/CQ18 behavior.
 
 **Lossless master** stores the cleaned BGR frames as FFV1 level 3 in MKV. It
 does not introduce another lossy video generation, but files are very large
@@ -241,6 +295,19 @@ outputs retain the source container suffix, such as `name_clean.mp4` or
 `name_clean.mov`; lossless masters use `name_clean.mkv`. Numeric suffixes are
 added only for collisions. The web UI no longer waits for or creates a
 combined results ZIP.
+
+When SeedVR2 is selected, the app first completes that normal cleaning phase.
+It then unloads the remover and runs one post-processing phase for all
+successful items. Upscaled files appear individually as
+`name_clean_upscaled.mp4`. Any `name_clean.mkv` clean master produces the lossy
+H.264 derivative `name_clean_upscaled.mkv`; the original `name_clean.*` files
+remain beside them.
+
+Use **Stop current batch** to request cancellation without waiting behind the
+GPU queue. During SeedVR2, the supervisor checks that signal about every
+0.25 seconds and terminates the worker process tree; all completed native
+`*_clean` files remain available. If a cleaner or verified download is
+currently running, it stops cooperatively at the next safe point.
 
 ## Web UI languages
 
@@ -335,9 +402,10 @@ The original author published the labelled detector dataset on
 The main SoraWatermarkCleaner source remains Apache-2.0. Optional/runtime
 components retain their own licenses, including E2FGVI-HQ's CC BY-NC terms,
 ProPainter's S-Lab 1.0 non-commercial terms, Stable Diffusion's OpenRAIL terms,
-Ultralytics' AGPL-3.0 package, and the GPL FFmpeg build used by the portable
-bootstrap. Review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before
-redistribution or commercial use.
+the Apache-2.0 NumZ/SeedVR2 integration, Ultralytics' AGPL-3.0 package, and the
+GPL FFmpeg build used by the portable bootstrap. Review
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before redistribution or
+commercial use.
 
 ## Citation
 
@@ -358,7 +426,8 @@ Please preserve the original project's citation:
 - **Lilitari** for this fork's portable Windows runtime, CUDA/RTX 50-series
   optimization, streaming batch queue, five selectable Web UI locales, four-engine
   integration, scene/track temporal safety, optional verified model packs,
-  source-preserving output profiles, NVENC path, and reliability improvements
+  two-phase SeedVR2 post-processing, source-preserving output profiles, NVENC
+  path, and reliability improvements
 - [IOPaint](https://github.com/Sanster/IOPaint) for the LaMa integration on
   which the focused runtime path is based
 - [E2FGVI](https://github.com/MCG-NKU/E2FGVI) for the temporal inpainting
@@ -366,5 +435,9 @@ Please preserve the original project's citation:
 - [ProPainter](https://github.com/sczhou/ProPainter) and
   [DiffuEraser](https://github.com/lixiaowen-xw/DiffuEraser) for their optional
   video-inpainting architectures
+- [ByteDance SeedVR2](https://github.com/ByteDance-Seed/SeedVR) for the video
+  restoration architecture and weights
+- [NumZ's SeedVR2 Video Upscaler](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler)
+  for the optional standalone SeedVR2 inference path
 - [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) for object
   detection

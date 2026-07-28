@@ -205,6 +205,9 @@ def main() -> int:
         "requests": "requests",
         "peft": "PEFT",
         "safetensors": "Safetensors",
+        "omegaconf": "OmegaConf",
+        "rotary_embedding_torch": "rotary-embedding-torch",
+        "gguf": "GGUF",
         "scipy": "SciPy",
         "transformers": "Transformers",
     }

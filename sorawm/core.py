@@ -1,3 +1,4 @@
+import gc
 import os
 import shutil
 import subprocess
@@ -9,6 +10,7 @@ from math import ceil, floor
 from pathlib import Path
 
 import numpy as np
+import torch
 from loguru import logger
 from tqdm import tqdm
 
@@ -37,6 +39,8 @@ from sorawm.watermark_cleaner import WaterMarkCleaner
 from sorawm.watermark_detector import SoraWaterMarkDetector
 
 init_ffmpeg()
+
+_FFMPEG_MUX_TIMEOUT_SECONDS = 300
 
 
 def _reserve_staging_path(
@@ -187,6 +191,36 @@ class SoraWM:
             else "libx264"
         )
         logger.info("Video encoder ready: {}", self.encoder)
+
+    def close(self) -> None:
+        """Release detector and cleaner state before a different GPU phase."""
+        cleaner = getattr(self, "cleaner", None)
+        detector = getattr(self, "detector", None)
+        self.cleaner = None
+        self.detector = None
+
+        for component in (cleaner, detector):
+            try:
+                close = getattr(component, "close", None)
+                if callable(close):
+                    close()
+                elif component is not None and hasattr(component, "model"):
+                    component.model = None
+            except Exception as exc:
+                logger.warning(
+                    "A model cleanup hook failed; continuing CUDA cleanup: {}",
+                    exc,
+                )
+
+        gc.collect()
+        if torch.cuda.is_available():
+            try:
+                torch.cuda.empty_cache()
+            except Exception as exc:
+                logger.warning(
+                    "CUDA cache cleanup reported an error: {}",
+                    exc,
+                )
 
     @property
     def runtime_summary(self) -> str:
@@ -586,8 +620,11 @@ class SoraWM:
         if progress_callback:
             progress_callback(99)
 
+    @staticmethod
     def merge_audio_track(
-        self, input_video_path: Path, temp_output_path: Path, output_video_path: Path
+        input_video_path: Path,
+        temp_output_path: Path,
+        output_video_path: Path,
     ):
         logger.info("Preserving source audio and metadata...")
         try:
@@ -681,12 +718,21 @@ class SoraWM:
                 command.extend(["-movflags", "+faststart"])
             command.append(str(mux_output_path))
 
-            result = subprocess.run(
-                command,
-                capture_output=True,
-                check=False,
-            )
+            try:
+                result = subprocess.run(
+                    command,
+                    capture_output=True,
+                    check=False,
+                    timeout=_FFMPEG_MUX_TIMEOUT_SECONDS,
+                )
+            except subprocess.TimeoutExpired:
+                last_error = RuntimeError(
+                    "FFmpeg stream preservation timed out after "
+                    f"{_FFMPEG_MUX_TIMEOUT_SECONDS // 60} minutes"
+                )
+                continue
             if result.returncode == 0:
+                preservation_warnings: list[str] = []
                 try:
                     mux_output_path.replace(output_video_path)
                 except OSError as exc:
@@ -705,23 +751,40 @@ class SoraWM:
                         mux_suffix,
                         audio_bitrate,
                     )
+                    preservation_warnings.append(
+                        "source audio was re-encoded as AAC"
+                    )
                 if has_ancillary_streams and not include_ancillary:
                     logger.warning(
                         "The output container could not preserve ancillary source streams"
                     )
+                    preservation_warnings.append(
+                        "one or more ancillary source streams were omitted"
+                    )
                 logger.info("Saved cleaned video at: {}", output_video_path)
-                return
+                return (
+                    "; ".join(preservation_warnings)
+                    if preservation_warnings
+                    else None
+                )
 
             error = result.stderr.decode(errors="replace").strip()
             last_error = RuntimeError(error or "FFmpeg mux failed")
 
         with suppress(OSError):
             mux_output_path.unlink()
-        if not has_audio:
+        if (
+            not has_audio
+            and temp_output_path.suffix.casefold()
+            == output_video_path.suffix.casefold()
+        ):
             logger.warning(
                 "Source metadata could not be remuxed; keeping the cleaned video only"
             )
             temp_output_path.replace(output_video_path)
+            preservation_warning = (
+                "source metadata or ancillary streams could not be remuxed"
+            )
         else:
             raise AudioMergeError(
                 temp_output_path,
@@ -729,6 +792,7 @@ class SoraWM:
             )
 
         logger.info("Saved cleaned video at: {}", output_video_path)
+        return preservation_warning
 
     @staticmethod
     def _mask_from_bbox(
