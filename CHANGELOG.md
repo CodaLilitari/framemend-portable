@@ -86,6 +86,11 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 
 ### Fixed
 
+- Removed DiffuEraser's unsupported teardown-time
+  `pipeline.to("cpu")` call after group offloading. UNet and BrushNet groups
+  already return to CPU around inference; shutdown now drops the complete
+  model graph, runs garbage collection, and clears the CUDA cache without the
+  misleading group-offload and FP16-on-CPU warnings.
 - Fixed first-run private-Python installation on clean Windows extractions.
   The bootstrap now preloads a pinned, hash-verified Setuptools wheel and
   permits only OmegaConf's source-only `antlr4-python3-runtime==4.9.3`

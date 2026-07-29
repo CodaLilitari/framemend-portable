@@ -104,7 +104,7 @@ upstream `requirements.txt` DiffuEraser: он закрепляет старый 
 
 ### Запуск
 
-1. [Скачайте компактный стартовый ZIP для Windows CUDA](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.2/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.2.zip).
+1. [Скачайте компактный стартовый ZIP для Windows CUDA](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.3/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.3.zip).
 2. Полностью распакуйте архив в обычную папку с правом записи.
 3. Дважды щёлкните **`run.bat`**.
 4. Не закрывайте окно первого запуска, пока готовится изолированная среда.

@@ -498,11 +498,12 @@ class DiffuEraserRuntime:
         model, self._model = self._model, None
         if prior is not None:
             prior.close()
-        if model is not None:
-            try:
-                model.pipeline.to(torch.device("cpu"))
-            except RuntimeError as exc:
-                logger.debug("DiffuEraser CPU cleanup was incomplete: {}", exc)
+        # UNet and BrushNet use Diffusers group-offload hooks. Calling
+        # pipeline.to("cpu") is explicitly unsupported for those modules and
+        # only emits misleading warnings; normal hooks return each group to CPU
+        # after a successful forward pass. Drop the complete graph as well so
+        # an interrupted forward cannot retain tensors, then collect it before
+        # releasing PyTorch's cached CUDA allocations.
         del prior, model
         self._prompt_embedding = None
         gc.collect()

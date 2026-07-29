@@ -54,7 +54,7 @@
 要求：64 位 Windows 10 22H2 或 Windows 11、首次启动可联网、可写入的解压目录。
 E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 
-1. [下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.2/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.2.zip)。
+1. [下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.3/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.3.zip)。
 2. 完整解压到普通文件夹。
 3. 双击 **`run.bat`**。
 4. 首次启动时保持窗口打开，等待私有运行时准备完成。

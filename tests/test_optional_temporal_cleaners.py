@@ -1,9 +1,11 @@
 import unittest
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 import numpy as np
 import torch
 
+from sorawm.cleaner import optional_runtime
 from sorawm.cleaner.diffueraser_cleaner import (
     DiffuEraserCleaner,
     DiffuEraserConfig,
@@ -152,6 +154,30 @@ class OptionalTemporalCleanerTests(unittest.TestCase):
         self.assertEqual(config.attention_backend, "SDPA")
         self.assertEqual(config.inference_steps, 2)
         self.assertEqual(ProPainterConfig().max_roi_side, 960)
+
+    def test_diffueraser_close_drops_group_offloaded_graph_without_pipeline_to(self):
+        runtime = optional_runtime.DiffuEraserRuntime.__new__(
+            optional_runtime.DiffuEraserRuntime
+        )
+        prior = MagicMock()
+        model = MagicMock()
+        runtime._prior = prior
+        runtime._model = model
+        runtime._prompt_embedding = object()
+
+        with (
+            patch.object(optional_runtime.gc, "collect") as collect,
+            patch.object(optional_runtime.torch.cuda, "empty_cache") as empty_cache,
+        ):
+            runtime.close()
+
+        prior.close.assert_called_once_with()
+        model.pipeline.to.assert_not_called()
+        self.assertIsNone(runtime._prior)
+        self.assertIsNone(runtime._model)
+        self.assertIsNone(runtime._prompt_embedding)
+        collect.assert_called_once_with()
+        empty_cache.assert_called_once_with()
 
     def test_diffueraser_rejects_unsafe_or_incompatible_settings(self):
         with self.assertRaisesRegex(ValueError, "clip_length=22"):

@@ -109,7 +109,7 @@ fixiert ein älteres Torch und würde den geprüften RTX-50-Pfad beschädigen.
 
 ### Start
 
-1. [Laden Sie das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.2/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.2.zip).
+1. [Laden Sie das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.3/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.3.zip).
 2. Entpacken Sie das vollständige ZIP in einen normalen, beschreibbaren Ordner.
 3. Doppelklicken Sie auf **`run.bat`**.
 4. Lassen Sie das Fenster beim ersten Start geöffnet, während die private
