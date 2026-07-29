@@ -59,8 +59,9 @@ DiffuEraser 上游固定的旧版 Torch。
 4. Select one or many videos in the local browser page. The **Browse and add
    videos** button supports Windows multi-select with Ctrl/Shift, repeated
    add-more selections, and drag-and-drop.
-5. Choose balanced, high-quality (default), or FFV1 lossless-master output,
-   and optionally select SeedVR2 7B FP8 post-processing.
+5. Choose Conservative, Standard (default), or Wider mask coverage; choose
+   balanced, high-quality (default), or FFV1 lossless-master output; and
+   optionally select SeedVR2 7B FP8 post-processing.
 6. Each completed result appears immediately as an individual
    `<original-name>_clean.<source-format>` file, or `.mkv` for a lossless
    master. With SeedVR2 selected, separate
@@ -87,6 +88,13 @@ The selected model is reused while videos run sequentially through the batch
 queue. Hard scene cuts and watermark-track jumps split temporal windows to
 avoid cross-shot tearing. Actual DiffuEraser CUDA output has **not** been
 validated on this machine; the adapter remains experimental.
+
+**Mask coverage** is independent of the cleaning engine. Standard is
+recommended. Conservative reconstructs less source area but can leave faint
+edges; Wider uses a larger stabilized mask for stubborn remnants and may
+reconstruct more genuine image detail. Every preset prevents an isolated
+detection from spreading across a shot and refuses to bridge unsupported long
+gaps or scene changes.
 
 Optional packs are downloaded only after reviewing and accepting their
 non-commercial terms:

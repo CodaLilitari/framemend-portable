@@ -181,7 +181,7 @@ die RTX 5070 Ti verwendet standardmäßig:
 - Clips mit 24 Frames und einer Überlappung von 6 Frames
 - Einen Nachbarschaftsradius von 5 Frames und höchstens 3 Referenz-Frames
 - Einen stabilen Ausschnittrand von 128 Pixeln
-- Eine Erweiterung der Entfernungsmaske um 4 Pixel
+- 4 Pixel Basiserweiterung plus das gewählte Abdeckungsprofil
 - Eine Obergrenze von 1,25 Millionen Pixeln für den aufgefüllten Ausschnitt
 - BF16-Inferenz mit einem kleinen FP32-Abschnitt für deformierbare Faltung
 
@@ -218,6 +218,27 @@ Offloading macht die Verarbeitung extrem langsam.
 Abhängigkeitsisolation, Clipgrenzen und Offloading-Verkabelung sind automatisch
 getestet. Ein tatsächlicher DiffuEraser-CUDA-Ausgaberender wurde auf diesem
 Rechner **nicht** validiert; der Modus bleibt experimentell.
+
+## Maskenabdeckung und temporale Stabilisierung
+
+Die Weboberfläche bietet für jede Engine drei Profile unter
+**Maskenabdeckung**:
+
+- **Konservativ** stabilisiert bestätigte Rahmen ohne zusätzliche
+  Profilerweiterung. Dadurch bleibt mehr vom Originalbild erhalten, schwache
+  Wasserzeichenränder können jedoch zurückbleiben.
+- **Standard** ist voreingestellt und wird empfohlen. Das Profil glättet
+  Rahmen innerhalb einer Szene, schließt nur kurze bestätigte Lücken und fügt
+  einen kleinen auflösungsabhängigen Rand hinzu.
+- **Breiter** verwendet ein längeres Zeitfenster und eine größere Maske für
+  hartnäckige Benutzernamen oder transparente Ränder, rekonstruiert dabei aber
+  mehr echtes Bildmaterial.
+
+Alle Profile verhindern, dass eine isolierte Erkennung auf eine ganze Szene
+ausgedehnt wird, stoppen an Szenenschnitten oder Positionssprüngen und füllen
+keine langen unbelegten Lücken. Breiter erhöht nicht die YOLO-Erkennungsrate;
+es ändert die begrenzte zeitliche Ergänzung und erweitert die Masken um
+beibehaltene Erkennungen.
 
 ## Optionale SeedVR2-7B-FP8-Nachbearbeitung
 
@@ -374,7 +395,7 @@ Grundlegende Python-Verwendung:
 from pathlib import Path
 
 from sorawm.core import SoraWM
-from sorawm.schemas import CleanerType, OutputQuality
+from sorawm.schemas import CleanerType, MaskCoverage, OutputQuality
 
 input_path = Path("input.mp4")
 output_path = Path("cleaned.mp4")
@@ -389,6 +410,7 @@ cleaner.run(
     input_path,
     output_path,
     output_quality=OutputQuality.SOURCE_FAITHFUL,
+    mask_coverage=MaskCoverage.STANDARD,
 )
 ```
 
@@ -401,6 +423,7 @@ optionale Umgebungsvariablen stehen zur Verfügung:
 - `SORAWM_INPAINT_BATCH_SIZE`
 - `SORAWM_USE_NVENC=0`, um Software-x264 zu erzwingen
 - `SORAWM_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
+- `SORAWM_MASK_COVERAGE=conservative|standard|wider`
 - `SORAWM_NVENC_PRESET`, `SORAWM_NVENC_CQ` und `SORAWM_NVENC_MULTIPASS`
 - `SORAWM_GRADIO_PORT`, um einen festen lokalen Port anzufordern
 - `SORAWM_E2FGVI_CLIP_LENGTH`

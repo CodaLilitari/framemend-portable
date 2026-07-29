@@ -19,7 +19,7 @@ from sorawm.cleaner.e2fgvi_hq_cleaner import (
     E2FGVIHQCleaner,
     E2FGVIHQConfig,
 )
-from sorawm.schemas import CleanerType, OutputQuality
+from sorawm.schemas import CleanerType, MaskCoverage, OutputQuality
 
 # 初始化ffmpeg路径配置（优先使用本地ffmpeg）
 from sorawm.utils.ffmpeg_utils import (
@@ -28,12 +28,11 @@ from sorawm.utils.ffmpeg_utils import (
     is_encoder_usable,
     nvenc_requested,
 )
-from sorawm.utils.imputation_utils import (
-    find_2d_data_bkps,
-    find_idxs_interval,
-    get_interval_average_bbox,
-)
 from sorawm.utils.scene_utils import SceneCutDetector, merge_segment_boundaries
+from sorawm.utils.temporal_bbox_utils import (
+    get_extra_mask_padding,
+    stabilize_bboxes,
+)
 from sorawm.utils.video_utils import VideoLoader
 from sorawm.watermark_cleaner import WaterMarkCleaner
 from sorawm.watermark_detector import SoraWaterMarkDetector
@@ -81,6 +80,22 @@ def _resolve_output_quality(
         choices = ", ".join(profile.value for profile in OutputQuality)
         raise ValueError(
             f"Unknown output quality {configured!r}; choose one of: {choices}"
+        ) from exc
+
+
+def _resolve_mask_coverage(
+    mask_coverage: MaskCoverage | str | None,
+) -> MaskCoverage:
+    configured = mask_coverage or os.environ.get(
+        "SORAWM_MASK_COVERAGE",
+        MaskCoverage.STANDARD.value,
+    )
+    try:
+        return MaskCoverage(configured)
+    except ValueError as exc:
+        choices = ", ".join(profile.value for profile in MaskCoverage)
+        raise ValueError(
+            f"Unknown mask coverage {configured!r}; choose one of: {choices}"
         ) from exc
 
 
@@ -379,10 +394,12 @@ class SoraWM:
         output_video_path: Path,
         progress_callback: Callable[[int], None] | None = None,
         output_quality: OutputQuality | str | None = None,
+        mask_coverage: MaskCoverage | str | None = None,
     ):
         input_video_path = Path(input_video_path)
         output_video_path = Path(output_video_path)
         output_quality = _resolve_output_quality(output_quality)
+        mask_coverage = _resolve_mask_coverage(mask_coverage)
         if (
             output_quality == OutputQuality.LOSSLESS_MASTER
             and output_video_path.suffix.casefold() != ".mkv"
@@ -398,8 +415,8 @@ class SoraWM:
 
         frame_bboxes = {}
         detect_missed = []
-        bbox_centers = []
         bboxes = []
+        confidences = []
         scene_boundaries = []
         scene_detector = SceneCutDetector()
 
@@ -407,9 +424,10 @@ class SoraWM:
             f"total frames: {total_frames}, fps: {fps}, width: {width}, height: {height}"
         )
         logger.info(
-            "Runtime profile: {} | output {}",
+            "Runtime profile: {} | output {} | mask {}",
             self.runtime_summary,
             output_quality.value,
+            mask_coverage.value,
         )
         detected_frames = 0
         with tqdm(total=total_frames, desc="Detect watermarks") as progress_bar:
@@ -424,13 +442,13 @@ class SoraWM:
                     if detection_result["detected"]:
                         frame_bboxes[idx] = {"bbox": detection_result["bbox"]}
                         x1, y1, x2, y2 = detection_result["bbox"]
-                        bbox_centers.append((int((x1 + x2) / 2), int((y1 + y2) / 2)))
                         bboxes.append((x1, y1, x2, y2))
+                        confidences.append(detection_result.get("confidence"))
                     else:
                         frame_bboxes[idx] = {"bbox": None}
                         detect_missed.append(idx)
-                        bbox_centers.append(None)
                         bboxes.append(None)
+                        confidences.append(None)
                     detected_frames += 1
 
                 progress_bar.update(len(frame_batch))
@@ -459,56 +477,67 @@ class SoraWM:
             return
 
         logger.debug(f"detect missed frames: {detect_missed}")
-        bbox_boundaries = find_2d_data_bkps(bbox_centers)
+        stabilization = stabilize_bboxes(
+            bboxes,
+            confidences,
+            scene_boundaries,
+            width=width,
+            height=height,
+            fps=fps,
+            profile=mask_coverage,
+        )
         segment_boundaries = merge_segment_boundaries(
             total_frames,
-            scene_boundaries,
-            bbox_boundaries,
+            list(stabilization.segment_boundaries),
         )
+        frame_bboxes = {
+            index: {"bbox": bbox}
+            for index, bbox in enumerate(stabilization.boxes)
+        }
+        logger.info(
+            "Temporal masks: {} track(s), {} accepted detection(s), "
+            "{} local-only detection(s), {} gap frame(s) recovered, "
+            "{} edge frame(s) held",
+            stabilization.tracks,
+            stabilization.accepted_detections,
+            stabilization.local_only_detections,
+            stabilization.interpolated_frames,
+            stabilization.extended_frames,
+        )
+        if not any(
+            self._bbox_has_area(frame_info["bbox"])
+            for frame_info in frame_bboxes.values()
+        ):
+            logger.info(
+                "No validated watermark track remained after temporal safety"
+            )
+            self._preserve_unmodified_input(input_video_path, output_video_path)
+            if progress_callback:
+                progress_callback(99)
+            return
+
         if len(segment_boundaries) > 2:
             logger.info(
                 "Temporal safety: {} shot/watermark-track segments",
                 len(segment_boundaries) - 1,
             )
-        # logger.debug(f"bbox centers: \n{bbox_centers}")
-        if detect_missed:
-            # add the start and end position, to form the complete interval boundaries
-            bkps_full = segment_boundaries
-            # logger.debug(f"bkps intervals: {bkps_full}")
-
-            # 2. calculate the average bbox of each interval
-            interval_bboxes = get_interval_average_bbox(bboxes, bkps_full)
-            # logger.debug(f"interval average bboxes: {interval_bboxes}")
-
-            # 3. find the interval index of each missed frame
-            missed_intervals = find_idxs_interval(detect_missed, bkps_full)
-            # logger.debug(
-            #     f"missed frame intervals: {list(zip(detect_missed, missed_intervals))}"
-            # )
-
-            # 4. fill the missed frames with the average bbox of the corresponding interval
-            for missed_idx, interval_idx in zip(detect_missed, missed_intervals):
-                if (
-                    interval_idx < len(interval_bboxes)
-                    and interval_bboxes[interval_idx] is not None
-                ):
-                    frame_bboxes[missed_idx]["bbox"] = interval_bboxes[interval_idx]
-                    logger.debug(
-                        f"Filled missed frame {missed_idx} with bbox:\n"
-                        f" {interval_bboxes[interval_idx]}"
-                    )
-                else:
-                    # Never borrow a detection from another shot. If an entire
-                    # segment has no detection, leave its mask empty.
-                    logger.debug(
-                        "Left missed frame {} unmasked because its segment "
-                        "contains no verified watermark detection",
-                        missed_idx,
-                    )
-        else:
-            del bboxes
-            del bbox_centers
-            del detect_missed
+        effective_mask_padding = (
+            self.mask_padding
+            + get_extra_mask_padding(
+                mask_coverage,
+                width,
+                height,
+            )
+        )
+        logger.info(
+            "Mask padding: {} px backend + {} px coverage = {} px",
+            self.mask_padding,
+            effective_mask_padding - self.mask_padding,
+            effective_mask_padding,
+        )
+        del bboxes
+        del confidences
+        del detect_missed
 
         output_options = self._get_output_options(
             input_video_loader.original_bitrate,
@@ -556,7 +585,7 @@ class SoraWM:
                                 frame_bboxes[cleaned_frames + offset]["bbox"],
                                 width,
                                 height,
-                                self.mask_padding,
+                                effective_mask_padding,
                             )
                             for offset in range(len(frame_batch))
                         ]
@@ -578,7 +607,7 @@ class SoraWM:
                                 frame_bboxes[frame_index]["bbox"],
                                 width,
                                 height,
-                                self.mask_padding,
+                                effective_mask_padding,
                             )
 
                     for cleaned_frame in self.cleaner.iter_clean(

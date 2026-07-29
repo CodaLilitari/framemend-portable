@@ -22,7 +22,7 @@ from loguru import logger
 
 from sorawm.configs import GRADIO_OUTPUT_DIR
 from sorawm.core import AudioMergeError, SoraWM
-from sorawm.schemas import CleanerType, OutputQuality, PostProcess
+from sorawm.schemas import CleanerType, MaskCoverage, OutputQuality, PostProcess
 from sorawm.utils.devices_utils import (
     get_detection_batch_size,
     get_device,
@@ -454,6 +454,24 @@ def _postprocess_choices(language: str) -> list[tuple[str, str]]:
     ]
 
 
+def _mask_coverage_choices(language: str) -> list[tuple[str, str]]:
+    """Return localized mask-coverage labels with stable values."""
+    return [
+        (
+            tr(language, "mask_coverage_conservative"),
+            MaskCoverage.CONSERVATIVE.value,
+        ),
+        (
+            tr(language, "mask_coverage_standard"),
+            MaskCoverage.STANDARD.value,
+        ),
+        (
+            tr(language, "mask_coverage_wider"),
+            MaskCoverage.WIDER.value,
+        ),
+    ]
+
+
 def _coerce_file_list(
     files: str | Path | Iterable[str | Path] | None,
 ) -> list[str]:
@@ -617,6 +635,7 @@ def process_video(
     cleaner_type: str = CleanerType.LAMA.value,
     language: str = DEFAULT_LANGUAGE,
     output_quality: str = OutputQuality.SOURCE_FAITHFUL.value,
+    mask_coverage: str = MaskCoverage.STANDARD.value,
     progress=gr.Progress(),
 ):
     """Clean one video while preserving the public single-file API."""
@@ -625,6 +644,10 @@ def process_video(
         # parameter. Keep those local/API callers working.
         progress = output_quality
         output_quality = OutputQuality.SOURCE_FAITHFUL.value
+    if not isinstance(mask_coverage, (str, MaskCoverage)):
+        # Preserve callers that passed progress as the fifth positional value.
+        progress = mask_coverage
+        mask_coverage = MaskCoverage.STANDARD.value
     language = normalize_language(language)
     if input_video is None:
         return None, tr(language, "single_missing")
@@ -633,6 +656,7 @@ def process_video(
     output_dir = GRADIO_OUTPUT_DIR
     output_dir.mkdir(parents=True, exist_ok=True)
     selected_quality = OutputQuality(output_quality)
+    selected_mask_coverage = MaskCoverage(mask_coverage)
     output_path = _next_clean_output_path(
         output_dir,
         input_path,
@@ -664,6 +688,7 @@ def process_video(
             output_path,
             progress_callback=update_progress,
             output_quality=selected_quality,
+            mask_coverage=selected_mask_coverage,
         )
         progress(1.0, desc=tr(language, "progress_complete"))
         return (
@@ -760,6 +785,7 @@ def process_batch_videos(
     output_quality: str = OutputQuality.SOURCE_FAITHFUL.value,
     accept_noncommercial: bool = False,
     postprocess: str = PostProcess.NONE.value,
+    mask_coverage: str = MaskCoverage.STANDARD.value,
     progress=gr.Progress(),
 ):
     """Clean a batch, then optionally stream separate SeedVR2 derivatives."""
@@ -776,6 +802,10 @@ def process_batch_videos(
         # Preserve callers that passed progress in the sixth position.
         progress = postprocess
         postprocess = PostProcess.NONE.value
+    if not isinstance(mask_coverage, (str, MaskCoverage)):
+        # Preserve callers that passed progress in the seventh position.
+        progress = mask_coverage
+        mask_coverage = MaskCoverage.STANDARD.value
     language = normalize_language(language)
     _BATCH_CANCEL_EVENT.clear()
     input_paths = [Path(video) for video in _coerce_file_list(input_videos)]
@@ -790,6 +820,7 @@ def process_batch_videos(
     total_videos = len(input_paths)
     selected_quality = OutputQuality(output_quality)
     selected_postprocess = PostProcess(postprocess)
+    selected_mask_coverage = MaskCoverage(mask_coverage)
     if (
         selected_postprocess == PostProcess.SEEDVR2_7B_FP8
         and not torch.cuda.is_available()
@@ -898,6 +929,7 @@ def process_batch_videos(
                 output_path,
                 progress_callback=update_progress,
                 output_quality=selected_quality,
+                mask_coverage=selected_mask_coverage,
             )
             completed_paths.append(output_path)
             published_paths.append(output_path)
@@ -1171,6 +1203,7 @@ def update_ui_language(
     current_quality: str = OutputQuality.SOURCE_FAITHFUL.value,
     current_noncommercial_acceptance: bool = False,
     current_postprocess: str = PostProcess.NONE.value,
+    current_mask_coverage: str = MaskCoverage.STANDARD.value,
 ):
     """Update all visible app-authored strings without resetting file values."""
     language = normalize_language(language)
@@ -1228,6 +1261,12 @@ def update_ui_language(
         gr.update(label=tr(language, "completed_outputs_label")),
         tr(language, "instructions"),
         tr(language, "footer"),
+        gr.update(
+            choices=_mask_coverage_choices(language),
+            value=MaskCoverage(current_mask_coverage).value,
+            label=tr(language, "mask_coverage_label"),
+            info=tr(language, "mask_coverage_info"),
+        ),
     )
 
 
@@ -1278,6 +1317,12 @@ with gr.Blocks(
         value=OutputQuality.SOURCE_FAITHFUL.value,
         label=tr(DEFAULT_LANGUAGE, "output_quality_label"),
         info=tr(DEFAULT_LANGUAGE, "output_quality_info"),
+    )
+    mask_coverage = gr.Radio(
+        choices=_mask_coverage_choices(DEFAULT_LANGUAGE),
+        value=MaskCoverage.STANDARD.value,
+        label=tr(DEFAULT_LANGUAGE, "mask_coverage_label"),
+        info=tr(DEFAULT_LANGUAGE, "mask_coverage_info"),
     )
     postprocess = gr.Radio(
         choices=_postprocess_choices(DEFAULT_LANGUAGE),
@@ -1359,6 +1404,7 @@ with gr.Blocks(
             output_quality,
             accept_noncommercial,
             postprocess,
+            mask_coverage,
         ],
         outputs=[
             header,
@@ -1378,6 +1424,7 @@ with gr.Blocks(
             batch_outputs,
             instructions,
             footer,
+            mask_coverage,
         ],
         queue=False,
     )
@@ -1412,6 +1459,7 @@ with gr.Blocks(
             output_quality,
             accept_noncommercial,
             postprocess,
+            mask_coverage,
         ],
         outputs=[batch_outputs, output_folder, batch_status],
         concurrency_limit=1,

@@ -182,7 +182,7 @@ context isht frame-to-frame flicker a̱ iskitinichi. RTX 5070 Ti profile yʋt:
 - 24-frame clip micha 6-frame overlap
 - 5-frame neighbor radius micha reference frame 3 bano
 - 128-pixel stable crop margin
-- 4-pixel removal-mask padding
+- 4-pixel backend padding micha selected mask-coverage preset
 - 1.25-million-pixel padded crop cap
 - BF16 inference micha FP32 deformable-convolution section iskitini
 
@@ -218,6 +218,26 @@ offload yʋt sʋlaha fehna.
 > clip boundary, micha offload wiring yʋt automated test eshi. Machine ilʋppa
 > actual DiffuEraser CUDA output render **ik ʋlhpiso kiyo**. Mode yʋt
 > experimental bano a̱sha.
+
+## Mask coverage micha temporal smoothing
+
+Web UI yʋt cleaning engine moma ka **Mask coverage** preset taha isht
+atokoli:
+
+- **Conservative** yʋt verified bbox a̱ smooth, amba extra preset padding
+  iksho. Source frame lawa a̱ ihollo, amba watermark edge iskitini hosh
+  a̱sha hinla.
+- **Standard** yʋt default micha recommended. Scene achʋffa anu̱ka bbox a̱
+  stabilize, supported gap iskitini a̱ fill, micha resolution isht padding
+  iskitini a̱ atokoli.
+- **Wider** yʋt temporal window lawa micha mask lawa a̱ isht stubborn username
+  ki̱ma translucent edge cover, amba source image lawa a̱ reconstruct.
+
+Preset moma yʋt isolated detection a̱ scene moma ma̱ ik spread kiyo, hard
+scene cut ki̱ma watermark location jump ma̱ stop, micha unsupported gap falaama
+a̱ ik fill kiyo. Wider yʋt YOLO detection recall a̱ ik ittʋpa kiyo; verified
+detection im bounded temporal recovery a̱ asha micha retained detection im
+mask a̱ atokoli.
 
 ## Optional SeedVR2 7B FP8 post-process
 
@@ -366,7 +386,7 @@ Python isht toksʋli:
 from pathlib import Path
 
 from sorawm.core import SoraWM
-from sorawm.schemas import CleanerType, OutputQuality
+from sorawm.schemas import CleanerType, MaskCoverage, OutputQuality
 
 input_path = Path("input.mp4")
 output_path = Path("cleaned.mp4")
@@ -381,6 +401,7 @@ cleaner.run(
     input_path,
     output_path,
     output_quality=OutputQuality.SOURCE_FAITHFUL,
+    mask_coverage=MaskCoverage.STANDARD,
 )
 ```
 
@@ -393,6 +414,7 @@ yʋt optional:
 - `SORAWM_INPAINT_BATCH_SIZE`
 - `SORAWM_USE_NVENC=0` — software x264 a̱ force
 - `SORAWM_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
+- `SORAWM_MASK_COVERAGE=conservative|standard|wider`
 - `SORAWM_NVENC_PRESET`, `SORAWM_NVENC_CQ`, micha `SORAWM_NVENC_MULTIPASS`
 - `SORAWM_GRADIO_PORT` — fixed local port
 - `SORAWM_E2FGVI_CLIP_LENGTH`

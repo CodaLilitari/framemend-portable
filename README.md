@@ -55,6 +55,8 @@ and SeedVR2; LaMa has a slower CPU fallback. Enhanced by Lilitari.
   MKV clean masters—and verified first-use downloads
 - Hard scene cuts and watermark-track jumps split temporal inference, so
   unrelated shots or watermark positions are not mixed in one model window
+- Selectable Conservative, Standard, and Wider mask coverage with validated
+  scene-local box smoothing and bounded gap recovery
 - Selectable balanced, high-quality H.264, and FFV1 lossless-master output
   profiles, with NVENC acceleration and automatic x264 fallback
 - Exact no-reencode passthrough when no watermark is detected
@@ -172,7 +174,7 @@ context and reduce frame-to-frame flicker. The RTX 5070 Ti profile defaults to:
 - 24-frame clips with 6-frame overlap
 - 5-frame neighbor radius and at most 3 reference frames
 - 128-pixel stable crop margin
-- 4-pixel removal-mask padding
+- 4-pixel backend mask padding plus the selected coverage preset
 - 1.25-million-pixel padded crop cap
 - BF16 inference with a small FP32 deformable-convolution section
 
@@ -212,6 +214,25 @@ isolation, adapter imports, clip boundaries, and CPU/offload wiring have
 automated coverage. An actual DiffuEraser CUDA output render has **not** been
 validated on this machine; keep it experimental and use E2FGVI-HQ or ProPainter
 for dependable work until a representative GPU render passes.
+
+## Mask coverage and temporal stabilization
+
+The Web UI exposes one **Mask coverage** choice for every cleaning engine:
+
+- **Conservative** stabilizes verified detections with no additional
+  preset padding. It preserves the most source imagery but can leave faint
+  watermark edges.
+- **Standard** is the default and recommended setting. It applies robust
+  scene-local box smoothing, recovers only short supported detection gaps,
+  and adds a modest resolution-aware margin.
+- **Wider** uses a longer temporal window, bridges somewhat longer supported
+  gaps, and expands the mask further for stubborn username or translucent
+  edges. It asks the cleaner to reconstruct more genuine image area.
+
+Every preset prevents an isolated detection from seeding a shot-wide track,
+stops at hard scene cuts and watermark-location jumps, and refuses to fill
+long unsupported gaps. Wider does not improve YOLO recall; it changes bounded
+temporal recovery and expands the masks around retained detections.
 
 ## Optional SeedVR2 7B FP8 post-process
 
@@ -353,7 +374,7 @@ Basic Python usage:
 from pathlib import Path
 
 from sorawm.core import SoraWM
-from sorawm.schemas import CleanerType, OutputQuality
+from sorawm.schemas import CleanerType, MaskCoverage, OutputQuality
 
 input_path = Path("input.mp4")
 output_path = Path("cleaned.mp4")
@@ -368,6 +389,7 @@ cleaner.run(
     input_path,
     output_path,
     output_quality=OutputQuality.SOURCE_FAITHFUL,
+    mask_coverage=MaskCoverage.STANDARD,
 )
 ```
 
@@ -380,6 +402,7 @@ variables include:
 - `SORAWM_INPAINT_BATCH_SIZE`
 - `SORAWM_USE_NVENC=0` to force software x264
 - `SORAWM_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
+- `SORAWM_MASK_COVERAGE=conservative|standard|wider`
 - `SORAWM_NVENC_PRESET`, `SORAWM_NVENC_CQ`, and `SORAWM_NVENC_MULTIPASS`
 - `SORAWM_GRADIO_PORT` to request a fixed local port
 - `SORAWM_E2FGVI_CLIP_LENGTH`

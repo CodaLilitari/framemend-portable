@@ -16,7 +16,7 @@ os.environ.setdefault("YOLO_CONFIG_DIR", str(_YOLO_CONFIG_ROOT))
 
 import gradio_app  # noqa: E402
 from sorawm.core import AudioMergeError  # noqa: E402
-from sorawm.schemas import CleanerType, PostProcess  # noqa: E402
+from sorawm.schemas import CleanerType, MaskCoverage, PostProcess  # noqa: E402
 from sorawm.seedvr2 import SeedVR2Outcome  # noqa: E402
 from sorawm.web_i18n import tr, validate_translations  # noqa: E402
 
@@ -36,6 +36,7 @@ class _SuccessfulCleaner:
         output_path,
         progress_callback=None,
         output_quality=None,
+        mask_coverage=None,
     ):
         output_path.write_bytes(f"clean:{input_path.name}".encode())
         if progress_callback:
@@ -49,6 +50,7 @@ class _MixedCleaner:
         output_path,
         progress_callback=None,
         output_quality=None,
+        mask_coverage=None,
     ):
         if input_path.stem == "fails":
             raise RuntimeError("simulated failure")
@@ -65,6 +67,50 @@ class _MixedCleaner:
 
 
 class GradioAppTests(unittest.TestCase):
+    def test_mask_coverage_is_localized_and_defaults_to_standard(self):
+        components = gradio_app.demo.get_config_file()["components"]
+        mask_radios = [
+            component
+            for component in components
+            if component["type"] == "radio"
+            and component["props"].get("label") == "Mask coverage"
+        ]
+        self.assertEqual(len(mask_radios), 1)
+        self.assertEqual(
+            mask_radios[0]["props"]["value"],
+            MaskCoverage.STANDARD.value,
+        )
+
+        expected_values = [
+            MaskCoverage.CONSERVATIVE.value,
+            MaskCoverage.STANDARD.value,
+            MaskCoverage.WIDER.value,
+        ]
+        for language in ("en", "ru", "uk", "de", "cho"):
+            with self.subTest(language=language):
+                choices = gradio_app._mask_coverage_choices(language)
+                self.assertEqual(
+                    [value for _, value in choices],
+                    expected_values,
+                )
+                updates = gradio_app.update_ui_language(
+                    language,
+                    CleanerType.LAMA.value,
+                    "source_faithful",
+                    False,
+                    PostProcess.NONE.value,
+                    MaskCoverage.WIDER.value,
+                )
+                mask_update = updates[-1]
+                self.assertEqual(
+                    mask_update["value"],
+                    MaskCoverage.WIDER.value,
+                )
+                self.assertEqual(
+                    mask_update["label"],
+                    tr(language, "mask_coverage_label"),
+                )
+
     def test_seedvr2_postprocess_is_opt_in_and_all_locales_keep_stable_values(self):
         components = gradio_app.demo.get_config_file()["components"]
         postprocess_radios = [
@@ -885,6 +931,7 @@ class GradioAppTests(unittest.TestCase):
                 output_path,
                 progress_callback=None,
                 output_quality=None,
+                mask_coverage=None,
             ):
                 self.output_qualities.append(output_quality)
                 super().run(
@@ -892,6 +939,7 @@ class GradioAppTests(unittest.TestCase):
                     output_path,
                     progress_callback,
                     output_quality,
+                    mask_coverage,
                 )
 
         cleaner = RecordingCleaner()
@@ -917,6 +965,40 @@ class GradioAppTests(unittest.TestCase):
 
         self.assertEqual(Path(updates[-1][0][0]).suffix, ".mkv")
         self.assertEqual(cleaner.output_qualities, ["lossless_master"])
+
+    def test_batch_forwards_selected_mask_coverage(self):
+        class RecordingCleaner(_SuccessfulCleaner):
+            mask_coverages = []
+
+            def run(self, input_path, output_path, **kwargs):
+                self.mask_coverages.append(kwargs.get("mask_coverage"))
+                super().run(input_path, output_path, **kwargs)
+
+        cleaner = RecordingCleaner()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "one.mp4"
+            input_path.write_bytes(b"one")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                    return_value=cleaner,
+                ),
+            ):
+                list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        mask_coverage=MaskCoverage.WIDER.value,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+        self.assertEqual(
+            cleaner.mask_coverages,
+            [MaskCoverage.WIDER],
+        )
 
     def test_legacy_fourth_positional_progress_argument_still_works(self):
         cleaner = _SuccessfulCleaner()

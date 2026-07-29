@@ -9,6 +9,13 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 
 ### Added
 
+- Added a localized **Mask coverage** selector for Conservative, Standard, and
+  Wider scene-local presets. Standard is the default; the same stable values
+  are available through the Python API and
+  `SORAWM_MASK_COVERAGE=conservative|standard|wider`.
+- Added robust temporal detection-box stabilization, deterministic
+  watermark-location boundaries, confidence and geometry validation, bounded
+  short-gap interpolation, and resolution-aware mask expansion.
 - Added an optional standalone **SeedVR2 7B FP8** post-process. The lean starter
   downloads and verifies its approximately **8.36 GiB** standard non-sharp
   DiT, FP16 VAE, and pinned NumZ source only when the option is first selected.
@@ -47,6 +54,10 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 
 ### Changed
 
+- Replaced whole-segment average-box imputation with preset-controlled,
+  frame-rate-aware median-center stabilization. Every preset keeps scene and
+  watermark-location boundaries as hard stops and requires a supported local
+  track before any missing frame is masked.
 - The batch lifecycle now fully releases the detector and watermark-removal
   engine before post-processing. SeedVR2 runs in one isolated subprocess,
   reuses one model load for the post-process phase, and releases its CUDA
@@ -67,6 +78,15 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 
 ### Fixed
 
+- Prevented one isolated YOLO detection from seeding a removal mask across an
+  otherwise undetected shot, and prevented long unsupported gaps from being
+  filled from distant detections.
+- Prevented a sandwiched one-frame spatial outlier from creating hard core
+  track boundaries when compatible detections resume around it, while
+  retaining its mask on that frame only.
+- Reduced frame-to-frame mask-edge jitter while retaining fractional detector
+  coordinates until the final outward mask rounding. Smoothing now uses actual
+  frame distance and never shrinks coverage inside the raw detected box.
 - Prevented optional upscaling from overwriting or replacing a successful
   native-resolution clean master.
 - Isolated SeedVR2 control events from upstream stdout/stderr progress output,

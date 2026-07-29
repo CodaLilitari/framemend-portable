@@ -18,6 +18,14 @@ class OutputQuality(str, Enum):
     LOSSLESS_MASTER = "lossless_master"
 
 
+class MaskCoverage(str, Enum):
+    """Temporal watermark-mask coverage profiles exposed by the application."""
+
+    CONSERVATIVE = "conservative"
+    STANDARD = "standard"
+    WIDER = "wider"
+
+
 class PostProcess(str, Enum):
     """Optional second-phase processing applied after cleaning completes."""
 

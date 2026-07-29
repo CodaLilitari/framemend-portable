@@ -780,6 +780,88 @@ _OPTIONAL_MODEL_SETUP_TRANSLATIONS = {
 for _language, _strings in _OPTIONAL_MODEL_SETUP_TRANSLATIONS.items():
     TRANSLATIONS[_language].update(_strings)
 
+_MASK_COVERAGE_TRANSLATIONS = {
+    "en": {
+        "mask_coverage_label": "Mask coverage",
+        "mask_coverage_info": (
+            "Controls how detected watermark boxes are stabilized across "
+            "frames and expanded before inpainting. Standard is recommended. "
+            "Wider catches stubborn edges but reconstructs more of the "
+            "source image."
+        ),
+        "mask_coverage_conservative": (
+            "Conservative — preserve more of the source"
+        ),
+        "mask_coverage_standard": "Standard — recommended",
+        "mask_coverage_wider": "Wider — stronger edge coverage",
+    },
+    "ru": {
+        "mask_coverage_label": "Покрытие маски",
+        "mask_coverage_info": (
+            "Определяет, насколько рамки водяного знака стабилизируются между "
+            "кадрами и расширяются перед восстановлением. Рекомендуется "
+            "стандартный режим. Расширенный лучше захватывает стойкие края, "
+            "но восстанавливает большую область исходного изображения."
+        ),
+        "mask_coverage_conservative": (
+            "Консервативное — сохраняет больше исходного изображения"
+        ),
+        "mask_coverage_standard": "Стандартное — рекомендуется",
+        "mask_coverage_wider": (
+            "Расширенное — усиленное покрытие краёв"
+        ),
+    },
+    "uk": {
+        "mask_coverage_label": "Покриття маски",
+        "mask_coverage_info": (
+            "Визначає, наскільки рамки водяного знака стабілізуються між "
+            "кадрами та розширюються перед відновленням. Рекомендовано "
+            "стандартний режим. Розширений краще охоплює стійкі краї, але "
+            "відновлює більшу ділянку оригінального зображення."
+        ),
+        "mask_coverage_conservative": (
+            "Обережне — зберігає більше оригінального зображення"
+        ),
+        "mask_coverage_standard": "Стандартне — рекомендовано",
+        "mask_coverage_wider": (
+            "Розширене — посилене охоплення країв"
+        ),
+    },
+    "de": {
+        "mask_coverage_label": "Maskenabdeckung",
+        "mask_coverage_info": (
+            "Legt fest, wie stark erkannte Wasserzeichenrahmen zwischen den "
+            "Einzelbildern stabilisiert und vor dem Inpainting erweitert "
+            "werden. Standard wird empfohlen. Breiter erfasst hartnäckige "
+            "Randreste besser, rekonstruiert aber mehr vom Originalbild."
+        ),
+        "mask_coverage_conservative": (
+            "Konservativ — mehr vom Originalbild erhalten"
+        ),
+        "mask_coverage_standard": "Standard — empfohlen",
+        "mask_coverage_wider": "Breiter — stärkere Randabdeckung",
+    },
+    "cho": {
+        "mask_coverage_label": "Mask coverage",
+        "mask_coverage_info": (
+            "Preset yʋt watermark bbox a̱ temporal smoothing isht ʋlhpisa "
+            "micha inpainting ʋmmona mask padding a̱ atokoli. Standard yʋt "
+            "recommended. Wider yʋt watermark edge lawa a̱ cover, amba source "
+            "frame lawa a̱ reconstruct."
+        ),
+        "mask_coverage_conservative": (
+            "Conservative — source frame lawa a̱ ihollo"
+        ),
+        "mask_coverage_standard": "Standard — recommended",
+        "mask_coverage_wider": (
+            "Wider — watermark edge lawa a̱ cover"
+        ),
+    },
+}
+
+for _language, _strings in _MASK_COVERAGE_TRANSLATIONS.items():
+    TRANSLATIONS[_language].update(_strings)
+
 _POSTPROCESS_TRANSLATIONS = {
     "en": {
         "postprocess_label": "Optional post-process",
