@@ -78,6 +78,11 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 
 ### Fixed
 
+- Fixed first-run private-Python installation on clean Windows extractions.
+  The bootstrap now preloads a pinned, hash-verified Setuptools wheel and
+  permits only OmegaConf's source-only `antlr4-python3-runtime==4.9.3`
+  dependency to build without isolation; every other dependency remains
+  wheel-only and the complete application lock remains hash-enforced.
 - Prevented one isolated YOLO detection from seeding a removal mask across an
   otherwise undetected shot, and prevented long unsupported gaps from being
   filled from distant detections.

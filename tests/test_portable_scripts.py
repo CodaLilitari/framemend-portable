@@ -141,8 +141,23 @@ class PortableScriptTests(unittest.TestCase):
             repository_root / "scripts" / "portable" / "bootstrap_windows.ps1"
         ).read_text(encoding="utf-8")
 
-        self.assertIn("$runtimeSchema = 5", bootstrap)
+        self.assertIn("$runtimeSchema = 6", bootstrap)
         self.assertIn("--require-hashes", bootstrap)
+        self.assertIn("$setuptoolsVersion = \"81.0.0\"", bootstrap)
+        self.assertIn(
+            "$setuptoolsSha256 = "
+            '"fdd925d5c5d9f62e4b74b30d6dd7828ce236fd6ed998a08d81de62ce5a6310d6"',
+            bootstrap,
+        )
+        self.assertIn(
+            '"--no-binary=antlr4-python3-runtime"',
+            bootstrap,
+        )
+        self.assertIn('"--no-build-isolation"', bootstrap)
+        self.assertIn(
+            '"-m", "zipfile", "-e", $setuptoolsWheel, $sitePackages',
+            bootstrap,
+        )
         self.assertIn("autobuild-2026-07-26-13-28", bootstrap)
         self.assertIn("Install-AppLocalRuntime", bootstrap)
         self.assertIn("Set-EmbeddedPythonPath", bootstrap)
