@@ -104,7 +104,7 @@ an older Torch build that would remove the proven RTX 50-series path.
 
 ### Start it
 
-1. [Download this branch as a ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/archive/refs/heads/codex/slim-diffueraser-rework.zip).
+1. [Download the lean Windows CUDA starter ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.2/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.2.zip).
 2. Extract the complete ZIP to a normal writable folder.
 3. Double-click **`run.bat`**.
 4. Leave the first-launch window open while the private runtime is prepared.
