@@ -867,28 +867,73 @@ _POSTPROCESS_TRANSLATIONS = {
         "postprocess_label": "Optional post-process",
         "postprocess_info": (
             "Cleaning finishes first and every native *_clean file is kept. "
-            "SeedVR2 then creates separate *_clean_upscaled versions at a "
-            "1080px short edge (1920px maximum). First use downloads a verified "
-            "~8.36 GiB pack. Upscaling re-encodes and may invent detail."
+            "NVIDIA Video Super Resolution then creates separate lossy "
+            "*_clean_upscaled derivatives while preserving aspect ratio. "
+            "First use downloads the pinned NVIDIA VFX runtime after you "
+            "accept NVIDIA's separate terms."
         ),
         "postprocess_none": "None — keep native clean output only",
-        "postprocess_seedvr2": (
-            "SeedVR2 7B FP8 — temporal upscale after cleaning (CUDA)"
+        "postprocess_nvidia": (
+            "NVIDIA Video Super Resolution — upscale after cleaning (CUDA)"
+        ),
+        "nvidia_target_label": "NVIDIA upscale target",
+        "nvidia_target_info": (
+            "Choose an aspect-preserving FHD, QHD, or UHD envelope, or an "
+            "explicit scale. NVIDIA VFX supports up to 4x."
+        ),
+        "nvidia_target_fhd": "FHD — fit within 1920×1080",
+        "nvidia_target_qhd": "QHD — fit within 2560×1440",
+        "nvidia_target_uhd": "UHD — fit within 3840×2160 (default)",
+        "nvidia_target_scale_1_5x": "1.5x",
+        "nvidia_target_scale_2x": "2x",
+        "nvidia_target_scale_3x": "3x",
+        "nvidia_target_scale_4x": "4x (maximum)",
+        "nvidia_quality_label": "NVIDIA quality",
+        "nvidia_quality_info": (
+            "Clean High is the default for clean source video. Clean Ultra "
+            "favors detail; Compressed applies artifact suppression."
+        ),
+        "nvidia_quality_clean_high": "Clean High — recommended",
+        "nvidia_quality_clean_ultra": "Clean Ultra — maximum detail",
+        "nvidia_quality_compressed": "Compressed — suppress artifacts",
+        "nvidia_terms_accept_label": (
+            "I accept the NVIDIA Software License Agreement, AI Product Terms, "
+            "and Open Model License for this optional download"
+        ),
+        "nvidia_terms_accept_info": (
+            "Required before first use. The pinned NVIDIA VFX 0.1.0.1 wheel "
+            "(about 468 MiB download; about 793 MiB installed) is stored only "
+            "under user_data. It is not included in either portable ZIP. "
+            "Review the [NVIDIA Software License Agreement]"
+            "(https://www.nvidia.com/en-us/agreements/enterprise-software/"
+            "nvidia-software-license-agreement/), [AI Product Terms]"
+            "(https://www.nvidia.com/en-us/agreements/enterprise-software/"
+            "product-specific-terms-for-ai-products/), and [Open Model License]"
+            "(https://www.nvidia.com/en-us/agreements/enterprise-software/"
+            "nvidia-open-model-license/)."
+        ),
+        "nvidia_terms_accept_error": (
+            "Accept NVIDIA's separate terms before installing or using "
+            "NVIDIA Video Super Resolution."
         ),
         "runtime_postprocess": " | Post-process: {postprocess}",
         "postprocess_none_status": "none",
-        "postprocess_seedvr2_ready": (
-            "SeedVR2 7B FP8 available (verified first-use download)"
+        "postprocess_nvidia_ready": (
+            "NVIDIA Video Super Resolution ready"
         ),
-        "postprocess_seedvr2_unavailable": (
-            "SeedVR2 7B FP8 unavailable (CUDA required)"
+        "postprocess_nvidia_first_use": (
+            "NVIDIA Video Super Resolution needs its first-use runtime download"
+        ),
+        "postprocess_nvidia_unavailable": (
+            "NVIDIA Video Super Resolution unavailable "
+            "(Windows x64, portable CPython 3.12, NVIDIA CUDA required)"
         ),
         "phase_release_cleaner": "Releasing watermark-removal models",
-        "phase_prepare_upscaler": "Preparing SeedVR2 7B FP8",
-        "phase_upscale": "Upscaling with SeedVR2",
+        "phase_prepare_upscaler": "Preparing NVIDIA Video Super Resolution",
+        "phase_upscale": "Upscaling with NVIDIA Video Super Resolution",
         "upscale_phase_start": (
             "Cleaning is complete. Native clean files are safe. Starting "
-            "SeedVR2 for {total} eligible video(s)."
+            "NVIDIA Video Super Resolution for {total} eligible video(s)."
         ),
         "item_upscale_complete": (
             "Upscaled {index}/{total}: {output}. Native clean file retained."
@@ -898,15 +943,33 @@ _POSTPROCESS_TRANSLATIONS = {
             "Native clean file retained."
         ),
         "upscale_setup_failed": (
-            "SeedVR2 could not start: {error}. All native clean files remain."
+            "NVIDIA Video Super Resolution could not start: {error}. "
+            "All native clean files remain."
         ),
         "batch_upscale_summary": (
-            "SeedVR2 created {completed} of {total} eligible derivative(s)."
+            "NVIDIA Video Super Resolution created {completed} of {total} "
+            "eligible derivative(s)."
         ),
-        "batch_upscale_failures": "SeedVR2 failed {count}: {details}",
+        "batch_upscale_failures": "NVIDIA upscaling failed {count}: {details}",
         "upscale_skipped_resolution": (
-            "{name}: skipped at {width}x{height}; the 1080px-short/"
-            "1920px-long preset would not enlarge it without downscaling"
+            "{name}: skipped at {width}x{height}; the selected target would "
+            "not enlarge it without downscaling"
+        ),
+        "upscale_skipped_vfr": (
+            "{name}: skipped because its timing appears variable-frame-rate; "
+            "the native clean file was kept"
+        ),
+        "upscale_skipped_hdr": (
+            "{name}: skipped because the initial NVIDIA path accepts SDR "
+            "8-bit input only; the native clean file was kept"
+        ),
+        "upscale_skipped_rotation": (
+            "{name}: skipped because it uses rotation/display-matrix metadata; "
+            "the native clean file was kept"
+        ),
+        "upscale_skipped_sar": (
+            "{name}: skipped because it uses non-square pixels ({sar}); "
+            "the native clean file was kept"
         ),
         "upscale_mux_warning": (
             "{name}: upscale completed with a stream-preservation warning: "
@@ -925,29 +988,73 @@ _POSTPROCESS_TRANSLATIONS = {
         "postprocess_label": "Дополнительная обработка",
         "postprocess_info": (
             "Сначала завершается очистка, и каждый исходный файл *_clean "
-            "сохраняется. Затем SeedVR2 создаёт отдельные версии "
-            "*_clean_upscaled с короткой стороной 1080 пикселей (максимум "
-            "1920). При первом запуске загружается проверенный пакет ~8,36 ГиБ. "
-            "Масштабирование перекодирует видео и может дорисовывать детали."
+            "сохраняется. Затем NVIDIA Video Super Resolution создаёт отдельные "
+            "производные *_clean_upscaled с потерями, сохраняя соотношение "
+            "сторон. При первом использовании закреплённая среда NVIDIA VFX "
+            "загружается только после принятия отдельных условий NVIDIA."
         ),
         "postprocess_none": "Нет — оставить только исходное очищенное видео",
-        "postprocess_seedvr2": (
-            "SeedVR2 7B FP8 — временное масштабирование после очистки (CUDA)"
+        "postprocess_nvidia": (
+            "NVIDIA Video Super Resolution — масштабирование после очистки (CUDA)"
+        ),
+        "nvidia_target_label": "Целевой размер NVIDIA",
+        "nvidia_target_info": (
+            "Выберите FHD, QHD или UHD с сохранением пропорций либо точный "
+            "масштаб. NVIDIA VFX поддерживает увеличение до 4x."
+        ),
+        "nvidia_target_fhd": "FHD — вписать в 1920×1080",
+        "nvidia_target_qhd": "QHD — вписать в 2560×1440",
+        "nvidia_target_uhd": "UHD — вписать в 3840×2160 (по умолчанию)",
+        "nvidia_target_scale_1_5x": "1,5x",
+        "nvidia_target_scale_2x": "2x",
+        "nvidia_target_scale_3x": "3x",
+        "nvidia_target_scale_4x": "4x (максимум)",
+        "nvidia_quality_label": "Качество NVIDIA",
+        "nvidia_quality_info": (
+            "«Чистое — высокое» рекомендуется для чистого видео. «Чистое — "
+            "ультра» усиливает детализацию; «Сжатое» подавляет артефакты."
+        ),
+        "nvidia_quality_clean_high": "Чистое — высокое (рекомендуется)",
+        "nvidia_quality_clean_ultra": "Чистое — ультра (максимум деталей)",
+        "nvidia_quality_compressed": "Сжатое — подавление артефактов",
+        "nvidia_terms_accept_label": (
+            "Я принимаю NVIDIA Software License Agreement, AI Product Terms "
+            "и Open Model License для этой дополнительной загрузки"
+        ),
+        "nvidia_terms_accept_info": (
+            "Требуется до первого запуска. Закреплённый пакет NVIDIA VFX "
+            "0.1.0.1 (около 468 МиБ при загрузке и 793 МиБ после установки) "
+            "хранится только в user_data и не входит ни в один portable ZIP. "
+            "Ознакомьтесь с [NVIDIA Software License Agreement]"
+            "(https://www.nvidia.com/en-us/agreements/enterprise-software/"
+            "nvidia-software-license-agreement/), [AI Product Terms]"
+            "(https://www.nvidia.com/en-us/agreements/enterprise-software/"
+            "product-specific-terms-for-ai-products/) и [Open Model License]"
+            "(https://www.nvidia.com/en-us/agreements/enterprise-software/"
+            "nvidia-open-model-license/)."
+        ),
+        "nvidia_terms_accept_error": (
+            "Примите отдельные условия NVIDIA перед установкой или запуском "
+            "NVIDIA Video Super Resolution."
         ),
         "runtime_postprocess": " | Доп. обработка: {postprocess}",
         "postprocess_none_status": "нет",
-        "postprocess_seedvr2_ready": (
-            "SeedVR2 7B FP8 доступен (проверенная загрузка при первом запуске)"
+        "postprocess_nvidia_ready": (
+            "NVIDIA Video Super Resolution готов"
         ),
-        "postprocess_seedvr2_unavailable": (
-            "SeedVR2 7B FP8 недоступен (требуется CUDA)"
+        "postprocess_nvidia_first_use": (
+            "Для NVIDIA Video Super Resolution нужна первая загрузка среды"
+        ),
+        "postprocess_nvidia_unavailable": (
+            "NVIDIA Video Super Resolution недоступен "
+            "(нужны Windows x64, portable CPython 3.12 и NVIDIA CUDA)"
         ),
         "phase_release_cleaner": "Выгрузка моделей удаления водяного знака",
-        "phase_prepare_upscaler": "Подготовка SeedVR2 7B FP8",
-        "phase_upscale": "Масштабирование с SeedVR2",
+        "phase_prepare_upscaler": "Подготовка NVIDIA Video Super Resolution",
+        "phase_upscale": "Масштабирование с NVIDIA Video Super Resolution",
         "upscale_phase_start": (
             "Очистка завершена. Исходные очищенные файлы сохранены. "
-            "SeedVR2 запускается для {total} подходящих видео."
+            "NVIDIA Video Super Resolution запускается для {total} подходящих видео."
         ),
         "item_upscale_complete": (
             "Масштабировано {index}/{total}: {output}. "
@@ -958,16 +1065,33 @@ _POSTPROCESS_TRANSLATIONS = {
             "Исходный очищенный файл сохранён."
         ),
         "upscale_setup_failed": (
-            "Не удалось запустить SeedVR2: {error}. "
+            "Не удалось запустить NVIDIA Video Super Resolution: {error}. "
             "Все исходные очищенные файлы сохранены."
         ),
         "batch_upscale_summary": (
-            "SeedVR2 создал {completed} из {total} подходящих версий."
+            "NVIDIA Video Super Resolution создал {completed} из {total} "
+            "подходящих версий."
         ),
-        "batch_upscale_failures": "Ошибок SeedVR2: {count}: {details}",
+        "batch_upscale_failures": "Ошибок NVIDIA: {count}: {details}",
         "upscale_skipped_resolution": (
-            "{name}: пропущено при {width}x{height}; профиль 1080 пикс. по "
-            "короткой стороне и 1920 по длинной не увеличит его без уменьшения"
+            "{name}: пропущено при {width}x{height}; выбранная цель не увеличит "
+            "видео без уменьшения"
+        ),
+        "upscale_skipped_vfr": (
+            "{name}: пропущено из-за вероятной переменной частоты кадров; "
+            "исходный очищенный файл сохранён"
+        ),
+        "upscale_skipped_hdr": (
+            "{name}: пропущено, потому что первая версия пути NVIDIA принимает "
+            "только SDR 8-бит; исходный очищенный файл сохранён"
+        ),
+        "upscale_skipped_rotation": (
+            "{name}: пропущено из-за метаданных поворота/матрицы отображения; "
+            "исходный очищенный файл сохранён"
+        ),
+        "upscale_skipped_sar": (
+            "{name}: пропущено из-за неквадратных пикселей ({sar}); "
+            "исходный очищенный файл сохранён"
         ),
         "upscale_mux_warning": (
             "{name}: масштабирование завершено с предупреждением о сохранении "
@@ -987,30 +1111,73 @@ _POSTPROCESS_TRANSLATIONS = {
         "postprocess_label": "Додаткова обробка",
         "postprocess_info": (
             "Спочатку завершується очищення, і кожен початковий файл *_clean "
-            "зберігається. Потім SeedVR2 створює окремі версії "
-            "*_clean_upscaled із короткою стороною 1080 пікселів (максимум "
-            "1920). Під час першого запуску завантажується перевірений пакет "
-            "~8,36 ГіБ. Масштабування перекодовує відео й може домальовувати "
-            "деталі."
+            "зберігається. Потім NVIDIA Video Super Resolution створює окремі "
+            "похідні *_clean_upscaled із втратами, зберігаючи співвідношення "
+            "сторін. Під час першого використання закріплене середовище NVIDIA "
+            "VFX завантажується лише після прийняття окремих умов NVIDIA."
         ),
         "postprocess_none": "Немає — залишити лише початкове очищене відео",
-        "postprocess_seedvr2": (
-            "SeedVR2 7B FP8 — часове масштабування після очищення (CUDA)"
+        "postprocess_nvidia": (
+            "NVIDIA Video Super Resolution — масштабування після очищення (CUDA)"
+        ),
+        "nvidia_target_label": "Цільовий розмір NVIDIA",
+        "nvidia_target_info": (
+            "Виберіть FHD, QHD або UHD зі збереженням пропорцій чи точний "
+            "масштаб. NVIDIA VFX підтримує збільшення до 4x."
+        ),
+        "nvidia_target_fhd": "FHD — вписати в 1920×1080",
+        "nvidia_target_qhd": "QHD — вписати в 2560×1440",
+        "nvidia_target_uhd": "UHD — вписати в 3840×2160 (типово)",
+        "nvidia_target_scale_1_5x": "1,5x",
+        "nvidia_target_scale_2x": "2x",
+        "nvidia_target_scale_3x": "3x",
+        "nvidia_target_scale_4x": "4x (максимум)",
+        "nvidia_quality_label": "Якість NVIDIA",
+        "nvidia_quality_info": (
+            "«Чисте — високе» рекомендовано для чистого відео. «Чисте — "
+            "ультра» надає перевагу деталям; «Стиснене» пригнічує артефакти."
+        ),
+        "nvidia_quality_clean_high": "Чисте — високе (рекомендовано)",
+        "nvidia_quality_clean_ultra": "Чисте — ультра (максимум деталей)",
+        "nvidia_quality_compressed": "Стиснене — пригнічення артефактів",
+        "nvidia_terms_accept_label": (
+            "Я приймаю NVIDIA Software License Agreement, AI Product Terms "
+            "і Open Model License для цього додаткового завантаження"
+        ),
+        "nvidia_terms_accept_info": (
+            "Потрібно до першого запуску. Закріплений пакет NVIDIA VFX 0.1.0.1 "
+            "(близько 468 МіБ завантаження та 793 МіБ після встановлення) "
+            "зберігається лише в user_data й не входить до portable ZIP. "
+            "Ознайомтеся з [NVIDIA Software License Agreement]"
+            "(https://www.nvidia.com/en-us/agreements/enterprise-software/"
+            "nvidia-software-license-agreement/), [AI Product Terms]"
+            "(https://www.nvidia.com/en-us/agreements/enterprise-software/"
+            "product-specific-terms-for-ai-products/) і [Open Model License]"
+            "(https://www.nvidia.com/en-us/agreements/enterprise-software/"
+            "nvidia-open-model-license/)."
+        ),
+        "nvidia_terms_accept_error": (
+            "Прийміть окремі умови NVIDIA перед установленням або запуском "
+            "NVIDIA Video Super Resolution."
         ),
         "runtime_postprocess": " | Додаткова обробка: {postprocess}",
         "postprocess_none_status": "немає",
-        "postprocess_seedvr2_ready": (
-            "SeedVR2 7B FP8 доступний (перевірене завантаження під час першого запуску)"
+        "postprocess_nvidia_ready": (
+            "NVIDIA Video Super Resolution готовий"
         ),
-        "postprocess_seedvr2_unavailable": (
-            "SeedVR2 7B FP8 недоступний (потрібна CUDA)"
+        "postprocess_nvidia_first_use": (
+            "Для NVIDIA Video Super Resolution потрібне перше завантаження середовища"
+        ),
+        "postprocess_nvidia_unavailable": (
+            "NVIDIA Video Super Resolution недоступний "
+            "(потрібні Windows x64, portable CPython 3.12 і NVIDIA CUDA)"
         ),
         "phase_release_cleaner": "Вивантаження моделей видалення водяного знака",
-        "phase_prepare_upscaler": "Підготовка SeedVR2 7B FP8",
-        "phase_upscale": "Масштабування за допомогою SeedVR2",
+        "phase_prepare_upscaler": "Підготовка NVIDIA Video Super Resolution",
+        "phase_upscale": "Масштабування за допомогою NVIDIA Video Super Resolution",
         "upscale_phase_start": (
             "Очищення завершено. Початкові очищені файли збережено. "
-            "SeedVR2 запускається для {total} придатних відео."
+            "NVIDIA Video Super Resolution запускається для {total} придатних відео."
         ),
         "item_upscale_complete": (
             "Масштабовано {index}/{total}: {output}. "
@@ -1021,16 +1188,33 @@ _POSTPROCESS_TRANSLATIONS = {
             "Початковий очищений файл збережено."
         ),
         "upscale_setup_failed": (
-            "Не вдалося запустити SeedVR2: {error}. "
+            "Не вдалося запустити NVIDIA Video Super Resolution: {error}. "
             "Усі початкові очищені файли збережено."
         ),
         "batch_upscale_summary": (
-            "SeedVR2 створив {completed} із {total} придатних версій."
+            "NVIDIA Video Super Resolution створив {completed} із {total} "
+            "придатних версій."
         ),
-        "batch_upscale_failures": "Помилок SeedVR2: {count}: {details}",
+        "batch_upscale_failures": "Помилок NVIDIA: {count}: {details}",
         "upscale_skipped_resolution": (
-            "{name}: пропущено при {width}x{height}; профіль 1080 пікс. за "
-            "короткою стороною і 1920 за довгою не збільшить його без зменшення"
+            "{name}: пропущено при {width}x{height}; обрана ціль не збільшить "
+            "відео без зменшення"
+        ),
+        "upscale_skipped_vfr": (
+            "{name}: пропущено через імовірну змінну частоту кадрів; "
+            "початковий очищений файл збережено"
+        ),
+        "upscale_skipped_hdr": (
+            "{name}: пропущено, бо перша версія шляху NVIDIA приймає лише "
+            "SDR 8-біт; початковий очищений файл збережено"
+        ),
+        "upscale_skipped_rotation": (
+            "{name}: пропущено через метадані обертання/матриці відображення; "
+            "початковий очищений файл збережено"
+        ),
+        "upscale_skipped_sar": (
+            "{name}: пропущено через неквадратні пікселі ({sar}); "
+            "початковий очищений файл збережено"
         ),
         "upscale_mux_warning": (
             "{name}: масштабування завершено з попередженням про збереження "
@@ -1050,30 +1234,74 @@ _POSTPROCESS_TRANSLATIONS = {
         "postprocess_label": "Optionale Nachbearbeitung",
         "postprocess_info": (
             "Zuerst wird die Bereinigung abgeschlossen und jede native "
-            "*_clean-Datei bleibt erhalten. Danach erstellt SeedVR2 separate "
-            "*_clean_upscaled-Versionen mit 1080 px kurzer Kante (maximal "
-            "1920 px). Beim ersten Einsatz wird ein geprüftes Paket von "
-            "~8,36 GiB geladen. Die Skalierung kodiert neu und kann Details "
-            "erfinden."
+            "*_clean-Datei bleibt erhalten. NVIDIA Video Super Resolution "
+            "erstellt danach separate verlustbehaftete *_clean_upscaled-"
+            "Ableitungen unter Beibehaltung des Seitenverhältnisses. Beim "
+            "ersten Einsatz wird die festgeschriebene NVIDIA-VFX-Laufzeit erst "
+            "nach Zustimmung zu den separaten NVIDIA-Bedingungen geladen."
         ),
         "postprocess_none": "Keine — nur native bereinigte Ausgabe behalten",
-        "postprocess_seedvr2": (
-            "SeedVR2 7B FP8 — temporale Skalierung nach der Bereinigung (CUDA)"
+        "postprocess_nvidia": (
+            "NVIDIA Video Super Resolution — Skalierung nach der Bereinigung (CUDA)"
+        ),
+        "nvidia_target_label": "NVIDIA-Zielgröße",
+        "nvidia_target_info": (
+            "Wählen Sie FHD, QHD oder UHD mit erhaltenem Seitenverhältnis oder "
+            "einen festen Faktor. NVIDIA VFX unterstützt bis zu 4x."
+        ),
+        "nvidia_target_fhd": "FHD — in 1920×1080 einpassen",
+        "nvidia_target_qhd": "QHD — in 2560×1440 einpassen",
+        "nvidia_target_uhd": "UHD — in 3840×2160 einpassen (Standard)",
+        "nvidia_target_scale_1_5x": "1,5x",
+        "nvidia_target_scale_2x": "2x",
+        "nvidia_target_scale_3x": "3x",
+        "nvidia_target_scale_4x": "4x (Maximum)",
+        "nvidia_quality_label": "NVIDIA-Qualität",
+        "nvidia_quality_info": (
+            "Sauber Hoch ist der Standard für sauberes Video. Sauber Ultra "
+            "bevorzugt Details; Komprimiert unterdrückt Artefakte."
+        ),
+        "nvidia_quality_clean_high": "Sauber Hoch — empfohlen",
+        "nvidia_quality_clean_ultra": "Sauber Ultra — maximale Details",
+        "nvidia_quality_compressed": "Komprimiert — Artefakte unterdrücken",
+        "nvidia_terms_accept_label": (
+            "Ich akzeptiere die NVIDIA Software License Agreement, AI Product "
+            "Terms und Open Model License für diesen optionalen Download"
+        ),
+        "nvidia_terms_accept_info": (
+            "Vor der ersten Nutzung erforderlich. Das festgeschriebene "
+            "NVIDIA-VFX-0.1.0.1-Paket (etwa 468 MiB Download; 793 MiB "
+            "installiert) wird nur unter user_data gespeichert und ist in "
+            "keinem portablen ZIP enthalten. Lesen Sie das [NVIDIA Software "
+            "License Agreement](https://www.nvidia.com/en-us/agreements/"
+            "enterprise-software/nvidia-software-license-agreement/), die "
+            "[AI Product Terms](https://www.nvidia.com/en-us/agreements/"
+            "enterprise-software/product-specific-terms-for-ai-products/) und "
+            "die [Open Model License](https://www.nvidia.com/en-us/agreements/"
+            "enterprise-software/nvidia-open-model-license/)."
+        ),
+        "nvidia_terms_accept_error": (
+            "Akzeptieren Sie die separaten NVIDIA-Bedingungen, bevor NVIDIA "
+            "Video Super Resolution installiert oder verwendet wird."
         ),
         "runtime_postprocess": " | Nachbearbeitung: {postprocess}",
         "postprocess_none_status": "keine",
-        "postprocess_seedvr2_ready": (
-            "SeedVR2 7B FP8 verfügbar (geprüfter Download beim ersten Einsatz)"
+        "postprocess_nvidia_ready": (
+            "NVIDIA Video Super Resolution ist bereit"
         ),
-        "postprocess_seedvr2_unavailable": (
-            "SeedVR2 7B FP8 nicht verfügbar (CUDA erforderlich)"
+        "postprocess_nvidia_first_use": (
+            "NVIDIA Video Super Resolution benötigt den erstmaligen Laufzeit-Download"
+        ),
+        "postprocess_nvidia_unavailable": (
+            "NVIDIA Video Super Resolution nicht verfügbar "
+            "(Windows x64, portables CPython 3.12 und NVIDIA CUDA erforderlich)"
         ),
         "phase_release_cleaner": "Modelle zur Wasserzeichenentfernung entladen",
-        "phase_prepare_upscaler": "SeedVR2 7B FP8 vorbereiten",
-        "phase_upscale": "Mit SeedVR2 skalieren",
+        "phase_prepare_upscaler": "NVIDIA Video Super Resolution vorbereiten",
+        "phase_upscale": "Mit NVIDIA Video Super Resolution skalieren",
         "upscale_phase_start": (
             "Bereinigung abgeschlossen. Native bereinigte Dateien sind sicher. "
-            "SeedVR2 startet für {total} geeignete Video(s)."
+            "NVIDIA Video Super Resolution startet für {total} geeignete Video(s)."
         ),
         "item_upscale_complete": (
             "Skaliert {index}/{total}: {output}. "
@@ -1084,16 +1312,33 @@ _POSTPROCESS_TRANSLATIONS = {
             "Native bereinigte Datei bleibt erhalten."
         ),
         "upscale_setup_failed": (
-            "SeedVR2 konnte nicht gestartet werden: {error}. "
+            "NVIDIA Video Super Resolution konnte nicht gestartet werden: {error}. "
             "Alle nativen bereinigten Dateien bleiben erhalten."
         ),
         "batch_upscale_summary": (
-            "SeedVR2 erstellte {completed} von {total} geeigneten Ableitungen."
+            "NVIDIA Video Super Resolution erstellte {completed} von {total} "
+            "geeigneten Ableitungen."
         ),
-        "batch_upscale_failures": "SeedVR2-Fehler {count}: {details}",
+        "batch_upscale_failures": "NVIDIA-Fehler {count}: {details}",
         "upscale_skipped_resolution": (
-            "{name}: bei {width}x{height} übersprungen; die Vorgabe 1080 px "
-            "kurz/1920 px lang würde es ohne Verkleinerung nicht vergrößern"
+            "{name}: bei {width}x{height} übersprungen; das gewählte Ziel würde "
+            "es nicht ohne Verkleinerung vergrößern"
+        ),
+        "upscale_skipped_vfr": (
+            "{name}: wegen vermutlich variabler Bildrate übersprungen; "
+            "die native bereinigte Datei wurde behalten"
+        ),
+        "upscale_skipped_hdr": (
+            "{name}: übersprungen, weil der erste NVIDIA-Pfad nur SDR mit "
+            "8 Bit akzeptiert; die native bereinigte Datei wurde behalten"
+        ),
+        "upscale_skipped_rotation": (
+            "{name}: wegen Rotations-/Display-Matrix-Metadaten übersprungen; "
+            "die native bereinigte Datei wurde behalten"
+        ),
+        "upscale_skipped_sar": (
+            "{name}: wegen nichtquadratischer Pixel ({sar}) übersprungen; "
+            "die native bereinigte Datei wurde behalten"
         ),
         "upscale_mux_warning": (
             "{name}: Skalierung mit Warnung zur Stream-Erhaltung "
@@ -1113,29 +1358,72 @@ _POSTPROCESS_TRANSLATIONS = {
         "postprocess_label": "Optional post-process",
         "postprocess_info": (
             "Cleaning a̱ isht taloa moma, native *_clean file moma a̱ kanchi. "
-            "SeedVR2 yʋt 1080px short edge, 1920px max isht "
-            "*_clean_upscaled pisa. First use a̱ verified ~8.36 GiB pack "
-            "download. Upscale yʋt video re-encode micha detail himona "
-            "ikbi hinla."
+            "NVIDIA Video Super Resolution yʋt aspect ratio a̱ kanchi micha "
+            "separate lossy *_clean_upscaled derivative pisa. First use ma̱ "
+            "NVIDIA terms a̱ accept tukosh pinned NVIDIA VFX runtime download."
         ),
         "postprocess_none": "Kiyo — native clean output ʋlla kanchi",
-        "postprocess_seedvr2": (
-            "SeedVR2 7B FP8 — cleaning ʋno temporal upscale (CUDA)"
+        "postprocess_nvidia": (
+            "NVIDIA Video Super Resolution — cleaning ʋno upscale (CUDA)"
+        ),
+        "nvidia_target_label": "NVIDIA upscale target",
+        "nvidia_target_info": (
+            "Aspect ratio a̱ kanchi FHD, QHD, UHD, keyu ho̱ scale factor "
+            "isht pisa. NVIDIA VFX yʋt 4x chito."
+        ),
+        "nvidia_target_fhd": "FHD — 1920×1080 anu̱ka fit",
+        "nvidia_target_qhd": "QHD — 2560×1440 anu̱ka fit",
+        "nvidia_target_uhd": "UHD — 3840×2160 anu̱ka fit (default)",
+        "nvidia_target_scale_1_5x": "1.5x",
+        "nvidia_target_scale_2x": "2x",
+        "nvidia_target_scale_3x": "3x",
+        "nvidia_target_scale_4x": "4x (chito)",
+        "nvidia_quality_label": "NVIDIA quality",
+        "nvidia_quality_info": (
+            "Clean High yʋt clean video isht default. Clean Ultra yʋt detail "
+            "lawa; Compressed yʋt artifact a̱ kobafa."
+        ),
+        "nvidia_quality_clean_high": "Clean High — recommended",
+        "nvidia_quality_clean_ultra": "Clean Ultra — detail lawa",
+        "nvidia_quality_compressed": "Compressed — artifact a̱ kobafa",
+        "nvidia_terms_accept_label": (
+            "Optional download ilʋppa isht NVIDIA Software License Agreement, "
+            "AI Product Terms, micha Open Model License a̱ sa accept"
+        ),
+        "nvidia_terms_accept_info": (
+            "First use ʋmmona poiyohmi. Pinned NVIDIA VFX 0.1.0.1 wheel "
+            "(~468 MiB download; ~793 MiB installed) yʋt user_data ʋlla "
+            "kanchi; portable ZIP anu̱ka iksho. [NVIDIA Software License "
+            "Agreement](https://www.nvidia.com/en-us/agreements/"
+            "enterprise-software/nvidia-software-license-agreement/), [AI "
+            "Product Terms](https://www.nvidia.com/en-us/agreements/"
+            "enterprise-software/product-specific-terms-for-ai-products/), "
+            "micha [Open Model License](https://www.nvidia.com/en-us/"
+            "agreements/enterprise-software/nvidia-open-model-license/) a̱ "
+            "review."
+        ),
+        "nvidia_terms_accept_error": (
+            "NVIDIA Video Super Resolution install keyu ho̱ use ʋmmona, "
+            "NVIDIA terms a̱ accept."
         ),
         "runtime_postprocess": " | Post-process: {postprocess}",
         "postprocess_none_status": "kiyo",
-        "postprocess_seedvr2_ready": (
-            "SeedVR2 7B FP8 achukma (verified first-use download)"
+        "postprocess_nvidia_ready": (
+            "NVIDIA Video Super Resolution achukma"
         ),
-        "postprocess_seedvr2_unavailable": (
-            "SeedVR2 7B FP8 ik achukmo (CUDA a̱ poiyohmi)"
+        "postprocess_nvidia_first_use": (
+            "NVIDIA Video Super Resolution first-use runtime download a̱ poiyohmi"
+        ),
+        "postprocess_nvidia_unavailable": (
+            "NVIDIA Video Super Resolution ik achukmo "
+            "(Windows x64, portable CPython 3.12, NVIDIA CUDA a̱ poiyohmi)"
         ),
         "phase_release_cleaner": "Watermark-removal model moma release",
-        "phase_prepare_upscaler": "SeedVR2 7B FP8 isht hoponi",
-        "phase_upscale": "SeedVR2 isht upscale",
+        "phase_prepare_upscaler": "NVIDIA Video Super Resolution isht hoponi",
+        "phase_upscale": "NVIDIA Video Super Resolution isht upscale",
         "upscale_phase_start": (
             "Cleaning a̱ isht taloa. Native clean file moma a̱ kanchi. "
-            "SeedVR2 yʋt video {total} isht ia."
+            "NVIDIA Video Super Resolution yʋt video {total} isht ia."
         ),
         "item_upscale_complete": (
             "Upscale {index}/{total} isht taloa: {output}. "
@@ -1146,15 +1434,33 @@ _POSTPROCESS_TRANSLATIONS = {
             "Native clean file a̱ kanchi."
         ),
         "upscale_setup_failed": (
-            "SeedVR2 ik ia: {error}. Native clean file moma a̱ kanchi."
+            "NVIDIA Video Super Resolution ik ia: {error}. "
+            "Native clean file moma a̱ kanchi."
         ),
         "batch_upscale_summary": (
-            "SeedVR2 yʋt eligible derivative {completed}/{total} ikbi."
+            "NVIDIA Video Super Resolution yʋt eligible derivative "
+            "{completed}/{total} ikbi."
         ),
-        "batch_upscale_failures": "SeedVR2 ik asha {count}: {details}",
+        "batch_upscale_failures": "NVIDIA ik asha {count}: {details}",
         "upscale_skipped_resolution": (
-            "{name}: {width}x{height} ʋba, yʋt skip; 1080 short/1920 long "
-            "preset yʋt downscale keyu ka ik upscali hinla"
+            "{name}: {width}x{height} ʋba, yʋt skip; selected target yʋt "
+            "downscale keyu ka ik upscali hinla"
+        ),
+        "upscale_skipped_vfr": (
+            "{name}: variable frame rate achi ka skip; native *_clean yʋt "
+            "kanchi"
+        ),
+        "upscale_skipped_hdr": (
+            "{name}: NVIDIA path yʋt SDR 8-bit ʋlla accept ka skip; native "
+            "*_clean yʋt kanchi"
+        ),
+        "upscale_skipped_rotation": (
+            "{name}: rotation/display-matrix metadata hosh skip; native "
+            "*_clean yʋt kanchi"
+        ),
+        "upscale_skipped_sar": (
+            "{name}: pixel square iksho ({sar}) ka skip; native *_clean yʋt "
+            "kanchi"
         ),
         "upscale_mux_warning": (
             "{name}: upscale isht taloa, stream kanchi warning: {details}"

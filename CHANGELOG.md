@@ -16,20 +16,23 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 - Added robust temporal detection-box stabilization, deterministic
   watermark-location boundaries, confidence and geometry validation, bounded
   short-gap interpolation, and resolution-aware mask expansion.
-- Added an optional standalone **SeedVR2 7B FP8** post-process. The lean starter
-  downloads and verifies its approximately **8.36 GiB** standard non-sharp
-  DiT, FP16 VAE, and pinned NumZ source only when the option is first selected.
+- Added an optional standalone **NVIDIA VFX Video Super Resolution**
+  post-process. After explicit NVIDIA-terms acceptance, the app downloads and
+  verifies the pinned official `nvidia-vfx` 0.1.0.1 wheel (about 468 MiB
+  downloaded and 793 MiB installed) under `user_data`.
 - Added a two-phase batch path: all native `*_clean` masters stream first, then
-  a single SeedVR2 worker processes successful items and streams separate
+  a single isolated NVIDIA VFX worker processes successful items and streams separate
   `*_clean_upscaled.mp4` derivatives one by one. Any MKV clean master produces
   a `*_clean_upscaled.mkv` derivative whose video is still lossy H.264.
-- Added a conservative 1080-short-edge/1920-long-edge-maximum upscale preset,
-  which skips any input that cannot be enlarged while respecting both caps,
-  including `1920x720`, instead of silently downscaling it.
-- Added periodic elapsed-time status updates so long-running 7B items remain
-  visibly active between upstream progress events.
+- Added aspect-preserving FHD, QHD, and UHD target envelopes plus 1.5x, 2x,
+  3x, and 4x scale choices. UHD is the default and 4x is the maximum.
+- Added selectable NVIDIA quality modes: Clean High
+  (`HIGHBITRATE_HIGH`, default), Clean Ultra (`HIGHBITRATE_ULTRA`), and
+  Compressed (`HIGH`) for artifact suppression.
+- Added periodic elapsed-time status updates so long-running items remain
+  visibly active between progress events.
 - Added a localized **Stop current batch** action with an out-of-band
-  cancellation signal. The SeedVR2 supervisor polls it about every 0.25
+  cancellation signal. The NVIDIA VFX supervisor polls it about every 0.25
   seconds and terminates the worker process tree while retaining completed
   native clean files; active cleaners and verified downloads stop at their
   next safe point.
@@ -49,22 +52,27 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 - Added complete S-Lab, CreativeML Open RAIL-M, MIT, and Apache license texts
   to portable archives; optional pack installs preserve and verify the
   applicable copies beside their downloaded artifacts.
-- Added Apache-2.0 notice and attribution for the pinned NumZ standalone
-  SeedVR2 integration.
+- Added NVIDIA VFX proprietary-license notices, explicit non-default
+  acceptance, embedded-license preservation, and safeguards that exclude the
+  NVIDIA wheel, DLLs, and models from starter and FullOffline archives.
 
 ### Changed
 
+- Replaced the previous unreleased upscaler implementation with NVIDIA VFX
+  Video Super Resolution before publishing it as a release feature.
 - Replaced whole-segment average-box imputation with preset-controlled,
   frame-rate-aware median-center stabilization. Every preset keeps scene and
   watermark-location boundaries as hard stops and requires a supported local
   track before any missing frame is masked.
 - The batch lifecycle now fully releases the detector and watermark-removal
-  engine before post-processing. SeedVR2 runs in one isolated subprocess,
-  reuses one model load for the post-process phase, and releases its CUDA
+  engine before post-processing. NVIDIA VFX runs in one isolated subprocess,
+  reuses one filter load for the post-process phase, and releases its CUDA
   context on exit; a later batch lazily reloads its cleaner.
-- Documented that SeedVR2 reconstructs plausible rather than source-authentic
-  fine detail and produces a high-quality lossy derivative. The native clean
-  output remains the archival/editing master.
+- Documented that Video Super Resolution may reconstruct plausible rather than
+  source-authentic detail and produces a high-quality lossy derivative. The
+  native clean output remains the archival/editing master. The current path is
+  per-frame, constant-frame-rate SDR 8-bit. HDR/10-bit, rotated, anamorphic,
+  and variable-frame-rate input is skipped rather than silently changed.
 - Made the small first-run starter ZIP the default release artifact. It
   downloads the hash-locked private runtime, pinned FFmpeg, detector, and
   selected model packs on demand; `-FullOffline` retains the preassembled core
@@ -73,7 +81,7 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
   TorchVision 0.27.1+cu132 instead of accepting DiffuEraser's older upstream
   Torch pins, preserving RTX 50-series `sm_120` support.
 - Extended Lilitari's fork credit to the four-engine integration, on-demand
-  verified packs, scene/track temporal-safety rework, and two-phase SeedVR2
+  verified packs, scene/track temporal-safety rework, and two-phase NVIDIA VFX
   post-processing.
 
 ### Fixed
@@ -94,13 +102,14 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
   frame distance and never shrinks coverage inside the raw detected box.
 - Prevented optional upscaling from overwriting or replacing a successful
   native-resolution clean master.
-- Isolated SeedVR2 control events from upstream stdout/stderr progress output,
+- Isolated upscaler control events from upstream stdout/stderr progress output,
   so partial log lines cannot hide a completed item, and made every upstream
   item exception stop the shared cached worker before another video can reuse
   uncertain model state.
-- Prevented already-large inputs from being silently downscaled to the
-  SeedVR2 preset and then enlarged again, including wide inputs whose long
-  edge already reaches 1920 even when the short edge is below 1080.
+- Prevented target envelopes from silently downscaling already-large inputs.
+  Explicit scale factors remain capped at NVIDIA VFX's 4x maximum.
+- Added explicit color-range and matrix conversion around the RGB NVIDIA pipe,
+  plus geometry-profile NVENC preflights and safe x264 fallback selection.
 - Split temporal inference at hard scene cuts and watermark-track boundaries,
   preventing unrelated shots or watermark corners from sharing one reference
   window and reducing a source of tearing and ghosted reconstruction.
@@ -123,10 +132,10 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 
 ### Validation note
 
-- SeedVR2 downloads are size- and SHA-256-verified, and its standalone source
-  is pinned to commit `4490bd1f482e026674543386bb2a4d176da245b9`. A
-  representative SeedVR2 CUDA derivative still needs user quality validation;
-  no upscale result should replace the accepted `*_clean` master.
+- The pinned NVIDIA VFX wheel is size- and SHA-256-verified after explicit
+  terms acceptance. A representative NVIDIA CUDA derivative still needs user
+  quality validation; no upscale result should replace the accepted
+  `*_clean` master.
 - DiffuEraser model/download, adapter, dependency, clip, and offload paths have
   automated coverage, but an actual DiffuEraser CUDA output render has **not**
   been validated on this machine. The engine remains explicitly experimental.

@@ -141,23 +141,10 @@ class PortableScriptTests(unittest.TestCase):
             repository_root / "scripts" / "portable" / "bootstrap_windows.ps1"
         ).read_text(encoding="utf-8")
 
-        self.assertIn("$runtimeSchema = 6", bootstrap)
+        self.assertIn("$runtimeSchema = 7", bootstrap)
         self.assertIn("--require-hashes", bootstrap)
-        self.assertIn("$setuptoolsVersion = \"81.0.0\"", bootstrap)
-        self.assertIn(
-            "$setuptoolsSha256 = "
-            '"fdd925d5c5d9f62e4b74b30d6dd7828ce236fd6ed998a08d81de62ce5a6310d6"',
-            bootstrap,
-        )
-        self.assertIn(
-            '"--no-binary=antlr4-python3-runtime"',
-            bootstrap,
-        )
-        self.assertIn('"--no-build-isolation"', bootstrap)
-        self.assertIn(
-            '"-m", "zipfile", "-e", $setuptoolsWheel, $sitePackages',
-            bootstrap,
-        )
+        self.assertNotIn("--no-binary=antlr4-python3-runtime", bootstrap)
+        self.assertNotIn("$setuptoolsWheel", bootstrap)
         self.assertIn("autobuild-2026-07-26-13-28", bootstrap)
         self.assertIn("Install-AppLocalRuntime", bootstrap)
         self.assertIn("Set-EmbeddedPythonPath", bootstrap)
@@ -169,7 +156,7 @@ class PortableScriptTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn("validate_translations", preflight)
 
-    def test_seedvr2_worker_and_module_are_included_by_the_portable_builder(self):
+    def test_nvidia_vsr_worker_and_module_are_included_by_the_portable_builder(self):
         repository_root = Path(__file__).resolve().parent.parent
         builder = (
             repository_root
@@ -178,13 +165,13 @@ class PortableScriptTests(unittest.TestCase):
             / "build_windows_portable.ps1"
         ).read_text(encoding="utf-8")
 
-        self.assertTrue((repository_root / "sorawm" / "seedvr2.py").is_file())
+        self.assertTrue((repository_root / "sorawm" / "nvidia_vsr.py").is_file())
         self.assertTrue(
             (
                 repository_root
                 / "scripts"
                 / "portable"
-                / "seedvr2_worker.py"
+                / "nvidia_vsr_worker.py"
             ).is_file()
         )
         self.assertIn(
@@ -195,9 +182,24 @@ class PortableScriptTests(unittest.TestCase):
             '-LiteralPath (Join-Path $sourceRoot "scripts\\portable")',
             builder,
         )
-        self.assertIn("build_schema = 3", builder)
+        self.assertIn(
+            'foreach ($applicationTree in @(',
+            builder,
+        )
+        for application_tree in ("licenses", "resources", "scripts", "sorawm"):
+            with self.subTest(application_tree=application_tree):
+                self.assertRegex(
+                    builder,
+                    rf'(?m)^\s*"{re.escape(application_tree)}",?$',
+                )
+        self.assertIn(
+            "-LiteralPath $applicationTreePath",
+            builder,
+        )
+        self.assertIn("build_schema = 4", builder)
+        self.assertIn("nvidia_vfx_included = $false", builder)
 
-    def test_seedvr2_dependency_pins_are_direct_hashed_and_preflighted(self):
+    def test_seed_only_dependencies_are_absent_from_portable_runtime(self):
         repository_root = Path(__file__).resolve().parent.parent
         direct = (
             repository_root / "requirements-portable-windows.in"
@@ -209,42 +211,15 @@ class PortableScriptTests(unittest.TestCase):
             repository_root / "scripts" / "portable" / "preflight.py"
         ).read_text(encoding="utf-8")
 
-        for package, version, import_name in (
-            ("omegaconf", "2.3.1", "omegaconf"),
-            (
-                "rotary-embedding-torch",
-                "0.9.1",
-                "rotary_embedding_torch",
-            ),
-            ("gguf", "0.19.0", "gguf"),
+        for package, import_name in (
+            ("omegaconf", "omegaconf"),
+            ("rotary-embedding-torch", "rotary_embedding_torch"),
+            ("gguf", "gguf"),
         ):
             with self.subTest(package=package):
-                self.assertRegex(
-                    direct,
-                    rf"(?m)^{re.escape(package)}=={re.escape(version)}$",
-                )
-                lock_lines = locked.splitlines()
-                package_index = next(
-                    index
-                    for index, line in enumerate(lock_lines)
-                    if line.startswith(f"{package}=={version} ")
-                )
-                self.assertTrue(lock_lines[package_index].endswith("\\"))
-                hash_lines = []
-                for line in lock_lines[package_index + 1 :]:
-                    if line.startswith("    #"):
-                        break
-                    hash_lines.append(line)
-                self.assertTrue(
-                    any(
-                        re.fullmatch(
-                            r"    --hash=sha256:[0-9a-f]{64}( \\)?",
-                            line,
-                        )
-                        for line in hash_lines
-                    )
-                )
-                self.assertIn(f'"{import_name}"', preflight)
+                self.assertNotRegex(direct, rf"(?m)^{re.escape(package)}==")
+                self.assertNotRegex(locked, rf"(?m)^{re.escape(package)}==")
+                self.assertNotIn(f'"{import_name}"', preflight)
 
 
 if __name__ == "__main__":

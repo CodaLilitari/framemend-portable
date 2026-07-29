@@ -3,6 +3,8 @@ import os
 import shutil
 import subprocess
 import tempfile
+import threading
+import time
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import suppress
 from dataclasses import replace
@@ -40,6 +42,67 @@ from sorawm.watermark_detector import SoraWaterMarkDetector
 init_ffmpeg()
 
 _FFMPEG_MUX_TIMEOUT_SECONDS = 300
+
+
+def _run_mux_command(
+    command: list[str],
+    *,
+    timeout: int,
+    cancel_event: threading.Event | None,
+) -> subprocess.CompletedProcess[bytes]:
+    """Run a mux command with cooperative cancellation when requested."""
+    if cancel_event is None:
+        return subprocess.run(
+            command,
+            capture_output=True,
+            check=False,
+            timeout=timeout,
+        )
+    if cancel_event.is_set():
+        raise RuntimeError("FFmpeg stream preservation was stopped")
+
+    creation_flags = 0
+    if os.name == "nt":
+        creation_flags = (
+            getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+            | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        )
+    process = subprocess.Popen(
+        command,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        shell=False,
+        creationflags=creation_flags,
+    )
+    started = time.monotonic()
+    try:
+        while True:
+            try:
+                stdout, stderr = process.communicate(timeout=0.25)
+                return subprocess.CompletedProcess(
+                    command,
+                    process.returncode,
+                    stdout,
+                    stderr,
+                )
+            except subprocess.TimeoutExpired:
+                pass
+            if cancel_event.is_set():
+                raise RuntimeError("FFmpeg stream preservation was stopped")
+            if time.monotonic() - started > timeout:
+                raise subprocess.TimeoutExpired(command, timeout)
+    finally:
+        if process.poll() is None:
+            with suppress(OSError):
+                process.terminate()
+            with suppress(subprocess.TimeoutExpired):
+                process.wait(timeout=5)
+            if process.poll() is None:
+                with suppress(OSError):
+                    process.kill()
+                with suppress(subprocess.TimeoutExpired):
+                    process.wait(timeout=5)
 
 
 def _reserve_staging_path(
@@ -654,6 +717,8 @@ class SoraWM:
         input_video_path: Path,
         temp_output_path: Path,
         output_video_path: Path,
+        *,
+        cancel_event: threading.Event | None = None,
     ):
         logger.info("Preserving source audio and metadata...")
         try:
@@ -748,11 +813,10 @@ class SoraWM:
             command.append(str(mux_output_path))
 
             try:
-                result = subprocess.run(
+                result = _run_mux_command(
                     command,
-                    capture_output=True,
-                    check=False,
                     timeout=_FFMPEG_MUX_TIMEOUT_SECONDS,
+                    cancel_event=cancel_event,
                 )
             except subprocess.TimeoutExpired:
                 last_error = RuntimeError(
@@ -760,6 +824,10 @@ class SoraWM:
                     f"{_FFMPEG_MUX_TIMEOUT_SECONDS // 60} minutes"
                 )
                 continue
+            except RuntimeError:
+                with suppress(OSError):
+                    mux_output_path.unlink()
+                raise
             if result.returncode == 0:
                 preservation_warnings: list[str] = []
                 try:

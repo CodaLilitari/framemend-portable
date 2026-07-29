@@ -16,8 +16,14 @@ os.environ.setdefault("YOLO_CONFIG_DIR", str(_YOLO_CONFIG_ROOT))
 
 import gradio_app  # noqa: E402
 from sorawm.core import AudioMergeError  # noqa: E402
-from sorawm.schemas import CleanerType, MaskCoverage, PostProcess  # noqa: E402
-from sorawm.seedvr2 import SeedVR2Outcome  # noqa: E402
+from sorawm.nvidia_vsr import NvidiaVSROutcome  # noqa: E402
+from sorawm.schemas import (  # noqa: E402
+    CleanerType,
+    MaskCoverage,
+    NvidiaVSRQuality,
+    NvidiaVSRTarget,
+    PostProcess,
+)
 from sorawm.web_i18n import tr, validate_translations  # noqa: E402
 
 
@@ -111,7 +117,7 @@ class GradioAppTests(unittest.TestCase):
                     tr(language, "mask_coverage_label"),
                 )
 
-    def test_seedvr2_postprocess_is_opt_in_and_all_locales_keep_stable_values(self):
+    def test_nvidia_vsr_postprocess_is_opt_in_and_all_locales_keep_stable_values(self):
         components = gradio_app.demo.get_config_file()["components"]
         postprocess_radios = [
             component
@@ -132,12 +138,12 @@ class GradioAppTests(unittest.TestCase):
                     [value for _, value in choices],
                     [
                         PostProcess.NONE.value,
-                        PostProcess.SEEDVR2_7B_FP8.value,
+                        PostProcess.NVIDIA_VSR.value,
                     ],
                 )
                 self.assertEqual(
                     choices[1][0],
-                    tr(language, "postprocess_seedvr2"),
+                    tr(language, "postprocess_nvidia"),
                 )
 
                 updates = gradio_app.update_ui_language(
@@ -145,19 +151,39 @@ class GradioAppTests(unittest.TestCase):
                     CleanerType.LAMA.value,
                     "source_faithful",
                     False,
-                    PostProcess.SEEDVR2_7B_FP8.value,
+                    PostProcess.NVIDIA_VSR.value,
                 )
                 postprocess_update = updates[5]
                 self.assertEqual(
                     postprocess_update["value"],
-                    PostProcess.SEEDVR2_7B_FP8.value,
+                    PostProcess.NVIDIA_VSR.value,
                 )
                 self.assertEqual(
                     postprocess_update["label"],
                     tr(language, "postprocess_label"),
                 )
                 self.assertEqual(
-                    updates[11]["value"],
+                    [value for _, value in gradio_app._nvidia_target_choices(language)],
+                    [target.value for target in NvidiaVSRTarget],
+                )
+                self.assertEqual(
+                    [value for _, value in gradio_app._nvidia_quality_choices(language)],
+                    [
+                        NvidiaVSRQuality.HIGH_BITRATE_HIGH.value,
+                        NvidiaVSRQuality.HIGH_BITRATE_ULTRA.value,
+                        NvidiaVSRQuality.HIGH.value,
+                    ],
+                )
+                self.assertEqual(
+                    updates[6]["value"],
+                    NvidiaVSRTarget.UHD.value,
+                )
+                self.assertEqual(
+                    updates[7]["value"],
+                    NvidiaVSRQuality.HIGH_BITRATE_HIGH.value,
+                )
+                self.assertEqual(
+                    updates[14]["value"],
                     tr(language, "stop_button"),
                 )
 
@@ -172,6 +198,14 @@ class GradioAppTests(unittest.TestCase):
             stop_buttons[0]["props"]["value"],
             tr("en", "stop_button"),
         )
+        hidden_updates = gradio_app._nvidia_control_visibility(
+            PostProcess.NONE.value
+        )
+        visible_updates = gradio_app._nvidia_control_visibility(
+            PostProcess.NVIDIA_VSR.value
+        )
+        self.assertTrue(all(update["visible"] is False for update in hidden_updates))
+        self.assertTrue(all(update["visible"] is True for update in visible_updates))
 
     def test_stop_request_sets_out_of_band_event_and_returns_localized_status(self):
         gradio_app._BATCH_CANCEL_EVENT.clear()
@@ -490,7 +524,7 @@ class GradioAppTests(unittest.TestCase):
             )
             self.assertTrue(progress.calls)
 
-    def test_default_none_batch_does_not_release_or_start_seedvr2(self):
+    def test_default_none_batch_does_not_release_or_start_nvidia_vsr(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             input_path = root / "native.mp4"
@@ -507,7 +541,7 @@ class GradioAppTests(unittest.TestCase):
                 patch.object(gradio_app.processor, "release") as release,
                 patch.object(
                     gradio_app,
-                    "_prepare_postprocess_model_pack",
+                    "_prepare_postprocess_runtime",
                 ) as prepare_postprocess,
             ):
                 updates = list(
@@ -522,7 +556,7 @@ class GradioAppTests(unittest.TestCase):
         release.assert_not_called()
         prepare_postprocess.assert_not_called()
 
-    def test_seedvr2_batch_is_two_phase_and_streams_separate_derivatives(self):
+    def test_nvidia_vsr_batch_is_two_phase_and_streams_separate_derivatives(self):
         events = []
 
         class RecordingCleaner(_SuccessfulCleaner):
@@ -550,7 +584,7 @@ class GradioAppTests(unittest.TestCase):
                         }
                     )
                 job.output_path.write_bytes(b"benign-upscaled-placeholder")
-                yield SeedVR2Outcome(
+                yield NvidiaVSROutcome(
                     job=job,
                     output_path=job.output_path,
                 )
@@ -577,25 +611,26 @@ class GradioAppTests(unittest.TestCase):
                 ) as release,
                 patch.object(
                     gradio_app,
-                    "_prepare_postprocess_model_pack",
+                    "_prepare_postprocess_runtime",
                     side_effect=lambda *args, **kwargs: events.append("prepare"),
                 ) as prepare,
                 patch(
-                    "sorawm.seedvr2.seedvr2_candidate",
+                    "sorawm.nvidia_vsr.nvidia_vsr_candidate",
                     return_value=(
                         True,
                         SimpleNamespace(short_edge=704),
                     ),
                 ),
                 patch(
-                    "sorawm.seedvr2.run_seedvr2_batch",
+                    "sorawm.nvidia_vsr.run_nvidia_vsr_batch",
                     side_effect=fake_upscale,
                 ),
             ):
                 updates = list(
                     gradio_app.process_batch_videos(
                         inputs,
-                        postprocess=PostProcess.SEEDVR2_7B_FP8.value,
+                        postprocess=PostProcess.NVIDIA_VSR.value,
+                        accept_nvidia_terms=True,
                         progress=_ProgressRecorder(),
                     )
                 )
@@ -628,7 +663,7 @@ class GradioAppTests(unittest.TestCase):
             release.assert_called_once_with()
             prepare.assert_called_once()
 
-    def test_seedvr2_setup_failure_preserves_every_native_clean_output(self):
+    def test_nvidia_vsr_setup_failure_preserves_every_native_clean_output(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             input_path = root / "setup-failure.mp4"
@@ -642,7 +677,7 @@ class GradioAppTests(unittest.TestCase):
                 ),
                 patch.object(gradio_app.processor, "release"),
                 patch(
-                    "sorawm.seedvr2.seedvr2_candidate",
+                    "sorawm.nvidia_vsr.nvidia_vsr_candidate",
                     return_value=(
                         True,
                         SimpleNamespace(short_edge=704),
@@ -650,17 +685,18 @@ class GradioAppTests(unittest.TestCase):
                 ),
                 patch.object(
                     gradio_app,
-                    "_prepare_postprocess_model_pack",
+                    "_prepare_postprocess_runtime",
                     side_effect=RuntimeError("offline setup failed"),
                 ),
                 patch(
-                    "sorawm.seedvr2.run_seedvr2_batch",
+                    "sorawm.nvidia_vsr.run_nvidia_vsr_batch",
                 ) as run_upscale,
             ):
                 updates = list(
                     gradio_app.process_batch_videos(
                         [str(input_path)],
-                        postprocess=PostProcess.SEEDVR2_7B_FP8.value,
+                        postprocess=PostProcess.NVIDIA_VSR.value,
+                        accept_nvidia_terms=True,
                         progress=_ProgressRecorder(),
                     )
                 )
@@ -671,7 +707,7 @@ class GradioAppTests(unittest.TestCase):
             self.assertIn("offline setup failed", updates[-1][2])
             run_upscale.assert_not_called()
 
-    def test_seedvr2_on_cpu_fails_before_loading_or_running_a_cleaner(self):
+    def test_nvidia_vsr_on_cpu_fails_before_loading_or_running_a_cleaner(self):
         cleaner = Mock()
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -693,7 +729,7 @@ class GradioAppTests(unittest.TestCase):
                 updates = list(
                     gradio_app.process_batch_videos(
                         [str(input_path)],
-                        postprocess=PostProcess.SEEDVR2_7B_FP8.value,
+                        postprocess=PostProcess.NVIDIA_VSR.value,
                         progress=_ProgressRecorder(),
                     )
                 )
@@ -705,7 +741,44 @@ class GradioAppTests(unittest.TestCase):
         cleaner.run.assert_not_called()
         release.assert_not_called()
 
-    def test_seedvr2_item_failure_preserves_clean_and_continues(self):
+    def test_nvidia_vsr_terms_are_required_before_cleaning_on_first_use(self):
+        cleaner = Mock()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "terms-gated.mp4"
+            input_path.write_bytes(b"benign-placeholder")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch(
+                    "gradio_app.torch.cuda.is_available",
+                    return_value=True,
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.inspect_nvidia_vfx_runtime",
+                    return_value=SimpleNamespace(ready=False),
+                ),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                    return_value=cleaner,
+                ) as get_sora_wm,
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        postprocess=PostProcess.NVIDIA_VSR.value,
+                        accept_nvidia_terms=False,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+        self.assertTrue(updates)
+        self.assertTrue(all(update[0] == [] for update in updates))
+        self.assertIn("NVIDIA", updates[-1][2])
+        get_sora_wm.assert_not_called()
+        cleaner.run.assert_not_called()
+
+    def test_nvidia_vsr_item_failure_preserves_clean_and_continues(self):
         def failed_upscale(
             jobs,
             *,
@@ -714,7 +787,7 @@ class GradioAppTests(unittest.TestCase):
         ):
             self.assertIs(cancel_event, gradio_app._BATCH_CANCEL_EVENT)
             for job in jobs:
-                yield SeedVR2Outcome(job=job, error="simulated worker failure")
+                yield NvidiaVSROutcome(job=job, error="simulated worker failure")
 
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -728,23 +801,24 @@ class GradioAppTests(unittest.TestCase):
                     return_value=_SuccessfulCleaner(),
                 ),
                 patch.object(gradio_app.processor, "release"),
-                patch.object(gradio_app, "_prepare_postprocess_model_pack"),
+                patch.object(gradio_app, "_prepare_postprocess_runtime"),
                 patch(
-                    "sorawm.seedvr2.seedvr2_candidate",
+                    "sorawm.nvidia_vsr.nvidia_vsr_candidate",
                     return_value=(
                         True,
                         SimpleNamespace(short_edge=704),
                     ),
                 ),
                 patch(
-                    "sorawm.seedvr2.run_seedvr2_batch",
+                    "sorawm.nvidia_vsr.run_nvidia_vsr_batch",
                     side_effect=failed_upscale,
                 ),
             ):
                 updates = list(
                     gradio_app.process_batch_videos(
                         [str(input_path)],
-                        postprocess=PostProcess.SEEDVR2_7B_FP8.value,
+                        postprocess=PostProcess.NVIDIA_VSR.value,
+                        accept_nvidia_terms=True,
                         progress=_ProgressRecorder(),
                     )
                 )

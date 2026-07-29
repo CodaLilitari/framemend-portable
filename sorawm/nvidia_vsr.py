@@ -1,0 +1,1762 @@
+"""Optional NVIDIA VFX Video Super Resolution post-processing.
+
+The proprietary NVIDIA runtime is deliberately kept out of the portable
+application itself.  A user who selects this post-process must explicitly
+accept NVIDIA's current terms before the exact, pinned Windows wheel is
+downloaded into ``user_data/runtime``.  Inference runs in a child process so
+all native and CUDA allocations are released when a batch ends or is stopped.
+"""
+
+from __future__ import annotations
+
+import ctypes
+import hashlib
+import importlib.metadata
+import json
+import os
+import platform
+import queue
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from collections import deque
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import suppress
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from fractions import Fraction
+from pathlib import Path
+from uuid import uuid4
+
+from loguru import logger
+
+from sorawm.configs import FFMPEG_DIR_PATH, ROOT
+from sorawm.core import AudioMergeError, SoraWM, _reserve_staging_path
+from sorawm.utils.ffmpeg_utils import (
+    get_ffmpeg_executable,
+    get_ffprobe_executable,
+)
+
+NVIDIA_VFX_VERSION = "0.1.0.1"
+NVIDIA_VFX_WHEEL_FILENAME = (
+    "nvidia_vfx-0.1.0.1-cp312-abi3-win_amd64.whl"
+)
+NVIDIA_VFX_WHEEL_URL = (
+    "https://pypi.nvidia.com/nvidia-vfx/"
+    "nvidia_vfx-0.1.0.1-cp312-abi3-win_amd64.whl"
+)
+NVIDIA_VFX_WHEEL_SHA256 = (
+    "b6cfaff5f435ad18329a1e1c1ac3ceb36f2aa6cfb0774d271c0bcc3aeaf31c53"
+)
+NVIDIA_VFX_WHEEL_SIZE = 490_396_952
+
+NVIDIA_TERMS = {
+    "nvidia_software_license_agreement": {
+        "last_modified": "2026-05-07",
+        "url": (
+            "https://www.nvidia.com/en-us/agreements/enterprise-software/"
+            "nvidia-software-license-agreement/"
+        ),
+    },
+    "ai_product_terms": {
+        "last_modified": "2026-04-15",
+        "url": (
+            "https://www.nvidia.com/en-us/agreements/enterprise-software/"
+            "product-specific-terms-for-ai-products/"
+        ),
+    },
+    "nvidia_open_model_license": {
+        "last_modified": "2025-10-24",
+        "url": (
+            "https://www.nvidia.com/en-us/agreements/enterprise-software/"
+            "nvidia-open-model-license/"
+        ),
+    },
+}
+
+_USER_DATA_ROOT = ROOT / "user_data"
+_RUNTIME_ROOT = _USER_DATA_ROOT / "runtime" / "nvidia_vfx"
+_CACHE_ROOT = _USER_DATA_ROOT / "cache" / "nvidia-vfx"
+_ACCEPTANCE_FILENAME = ".sorawm-nvidia-terms.json"
+_EVENT_PREFIX = "SORAWM_EVENT "
+_WORKER_SILENCE_TIMEOUT_SECONDS = 600
+_RECOVERY_REMUX_TIMEOUT_SECONDS = 300
+_INSTALL_TIMEOUT_SECONDS = 1_800
+_VALID_TARGETS = frozenset(
+    {"fhd", "qhd", "uhd", "1.5x", "2x", "3x", "4x"}
+)
+_VALID_QUALITIES = frozenset(
+    {"high", "high_bitrate_high", "high_bitrate_ultra"}
+)
+_TARGET_ENVELOPES = {
+    "fhd": (1080, 1920),
+    "qhd": (1440, 2560),
+    "uhd": (2160, 3840),
+}
+_TARGET_ALIASES = {
+    "1080p": "fhd",
+    "full_hd": "fhd",
+    "fullhd": "fhd",
+    "1440p": "qhd",
+    "2k": "qhd",
+    "2160p": "uhd",
+    "4k": "uhd",
+    "1.5": "1.5x",
+    "2": "2x",
+    "3": "3x",
+    "4": "4x",
+}
+_QUALITY_ALIASES = {
+    "clean_high": "high_bitrate_high",
+    "clean_ultra": "high_bitrate_ultra",
+    "ultra": "high_bitrate_ultra",
+}
+
+
+class NvidiaVSRError(RuntimeError):
+    """Raised when runtime preparation or a validated VSR derivative fails."""
+
+
+@dataclass(frozen=True, slots=True)
+class VideoProbe:
+    path: Path
+    width: int
+    height: int
+    fps: float
+    nominal_fps: float
+    duration: float
+    frames: int | None
+    audio_streams: int
+    ancillary_streams: int
+    pixel_format: str
+    bits_per_raw_sample: int | None
+    color_transfer: str
+    color_primaries: str
+    color_space: str
+    color_range: str = ""
+    sample_aspect_ratio: str = "1:1"
+    rotation_degrees: float = 0.0
+
+    @property
+    def short_edge(self) -> int:
+        return min(self.width, self.height)
+
+    @property
+    def long_edge(self) -> int:
+        return max(self.width, self.height)
+
+    @property
+    def probable_vfr(self) -> bool:
+        if self.fps <= 0 or self.nominal_fps <= 0:
+            return False
+        return (
+            abs(self.fps - self.nominal_fps)
+            / max(self.fps, self.nominal_fps)
+            > 0.001
+        )
+
+    @property
+    def is_sdr_8bit(self) -> bool:
+        pixel_format = self.pixel_format.casefold()
+        transfer = self.color_transfer.casefold()
+        primaries = self.color_primaries.casefold()
+        color_space = self.color_space.casefold()
+        high_bit_markers = (
+            "p010",
+            "p012",
+            "p016",
+            "p210",
+            "p212",
+            "p216",
+            "p410",
+            "p412",
+            "p416",
+            "rgb48",
+            "rgba64",
+            "gray10",
+            "gray12",
+            "gray16",
+        )
+        if any(marker in pixel_format for marker in high_bit_markers):
+            return False
+        if any(
+            marker in pixel_format
+            for marker in (
+                "p9le",
+                "p9be",
+                "p10le",
+                "p10be",
+                "p12le",
+                "p12be",
+                "p14le",
+                "p14be",
+                "p16le",
+                "p16be",
+            )
+        ):
+            return False
+        if (
+            self.bits_per_raw_sample is not None
+            and self.bits_per_raw_sample > 8
+        ):
+            return False
+        return (
+            transfer not in {"smpte2084", "arib-std-b67"}
+            and primaries != "bt2020"
+            and color_space not in {"bt2020nc", "bt2020c"}
+        )
+
+    @property
+    def has_square_pixels(self) -> bool:
+        value = self.sample_aspect_ratio.strip().casefold()
+        if value in {"", "n/a", "unknown", "0:1", "0/1"}:
+            return True
+        try:
+            return Fraction(value.replace(":", "/")) == 1
+        except (ValueError, ZeroDivisionError):
+            return False
+
+    @property
+    def has_rotation(self) -> bool:
+        normalized = self.rotation_degrees % 360.0
+        return min(normalized, 360.0 - normalized) > 0.01
+
+
+@dataclass(frozen=True, slots=True)
+class NvidiaVFXRuntimeStatus:
+    ready: bool
+    reason: str
+    runtime_root: Path
+    installed_version: str | None = None
+    terms_current: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class NvidiaVSRJob:
+    token: str
+    input_path: Path
+    output_path: Path
+    target: str = "uhd"
+    quality: str = "high_bitrate_high"
+
+
+@dataclass(frozen=True, slots=True)
+class NvidiaVSROutcome:
+    job: NvidiaVSRJob
+    output_path: Path | None = None
+    error: str | None = None
+    warning: str | None = None
+
+    @property
+    def success(self) -> bool:
+        return self.output_path is not None and self.error is None
+
+
+NvidiaVSREventCallback = Callable[[dict[str, object]], None]
+NvidiaVFXProgressCallback = Callable[[dict[str, object]], None]
+
+
+def _normalize_target(target: str) -> str:
+    normalized = str(target).strip().casefold().replace(" ", "_")
+    normalized = _TARGET_ALIASES.get(normalized, normalized)
+    if normalized not in _VALID_TARGETS:
+        choices = ", ".join(sorted(_VALID_TARGETS))
+        raise NvidiaVSRError(
+            f"Unknown NVIDIA VSR target {target!r}; choose one of {choices}"
+        )
+    return normalized
+
+
+def _normalize_quality(quality: str) -> str:
+    normalized = str(quality).strip().casefold().replace("-", "_")
+    normalized = _QUALITY_ALIASES.get(normalized, normalized)
+    if normalized not in _VALID_QUALITIES:
+        choices = ", ".join(sorted(_VALID_QUALITIES))
+        raise NvidiaVSRError(
+            f"Unknown NVIDIA VSR quality {quality!r}; choose one of {choices}"
+        )
+    return normalized
+
+
+def _parse_rate(value: object) -> float:
+    if value in (None, "", "N/A", "0/0"):
+        return 0.0
+    try:
+        return float(Fraction(str(value)))
+    except (ValueError, ZeroDivisionError):
+        return 0.0
+
+
+def _parse_frame_count(stream: dict[str, object]) -> int | None:
+    for key in ("nb_read_frames", "nb_frames"):
+        value = stream.get(key)
+        if value not in (None, "", "N/A"):
+            with suppress(TypeError, ValueError):
+                count = int(str(value))
+                if count > 0:
+                    return count
+    return None
+
+
+def _optional_int(value: object) -> int | None:
+    if value in (None, "", "N/A", "0"):
+        return None
+    with suppress(TypeError, ValueError):
+        number = int(str(value))
+        if number > 0:
+            return number
+    return None
+
+
+def _parse_rotation(stream: dict[str, object]) -> float:
+    candidates: list[object] = []
+    tags = stream.get("tags")
+    if isinstance(tags, dict):
+        candidates.append(tags.get("rotate"))
+    side_data = stream.get("side_data_list")
+    if isinstance(side_data, list):
+        candidates.extend(
+            item.get("rotation")
+            for item in side_data
+            if isinstance(item, dict)
+        )
+    for value in candidates:
+        if value not in (None, "", "N/A"):
+            with suppress(TypeError, ValueError):
+                return float(value)
+    return 0.0
+
+
+def _effective_color_matrix(details: VideoProbe) -> str:
+    """Choose an explicit FFmpeg conversion matrix for SDR RGB piping."""
+    color_space = details.color_space.strip().casefold()
+    if color_space == "bt709":
+        return "bt709"
+    if color_space in {"smpte170m", "bt470bg", "fcc"}:
+        return "bt601"
+    if color_space == "smpte240m":
+        return "smpte240m"
+    # FFmpeg commonly omits tags on generated H.264. Use the conventional
+    # HD/SD split instead of allowing swscale to make an implicit choice.
+    if details.width >= 1280 or details.height > 576:
+        return "bt709"
+    return "bt601"
+
+
+def _effective_color_range(details: VideoProbe) -> str:
+    """Normalize FFprobe range names for FFmpeg's scale filter."""
+    color_range = details.color_range.strip().casefold()
+    if color_range in {"pc", "jpeg", "full"}:
+        return "pc"
+    if color_range in {"tv", "mpeg", "limited"}:
+        return "tv"
+    pixel_format = details.pixel_format.strip().casefold()
+    return "pc" if pixel_format.startswith(("rgb", "bgr", "gbr")) else "tv"
+
+
+def probe_video(
+    path: Path,
+    *,
+    count_frames: bool = False,
+    cancel_event: threading.Event | None = None,
+) -> VideoProbe:
+    """Probe timing, format, bit depth, and stream topology with FFprobe."""
+    path = Path(path).resolve()
+    command = [get_ffprobe_executable(), "-v", "error"]
+    if count_frames:
+        command.append("-count_frames")
+    command.extend(
+        ["-show_streams", "-show_format", "-of", "json", str(path)]
+    )
+    result = _run_cancelable(
+        command,
+        timeout=300,
+        cancel_event=cancel_event,
+        cancellation_message="NVIDIA VSR post-process was stopped",
+        timeout_message=f"FFprobe timed out while validating {path.name}",
+    )
+    if result.returncode != 0:
+        error = result.stderr.strip()
+        raise NvidiaVSRError(
+            f"FFprobe could not validate {path.name}: "
+            f"{error or 'unknown error'}"
+        )
+    try:
+        payload = json.loads(result.stdout)
+        streams = payload["streams"]
+        video_streams = [
+            stream
+            for stream in streams
+            if stream.get("codec_type") == "video"
+            and not stream.get("disposition", {}).get("attached_pic")
+        ]
+        if len(video_streams) != 1:
+            raise ValueError(
+                f"expected one usable video stream, found {len(video_streams)}"
+            )
+        video = video_streams[0]
+        width = int(video["width"])
+        height = int(video["height"])
+        fps = _parse_rate(video.get("avg_frame_rate"))
+        nominal_fps = _parse_rate(video.get("r_frame_rate"))
+        if fps <= 0:
+            fps = nominal_fps
+        duration_value = video.get("duration")
+        if duration_value in (None, "", "N/A"):
+            duration_value = payload.get("format", {}).get("duration")
+        duration = float(duration_value)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise NvidiaVSRError(
+            f"FFprobe returned incomplete video data for {path.name}: {exc}"
+        ) from exc
+    if width <= 0 or height <= 0 or fps <= 0 or duration <= 0:
+        raise NvidiaVSRError(f"{path.name} has invalid dimensions or timing")
+
+    return VideoProbe(
+        path=path,
+        width=width,
+        height=height,
+        fps=fps,
+        nominal_fps=nominal_fps or fps,
+        duration=duration,
+        frames=_parse_frame_count(video),
+        audio_streams=sum(
+            stream.get("codec_type") == "audio" for stream in streams
+        ),
+        ancillary_streams=sum(
+            (
+                stream.get("codec_type")
+                in {"subtitle", "data", "attachment"}
+                or (
+                    stream.get("codec_type") == "video"
+                    and stream.get("disposition", {}).get("attached_pic")
+                )
+            )
+            for stream in streams
+        ),
+        pixel_format=str(video.get("pix_fmt") or ""),
+        bits_per_raw_sample=_optional_int(video.get("bits_per_raw_sample")),
+        color_transfer=str(video.get("color_transfer") or ""),
+        color_primaries=str(video.get("color_primaries") or ""),
+        color_space=str(video.get("color_space") or ""),
+        color_range=str(video.get("color_range") or ""),
+        sample_aspect_ratio=str(video.get("sample_aspect_ratio") or "1:1"),
+        rotation_degrees=_parse_rotation(video),
+    )
+
+
+def _even_floor(value: float) -> int:
+    return max(2, int(value) // 2 * 2)
+
+
+def target_dimensions(
+    details: VideoProbe,
+    target: str = "uhd",
+) -> tuple[int, int, float]:
+    """Return even, aspect-preserving output dimensions with at most 4x scale."""
+    normalized = _normalize_target(target)
+    if normalized in _TARGET_ENVELOPES:
+        target_short, target_long = _TARGET_ENVELOPES[normalized]
+        scale = min(
+            target_short / details.short_edge,
+            target_long / details.long_edge,
+            4.0,
+        )
+    else:
+        scale = min(float(normalized.removesuffix("x")), 4.0)
+
+    if scale <= 1.0:
+        return details.width, details.height, scale
+    output_width = _even_floor(details.width * scale)
+    output_height = _even_floor(details.height * scale)
+    actual_scale = min(
+        output_width / details.width,
+        output_height / details.height,
+    )
+    if actual_scale > 4.0:
+        output_width = _even_floor(details.width * 4.0)
+        output_height = _even_floor(details.height * 4.0)
+        actual_scale = min(
+            output_width / details.width,
+            output_height / details.height,
+        )
+    return output_width, output_height, actual_scale
+
+
+def nvidia_vsr_candidate(
+    path: Path,
+    target: str = "uhd",
+    *,
+    cancel_event: threading.Event | None = None,
+) -> tuple[bool, VideoProbe]:
+    """Return whether this SDR/CFR input can be enlarged by the target."""
+    details = probe_video(path, cancel_event=cancel_event)
+    output_width, output_height, _ = target_dimensions(details, target)
+    return (
+        details.is_sdr_8bit
+        and not details.probable_vfr
+        and details.has_square_pixels
+        and not details.has_rotation
+        and (output_width > details.width or output_height > details.height)
+    ), details
+
+
+def _acceptance_payload() -> dict[str, object]:
+    return {
+        "schema": 1,
+        "package": "nvidia-vfx",
+        "package_version": NVIDIA_VFX_VERSION,
+        "wheel_sha256": NVIDIA_VFX_WHEEL_SHA256,
+        "terms": NVIDIA_TERMS,
+    }
+
+
+def _read_acceptance(runtime_root: Path) -> dict[str, object] | None:
+    marker = runtime_root / _ACCEPTANCE_FILENAME
+    try:
+        payload = json.loads(marker.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _terms_are_current(payload: dict[str, object] | None) -> bool:
+    if payload is None:
+        return False
+    expected = _acceptance_payload()
+    if not all(
+        payload.get(key) == expected[key]
+        for key in ("schema", "package", "package_version", "wheel_sha256", "terms")
+    ):
+        return False
+    accepted_at = payload.get("accepted_at_utc")
+    if not isinstance(accepted_at, str):
+        return False
+    try:
+        accepted_time = datetime.fromisoformat(accepted_at)
+    except ValueError:
+        return False
+    return accepted_time.tzinfo is not None
+
+
+def _installed_version(runtime_root: Path) -> str | None:
+    try:
+        distributions = importlib.metadata.distributions(path=[runtime_root])
+        for distribution in distributions:
+            name = (distribution.metadata.get("Name") or "").casefold()
+            if name.replace("_", "-") == "nvidia-vfx":
+                return distribution.version
+    except (OSError, ValueError):
+        return None
+    return None
+
+
+def inspect_nvidia_vfx_runtime() -> NvidiaVFXRuntimeStatus:
+    """Inspect the private optional runtime without importing native libraries."""
+    runtime_root = _RUNTIME_ROOT.resolve()
+    if not runtime_root.is_dir():
+        return NvidiaVFXRuntimeStatus(
+            ready=False,
+            reason="NVIDIA VFX runtime has not been installed",
+            runtime_root=runtime_root,
+        )
+    package_root = runtime_root / "nvvfx"
+    if not package_root.is_dir():
+        return NvidiaVFXRuntimeStatus(
+            ready=False,
+            reason="NVIDIA VFX runtime is incomplete (nvvfx is missing)",
+            runtime_root=runtime_root,
+        )
+    version = _installed_version(runtime_root)
+    if version != NVIDIA_VFX_VERSION:
+        return NvidiaVFXRuntimeStatus(
+            ready=False,
+            reason=(
+                "NVIDIA VFX runtime version is missing or does not match "
+                f"the pinned {NVIDIA_VFX_VERSION}"
+            ),
+            runtime_root=runtime_root,
+            installed_version=version,
+        )
+    terms_current = _terms_are_current(_read_acceptance(runtime_root))
+    if not terms_current:
+        return NvidiaVFXRuntimeStatus(
+            ready=False,
+            reason=(
+                "NVIDIA terms have not been accepted for this pinned runtime"
+            ),
+            runtime_root=runtime_root,
+            installed_version=version,
+            terms_current=False,
+        )
+    return NvidiaVFXRuntimeStatus(
+        ready=True,
+        reason="NVIDIA VFX runtime is ready",
+        runtime_root=runtime_root,
+        installed_version=version,
+        terms_current=True,
+    )
+
+
+def _emit_progress(
+    callback: NvidiaVFXProgressCallback | None,
+    event: str,
+    **values: object,
+) -> None:
+    if callback is not None:
+        callback({"event": event, **values})
+
+
+def _sha256_and_size(path: Path) -> tuple[str, int]:
+    digest = hashlib.sha256()
+    size = 0
+    with path.open("rb") as source:
+        while chunk := source.read(8 * 1024 * 1024):
+            digest.update(chunk)
+            size += len(chunk)
+    return digest.hexdigest(), size
+
+
+def _verified_cached_wheel() -> Path | None:
+    wheel_path = _CACHE_ROOT / NVIDIA_VFX_WHEEL_FILENAME
+    if not wheel_path.is_file():
+        return None
+    digest, size = _sha256_and_size(wheel_path)
+    if size == NVIDIA_VFX_WHEEL_SIZE and digest == NVIDIA_VFX_WHEEL_SHA256:
+        return wheel_path
+    with suppress(OSError):
+        wheel_path.unlink()
+    return None
+
+
+def _download_wheel(
+    *,
+    progress_callback: NvidiaVFXProgressCallback | None,
+    cancel_event: threading.Event | None,
+) -> Path:
+    cached = _verified_cached_wheel()
+    if cached is not None:
+        _emit_progress(
+            progress_callback,
+            "runtime_download_complete",
+            bytes=NVIDIA_VFX_WHEEL_SIZE,
+            total=NVIDIA_VFX_WHEEL_SIZE,
+            cached=True,
+        )
+        return cached
+
+    _CACHE_ROOT.mkdir(parents=True, exist_ok=True)
+    destination = _CACHE_ROOT / NVIDIA_VFX_WHEEL_FILENAME
+    partial = destination.with_suffix(destination.suffix + ".part")
+    existing = partial.stat().st_size if partial.is_file() else 0
+    if existing > NVIDIA_VFX_WHEEL_SIZE:
+        partial.unlink()
+        existing = 0
+    elif existing == NVIDIA_VFX_WHEEL_SIZE:
+        digest, _ = _sha256_and_size(partial)
+        if digest == NVIDIA_VFX_WHEEL_SHA256:
+            os.replace(partial, destination)
+            _emit_progress(
+                progress_callback,
+                "runtime_download_complete",
+                bytes=existing,
+                total=NVIDIA_VFX_WHEEL_SIZE,
+                cached=True,
+            )
+            return destination
+        partial.unlink()
+        existing = 0
+
+    request = urllib.request.Request(
+        NVIDIA_VFX_WHEEL_URL,
+        headers={
+            "User-Agent": "SoraWatermarkCleaner-NvidiaVFX/1",
+            **({"Range": f"bytes={existing}-"} if existing else {}),
+        },
+    )
+    _emit_progress(
+        progress_callback,
+        "runtime_download_start",
+        bytes=existing,
+        total=NVIDIA_VFX_WHEEL_SIZE,
+        url=NVIDIA_VFX_WHEEL_URL,
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            status = getattr(response, "status", response.getcode())
+            append = bool(existing and status == 206)
+            if existing and not append:
+                existing = 0
+            mode = "ab" if append else "wb"
+            downloaded = existing
+            last_report = 0.0
+            with partial.open(mode) as output:
+                while True:
+                    if cancel_event is not None and cancel_event.is_set():
+                        raise NvidiaVSRError(
+                            "NVIDIA VFX runtime download was stopped"
+                        )
+                    chunk = response.read(4 * 1024 * 1024)
+                    if not chunk:
+                        break
+                    output.write(chunk)
+                    downloaded += len(chunk)
+                    now = time.monotonic()
+                    if now - last_report >= 0.25:
+                        _emit_progress(
+                            progress_callback,
+                            "runtime_download_progress",
+                            bytes=downloaded,
+                            total=NVIDIA_VFX_WHEEL_SIZE,
+                        )
+                        last_report = now
+    except NvidiaVSRError:
+        raise
+    except (OSError, urllib.error.URLError) as exc:
+        raise NvidiaVSRError(
+            f"Could not download the pinned NVIDIA VFX runtime: {exc}"
+        ) from exc
+
+    digest, size = _sha256_and_size(partial)
+    if size != NVIDIA_VFX_WHEEL_SIZE:
+        raise NvidiaVSRError(
+            "NVIDIA VFX download is incomplete: "
+            f"expected {NVIDIA_VFX_WHEEL_SIZE} bytes, received {size}"
+        )
+    if digest != NVIDIA_VFX_WHEEL_SHA256:
+        with suppress(OSError):
+            partial.unlink()
+        raise NvidiaVSRError(
+            "NVIDIA VFX download failed SHA-256 verification"
+        )
+    os.replace(partial, destination)
+    _emit_progress(
+        progress_callback,
+        "runtime_download_complete",
+        bytes=size,
+        total=NVIDIA_VFX_WHEEL_SIZE,
+        cached=False,
+    )
+    return destination
+
+
+class _WindowsKillJob:
+    """Kill a child process and every descendant when this handle is closed."""
+
+    _KILL_ON_JOB_CLOSE = 0x00002000
+    _EXTENDED_LIMIT_INFORMATION = 9
+
+    def __init__(self, process: subprocess.Popen[str]):
+        if os.name != "nt":
+            raise OSError("Windows Job Objects are unavailable")
+
+        from ctypes import wintypes
+
+        class _IoCounters(ctypes.Structure):
+            _fields_ = [
+                ("ReadOperationCount", ctypes.c_uint64),
+                ("WriteOperationCount", ctypes.c_uint64),
+                ("OtherOperationCount", ctypes.c_uint64),
+                ("ReadTransferCount", ctypes.c_uint64),
+                ("WriteTransferCount", ctypes.c_uint64),
+                ("OtherTransferCount", ctypes.c_uint64),
+            ]
+
+        class _BasicLimits(ctypes.Structure):
+            _fields_ = [
+                ("PerProcessUserTimeLimit", ctypes.c_int64),
+                ("PerJobUserTimeLimit", ctypes.c_int64),
+                ("LimitFlags", wintypes.DWORD),
+                ("MinimumWorkingSetSize", ctypes.c_size_t),
+                ("MaximumWorkingSetSize", ctypes.c_size_t),
+                ("ActiveProcessLimit", wintypes.DWORD),
+                ("Affinity", ctypes.c_size_t),
+                ("PriorityClass", wintypes.DWORD),
+                ("SchedulingClass", wintypes.DWORD),
+            ]
+
+        class _ExtendedLimits(ctypes.Structure):
+            _fields_ = [
+                ("BasicLimitInformation", _BasicLimits),
+                ("IoInfo", _IoCounters),
+                ("ProcessMemoryLimit", ctypes.c_size_t),
+                ("JobMemoryLimit", ctypes.c_size_t),
+                ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                ("PeakJobMemoryUsed", ctypes.c_size_t),
+            ]
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CreateJobObjectW.argtypes = [
+            ctypes.c_void_p,
+            wintypes.LPCWSTR,
+        ]
+        kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+        kernel32.SetInformationJobObject.argtypes = [
+            wintypes.HANDLE,
+            ctypes.c_int,
+            ctypes.c_void_p,
+            wintypes.DWORD,
+        ]
+        kernel32.SetInformationJobObject.restype = wintypes.BOOL
+        kernel32.AssignProcessToJobObject.argtypes = [
+            wintypes.HANDLE,
+            wintypes.HANDLE,
+        ]
+        kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel32.CloseHandle.restype = wintypes.BOOL
+        handle = kernel32.CreateJobObjectW(None, None)
+        if not handle:
+            raise ctypes.WinError(ctypes.get_last_error())
+        limits = _ExtendedLimits()
+        limits.BasicLimitInformation.LimitFlags = self._KILL_ON_JOB_CLOSE
+        if not kernel32.SetInformationJobObject(
+            handle,
+            self._EXTENDED_LIMIT_INFORMATION,
+            ctypes.byref(limits),
+            ctypes.sizeof(limits),
+        ):
+            kernel32.CloseHandle(handle)
+            raise ctypes.WinError(ctypes.get_last_error())
+        process_handle = wintypes.HANDLE(int(process._handle))  # type: ignore[attr-defined]
+        if not kernel32.AssignProcessToJobObject(handle, process_handle):
+            kernel32.CloseHandle(handle)
+            raise ctypes.WinError(ctypes.get_last_error())
+        self._kernel32 = kernel32
+        self._handle = handle
+
+    def close(self) -> None:
+        handle, self._handle = self._handle, None
+        if handle:
+            self._kernel32.CloseHandle(handle)
+
+
+def _terminate_process_tree(
+    process: subprocess.Popen[str],
+    job_object: _WindowsKillJob | None,
+) -> None:
+    if process.poll() is not None:
+        if job_object is not None:
+            job_object.close()
+        return
+    if job_object is not None:
+        job_object.close()
+        with suppress(subprocess.TimeoutExpired):
+            process.wait(timeout=10)
+            return
+
+    try:
+        import psutil
+
+        parent = psutil.Process(process.pid)
+        descendants = parent.children(recursive=True)
+        for child in descendants:
+            with suppress(psutil.Error):
+                child.terminate()
+        with suppress(psutil.Error):
+            parent.terminate()
+        _, alive = psutil.wait_procs([*descendants, parent], timeout=8)
+        for child in alive:
+            with suppress(psutil.Error):
+                child.kill()
+    except Exception:  # noqa: BLE001 - cleanup must survive optional psutil faults
+        with suppress(OSError):
+            process.terminate()
+    with suppress(subprocess.TimeoutExpired):
+        process.wait(timeout=10)
+    if process.poll() is None:
+        with suppress(OSError):
+            process.kill()
+        with suppress(subprocess.TimeoutExpired):
+            process.wait(timeout=5)
+
+
+def _run_cancelable(
+    command: list[str],
+    *,
+    timeout: int,
+    cancel_event: threading.Event | None,
+    cancellation_message: str = "NVIDIA VFX runtime setup was stopped",
+    timeout_message: str = "NVIDIA VFX runtime setup timed out",
+) -> subprocess.CompletedProcess[str]:
+    if cancel_event is not None and cancel_event.is_set():
+        raise NvidiaVSRError(cancellation_message)
+    creation_flags = 0
+    if os.name == "nt":
+        creation_flags = (
+            getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+            | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        )
+    process = subprocess.Popen(
+        command,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        shell=False,
+        creationflags=creation_flags,
+    )
+    job_object: _WindowsKillJob | None = None
+    if os.name == "nt":
+        with suppress(OSError):
+            job_object = _WindowsKillJob(process)
+    started = time.monotonic()
+    stdout = ""
+    stderr = ""
+    try:
+        while True:
+            try:
+                stdout, stderr = process.communicate(timeout=0.25)
+                break
+            except subprocess.TimeoutExpired:
+                pass
+            if cancel_event is not None and cancel_event.is_set():
+                raise NvidiaVSRError(cancellation_message)
+            if time.monotonic() - started > timeout:
+                raise NvidiaVSRError(timeout_message)
+        return subprocess.CompletedProcess(
+            command,
+            process.returncode,
+            stdout,
+            stderr,
+        )
+    finally:
+        if process.poll() is None:
+            _terminate_process_tree(process, job_object)
+        elif job_object is not None:
+            job_object.close()
+
+
+def _verify_runtime_import(
+    runtime_root: Path,
+    *,
+    cancel_event: threading.Event | None,
+) -> None:
+    script = (
+        "import importlib.metadata as m,json,os,sys;"
+        "from pathlib import Path;"
+        f"root=Path({str(runtime_root)!r});"
+        "sys.path.insert(0,str(root));"
+        "dirs={root,root/'nvvfx',"
+        "*(p.parent for p in (root/'nvvfx').rglob('*.dll'))};"
+        "handles=[os.add_dll_directory(str(p)) for p in dirs "
+        "if hasattr(os,'add_dll_directory') and p.is_dir()];"
+        "from nvvfx import VideoSuperRes;"
+        "version=next((d.version for d in m.distributions(path=[root]) "
+        "if (d.metadata.get('Name') or '').lower().replace('_','-')"
+        "=='nvidia-vfx'),None);"
+        "print('SORAWM_RUNTIME '+json.dumps({'version':version,"
+        "'api':VideoSuperRes.__name__}))"
+    )
+    result = _run_cancelable(
+        [sys.executable, "-I", "-c", script],
+        timeout=300,
+        cancel_event=cancel_event,
+    )
+    marker = next(
+        (
+            line.removeprefix("SORAWM_RUNTIME ")
+            for line in result.stdout.splitlines()
+            if line.startswith("SORAWM_RUNTIME ")
+        ),
+        None,
+    )
+    if result.returncode != 0 or marker is None:
+        detail = (result.stderr or result.stdout).strip()
+        raise NvidiaVSRError(
+            "The installed NVIDIA VFX runtime could not be imported in an "
+            f"isolated process: {detail or 'runtime import failed'}"
+        )
+    try:
+        payload = json.loads(marker)
+    except json.JSONDecodeError as exc:
+        raise NvidiaVSRError(
+            "The NVIDIA VFX runtime import check returned invalid data"
+        ) from exc
+    if payload.get("version") != NVIDIA_VFX_VERSION:
+        raise NvidiaVSRError(
+            "The installed NVIDIA VFX runtime reported an unexpected version"
+        )
+
+
+def _write_acceptance(runtime_root: Path) -> None:
+    payload = {
+        **_acceptance_payload(),
+        "accepted_at_utc": datetime.now(UTC).isoformat(),
+    }
+    marker = runtime_root / _ACCEPTANCE_FILENAME
+    temporary = marker.with_suffix(".json.tmp")
+    temporary.write_text(
+        json.dumps(payload, indent=2, sort_keys=True),
+        encoding="utf-8",
+    )
+    os.replace(temporary, marker)
+
+
+def prepare_nvidia_vfx_runtime(
+    *,
+    accept_terms: bool,
+    progress_callback: NvidiaVFXProgressCallback | None = None,
+    cancel_event: threading.Event | None = None,
+) -> NvidiaVFXRuntimeStatus:
+    """Download, verify, and privately install the pinned NVIDIA runtime."""
+    if not accept_terms:
+        raise NvidiaVSRError(
+            "NVIDIA VFX is proprietary. Accept the linked NVIDIA Software "
+            "License Agreement, AI Product Terms, and Open Model License "
+            "before downloading or using this optional runtime."
+        )
+    if sys.platform != "win32" or platform.machine().casefold() not in {
+        "amd64",
+        "x86_64",
+    }:
+        raise NvidiaVSRError(
+            "The pinned NVIDIA VFX runtime supports 64-bit Windows only"
+        )
+    if sys.implementation.name != "cpython" or sys.version_info < (3, 12):
+        raise NvidiaVSRError(
+            "The pinned NVIDIA VFX runtime requires CPython 3.12 or newer"
+        )
+    if cancel_event is not None and cancel_event.is_set():
+        raise NvidiaVSRError("NVIDIA VFX runtime setup was stopped")
+
+    current = inspect_nvidia_vfx_runtime()
+    if current.installed_version == NVIDIA_VFX_VERSION:
+        _verify_runtime_import(
+            current.runtime_root,
+            cancel_event=cancel_event,
+        )
+        _write_acceptance(current.runtime_root)
+        return inspect_nvidia_vfx_runtime()
+    if current.runtime_root.exists():
+        raise NvidiaVSRError(
+            "An incomplete or different NVIDIA VFX runtime exists at "
+            f"{current.runtime_root}. Remove only that folder, then retry."
+        )
+
+    wheel = _download_wheel(
+        progress_callback=progress_callback,
+        cancel_event=cancel_event,
+    )
+    runtime_parent = current.runtime_root.parent
+    runtime_parent.mkdir(parents=True, exist_ok=True)
+    temporary = runtime_parent / (
+        f".nvidia_vfx.installing-{uuid4().hex[:10]}"
+    )
+    temporary.mkdir()
+    try:
+        _emit_progress(
+            progress_callback,
+            "runtime_install_start",
+            version=NVIDIA_VFX_VERSION,
+        )
+        result = _run_cancelable(
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "install",
+                "--disable-pip-version-check",
+                "--no-deps",
+                "--no-input",
+                "--target",
+                str(temporary),
+                str(wheel),
+            ],
+            timeout=_INSTALL_TIMEOUT_SECONDS,
+            cancel_event=cancel_event,
+        )
+        if result.returncode != 0:
+            detail = (result.stderr or result.stdout).strip()
+            raise NvidiaVSRError(
+                "Could not install the pinned NVIDIA VFX runtime: "
+                f"{detail or 'pip failed'}"
+            )
+        if _installed_version(temporary) != NVIDIA_VFX_VERSION:
+            raise NvidiaVSRError(
+                "The NVIDIA VFX private install has an unexpected version"
+            )
+        _verify_runtime_import(temporary, cancel_event=cancel_event)
+        _write_acceptance(temporary)
+        os.replace(temporary, current.runtime_root)
+        _emit_progress(
+            progress_callback,
+            "runtime_install_complete",
+            version=NVIDIA_VFX_VERSION,
+            runtime_root=str(current.runtime_root),
+        )
+    except Exception:
+        with suppress(OSError):
+            shutil.rmtree(temporary)
+        raise
+    return inspect_nvidia_vfx_runtime()
+
+
+def _validate_source(source: VideoProbe, job: NvidiaVSRJob) -> tuple[int, int]:
+    if source.probable_vfr:
+        raise NvidiaVSRError(
+            f"{job.input_path.name} appears to use variable frame rate; "
+            "NVIDIA VSR currently preserves CFR inputs only"
+        )
+    if not source.is_sdr_8bit:
+        raise NvidiaVSRError(
+            f"{job.input_path.name} is HDR or higher than 8-bit. This first "
+            "NVIDIA VSR integration accepts SDR 8-bit input only."
+        )
+    if source.has_rotation:
+        raise NvidiaVSRError(
+            f"{job.input_path.name} uses rotation/display-matrix metadata. "
+            "This first NVIDIA VSR integration accepts unrotated video only."
+        )
+    if not source.has_square_pixels:
+        raise NvidiaVSRError(
+            f"{job.input_path.name} uses non-square pixels "
+            f"({source.sample_aspect_ratio}). This first NVIDIA VSR "
+            "integration accepts square-pixel video only."
+        )
+    output_width, output_height, _ = target_dimensions(source, job.target)
+    if output_width <= source.width and output_height <= source.height:
+        raise NvidiaVSRError(
+            f"{job.input_path.name} is already {source.width}x{source.height}; "
+            f"target {job.target!r} will not downscale or rewrite it"
+        )
+    return output_width, output_height
+
+
+def _validate_upscaled_video(
+    source: VideoProbe,
+    stage_path: Path,
+    worker_frames: int,
+    expected_width: int,
+    expected_height: int,
+    *,
+    cancel_event: threading.Event | None = None,
+) -> VideoProbe:
+    stage = probe_video(
+        stage_path,
+        count_frames=True,
+        cancel_event=cancel_event,
+    )
+    if stage.audio_streams:
+        raise NvidiaVSRError(
+            "The NVIDIA VSR staging video unexpectedly contains audio"
+        )
+    if stage.probable_vfr:
+        raise NvidiaVSRError("NVIDIA VSR produced variable-rate timing")
+    if stage.has_rotation or not stage.has_square_pixels:
+        raise NvidiaVSRError(
+            "NVIDIA VSR produced unexpected display geometry metadata"
+        )
+    if (stage.width, stage.height) != (expected_width, expected_height):
+        raise NvidiaVSRError(
+            "NVIDIA VSR returned unexpected dimensions "
+            f"{stage.width}x{stage.height}; expected "
+            f"{expected_width}x{expected_height}"
+        )
+    if stage.frames is not None and stage.frames != worker_frames:
+        raise NvidiaVSRError(
+            f"NVIDIA VSR reported {worker_frames} frames but FFprobe found "
+            f"{stage.frames}"
+        )
+    if source.frames is not None and worker_frames != source.frames:
+        raise NvidiaVSRError(
+            f"NVIDIA VSR returned {worker_frames} frames; "
+            f"expected {source.frames}"
+        )
+    fps_tolerance = max(0.001, source.fps * 0.00001)
+    if abs(stage.fps - source.fps) > fps_tolerance:
+        raise NvidiaVSRError(
+            f"NVIDIA VSR changed frame rate from {source.fps:.6f} to "
+            f"{stage.fps:.6f}"
+        )
+    source_duration = (
+        source.frames / source.fps
+        if source.frames is not None
+        else source.duration
+    )
+    stage_duration = (
+        stage.frames / stage.fps
+        if stage.frames is not None
+        else stage.duration
+    )
+    duration_tolerance = max(0.05, 1.5 / source.fps)
+    if abs(stage_duration - source_duration) > duration_tolerance:
+        raise NvidiaVSRError(
+            "NVIDIA VSR changed duration by more than "
+            f"{duration_tolerance:.3f}s"
+        )
+    source_aspect = source.width / source.height
+    stage_aspect = stage.width / stage.height
+    if abs(stage_aspect - source_aspect) / source_aspect > 0.005:
+        raise NvidiaVSRError("NVIDIA VSR changed display aspect ratio")
+    if stage.width / source.width > 4.01 or stage.height / source.height > 4.01:
+        raise NvidiaVSRError("NVIDIA VSR exceeded the supported 4x scale")
+    if _effective_color_range(stage) != _effective_color_range(source):
+        raise NvidiaVSRError("NVIDIA VSR changed the source color range")
+    if _effective_color_matrix(stage) != _effective_color_matrix(source):
+        raise NvidiaVSRError("NVIDIA VSR changed the source color matrix")
+    return stage
+
+
+def _promote_video_only(
+    stage_path: Path,
+    final_path: Path,
+    *,
+    cancel_event: threading.Event | None = None,
+) -> None:
+    stage_path = Path(stage_path)
+    final_path = Path(final_path)
+    if stage_path.suffix.casefold() == final_path.suffix.casefold():
+        stage_path.replace(final_path)
+        return
+    remux_path = _reserve_staging_path(
+        final_path,
+        "nvidia-vsr-recovery",
+        final_path.suffix,
+    )
+    command = [
+        get_ffmpeg_executable(),
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-i",
+        str(stage_path),
+        "-map",
+        "0:v:0",
+        "-map_metadata",
+        "0",
+        "-c:v",
+        "copy",
+    ]
+    if final_path.suffix.casefold() in {".mp4", ".mov"}:
+        command.extend(["-movflags", "+faststart"])
+    command.append(str(remux_path))
+    try:
+        result = _run_cancelable(
+            command,
+            timeout=_RECOVERY_REMUX_TIMEOUT_SECONDS,
+            cancel_event=cancel_event,
+            cancellation_message="NVIDIA VSR post-process was stopped",
+            timeout_message="Video-only recovery remux timed out",
+        )
+    except NvidiaVSRError:
+        with suppress(OSError):
+            remux_path.unlink()
+        raise
+    if result.returncode != 0:
+        error = result.stderr.strip()
+        with suppress(OSError):
+            remux_path.unlink()
+        raise NvidiaVSRError(
+            "Video-only recovery could not create the requested container: "
+            f"{error or 'FFmpeg remux failed'}"
+        )
+    remux_path.replace(final_path)
+    with suppress(OSError):
+        stage_path.unlink()
+
+
+def _promote_with_source_streams(
+    source_path: Path,
+    stage_path: Path,
+    final_path: Path,
+    *,
+    cancel_event: threading.Event | None = None,
+) -> str | None:
+    try:
+        return SoraWM.merge_audio_track(
+            source_path,
+            stage_path,
+            final_path,
+            cancel_event=cancel_event,
+        )
+    except AudioMergeError as exc:
+        recovery_path = Path(exc.recovery_path)
+        _promote_video_only(
+            recovery_path,
+            final_path,
+            cancel_event=cancel_event,
+        )
+        return "Audio or ancillary streams could not be preserved"
+
+
+def _validate_final_video(
+    source: VideoProbe,
+    stage: VideoProbe,
+    final_path: Path,
+    *,
+    cancel_event: threading.Event | None = None,
+) -> str | None:
+    final = probe_video(
+        final_path,
+        count_frames=True,
+        cancel_event=cancel_event,
+    )
+    fps_tolerance = max(0.001, stage.fps * 0.00001)
+    if (final.width, final.height) != (stage.width, stage.height):
+        raise NvidiaVSRError("Final mux changed the upscaled dimensions")
+    if abs(final.fps - stage.fps) > fps_tolerance:
+        raise NvidiaVSRError("Final mux changed the upscaled frame rate")
+    if (
+        _effective_color_range(final) != _effective_color_range(stage)
+        or _effective_color_matrix(final) != _effective_color_matrix(stage)
+    ):
+        raise NvidiaVSRError("Final mux changed the upscaled color signaling")
+    if (
+        stage.frames is not None
+        and final.frames is not None
+        and final.frames != stage.frames
+    ):
+        raise NvidiaVSRError("Final mux changed the upscaled frame count")
+    stage_duration = (
+        stage.frames / stage.fps
+        if stage.frames is not None
+        else stage.duration
+    )
+    final_duration = (
+        final.frames / final.fps
+        if final.frames is not None
+        else final.duration
+    )
+    duration_tolerance = max(0.05, 1.5 / stage.fps)
+    if abs(final_duration - stage_duration) > duration_tolerance:
+        raise NvidiaVSRError("Final mux changed the upscaled video duration")
+
+    warnings: list[str] = []
+    if final.audio_streams < source.audio_streams:
+        warnings.append("one or more source audio streams were omitted")
+    if final.ancillary_streams < source.ancillary_streams:
+        warnings.append("one or more ancillary source streams were omitted")
+    return "; ".join(warnings) if warnings else None
+
+
+def _worker_environment(runtime_root: Path) -> dict[str, str]:
+    environment = os.environ.copy()
+    environment["PYTHONUNBUFFERED"] = "1"
+    environment["PYTHONUTF8"] = "1"
+    environment["PYTHONIOENCODING"] = "utf-8"
+    environment.setdefault(
+        "PYTORCH_CUDA_ALLOC_CONF",
+        "backend:cudaMallocAsync",
+    )
+    environment["PATH"] = (
+        str(FFMPEG_DIR_PATH.resolve())
+        + os.pathsep
+        + environment.get("PATH", "")
+    )
+    # The worker also receives an explicit path argument; this ensures native
+    # dependency lookup sees the private runtime from process start.
+    environment["SORAWM_NVIDIA_VFX_RUNTIME"] = str(runtime_root)
+    return environment
+
+
+def _run_nvidia_vsr_batch_impl(
+    jobs: Sequence[NvidiaVSRJob],
+    *,
+    event_callback: NvidiaVSREventCallback | None = None,
+    cancel_event: threading.Event | None = None,
+) -> Iterator[NvidiaVSROutcome]:
+    if not jobs:
+        return
+    if cancel_event is not None and cancel_event.is_set():
+        raise NvidiaVSRError("NVIDIA VSR post-process was stopped")
+    runtime = inspect_nvidia_vfx_runtime()
+    if not runtime.ready:
+        raise NvidiaVSRError(runtime.reason)
+    worker_script = (
+        ROOT / "scripts" / "portable" / "nvidia_vsr_worker.py"
+    )
+    if not worker_script.is_file():
+        raise NvidiaVSRError(f"NVIDIA VSR worker is missing: {worker_script}")
+
+    prepared: list[
+        tuple[NvidiaVSRJob, VideoProbe, Path, int, int, str]
+    ] = []
+    preparation_failures: list[NvidiaVSROutcome] = []
+    for job in jobs:
+        try:
+            if job.input_path.resolve() == job.output_path.resolve():
+                raise NvidiaVSRError(
+                    "NVIDIA VSR output must be separate from the cleaned input"
+                )
+            quality = _normalize_quality(job.quality)
+            source = probe_video(
+                job.input_path,
+                count_frames=True,
+                cancel_event=cancel_event,
+            )
+            output_width, output_height = _validate_source(source, job)
+            stage_path = _reserve_staging_path(
+                job.output_path,
+                "nvidia-vsr",
+                ".mp4",
+            )
+            prepared.append(
+                (
+                    job,
+                    source,
+                    stage_path,
+                    output_width,
+                    output_height,
+                    quality,
+                )
+            )
+        except Exception as exc:  # noqa: BLE001 - one bad item must not stop batch
+            preparation_failures.append(
+                NvidiaVSROutcome(job=job, error=str(exc))
+            )
+    if not prepared:
+        yield from preparation_failures
+        return
+
+    manifest_path = prepared[0][0].output_path.parent / (
+        f".nvidia-vsr-jobs-{uuid4().hex[:10]}.json"
+    )
+    manifest_temp = manifest_path.with_suffix(".json.tmp")
+    try:
+        manifest = {
+            "schema": 1,
+            "jobs": [
+                {
+                    "token": job.token,
+                    "input": str(job.input_path.resolve()),
+                    "output": str(stage_path.resolve()),
+                    "width": source.width,
+                    "height": source.height,
+                    "output_width": output_width,
+                    "output_height": output_height,
+                    "fps": source.fps,
+                    "frames": source.frames,
+                    "quality": quality,
+                    "color_transfer": source.color_transfer,
+                    "color_primaries": source.color_primaries,
+                    "color_space": source.color_space,
+                    "color_range": source.color_range,
+                    "conversion_matrix": _effective_color_matrix(source),
+                    "conversion_range": _effective_color_range(source),
+                }
+                for (
+                    job,
+                    source,
+                    stage_path,
+                    output_width,
+                    output_height,
+                    quality,
+                ) in prepared
+            ],
+        }
+        manifest_temp.write_text(
+            json.dumps(manifest, indent=2),
+            encoding="utf-8",
+        )
+        os.replace(manifest_temp, manifest_path)
+    except Exception:
+        with suppress(OSError):
+            manifest_temp.unlink(missing_ok=True)
+        with suppress(OSError):
+            manifest_path.unlink(missing_ok=True)
+        for _, _, stage_path, _, _, _ in prepared:
+            with suppress(OSError):
+                stage_path.unlink()
+        raise
+
+    command = [
+        sys.executable,
+        "-u",
+        str(worker_script.resolve()),
+        "--runtime-root",
+        str(runtime.runtime_root),
+        "--manifest",
+        str(manifest_path),
+        "--ffmpeg",
+        get_ffmpeg_executable(),
+    ]
+    creation_flags = 0
+    if os.name == "nt":
+        creation_flags = (
+            getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+            | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        )
+    process: subprocess.Popen[str] | None = None
+    job_object: _WindowsKillJob | None = None
+    stages = {
+        job.token: (
+            job,
+            source,
+            stage_path,
+            output_width,
+            output_height,
+        )
+        for (
+            job,
+            source,
+            stage_path,
+            output_width,
+            output_height,
+            _,
+        ) in prepared
+    }
+    handled: set[str] = set()
+    output_tail: deque[str] = deque(maxlen=40)
+
+    try:
+        yield from preparation_failures
+        if cancel_event is not None and cancel_event.is_set():
+            raise NvidiaVSRError("NVIDIA VSR post-process was stopped")
+        process = subprocess.Popen(
+            command,
+            cwd=ROOT,
+            env=_worker_environment(runtime.runtime_root),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            bufsize=1,
+            shell=False,
+            creationflags=creation_flags,
+        )
+        if os.name == "nt":
+            try:
+                job_object = _WindowsKillJob(process)
+            except OSError as exc:
+                logger.warning(
+                    "Could not attach NVIDIA VSR worker to a Windows Job "
+                    "Object; using explicit process-tree cleanup: {}",
+                    exc,
+                )
+
+        event_queue: queue.Queue[str | None] = queue.Queue()
+        log_queue: queue.Queue[str | None] = queue.Queue()
+
+        def read_events() -> None:
+            assert process is not None and process.stdout is not None
+            try:
+                for line in process.stdout:
+                    event_queue.put(line)
+            finally:
+                event_queue.put(None)
+
+        def read_logs() -> None:
+            assert process is not None and process.stderr is not None
+            try:
+                for line in process.stderr:
+                    log_queue.put(line)
+            finally:
+                log_queue.put(None)
+
+        event_reader = threading.Thread(
+            target=read_events,
+            name="nvidia-vsr-event-reader",
+            daemon=True,
+        )
+        log_reader = threading.Thread(
+            target=read_logs,
+            name="nvidia-vsr-log-reader",
+            daemon=True,
+        )
+        event_reader.start()
+        log_reader.start()
+
+        stream_ended = False
+        log_stream_ended = False
+        fatal_error: str | None = None
+        last_worker_activity = time.monotonic()
+        allowed_events = {
+            "ready",
+            "item_start",
+            "progress",
+            "heartbeat",
+            "item_complete",
+            "item_failed",
+            "fatal",
+            "finished",
+            "cancelled",
+        }
+        while not stream_ended:
+            while not log_stream_ended:
+                try:
+                    log_line = log_queue.get_nowait()
+                except queue.Empty:
+                    break
+                if log_line is None:
+                    log_stream_ended = True
+                    break
+                output_tail.append(log_line.rstrip())
+            if cancel_event is not None and cancel_event.is_set():
+                raise NvidiaVSRError("NVIDIA VSR post-process was stopped")
+            try:
+                line = event_queue.get(timeout=0.25)
+            except queue.Empty:
+                if process.poll() is not None and not event_reader.is_alive():
+                    break
+                if (
+                    time.monotonic() - last_worker_activity
+                    > _WORKER_SILENCE_TIMEOUT_SECONDS
+                ):
+                    raise NvidiaVSRError(
+                        "NVIDIA VSR worker produced no progress or heartbeat "
+                        f"for {_WORKER_SILENCE_TIMEOUT_SECONDS // 60} minutes"
+                    )
+                continue
+            if line is None:
+                stream_ended = True
+                continue
+            last_worker_activity = time.monotonic()
+            if not line.startswith(_EVENT_PREFIX):
+                raise NvidiaVSRError(
+                    "NVIDIA VSR worker sent an invalid event record"
+                )
+            try:
+                event = json.loads(line[len(_EVENT_PREFIX) :])
+            except json.JSONDecodeError as exc:
+                raise NvidiaVSRError(
+                    "NVIDIA VSR worker sent malformed event data"
+                ) from exc
+            if (
+                not isinstance(event, dict)
+                or not isinstance(event.get("event"), str)
+                or event["event"] not in allowed_events
+            ):
+                raise NvidiaVSRError(
+                    "NVIDIA VSR worker sent an invalid event payload"
+                )
+            if event_callback is not None:
+                event_callback(event)
+            event_name = event["event"]
+            token = str(event.get("token", ""))
+            if event_name == "fatal":
+                fatal_error = str(
+                    event.get("error") or "NVIDIA VSR worker failed"
+                )
+                continue
+            if token not in stages or token in handled:
+                continue
+            (
+                job,
+                source,
+                stage_path,
+                output_width,
+                output_height,
+            ) = stages[token]
+            if event_name == "item_failed":
+                handled.add(token)
+                with suppress(OSError):
+                    stage_path.unlink()
+                yield NvidiaVSROutcome(
+                    job=job,
+                    error=str(
+                        event.get("error") or "NVIDIA VSR item failed"
+                    ),
+                )
+                continue
+            if event_name != "item_complete":
+                continue
+
+            handled.add(token)
+            try:
+                worker_frames = int(event["frames"])
+                stage = _validate_upscaled_video(
+                    source,
+                    stage_path,
+                    worker_frames,
+                    output_width,
+                    output_height,
+                    cancel_event=cancel_event,
+                )
+                warning = _promote_with_source_streams(
+                    job.input_path,
+                    stage_path,
+                    job.output_path,
+                    cancel_event=cancel_event,
+                )
+                validation_warning = _validate_final_video(
+                    source,
+                    stage,
+                    job.output_path,
+                    cancel_event=cancel_event,
+                )
+                if validation_warning:
+                    warning = "; ".join(
+                        item
+                        for item in (warning, validation_warning)
+                        if item
+                    )
+                yield NvidiaVSROutcome(
+                    job=job,
+                    output_path=job.output_path,
+                    warning=warning,
+                )
+            except Exception as exc:  # noqa: BLE001 - report validation per item
+                with suppress(OSError):
+                    stage_path.unlink()
+                with suppress(OSError):
+                    job.output_path.unlink()
+                yield NvidiaVSROutcome(job=job, error=str(exc))
+
+        return_code = process.wait(timeout=30)
+        event_reader.join(timeout=1)
+        log_reader.join(timeout=1)
+        while True:
+            try:
+                log_line = log_queue.get_nowait()
+            except queue.Empty:
+                break
+            if log_line is not None:
+                output_tail.append(log_line.rstrip())
+        if return_code != 0 and fatal_error is None:
+            fatal_error = f"NVIDIA VSR worker exited with code {return_code}"
+        if fatal_error is not None and output_tail:
+            fatal_error += f" (last output: {output_tail[-1]})"
+        for token, (job, _, stage_path, _, _) in stages.items():
+            if token in handled:
+                continue
+            with suppress(OSError):
+                stage_path.unlink()
+            yield NvidiaVSROutcome(
+                job=job,
+                error=(
+                    fatal_error
+                    or "NVIDIA VSR worker ended before this item"
+                ),
+            )
+    finally:
+        if process is not None:
+            _terminate_process_tree(process, job_object)
+        with suppress(OSError):
+            manifest_path.unlink(missing_ok=True)
+        with suppress(OSError):
+            manifest_temp.unlink(missing_ok=True)
+        for _, _, stage_path, _, _, _ in prepared:
+            with suppress(OSError):
+                stage_path.unlink()
+
+
+def run_nvidia_vsr_batch(
+    jobs: Sequence[NvidiaVSRJob],
+    *,
+    event_callback: NvidiaVSREventCallback | None = None,
+    cancel_event: threading.Event | None = None,
+) -> Iterator[NvidiaVSROutcome]:
+    """Run a private worker and convert batch failures into per-item outcomes."""
+    handled: set[str] = set()
+    try:
+        for outcome in _run_nvidia_vsr_batch_impl(
+            jobs,
+            event_callback=event_callback,
+            cancel_event=cancel_event,
+        ):
+            handled.add(outcome.job.token)
+            yield outcome
+    except Exception as exc:  # noqa: BLE001 - convert controller fault per item
+        for job in jobs:
+            if job.token not in handled:
+                yield NvidiaVSROutcome(job=job, error=str(exc))

@@ -193,14 +193,6 @@ _DIFFUERASER_REVISION = "ad510dca07fa8e155d4bd8d002085bb8ec8f60e5"
 _PCM_REVISION = "39560fead4ce00f94db3cb8e93dd8fba90ec0be6"
 _VAE_REVISION = "31f26fdeee1355a5c34592e401dd41e45d25a493"
 _SD15_REVISION = "451f4fe16113bff5a5d2269ed5ad43b0592e9a14"
-_SEEDVR2_SOURCE_REVISION = "4490bd1f482e026674543386bb2a4d176da245b9"
-_SEEDVR2_DIT_REVISION = "ac66d6d98fa49975d893b58c55bff7677191c862"
-_SEEDVR2_VAE_REVISION = "09ced71023636e9bc8cdf9cdecfb2625d1e691e8"
-
-SEEDVR2_DIT_FILENAME = (
-    "seedvr2_ema_7b_fp8_e4m3fn_mixed_block35_fp16.safetensors"
-)
-SEEDVR2_VAE_FILENAME = "ema_vae_fp16.safetensors"
 
 
 def _hf_url(repository: str, revision: str, path: str) -> str:
@@ -565,88 +557,9 @@ DIFFUERASER_MODEL_PACK = ModelPack(
     ),
 )
 
-SEEDVR2_MODEL_PACK = ModelPack(
-    name="seedvr2_7b_fp8",
-    schema=1,
-    display_name="SeedVR2 7B FP8",
-    artifacts=(
-        _artifact(
-            "Pinned SeedVR2 standalone runtime source",
-            "runtime/SeedVR2-4490bd1.zip",
-            (
-                "https://codeload.github.com/numz/"
-                "ComfyUI-SeedVR2_VideoUpscaler/zip/"
-                f"{_SEEDVR2_SOURCE_REVISION}"
-            ),
-            4_864_981,
-            "04c61842bc00fd8673e6bc9a3b1b1935955461f363791070ed14d67d2a2e77fb",
-            "Apache-2.0",
-            (
-                "https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler/"
-                f"tree/{_SEEDVR2_SOURCE_REVISION}"
-            ),
-        ),
-        _artifact(
-            "SeedVR2 7B FP8 standard DiT",
-            SEEDVR2_DIT_FILENAME,
-            _hf_url(
-                "AInVFX/SeedVR2_comfyUI",
-                _SEEDVR2_DIT_REVISION,
-                SEEDVR2_DIT_FILENAME,
-            ),
-            8_466_296_338,
-            "3d68b5ec0b295ae28092e355c8cad870edd00b817b26587d0cb8f9dd2df19bb2",
-            "Apache-2.0",
-            "https://huggingface.co/AInVFX/SeedVR2_comfyUI",
-        ),
-        _artifact(
-            "SeedVR2 FP16 VAE",
-            SEEDVR2_VAE_FILENAME,
-            _hf_url(
-                "numz/SeedVR2_comfyUI",
-                _SEEDVR2_VAE_REVISION,
-                SEEDVR2_VAE_FILENAME,
-            ),
-            501_324_814,
-            "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1",
-            "Apache-2.0",
-            "https://huggingface.co/numz/SeedVR2_comfyUI",
-        ),
-    ),
-    requirements=(
-        RuntimeRequirement("torch", "==2.12.1+cu132", installer_managed=False),
-        RuntimeRequirement(
-            "torchvision",
-            "==0.27.1+cu132",
-            installer_managed=False,
-        ),
-        RuntimeRequirement("safetensors", "==0.8.0"),
-        RuntimeRequirement("numpy", "==2.2.6"),
-        RuntimeRequirement("tqdm", "==4.67.1"),
-        RuntimeRequirement("psutil", ">=6"),
-        RuntimeRequirement("einops", "==0.8.2"),
-        RuntimeRequirement("omegaconf", "==2.3.1"),
-        RuntimeRequirement("diffusers", ">=0.33.1"),
-        RuntimeRequirement("peft", ">=0.17.0"),
-        RuntimeRequirement("rotary-embedding-torch", "==0.9.1"),
-        RuntimeRequirement("opencv-python", "==4.12.0.88"),
-        RuntimeRequirement("gguf", "==0.19.0"),
-        RuntimeRequirement("matplotlib", ">=3.10"),
-    ),
-    dependencies=(),
-    requires_noncommercial_acceptance=False,
-    license_notice=(
-        "The pinned NumZ standalone SeedVR2 integration and selected SeedVR2 "
-        "model artifacts are distributed under Apache License 2.0."
-    ),
-    license_files=("Apache-2.0.txt",),
-)
-
-
 MODEL_PACKS: Mapping[str, ModelPack] = {
     PROPAINTER_MODEL_PACK.name: PROPAINTER_MODEL_PACK,
     DIFFUERASER_MODEL_PACK.name: DIFFUERASER_MODEL_PACK,
-    SEEDVR2_MODEL_PACK.name: SEEDVR2_MODEL_PACK,
 }
 
 

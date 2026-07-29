@@ -14,7 +14,7 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version 2.0
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$runtimeSchema = 6
+$runtimeSchema = 7
 $pythonVersion = "3.12.10"
 $pythonArchiveName = "python-3.12.10-embed-amd64.zip"
 $pythonUrl = "https://www.python.org/ftp/python/3.12.10/$pythonArchiveName"
@@ -24,15 +24,6 @@ $pipVersion = "26.1.2"
 $pipWheelName = "pip-26.1.2-py3-none-any.whl"
 $pipUrl = "https://files.pythonhosted.org/packages/5d/95/6b5cb3461ea5673ba0995989746db58eb18b91b54dbf331e72f569540946/$pipWheelName"
 $pipSha256 = "382ff9f685ee3bc25864f820aa50505825f10f5458ffff07e30a6d96e5715cab"
-
-$setuptoolsVersion = "81.0.0"
-$setuptoolsWheelName = "setuptools-81.0.0-py3-none-any.whl"
-$setuptoolsUrl = (
-    "https://files.pythonhosted.org/packages/e1/e3/" +
-    "c164c88b2e5ce7b24d667b9bd83589cf4f3520d97cad01534cd3c4f55fdb/" +
-    $setuptoolsWheelName
-)
-$setuptoolsSha256 = "fdd925d5c5d9f62e4b74b30d6dd7828ce236fd6ed998a08d81de62ce5a6310d6"
 
 $torchVersion = "2.12.1"
 $torchvisionVersion = "0.27.1"
@@ -303,13 +294,8 @@ if (
 if (-not $runtimeCurrent) {
     $pythonArchive = Join-Path $downloadRoot $pythonArchiveName
     $pipWheel = Join-Path $downloadRoot $pipWheelName
-    $setuptoolsWheel = Join-Path $downloadRoot $setuptoolsWheelName
     Get-VerifiedDownload -Uri $pythonUrl -Destination $pythonArchive -Sha256 $pythonSha256
     Get-VerifiedDownload -Uri $pipUrl -Destination $pipWheel -Sha256 $pipSha256
-    Get-VerifiedDownload `
-        -Uri $setuptoolsUrl `
-        -Destination $setuptoolsWheel `
-        -Sha256 $setuptoolsSha256
 
     Remove-PortableDirectory -Path $pythonInstalling
     New-Item -ItemType Directory -Path $pythonInstalling -Force | Out-Null
@@ -323,9 +309,6 @@ if (-not $runtimeCurrent) {
     Invoke-Checked -Executable $installingPython -Arguments @(
         "-m", "zipfile", "-e", $pipWheel, $sitePackages
     ) -FailureMessage "Could not bootstrap pip"
-    Invoke-Checked -Executable $installingPython -Arguments @(
-        "-m", "zipfile", "-e", $setuptoolsWheel, $sitePackages
-    ) -FailureMessage "Could not bootstrap setuptools"
 
     Write-Host "Installing the hash-locked PyTorch CUDA 13.2 and application runtime..." -ForegroundColor Cyan
     Invoke-Checked -Executable $installingPython -Arguments @(
@@ -334,8 +317,6 @@ if (-not $runtimeCurrent) {
         "--no-warn-script-location",
         "--no-cache-dir",
         "--only-binary=:all:",
-        "--no-binary=antlr4-python3-runtime",
-        "--no-build-isolation",
         "--require-hashes",
         "-r", $requirements
     ) -FailureMessage "Could not install the application runtime"
@@ -428,8 +409,6 @@ $newMarker = [ordered]@{
     python_archive_sha256 = $pythonSha256
     pip = $pipVersion
     pip_wheel_sha256 = $pipSha256
-    setuptools = $setuptoolsVersion
-    setuptools_wheel_sha256 = $setuptoolsSha256
     torch = $torchVersion
     torchvision = $torchvisionVersion
     torch_index = $torchIndex

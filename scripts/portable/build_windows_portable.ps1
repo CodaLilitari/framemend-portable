@@ -100,6 +100,26 @@ try {
         throw "Cannot reuse a staging folder that does not exist: $stageRoot"
     }
 
+    if ($ReuseStage) {
+        # A reusable FullOffline stage keeps only its expensive private runtime
+        # and model payloads. Recreate every application-owned source tree so
+        # files deleted since the prior build cannot survive into the archive.
+        foreach ($applicationTree in @(
+            "licenses",
+            "resources",
+            "scripts",
+            "sorawm"
+        )) {
+            $applicationTreePath = Join-Path $stageRoot $applicationTree
+            if (Test-Path -LiteralPath $applicationTreePath) {
+                Remove-Item `
+                    -LiteralPath $applicationTreePath `
+                    -Recurse `
+                    -Force
+            }
+        }
+    }
+
     $rootFiles = @(
         "gradio_app.py",
         "run.bat",
@@ -267,7 +287,7 @@ try {
     }
 
     $buildManifest = [ordered]@{
-        build_schema = 3
+        build_schema = 4
         built_utc = [DateTime]::UtcNow.ToString("o")
         source_commit = $gitCommit
         source_dirty = $sourceDirty
@@ -275,6 +295,7 @@ try {
         first_run_bootstrap = -not $FullOffline
         runtime_included = [bool]$FullOffline
         includes_models = $includesModels
+        nvidia_vfx_included = $false
         runtime = $runtimeMetadata
     }
     $buildManifest |

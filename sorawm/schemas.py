@@ -30,4 +30,24 @@ class PostProcess(str, Enum):
     """Optional second-phase processing applied after cleaning completes."""
 
     NONE = "none"
-    SEEDVR2_7B_FP8 = "seedvr2_7b_fp8"
+    NVIDIA_VSR = "nvidia_vsr"
+
+
+class NvidiaVSRTarget(str, Enum):
+    """Aspect-preserving NVIDIA VSR output sizing modes."""
+
+    FHD = "fhd"
+    QHD = "qhd"
+    UHD = "uhd"
+    SCALE_1_5X = "1.5x"
+    SCALE_2X = "2x"
+    SCALE_3X = "3x"
+    SCALE_4X = "4x"
+
+
+class NvidiaVSRQuality(str, Enum):
+    """Curated NVIDIA VSR quality modes for cleaned video."""
+
+    HIGH = "high"
+    HIGH_BITRATE_HIGH = "high_bitrate_high"
+    HIGH_BITRATE_ULTRA = "high_bitrate_ultra"

@@ -2,7 +2,6 @@
 
 import hashlib
 import unittest
-from dataclasses import FrozenInstanceError
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -11,9 +10,6 @@ from unittest.mock import patch
 from sorawm.model_packs import (
     DIFFUERASER_MODEL_PACK,
     PROPAINTER_MODEL_PACK,
-    SEEDVR2_DIT_FILENAME,
-    SEEDVR2_MODEL_PACK,
-    SEEDVR2_VAE_FILENAME,
     ModelArtifact,
     ModelPack,
     ModelPackError,
@@ -82,94 +78,6 @@ def materialize_ready_pack(
 
 
 class ModelPackTests(unittest.TestCase):
-    def test_seedvr2_pack_uses_immutable_revision_pins_and_apache_terms(self):
-        artifacts = {
-            str(artifact.relative_path): artifact
-            for artifact in SEEDVR2_MODEL_PACK.artifacts
-        }
-
-        self.assertEqual(SEEDVR2_MODEL_PACK.name, "seedvr2_7b_fp8")
-        self.assertEqual(SEEDVR2_MODEL_PACK.schema, 1)
-        self.assertEqual(SEEDVR2_MODEL_PACK.dependencies, ())
-        self.assertFalse(
-            SEEDVR2_MODEL_PACK.requires_noncommercial_acceptance
-        )
-        self.assertEqual(
-            SEEDVR2_MODEL_PACK.license_files,
-            ("Apache-2.0.txt",),
-        )
-        self.assertTrue(
-            all(
-                artifact.license_id == "Apache-2.0"
-                for artifact in SEEDVR2_MODEL_PACK.artifacts
-            )
-        )
-
-        runtime = artifacts["runtime/SeedVR2-4490bd1.zip"]
-        dit = artifacts[SEEDVR2_DIT_FILENAME]
-        vae = artifacts[SEEDVR2_VAE_FILENAME]
-        self.assertEqual(runtime.size, 4_864_981)
-        self.assertEqual(
-            runtime.sha256,
-            "04c61842bc00fd8673e6bc9a3b1b1935955461f363791070ed14d67d2a2e77fb",
-        )
-        self.assertIn(
-            "4490bd1f482e026674543386bb2a4d176da245b9",
-            runtime.url,
-        )
-        self.assertEqual(dit.size, 8_466_296_338)
-        self.assertEqual(
-            dit.sha256,
-            "3d68b5ec0b295ae28092e355c8cad870edd00b817b26587d0cb8f9dd2df19bb2",
-        )
-        self.assertIn(
-            "ac66d6d98fa49975d893b58c55bff7677191c862",
-            dit.url,
-        )
-        self.assertEqual(vae.size, 501_324_814)
-        self.assertEqual(
-            vae.sha256,
-            "20678548f420d98d26f11442d3528f8b8c94e57ee046ef93dbb7633da8612ca1",
-        )
-        self.assertIn(
-            "09ced71023636e9bc8cdf9cdecfb2625d1e691e8",
-            vae.url,
-        )
-        for artifact in (runtime, dit, vae):
-            self.assertNotIn("/main/", artifact.url)
-            self.assertNotIn("/latest/", artifact.url)
-            self.assertEqual(len(artifact.sha256), 64)
-
-        with self.assertRaises(FrozenInstanceError):
-            runtime.size = 1
-        with self.assertRaises(FrozenInstanceError):
-            SEEDVR2_MODEL_PACK.schema = 2
-
-    def test_seedvr2_pack_declares_worker_requirements_without_replacing_torch(self):
-        requirements = {
-            requirement.distribution: requirement
-            for requirement in SEEDVR2_MODEL_PACK.requirements
-        }
-
-        self.assertEqual(requirements["torch"].specifier, "==2.12.1+cu132")
-        self.assertFalse(requirements["torch"].installer_managed)
-        self.assertEqual(
-            requirements["torchvision"].specifier,
-            "==0.27.1+cu132",
-        )
-        self.assertFalse(requirements["torchvision"].installer_managed)
-        for distribution, specifier in (
-            ("omegaconf", "==2.3.1"),
-            ("rotary-embedding-torch", "==0.9.1"),
-            ("gguf", "==0.19.0"),
-        ):
-            self.assertIn(distribution, requirements)
-            self.assertEqual(
-                requirements[distribution].specifier,
-                specifier,
-            )
-            self.assertTrue(requirements[distribution].installer_managed)
-
     def test_propainter_is_a_small_independent_pack_and_diffueraser_depends_on_it(self):
         pro_paths = {
             str(artifact.relative_path)

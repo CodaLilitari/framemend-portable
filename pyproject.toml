@@ -1,7 +1,7 @@
 [project]
 name = "sorawatermarkcleaner"
 version = "0.1.0"
-description = "Windows-portable Sora watermark remover with batch streaming, four cleaning engines, selectable scene-safe mask coverage, an optional SeedVR2 post-process, on-demand model packs, source-preserving output, RTX 50 CUDA, and five UI locales by Lilitari"
+description = "Windows-portable Sora watermark remover with batch streaming, four cleaning engines, selectable scene-safe mask coverage, optional NVIDIA VFX super resolution, on-demand model packs, source-preserving output, RTX 50 CUDA, and five UI locales by Lilitari"
 readme = "README.md"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "licenses/**"]
 requires-python = ">=3.12,<3.14"
@@ -16,7 +16,6 @@ dependencies = [
     "fire>=0.7.1",
     "gradio>=5.0.0",
     "greenlet>=3.2.4",
-    "gguf==0.19.0",
     "httpx>=0.28.1",
     "huggingface-hub>=0.35.3",
     "jupyter>=1.1.1",
@@ -30,7 +29,6 @@ dependencies = [
     "pydantic>=2.11.10",
     "python-multipart>=0.0.20",
     "requests>=2.32.5",
-    "rotary-embedding-torch==0.9.1",
     "ruptures>=1.1.10",
     "safetensors>=0.8,<1",
     "scikit-learn>=1.7.2",

@@ -23,7 +23,7 @@ copies placed in that pack's own `licenses/` directory.
 
 This fork preserves the original attribution. Portable Windows, RTX 50-series
 CUDA, batch, four-engine integration, scene/track temporal safety, verified
-on-demand packs, two-phase SeedVR2 post-processing, NVENC, and recovery
+on-demand packs, two-phase NVIDIA VFX post-processing, NVENC, and recovery
 enhancements are credited to Lilitari.
 
 ## E2FGVI-HQ
@@ -90,42 +90,50 @@ from the starter ZIP, downloaded only after explicit acceptance, and verified
 by exact size and SHA-256. An actual DiffuEraser CUDA output render has not been
 validated on this machine; inclusion of notices is not a quality certification.
 
-## SeedVR2 and NumZ standalone inference
+## NVIDIA Video Effects and Video Super Resolution
 
-The optional post-process uses the SeedVR2 architecture and a pinned standalone
-inference path from NumZ:
+The optional post-process uses NVIDIA Video Super Resolution from the
+proprietary `nvidia-vfx` package:
 
-- Original project:
-  [ByteDance-Seed/SeedVR](https://github.com/ByteDance-Seed/SeedVR)
-- Standalone implementation:
-  [numz/ComfyUI-SeedVR2_VideoUpscaler](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler),
-  pinned at commit `4490bd1f482e026674543386bb2a4d176da245b9`
-- Model hosts:
-  [AInVFX/SeedVR2_comfyUI](https://huggingface.co/AInVFX/SeedVR2_comfyUI)
-  (standard 7B FP8 DiT) and
-  [numz/SeedVR2_comfyUI](https://huggingface.co/numz/SeedVR2_comfyUI)
-  (FP16 VAE)
-- Code and model license: Apache License 2.0
-- Standard non-sharp DiT:
-  `seedvr2_ema_7b_fp8_e4m3fn_mixed_block35_fp16.safetensors`
-  (8,466,296,338 bytes)
-- VAE: `ema_vae_fp16.safetensors` (501,324,814 bytes)
-- Verified first-use pack, including pinned source: approximately 8.36 GiB
+- Package: [`nvidia-vfx` 0.1.0.1](https://pypi.org/project/nvidia-vfx/)
+- API:
+  [NVIDIA VFX Python API](https://docs.nvidia.com/maxine/vfx-python/latest/api.html)
+- Filter:
+  [Video Super Resolution](https://docs.nvidia.com/maxine/vfx/latest/Filters/VideoSuperResolution.html)
+- License:
+  [NVIDIA Software License Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+- Additional terms:
+  [AI Product Terms](https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/)
+  and
+  [NVIDIA Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/)
+- Pinned wheel download: approximately 468 MiB; installed size approximately
+  793 MiB
 
-SeedVR2, the NumZ implementation, and the referenced model repository identify
-their releases as Apache-2.0. The complete Apache License 2.0 text is already
-distributed in the repository root as `LICENSE`; installed pinned source also
-retains its upstream license file.
+NVIDIA VFX is **not** Apache-2.0 and is not covered by this repository's
+license. It is separate proprietary software subject to NVIDIA's terms. The app
+requires explicit, non-default acceptance of the current NVIDIA terms before
+the first download or use and records the accepted package and terms versions
+under `user_data`. A changed package or terms version requires acceptance
+again.
 
-The lean starter does not redistribute these model artifacts. They are
-downloaded only when the user first selects SeedVR2 and are accepted only after
-exact size and SHA-256 verification. The optional worker runs after watermark
-removal and normally creates a separate lossy `*_clean_upscaled.mp4`
-derivative; it does not replace the native clean master. When the clean master
-is MKV, the derivative is named `*_clean_upscaled.mkv`, but its video remains
-lossy H.264; the MKV suffix describes the container, not lossless encoding.
-Inclusion of these notices is not a claim that model-generated detail is
-source-authentic or a quality certification.
+Neither the lean starter ZIP nor the FullOffline ZIP redistributes the NVIDIA
+wheel, DLLs, or models. A user-initiated first-use installer downloads the
+pinned official wheel into `user_data`, verifies its exact size and SHA-256,
+and preserves the package's embedded `.dist-info/licenses` files. Distributors
+must not add those NVIDIA artifacts to a release without independently
+satisfying NVIDIA's redistribution requirements.
+
+The optional worker runs after watermark removal and creates a separate lossy
+`*_clean_upscaled.mp4` derivative; it does not replace the native clean master.
+When the clean master is MKV, the derivative is named
+`*_clean_upscaled.mkv`, but its video remains lossy H.264. The current
+integration supports SDR 8-bit input and rejects HDR/10-bit sources. The
+underlying Python API is invoked per frame, so this project does not represent
+the integration as temporally aware.
+
+NVIDIA does not sponsor, endorse, or maintain this project. NVIDIA and related
+marks are trademarks of NVIDIA Corporation and are used only to identify the
+optional compatible runtime.
 
 ## LaMa / IOPaint model integration
 

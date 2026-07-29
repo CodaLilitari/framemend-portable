@@ -54,7 +54,9 @@ order:
    Ctrl/Shift multi-select and adding another selection.
 7. Choosing a cleaning engine, output profile, language, and optional
    post-process.
-8. Any first-use model download and license-acceptance prompt.
+8. Any first-use model download and license-acceptance prompt. For NVIDIA
+   Video Super Resolution, capture the unchecked-by-default acceptance control,
+   links to all three NVIDIA terms, download progress, and ready state.
 9. Starting and stopping a batch, including what completed files are retained.
 10. Individual results appearing as each video completes.
 11. The displayed output-folder field and the same folder opened in Explorer.
@@ -93,9 +95,14 @@ reference:
 
 - Normal completed masters retain the source container where possible and use
   `<original-name>_clean.<source-extension>`. Lossless masters use MKV.
-- SeedVR2 outputs are separate lossy derivatives named
+- NVIDIA VFX outputs are separate lossy derivatives named
   `<original-name>_clean_upscaled.mp4`, or MKV when derived from an MKV master.
   They never replace the native clean master.
+- Document the aspect-preserving FHD/QHD/UHD and 1.5x/2x/3x/4x target choices,
+  UHD default, 4x maximum, and the Clean High, Clean Ultra, and Compressed
+  quality choices.
+- State that the initial NVIDIA path supports SDR 8-bit sources and rejects
+  HDR/10-bit input. Do not describe the per-frame API integration as temporal.
 - Python API callers choose the destination by passing `output_path`; the API
   does not silently select the Gradio batch folder.
 - If a real CLI is added, document and test its default output directory,
@@ -112,6 +119,12 @@ reference:
   advertised output path and filename.
 - Exercise no-watermark passthrough, one actual watermark removal, Stop current
   batch, and one optional-model first-use path.
+- Validate one short NVIDIA VFX CUDA derivative from a clean first-use install
+  and verify that the native `*_clean` file, audio sync, aspect ratio, frame
+  rate, and selected output target remain correct.
+- Inspect both portable archives and confirm that neither redistributes the
+  NVIDIA wheel, DLLs, or models. Confirm the installed package preserves its
+  embedded license files under `user_data`.
 - If a CLI is added, run its help, single-file, multi-file, explicit-output,
   failure, and cancellation paths. Do not document untested commands.
 - Retake screenshots after any UI wording, layout, filename, or output-folder

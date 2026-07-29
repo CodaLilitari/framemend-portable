@@ -7,7 +7,8 @@
 > The original [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > was created by **linkedlist771**. This fork's Windows portability, RTX
 > 50-series CUDA profile, batch queue, four-engine cleaning path, scene/track
-> temporal safety, optional SeedVR2 post-process, NVENC path, and
+> temporal safety, optional NVIDIA VFX Video Super Resolution post-process,
+> NVENC path, and
 > source-preservation/recovery hardening were designed and implemented by
 > **Lilitari**.
 
@@ -20,9 +21,9 @@ Fork development history is tracked in [CHANGELOG.md](CHANGELOG.md).
 **Project description:** Windows-portable Sora watermark remover with
 multi-file batch processing, individual clean outputs, LaMa, E2FGVI-HQ,
 ProPainter, experimental DiffuEraser, source-faithful NVENC and lossless-master
-output profiles, optional SeedVR2 7B FP8 upscaling, RTX 50-series CUDA tuning,
+output profiles, optional NVIDIA VFX upscaling, RTX 50-series CUDA tuning,
 and five selectable Web UI locales. CUDA is required for all temporal engines
-and SeedVR2; LaMa has a slower CPU fallback. Enhanced by Lilitari.
+and NVIDIA upscaling; LaMa has a slower CPU fallback. Enhanced by Lilitari.
 
 <table>
   <tr>
@@ -50,9 +51,9 @@ and SeedVR2; LaMa has a slower CPU fallback. Enhanced by Lilitari.
   English is always the default
 - Four cleaning engines: fast frame-batched LaMa, E2FGVI-HQ, optional
   ProPainter, and experimental DiffuEraser
-- Optional SeedVR2 7B FP8 post-processing after cleaning, with separate
+- Optional NVIDIA VFX Video Super Resolution after cleaning, with separate
   `*_clean_upscaled.mp4` derivatives—or `*_clean_upscaled.mkv` for
-  MKV clean masters—and verified first-use downloads
+  MKV clean masters—and a verified, terms-gated first-use runtime download
 - Hard scene cuts and watermark-track jumps split temporal inference, so
   unrelated shots or watermark positions are not mixed in one model window
 - Selectable Conservative, Standard, and Wider mask coverage with validated
@@ -81,7 +82,7 @@ and SeedVR2; LaMa has a slower CPU fallback. Enhanced by Lilitari.
 | **E2FGVI-HQ (Temporal Quality)** | **NVIDIA GPU with working CUDA driver required** | Established temporal option; model downloads on demand |
 | **ProPainter (High Quality)** | **NVIDIA CUDA required** | Optional ~0.19 GiB non-commercial model pack |
 | **DiffuEraser (Experimental)** | **NVIDIA CUDA required** | Adds ~8.86 GiB after ProPainter; extremely slow and not GPU-output validated on this machine |
-| **SeedVR2 7B FP8 (optional post-process)** | **NVIDIA CUDA required** | Verified ~8.36 GiB first-use download; tuned for the portable RTX 50-series runtime |
+| **NVIDIA Video Super Resolution (optional post-process)** | **NVIDIA CUDA required** | Pinned NVIDIA VFX 0.1.0.1; first use requires NVIDIA-terms acceptance and downloads about 468 MiB |
 | **High-quality output** | Compatible NVIDIA driver/GPU recommended | NVENC P7/CQ16; automatically falls back to x264 |
 | **Lossless master** | CPU FFV1 encoder included | Very large MKV; intended for archival/editing |
 
@@ -115,10 +116,12 @@ weights. Its first launch downloads a verified CPython embedded runtime, the
 hash-locked **PyTorch 2.12.1+cu132** wheels, and pinned FFmpeg
 `N-125773-g7002e01c19`. The detector and cleaning-model packs remain on demand,
 are checked by exact size and SHA-256, and stay inside the portable folder.
-SeedVR2 is also omitted: selecting its post-process for the first time downloads
-and verifies about **8.36 GiB** of pinned source and model artifacts. After
-those one-time downloads, the folder can be moved to another location or drive
-without installing system-wide software.
+NVIDIA VFX is also omitted. After explicit acceptance of NVIDIA's separate
+terms, selecting the post-process downloads and verifies the pinned official
+`nvidia-vfx` 0.1.0.1 wheel (about **468 MiB** downloaded and **793 MiB**
+installed) under `user_data`. It is not copied into the starter or FullOffline
+ZIP. After the one-time download, the folder can be moved to another location
+or drive without installing system-wide software.
 
 All mutable files stay under:
 
@@ -234,51 +237,70 @@ stops at hard scene cuts and watermark-location jumps, and refuses to fill
 long unsupported gaps. Wider does not improve YOLO recall; it changes bounded
 temporal recovery and expands the masks around retained detections.
 
-## Optional SeedVR2 7B FP8 post-process
+## Optional NVIDIA Video Super Resolution post-process
 
-SeedVR2 is an optional second phase, not a watermark-removal engine. Choose it
-when you want an upscaled derivative after the cleaner has produced the native
-result. The lean starter does not include its weights. On first selection, the
-app downloads and verifies approximately **8.36 GiB**: the standard non-sharp
-7B FP8 DiT, FP16 VAE, and pinned NumZ standalone source. The files stay under
-the portable folder for later runs. This path does not install or launch
-ComfyUI.
+NVIDIA Video Super Resolution is an optional second phase, not a
+watermark-removal engine. Choose it when you want an upscaled derivative after
+the cleaner has produced the native result. It runs directly in this
+PyTorch/Gradio portable app; **ComfyUI is not required**. The current path
+requires 64-bit Windows, the bundled CPython 3.12 runtime, an NVIDIA CUDA GPU,
+and a compatible current driver.
 
-The preset targets a **1080-pixel short edge with a 1920-pixel maximum long
-edge**. The app upscales only when it can make the video larger while staying
-within **both** limits. Otherwise it keeps the native `*_clean` result and
-skips the derivative rather than silently downscaling. For example,
-`1920x720` is skipped: its short edge is below 1080, but any enlargement would
-push its long edge beyond 1920.
+The first selection requires explicit acceptance of the
+[NVIDIA Software License Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/),
+[AI Product Terms](https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/),
+and [Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/).
+The app then downloads and verifies the pinned official
+[`nvidia-vfx` 0.1.0.1](https://pypi.org/project/nvidia-vfx/) wheel. Its roughly
+468 MiB download expands to about 793 MiB under `user_data`; neither portable
+ZIP redistributes NVIDIA's wheel, DLLs, or models.
+
+Choose an aspect-preserving **FHD (1920×1080), QHD (2560×1440), or UHD
+(3840×2160)** envelope, or an explicit **1.5x, 2x, 3x, or 4x** scale. UHD is
+the default and 4x is the NVIDIA VFX maximum. The app never warps the source;
+if an envelope would require downscaling, it keeps the native `*_clean` result
+and skips that derivative. The default quality is **Clean High**
+(`HIGHBITRATE_HIGH`). **Clean Ultra** favors maximum detail, while
+**Compressed** (`HIGH`) enables artifact suppression for visibly compressed
+sources.
 
 Batch execution deliberately has two GPU phases:
 
 1. All selected videos are cleaned sequentially, and each `*_clean` master is
    published as soon as it finishes.
-2. The detector and cleaner are fully released. One isolated NumZ/SeedVR2
-   subprocess then loads the model once and processes the successful clean
+2. The detector and cleaner are fully released. One isolated NVIDIA VFX
+   subprocess then loads Video Super Resolution once and processes the clean
    outputs, publishing separate `*_clean_upscaled.mp4` derivatives one by one;
    an MKV clean master instead produces `*_clean_upscaled.mkv`.
 3. The subprocess exits and releases its CUDA context. A later batch lazily
    reloads the selected watermark-removal model.
 
-During a long 7B item, the page posts periodic elapsed-time updates so the job
-does not appear frozen even when the upstream model has no new frame-level
-progress to report.
+During a long item, the page posts periodic elapsed-time updates so the job
+does not appear frozen between frame-level progress updates.
 
 The native clean masters are never overwritten. They remain available if the
 upscale is skipped, cancelled, or fails. The derivative remuxes compatible
 audio, subtitle/data streams, chapters, and container metadata from the clean
 master where the derivative's output container permits.
 
-SeedVR2 reconstructs plausible fine detail; it cannot recover information that
-was never present in the source, so some texture is invented. Its derivative
-also uses a high-quality **lossy H.264** video encode. This remains true for
+Video Super Resolution may reconstruct plausible fine detail; it cannot recover
+information that was never present in the source. The current NVIDIA Python API
+is applied per frame, so this integration does not claim temporal awareness.
+Its derivative uses a high-quality **lossy H.264** video encode. This remains true for
 `*_clean_upscaled.mkv`: MKV is only the container and does **not** make that
 upscaled derivative lossless. Keep `*_clean`—preferably a lossless master when
 storage allows—as the archival/editing source, and inspect the upscaled
 derivative for faces, text, thin lines, and fast motion before delivery.
 Upscaling improves presentation, not watermark-removal accuracy.
+
+The initial NVIDIA path supports constant-frame-rate, unrotated, square-pixel
+SDR 8-bit input. HDR/10-bit, variable-frame-rate, rotated, and anamorphic
+sources are skipped rather than silently converted or warped. For accepted
+inputs, the RGB pipe uses an explicit source-aware color range and conversion
+matrix instead of FFmpeg's implicit defaults. See NVIDIA's
+[Python API](https://docs.nvidia.com/maxine/vfx-python/latest/api.html) and
+[Video Super Resolution documentation](https://docs.nvidia.com/maxine/vfx/latest/Filters/VideoSuperResolution.html)
+for the underlying API and filter constraints.
 
 ## Output quality and source preservation
 
@@ -286,7 +308,7 @@ The web UI defaults to **High quality — recommended**. On CUDA systems this
 uses NVENC P7, CQ16, full-resolution multipass analysis, and no
 source-bitrate-derived ceiling. It is still H.264 and therefore still lossy,
 but no resizing or upscaling is applied during the cleaning encode. The
-optional SeedVR2 derivative is a separate post-process. The balanced profile
+optional NVIDIA VFX derivative is a separate post-process. The balanced profile
 retains the smaller/faster P6/CQ18 behavior.
 
 **Lossless master** stores the cleaned BGR frames as FFV1 level 3 in MKV. It
@@ -317,7 +339,8 @@ outputs retain the source container suffix, such as `name_clean.mp4` or
 added only for collisions. The web UI no longer waits for or creates a
 combined results ZIP.
 
-When SeedVR2 is selected, the app first completes that normal cleaning phase.
+When NVIDIA Video Super Resolution is selected, the app first completes that
+normal cleaning phase.
 It then unloads the remover and runs one post-processing phase for all
 successful items. Upscaled files appear individually as
 `name_clean_upscaled.mp4`. Any `name_clean.mkv` clean master produces the lossy
@@ -325,7 +348,7 @@ H.264 derivative `name_clean_upscaled.mkv`; the original `name_clean.*` files
 remain beside them.
 
 Use **Stop current batch** to request cancellation without waiting behind the
-GPU queue. During SeedVR2, the supervisor checks that signal about every
+GPU queue. During NVIDIA upscaling, the supervisor checks that signal about every
 0.25 seconds and terminates the worker process tree; all completed native
 `*_clean` files remain available. If a cleaner or verified download is
 currently running, it stops cooperatively at the next safe point.
@@ -425,8 +448,8 @@ The original author published the labelled detector dataset on
 The main SoraWatermarkCleaner source remains Apache-2.0. Optional/runtime
 components retain their own licenses, including E2FGVI-HQ's CC BY-NC terms,
 ProPainter's S-Lab 1.0 non-commercial terms, Stable Diffusion's OpenRAIL terms,
-the Apache-2.0 NumZ/SeedVR2 integration, Ultralytics' AGPL-3.0 package, and the
-GPL FFmpeg build used by the portable bootstrap. Review
+the separately licensed proprietary NVIDIA VFX package, Ultralytics'
+AGPL-3.0 package, and the GPL FFmpeg build used by the portable bootstrap. Review
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before redistribution or
 commercial use.
 
@@ -449,8 +472,8 @@ Please preserve the original project's citation:
 - **Lilitari** for this fork's portable Windows runtime, CUDA/RTX 50-series
   optimization, streaming batch queue, five selectable Web UI locales, four-engine
   integration, scene/track temporal safety, optional verified model packs,
-  two-phase SeedVR2 post-processing, source-preserving output profiles, NVENC
-  path, and reliability improvements
+  two-phase NVIDIA VFX post-processing, source-preserving output profiles,
+  NVENC path, and reliability improvements
 - [IOPaint](https://github.com/Sanster/IOPaint) for the LaMa integration on
   which the focused runtime path is based
 - [E2FGVI](https://github.com/MCG-NKU/E2FGVI) for the temporal inpainting
@@ -458,9 +481,8 @@ Please preserve the original project's citation:
 - [ProPainter](https://github.com/sczhou/ProPainter) and
   [DiffuEraser](https://github.com/lixiaowen-xw/DiffuEraser) for their optional
   video-inpainting architectures
-- [ByteDance SeedVR2](https://github.com/ByteDance-Seed/SeedVR) for the video
-  restoration architecture and weights
-- [NumZ's SeedVR2 Video Upscaler](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler)
-  for the optional standalone SeedVR2 inference path
+- [NVIDIA Video Effects](https://docs.nvidia.com/maxine/vfx/latest/Filters/VideoSuperResolution.html)
+  for the optional separately licensed Video Super Resolution runtime. This
+  project is not endorsed by or affiliated with NVIDIA.
 - [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) for object
   detection

@@ -22,7 +22,14 @@ from loguru import logger
 
 from sorawm.configs import GRADIO_OUTPUT_DIR
 from sorawm.core import AudioMergeError, SoraWM
-from sorawm.schemas import CleanerType, MaskCoverage, OutputQuality, PostProcess
+from sorawm.schemas import (
+    CleanerType,
+    MaskCoverage,
+    NvidiaVSRQuality,
+    NvidiaVSRTarget,
+    OutputQuality,
+    PostProcess,
+)
 from sorawm.utils.devices_utils import (
     get_detection_batch_size,
     get_device,
@@ -66,7 +73,7 @@ _OPTIONAL_MODEL_PACK_NAMES = {
 }
 _POSTPROCESS_NAMES = {
     PostProcess.NONE: "None",
-    PostProcess.SEEDVR2_7B_FP8: "SeedVR2 7B FP8",
+    PostProcess.NVIDIA_VSR: "NVIDIA VFX VSR",
 }
 _BATCH_CANCEL_EVENT = threading.Event()
 
@@ -286,16 +293,17 @@ def _prepare_optional_model_pack(
     )
 
 
-def _prepare_postprocess_model_pack(
+def _prepare_postprocess_runtime(
     postprocess: PostProcess,
     *,
+    accept_nvidia_terms: bool,
     language: str,
     progress,
 ) -> None:
     """Prepare a selected post-process only after the cleaner is released."""
     if postprocess == PostProcess.NONE:
         return
-    if postprocess != PostProcess.SEEDVR2_7B_FP8:
+    if postprocess != PostProcess.NVIDIA_VSR:
         raise ValueError(f"Unsupported post-process: {postprocess}")
     if _BATCH_CANCEL_EVENT.is_set():
         raise RuntimeError(tr(language, "batch_cancelled"))
@@ -308,45 +316,38 @@ def _prepare_postprocess_model_pack(
             )
         )
 
-    from sorawm.model_packs import (
-        get_model_pack,
-        inspect_model_pack,
-        install_model_pack,
+    from sorawm.nvidia_vsr import (
+        inspect_nvidia_vfx_runtime,
+        prepare_nvidia_vfx_runtime,
     )
 
-    pack = get_model_pack("seedvr2_7b_fp8")
-    if inspect_model_pack(pack).ready:
+    runtime_status = inspect_nvidia_vfx_runtime()
+    if runtime_status.ready:
         return
+    if not accept_nvidia_terms:
+        raise RuntimeError(tr(language, "nvidia_terms_accept_error"))
 
-    completed_before: dict[object, int] = {}
-    running_bytes = 0
-    for pack_artifact in pack.artifacts:
-        completed_before[pack_artifact.relative_path] = running_bytes
-        running_bytes += pack_artifact.size
-
-    def report_download(artifact, completed: int, total: int) -> None:
+    def report_setup(event: dict[str, object]) -> None:
         if _BATCH_CANCEL_EVENT.is_set():
             raise RuntimeError(tr(language, "batch_cancelled"))
-        artifact_percent = int((completed / max(total, 1)) * 100)
-        completed_pack_bytes = (
-            completed_before.get(artifact.relative_path, 0)
-            + min(max(completed, 0), artifact.size)
-        )
-        pack_fraction = completed_pack_bytes / max(pack.total_size, 1)
+        completed = max(0, int(event.get("bytes", 0)))
+        total = max(1, int(event.get("total", 1)))
+        percent = int((completed / total) * 100)
         progress(
-            0.58 + 0.12 * min(max(pack_fraction, 0.0), 1.0),
+            0.58 + 0.12 * min(max(completed / total, 0.0), 1.0),
             desc=tr(
                 language,
                 "model_setup_progress",
                 backend=_POSTPROCESS_NAMES[postprocess],
-                artifact=artifact.name,
-                percent=artifact_percent,
+                artifact=str(event.get("phase") or "runtime"),
+                percent=percent,
             ),
         )
 
-    install_model_pack(
-        pack,
-        progress_callback=report_download,
+    prepare_nvidia_vfx_runtime(
+        accept_terms=True,
+        progress_callback=report_setup,
+        cancel_event=_BATCH_CANCEL_EVENT,
     )
 
 
@@ -422,10 +423,18 @@ def get_runtime_status(
     )
     if postprocess == PostProcess.NONE:
         postprocess_status = tr(language, "postprocess_none_status")
-    elif device.type == "cuda":
-        postprocess_status = tr(language, "postprocess_seedvr2_ready")
     else:
-        postprocess_status = tr(language, "postprocess_seedvr2_unavailable")
+        from sorawm.nvidia_vsr import inspect_nvidia_vfx_runtime
+
+        if device.type != "cuda":
+            postprocess_status = tr(
+                language,
+                "postprocess_nvidia_unavailable",
+            )
+        elif inspect_nvidia_vfx_runtime().ready:
+            postprocess_status = tr(language, "postprocess_nvidia_ready")
+        else:
+            postprocess_status = tr(language, "postprocess_nvidia_first_use")
     return runtime + tr(
         language,
         "runtime_postprocess",
@@ -448,10 +457,62 @@ def _postprocess_choices(language: str) -> list[tuple[str, str]]:
     return [
         (tr(language, "postprocess_none"), PostProcess.NONE.value),
         (
-            tr(language, "postprocess_seedvr2"),
-            PostProcess.SEEDVR2_7B_FP8.value,
+            tr(language, "postprocess_nvidia"),
+            PostProcess.NVIDIA_VSR.value,
         ),
     ]
+
+
+def _nvidia_target_choices(language: str) -> list[tuple[str, str]]:
+    """Return NVIDIA VSR size presets without changing their stable values."""
+    return [
+        (tr(language, "nvidia_target_fhd"), NvidiaVSRTarget.FHD.value),
+        (tr(language, "nvidia_target_qhd"), NvidiaVSRTarget.QHD.value),
+        (tr(language, "nvidia_target_uhd"), NvidiaVSRTarget.UHD.value),
+        (
+            tr(language, "nvidia_target_scale_1_5x"),
+            NvidiaVSRTarget.SCALE_1_5X.value,
+        ),
+        (
+            tr(language, "nvidia_target_scale_2x"),
+            NvidiaVSRTarget.SCALE_2X.value,
+        ),
+        (
+            tr(language, "nvidia_target_scale_3x"),
+            NvidiaVSRTarget.SCALE_3X.value,
+        ),
+        (
+            tr(language, "nvidia_target_scale_4x"),
+            NvidiaVSRTarget.SCALE_4X.value,
+        ),
+    ]
+
+
+def _nvidia_quality_choices(language: str) -> list[tuple[str, str]]:
+    """Return the curated NVIDIA VSR quality modes."""
+    return [
+        (
+            tr(language, "nvidia_quality_clean_high"),
+            NvidiaVSRQuality.HIGH_BITRATE_HIGH.value,
+        ),
+        (
+            tr(language, "nvidia_quality_clean_ultra"),
+            NvidiaVSRQuality.HIGH_BITRATE_ULTRA.value,
+        ),
+        (
+            tr(language, "nvidia_quality_compressed"),
+            NvidiaVSRQuality.HIGH.value,
+        ),
+    ]
+
+
+def _nvidia_control_visibility(
+    postprocess: PostProcess | str,
+):
+    """Show NVIDIA-only controls only while that post-process is selected."""
+    visible = PostProcess(postprocess) == PostProcess.NVIDIA_VSR
+    update = gr.update(visible=visible)
+    return update, update, update
 
 
 def _mask_coverage_choices(language: str) -> list[tuple[str, str]]:
@@ -786,9 +847,12 @@ def process_batch_videos(
     accept_noncommercial: bool = False,
     postprocess: str = PostProcess.NONE.value,
     mask_coverage: str = MaskCoverage.STANDARD.value,
+    nvidia_target: str = NvidiaVSRTarget.UHD.value,
+    nvidia_quality: str = NvidiaVSRQuality.HIGH_BITRATE_HIGH.value,
+    accept_nvidia_terms: bool = False,
     progress=gr.Progress(),
 ):
-    """Clean a batch, then optionally stream separate SeedVR2 derivatives."""
+    """Clean a batch, then optionally stream separate NVIDIA VSR derivatives."""
     if not isinstance(output_quality, (str, OutputQuality)):
         # Preserve the pre-profile fourth positional progress argument.
         progress = output_quality
@@ -806,6 +870,15 @@ def process_batch_videos(
         # Preserve callers that passed progress in the seventh position.
         progress = mask_coverage
         mask_coverage = MaskCoverage.STANDARD.value
+    if not isinstance(nvidia_target, (str, NvidiaVSRTarget)):
+        progress = nvidia_target
+        nvidia_target = NvidiaVSRTarget.UHD.value
+    if not isinstance(nvidia_quality, (str, NvidiaVSRQuality)):
+        progress = nvidia_quality
+        nvidia_quality = NvidiaVSRQuality.HIGH_BITRATE_HIGH.value
+    if not isinstance(accept_nvidia_terms, bool):
+        progress = accept_nvidia_terms
+        accept_nvidia_terms = False
     language = normalize_language(language)
     _BATCH_CANCEL_EVENT.clear()
     input_paths = [Path(video) for video in _coerce_file_list(input_videos)]
@@ -821,8 +894,10 @@ def process_batch_videos(
     selected_quality = OutputQuality(output_quality)
     selected_postprocess = PostProcess(postprocess)
     selected_mask_coverage = MaskCoverage(mask_coverage)
+    selected_nvidia_target = NvidiaVSRTarget(nvidia_target)
+    selected_nvidia_quality = NvidiaVSRQuality(nvidia_quality)
     if (
-        selected_postprocess == PostProcess.SEEDVR2_7B_FP8
+        selected_postprocess == PostProcess.NVIDIA_VSR
         and not torch.cuda.is_available()
     ):
         error_message = tr(
@@ -836,9 +911,21 @@ def process_batch_videos(
         )
         yield [], str(GRADIO_OUTPUT_DIR.resolve()), error_message
         return
+    if selected_postprocess == PostProcess.NVIDIA_VSR:
+        from sorawm.nvidia_vsr import inspect_nvidia_vfx_runtime
+
+        runtime_state = inspect_nvidia_vfx_runtime()
+        if not runtime_state.ready and not accept_nvidia_terms:
+            error_message = tr(
+                language,
+                "queue_start_failed",
+                error=tr(language, "nvidia_terms_accept_error"),
+            )
+            yield [], str(GRADIO_OUTPUT_DIR.resolve()), error_message
+            return
     cleaning_progress_weight = (
         0.55
-        if selected_postprocess == PostProcess.SEEDVR2_7B_FP8
+        if selected_postprocess == PostProcess.NVIDIA_VSR
         else 1.0
     )
     batch_id = f"{datetime.now():%Y%m%d_%H%M%S}_{uuid4().hex[:6]}"
@@ -1018,32 +1105,55 @@ def process_batch_videos(
         )
         return
 
-    # The native files are now durable. Remove every local/model reference
-    # before the isolated 7B worker creates its own CUDA context.
+    # The native files are now durable. Remove every cleaner/model reference
+    # before the isolated NVIDIA VFX worker creates its own CUDA context.
     progress(0.56, desc=tr(language, "phase_release_cleaner"))
     sora_wm = None
     processor.release()
 
-    from sorawm.seedvr2 import SeedVR2Job, seedvr2_candidate
+    from sorawm.nvidia_vsr import NvidiaVSRJob, nvidia_vsr_candidate
 
-    upscale_jobs: list[SeedVR2Job] = []
+    upscale_jobs: list[NvidiaVSRJob] = []
     upscale_failures: list[str] = []
     for candidate_index, clean_path in enumerate(completed_paths, start=1):
         try:
-            eligible, details = seedvr2_candidate(clean_path)
+            eligible, details = nvidia_vsr_candidate(
+                clean_path,
+                target=selected_nvidia_target.value,
+                cancel_event=_BATCH_CANCEL_EVENT,
+            )
             if not eligible:
+                if details.probable_vfr:
+                    warning_key = "upscale_skipped_vfr"
+                    warning_values = {}
+                elif not details.is_sdr_8bit:
+                    warning_key = "upscale_skipped_hdr"
+                    warning_values = {}
+                elif details.has_rotation:
+                    warning_key = "upscale_skipped_rotation"
+                    warning_values = {}
+                elif not details.has_square_pixels:
+                    warning_key = "upscale_skipped_sar"
+                    warning_values = {
+                        "sar": details.sample_aspect_ratio,
+                    }
+                else:
+                    warning_key = "upscale_skipped_resolution"
+                    warning_values = {
+                        "width": details.width,
+                        "height": details.height,
+                    }
                 warnings.append(
                     tr(
                         language,
-                        "upscale_skipped_resolution",
+                        warning_key,
                         name=clean_path.name,
-                        width=details.width,
-                        height=details.height,
+                        **warning_values,
                     )
                 )
                 continue
             upscale_jobs.append(
-                SeedVR2Job(
+                NvidiaVSRJob(
                     token=f"video-{candidate_index:04d}",
                     input_path=clean_path,
                     output_path=_next_upscaled_output_path(
@@ -1052,6 +1162,8 @@ def process_batch_videos(
                         candidate_index,
                         reserved_names,
                     ),
+                    target=selected_nvidia_target.value,
+                    quality=selected_nvidia_quality.value,
                 )
             )
         except Exception as exc:
@@ -1073,8 +1185,9 @@ def process_batch_videos(
     if upscale_jobs:
         try:
             progress(0.58, desc=tr(language, "phase_prepare_upscaler"))
-            _prepare_postprocess_model_pack(
+            _prepare_postprocess_runtime(
                 selected_postprocess,
+                accept_nvidia_terms=bool(accept_nvidia_terms),
                 language=language,
                 progress=progress,
             )
@@ -1105,7 +1218,7 @@ def process_batch_videos(
 
     upscaled_paths: list[Path] = []
     if upscale_jobs:
-        from sorawm.seedvr2 import run_seedvr2_batch
+        from sorawm.nvidia_vsr import run_nvidia_vsr_batch
 
         def report_upscale_event(event: dict[str, object]) -> None:
             event_name = event.get("event")
@@ -1126,7 +1239,7 @@ def process_batch_videos(
             )
 
         for outcome_index, outcome in enumerate(
-            run_seedvr2_batch(
+            run_nvidia_vsr_batch(
                 upscale_jobs,
                 event_callback=report_upscale_event,
                 cancel_event=_BATCH_CANCEL_EVENT,
@@ -1162,17 +1275,17 @@ def process_batch_videos(
             else:
                 failure = (
                     f"{outcome.job.input_path.name}: "
-                    f"{outcome.error or 'unknown SeedVR2 error'}"
+                    f"{outcome.error or 'unknown NVIDIA VSR error'}"
                 )
                 upscale_failures.append(failure)
-                print(f"SeedVR2 item failed: {failure}")
+                print(f"NVIDIA VSR item failed: {failure}")
                 item_status = tr(
                     language,
                     "item_upscale_failed",
                     index=outcome_index,
                     total=upscale_total,
                     name=outcome.job.input_path.name,
-                    error=outcome.error or "unknown SeedVR2 error",
+                    error=outcome.error or "unknown NVIDIA VSR error",
                 )
             yield (
                 [str(path) for path in published_paths],
@@ -1204,6 +1317,9 @@ def update_ui_language(
     current_noncommercial_acceptance: bool = False,
     current_postprocess: str = PostProcess.NONE.value,
     current_mask_coverage: str = MaskCoverage.STANDARD.value,
+    current_nvidia_target: str = NvidiaVSRTarget.UHD.value,
+    current_nvidia_quality: str = NvidiaVSRQuality.HIGH_BITRATE_HIGH.value,
+    current_nvidia_terms_acceptance: bool = False,
 ):
     """Update all visible app-authored strings without resetting file values."""
     language = normalize_language(language)
@@ -1249,6 +1365,23 @@ def update_ui_language(
             value=PostProcess(current_postprocess).value,
             label=tr(language, "postprocess_label"),
             info=tr(language, "postprocess_info"),
+        ),
+        gr.update(
+            choices=_nvidia_target_choices(language),
+            value=NvidiaVSRTarget(current_nvidia_target).value,
+            label=tr(language, "nvidia_target_label"),
+            info=tr(language, "nvidia_target_info"),
+        ),
+        gr.update(
+            choices=_nvidia_quality_choices(language),
+            value=NvidiaVSRQuality(current_nvidia_quality).value,
+            label=tr(language, "nvidia_quality_label"),
+            info=tr(language, "nvidia_quality_info"),
+        ),
+        gr.update(
+            value=bool(current_nvidia_terms_acceptance),
+            label=tr(language, "nvidia_terms_accept_label"),
+            info=tr(language, "nvidia_terms_accept_info"),
         ),
         tr(language, "select_heading"),
         tr(language, "select_help"),
@@ -1330,6 +1463,29 @@ with gr.Blocks(
         label=tr(DEFAULT_LANGUAGE, "postprocess_label"),
         info=tr(DEFAULT_LANGUAGE, "postprocess_info"),
     )
+    with gr.Row():
+        nvidia_target = gr.Dropdown(
+            choices=_nvidia_target_choices(DEFAULT_LANGUAGE),
+            value=NvidiaVSRTarget.UHD.value,
+            label=tr(DEFAULT_LANGUAGE, "nvidia_target_label"),
+            info=tr(DEFAULT_LANGUAGE, "nvidia_target_info"),
+            filterable=False,
+            visible=False,
+        )
+        nvidia_quality = gr.Dropdown(
+            choices=_nvidia_quality_choices(DEFAULT_LANGUAGE),
+            value=NvidiaVSRQuality.HIGH_BITRATE_HIGH.value,
+            label=tr(DEFAULT_LANGUAGE, "nvidia_quality_label"),
+            info=tr(DEFAULT_LANGUAGE, "nvidia_quality_info"),
+            filterable=False,
+            visible=False,
+        )
+    accept_nvidia_terms = gr.Checkbox(
+        value=False,
+        label=tr(DEFAULT_LANGUAGE, "nvidia_terms_accept_label"),
+        info=tr(DEFAULT_LANGUAGE, "nvidia_terms_accept_info"),
+        visible=False,
+    )
     accept_noncommercial = gr.Checkbox(
         value=False,
         label=tr(DEFAULT_LANGUAGE, "noncommercial_accept_label"),
@@ -1405,6 +1561,9 @@ with gr.Blocks(
             accept_noncommercial,
             postprocess,
             mask_coverage,
+            nvidia_target,
+            nvidia_quality,
+            accept_nvidia_terms,
         ],
         outputs=[
             header,
@@ -1413,6 +1572,9 @@ with gr.Blocks(
             output_quality,
             accept_noncommercial,
             postprocess,
+            nvidia_target,
+            nvidia_quality,
+            accept_nvidia_terms,
             select_heading,
             select_help,
             browse_button,
@@ -1449,6 +1611,12 @@ with gr.Blocks(
         outputs=runtime_status,
         queue=False,
     )
+    postprocess.change(
+        fn=_nvidia_control_visibility,
+        inputs=[postprocess],
+        outputs=[nvidia_target, nvidia_quality, accept_nvidia_terms],
+        queue=False,
+    )
 
     batch_process_btn.click(
         fn=process_batch_videos,
@@ -1460,6 +1628,9 @@ with gr.Blocks(
             accept_noncommercial,
             postprocess,
             mask_coverage,
+            nvidia_target,
+            nvidia_quality,
+            accept_nvidia_terms,
         ],
         outputs=[batch_outputs, output_folder, batch_status],
         concurrency_limit=1,

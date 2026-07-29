@@ -9,7 +9,7 @@
 > wurde von **linkedlist771** erstellt. Die portable Windows-Laufzeit, das
 > CUDA-Profil für die RTX-50-Serie, die Stapelwarteschlange, vier
 > Bereinigungs-Engines, die temporale Szenen-/Spurabsicherung, die optionale
-> SeedVR2-Nachbearbeitung, der NVENC-Pfad und die
+> NVIDIA-VFX-Nachbearbeitung, der NVENC-Pfad und die
 > Wiederherstellungsmechanismen dieses Forks wurden von **Lilitari** entworfen
 > und implementiert.
 
@@ -21,8 +21,8 @@ nur für Videos, die Ihnen gehören oder die Sie bearbeiten dürfen.
 Mehrdatei-Stapelverarbeitung, einzelnen Ausgabevideos, LaMa, E2FGVI-HQ,
 ProPainter, experimentellem DiffuEraser, NVENC, quellenschonenden und
 verlustfreien Ausgabeprofilen, CUDA-Optimierung für die RTX-50-Serie und einer
-optionalen SeedVR2-7B-FP8-Hochskalierung sowie einer Weboberfläche in fünf
-Sprachen. Temporale Engines und SeedVR2 erfordern CUDA; LaMa bietet einen
+optionalen NVIDIA-VFX-Hochskalierung sowie einer Weboberfläche in fünf
+Sprachen. Temporale Engines und NVIDIA VFX erfordern CUDA; LaMa bietet einen
 langsameren CPU-Fallback. Erweitert von Lilitari.
 
 <table>
@@ -54,7 +54,7 @@ langsameren CPU-Fallback. Erweitert von Lilitari.
   modernem Choctaw; Englisch ist immer die Standardsprache
 - Vier Engines: schneller LaMa-Modus, E2FGVI-HQ, optionaler ProPainter und
   experimenteller DiffuEraser
-- Optionale SeedVR2-7B-FP8-Nachbearbeitung nach der Bereinigung, mit separaten
+- Optionale NVIDIA-Video-Super-Resolution-Nachbearbeitung, mit separaten
   `*_clean_upscaled.mp4`-Ableitungen beziehungsweise
   `*_clean_upscaled.mkv` für alle MKV-Bereinigungsmaster und geprüftem Download
   bei der ersten Verwendung
@@ -87,7 +87,7 @@ langsameren CPU-Fallback. Erweitert von Lilitari.
 | **E2FGVI-HQ (temporale Qualität)** | **NVIDIA-GPU mit funktionierendem CUDA-Treiber erforderlich** | Bewährte temporale Option; Modell wird bei Bedarf geladen |
 | **ProPainter (hohe Qualität)** | **NVIDIA CUDA erforderlich** | Optionales, nichtkommerzielles Paket mit etwa 0,19 GiB |
 | **DiffuEraser (experimentell)** | **NVIDIA CUDA erforderlich** | Weitere etwa 8,86 GiB nach ProPainter; extrem langsam und CUDA-Ausgabe auf diesem Rechner nicht validiert |
-| **SeedVR2 7B FP8 (optionale Nachbearbeitung)** | **NVIDIA CUDA erforderlich** | Geprüfter Download von etwa 8,36 GiB bei der ersten Verwendung; für die portable RTX-50-Laufzeit abgestimmt |
+| **NVIDIA Video Super Resolution (optionale Nachbearbeitung)** | **NVIDIA CUDA erforderlich** | NVIDIA VFX 0.1.0.1; nach Zustimmung zu NVIDIA-Bedingungen etwa 468 MiB Download |
 | **Hochwertige Ausgabe** | Kompatible NVIDIA-GPU und kompatibler Treiber empfohlen | NVENC P7/CQ16; fällt automatisch auf x264 zurück |
 | **Verlustfreier Master** | CPU-Encoder FFV1 ist enthalten | Sehr große MKV-Datei; für Archivierung und Weiterbearbeitung vorgesehen |
 
@@ -123,9 +123,11 @@ CPython-Laufzeit, die hashgesperrten Wheels **PyTorch 2.12.1+cu132** und der
 FFmpeg-Build `N-125773-g7002e01c19` geladen. Detektor und Modellpakete werden
 bei Bedarf geladen, nach exakter Größe und SHA-256 geprüft und bleiben im
 portablen Ordner.
-SeedVR2 ist ebenfalls nicht im Starter-ZIP enthalten: Bei der ersten Auswahl
-dieser Nachbearbeitung lädt und prüft die Anwendung etwa **8,36 GiB**
-festgeschriebener Quell- und Modellartefakte.
+NVIDIA VFX ist ebenfalls nicht im Starter-ZIP enthalten. Nach ausdrücklicher
+Zustimmung zu den separaten NVIDIA-Bedingungen lädt und prüft die Anwendung das
+offizielle festgeschriebene Wheel `nvidia-vfx` 0.1.0.1: etwa **468 MiB**
+Download und **793 MiB** installiert unter `user_data`. Kein portables ZIP
+enthält es.
 
 Alle veränderlichen Dateien verbleiben in:
 
@@ -240,38 +242,40 @@ keine langen unbelegten Lücken. Breiter erhöht nicht die YOLO-Erkennungsrate;
 es ändert die begrenzte zeitliche Ergänzung und erweitert die Masken um
 beibehaltene Erkennungen.
 
-## Optionale SeedVR2-7B-FP8-Nachbearbeitung
+## Optionale NVIDIA-Video-Super-Resolution-Nachbearbeitung
 
-SeedVR2 ist eine optionale zweite Phase und keine Engine zur Entfernung des
-Wasserzeichens. Wählen Sie sie, wenn nach der Bereinigung eine hochskalierte
-Ableitung gewünscht ist. Das schlanke Starter-ZIP enthält die Gewichte nicht.
-Bei der ersten Auswahl lädt und prüft die Anwendung etwa **8,36 GiB**: den
-standardmäßigen 7B-FP8-DiT ohne Nachschärfung, den FP16-VAE und die
-festgeschriebenen NumZ-Quellen für den eigenständigen Betrieb. Die Dateien
-bleiben für spätere Läufe im portablen Ordner. ComfyUI wird dafür weder
-installiert noch gestartet.
+Dies ist eine optionale zweite Phase und keine Engine zur Entfernung des
+Wasserzeichens. Sie läuft direkt in der portablen PyTorch-/Gradio-Anwendung;
+**ComfyUI ist nicht erforderlich**. Erforderlich sind 64-Bit-Windows, die
+gebündelte CPython-3.12-Laufzeit, eine NVIDIA-CUDA-GPU und ein kompatibler
+aktueller Treiber.
 
-Die Voreinstellung zielt auf eine **kurze Kante von 1080 Pixeln bei höchstens
-1920 Pixeln an der langen Kante**. Die Anwendung skaliert nur dann hoch, wenn
-das Video unter Einhaltung **beider** Grenzen tatsächlich vergrößert werden
-kann. Andernfalls bleibt das native `*_clean`-Ergebnis erhalten und die
-Ableitung wird ohne verstecktes Herunterskalieren übersprungen. `1920x720`
-wird beispielsweise übersprungen: Die kurze Kante liegt zwar unter 1080, aber
-jede Vergrößerung würde die lange Kante über 1920 hinausführen.
+Vor dem ersten Download müssen die
+[NVIDIA Software License Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/),
+[AI Product Terms](https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/)
+und [Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/)
+akzeptiert werden. Danach lädt die Anwendung das offizielle
+[`nvidia-vfx` 0.1.0.1](https://pypi.org/project/nvidia-vfx/) nur nach
+`user_data`.
+
+Wählbar sind FHD, QHD oder UHD unter Beibehaltung des Seitenverhältnisses sowie
+1,5x, 2x, 3x oder 4x. UHD ist Standard; 4x ist das NVIDIA-VFX-Maximum.
+Sauber Hoch wird für sauberes Video empfohlen, Sauber Ultra bevorzugt Details,
+Komprimiert unterdrückt Artefakte.
 
 Ein Stapel läuft bewusst in zwei GPU-Phasen:
 
 1. Alle ausgewählten Videos werden nacheinander bereinigt; jeder
    `*_clean`-Master wird sofort nach Fertigstellung veröffentlicht.
 2. Detektor und Bereinigungs-Engine werden vollständig entladen. Ein isolierter
-   NumZ/SeedVR2-Unterprozess lädt das Modell einmal, verarbeitet alle
+   NVIDIA-VFX-Unterprozess lädt Video Super Resolution und verarbeitet alle
    erfolgreichen Ergebnisse und veröffentlicht die separaten
    `*_clean_upscaled.mp4`-Ableitungen einzeln; aus jedem
    MKV-Bereinigungsmaster entsteht stattdessen `*_clean_upscaled.mkv`.
 3. Beim Beenden des Unterprozesses wird sein CUDA-Kontext freigegeben. Ein
    späterer Stapel lädt die gewählte Wasserzeichen-Engine bei Bedarf neu.
 
-Während eines langen 7B-Elements zeigt die Seite regelmäßig die verstrichene
+Während eines langen Elements zeigt die Seite regelmäßig die verstrichene
 Zeit an. So wirkt der Auftrag auch zwischen Fortschrittsereignissen des
 Upstream-Modells nicht eingefroren.
 
@@ -281,7 +285,7 @@ Soweit der Ausgabecontainer dies zulässt, übernimmt die Ableitung kompatible A
 Untertitel-/Daten-Streams, Kapitel und Container-Metadaten aus dem bereinigten
 Master.
 
-SeedVR2 rekonstruiert plausible Feindetails, kann aber keine im Ausgangsmaterial
+Video Super Resolution rekonstruiert plausible Feindetails, kann aber keine im Ausgangsmaterial
 nicht vorhandenen Informationen wiederherstellen; manche Texturen sind daher
 vom Modell erfunden. Die Ableitung wird außerdem hochwertig, aber
 **verlustbehaftet mit H.264** kodiert. Das gilt auch für
@@ -292,6 +296,13 @@ Schnittquelle auf. Prüfen Sie Gesichter, Text, dünne Linien und schnelle
 Bewegungen vor der Auslieferung. Hochskalierung verbessert die Darstellung,
 nicht die Genauigkeit der Wasserzeichenentfernung.
 
+Die API verarbeitet einzelne Frames; dieser Pfad beansprucht daher keine
+temporale Verarbeitung. Zunächst wird nur 8-Bit-SDR mit konstanter Bildrate,
+ohne Rotation und mit quadratischen Pixeln unterstützt. HDR/10-Bit-, VFR-,
+rotierte und anamorphotische Quellen werden übersprungen, statt still
+konvertiert oder verzerrt zu werden. Für akzeptierte Dateien werden Farbbereich
+und Konvertierungsmatrix ausdrücklich festgelegt.
+
 ## Ausgabequalität und Quellenerhaltung
 
 Die Weboberfläche verwendet standardmäßig **Hohe Qualität — empfohlen**. Auf
@@ -299,7 +310,7 @@ CUDA-Systemen nutzt dieses Profil NVENC P7, CQ16 und eine
 Vollauflösungs-Mehrfachanalyse ohne eine von der Quellbitrate abgeleitete
 Obergrenze. Es bleibt H.264 und ist daher weiterhin verlustbehaftet; das Video
 wird beim Bereinigungs-Encode jedoch weder skaliert noch hochskaliert. Die
-optionale SeedVR2-Ableitung ist eine separate Nachbearbeitung. Das ausgewogene
+optionale NVIDIA-VFX-Ableitung ist eine separate Nachbearbeitung. Das ausgewogene
 Profil behält das kleinere und schnellere Verhalten mit P6/CQ18 bei.
 
 **Verlustfreier Master** speichert die bereinigten BGR-Frames als FFV1 Level 3
@@ -334,7 +345,7 @@ die Container-Endung der Quelle, beispielsweise `name_clean.mp4` oder
 Zusätze werden nur bei Namenskollisionen angefügt. Die Weboberfläche wartet
 nicht mehr auf ein gemeinsames Ergebnis-ZIP und erstellt auch keines.
 
-Ist SeedVR2 ausgewählt, wird zunächst die normale Bereinigungsphase
+Ist NVIDIA Video Super Resolution ausgewählt, wird zunächst die normale Bereinigungsphase
 abgeschlossen. Danach wird die Bereinigungs-Engine entladen und alle
 erfolgreichen Ergebnisse durchlaufen eine gemeinsame Nachbearbeitungsphase.
 Hochskalierte Dateien erscheinen einzeln als `name_clean_upscaled.mp4`. Aus
@@ -343,7 +354,7 @@ H.264-Ableitung `name_clean_upscaled.mkv`; die ursprünglichen
 `name_clean.*`-Dateien bleiben daneben erhalten.
 
 **Aktuellen Stapel stoppen** sendet die Abbruchanforderung außerhalb der
-GPU-Warteschlange. Während SeedVR2 prüft die Aufsicht das Signal etwa alle
+GPU-Warteschlange. Während der NVIDIA-Skalierung prüft die Aufsicht das Signal etwa alle
 0,25 Sekunden und beendet den gesamten Worker-Prozessbaum; alle bereits
 fertigen nativen `*_clean`-Dateien bleiben erhalten. Läuft gerade eine
 Bereinigung oder ein geprüfter Download, endet sie kooperativ am nächsten
@@ -447,8 +458,8 @@ veröffentlicht.
 Der Hauptquellcode von SoraWatermarkCleaner steht weiterhin unter Apache-2.0.
 Optionale und Laufzeitkomponenten behalten ihre eigenen Lizenzen, darunter die
 nichtkommerziellen Bedingungen von E2FGVI-HQ und ProPainter, die
-OpenRAIL-Bedingungen der Stable-Diffusion-Komponenten, das AGPL-3.0-Paket von
-Ultralytics, die Apache-2.0-Integration von NumZ/SeedVR2 und der GPL-Build von
+OpenRAIL-Bedingungen der Stable-Diffusion-Komponenten, das separat lizenzierte
+proprietäre NVIDIA-VFX-Paket, das AGPL-3.0-Paket von Ultralytics und der GPL-Build von
 FFmpeg. Lesen Sie vor einer Weitergabe oder kommerziellen Nutzung
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
@@ -472,15 +483,14 @@ Bitte bewahren Sie das Zitat des ursprünglichen Projekts:
 - **Lilitari** für die portable Windows-Laufzeit, die CUDA-/RTX-50-Optimierung,
   die Streaming-Stapelwarteschlange, die fünfsprachige Weboberfläche, die
   Integration von vier Engines, Szenen-/Spurgrenzen, geprüfte Bedarfspakete,
-  die zweiphasige SeedVR2-Nachbearbeitung, den NVENC-Pfad und Verbesserungen
+  die zweiphasige NVIDIA-VFX-Nachbearbeitung, den NVENC-Pfad und Verbesserungen
   der Zuverlässigkeit
 - [IOPaint](https://github.com/Sanster/IOPaint) für die LaMa-Integration, auf
   der der fokussierte Laufzeitpfad basiert
 - [E2FGVI](https://github.com/MCG-NKU/E2FGVI) für die Architektur zur temporalen
   Video-Rekonstruktion
-- [ByteDance SeedVR2](https://github.com/ByteDance-Seed/SeedVR) für die
-  Architektur und Gewichte zur Videowiederherstellung
-- [NumZ SeedVR2 Video Upscaler](https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler)
-  für den optionalen eigenständigen SeedVR2-Inferenzpfad
+- [NVIDIA Video Effects](https://docs.nvidia.com/maxine/vfx/latest/Filters/VideoSuperResolution.html)
+  für die optionale, separat lizenzierte Video-Super-Resolution-Laufzeit.
+  Dieses Projekt ist nicht mit NVIDIA verbunden oder von NVIDIA unterstützt.
 - [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) für die
   Objekterkennung
