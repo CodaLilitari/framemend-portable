@@ -86,6 +86,19 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 
 ### Fixed
 
+- Advanced temporal cleaners now adaptively split a scene/track segment into
+  overlapping native-resolution windows when its combined watermark ROI would
+  exceed the configured pixel or side budget. Every aligned crop is preflighted
+  before inference, actual overlap controls emission and blending, and only a
+  genuinely unsplittable single frame fails with an actionable diagnostic.
+  ProPainter and DiffuEraser never silently resize or downscale a crop.
+- NVIDIA VFX post-processing now prints a concise, trustworthy console
+  lifecycle: phase `START`/`READY`, per-item `START`/`ACTIVE`/`DONE`/`FAIL`,
+  and a final `SUMMARY`, including the available target, quality, geometry,
+  encoder, frame, elapsed-time, and output details. A worker
+  `item_complete` event is treated only as provisional metadata; `DONE` is
+  emitted only after the controller validates the derivative and completes
+  stream restoration.
 - DiffuEraser's VAE, BrushNet, temporal UNet, and pipeline now load directly
   in FP16 through the supported Diffusers loader path before the device-only
   CUDA move. This removes the misleading empty `float32: []` cast warnings,
@@ -147,12 +160,16 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 ### Validation note
 
 - The pinned NVIDIA VFX wheel is size- and SHA-256-verified after explicit
-  terms acceptance. A representative NVIDIA CUDA derivative still needs user
-  quality validation; no upscale result should replace the accepted
-  `*_clean` master.
-- DiffuEraser model/download, adapter, dependency, clip, and offload paths have
-  automated coverage, but an actual DiffuEraser CUDA output render has **not**
-  been validated on this machine. The engine remains explicitly experimental.
+  terms acceptance. User-side RTX 5070 Ti testing confirmed NVIDIA upscaling
+  and ProPainter output quality on the processed files. The rc.5 console
+  lifecycle has automated coverage, but the exact starter archive still
+  requires a clean, fresh-extraction validation; no upscale result should
+  replace the accepted `*_clean` master.
+- The adaptive DiffuEraser path completed the exact 430-frame RTX 5070 Ti input
+  that previously failed on a 704x824 combined moving ROI. It retained the
+  native 704x1280 geometry, 30 fps, all 430 frames, and the copied 96 kHz AAC
+  source-audio stream. DiffuEraser remains explicitly experimental pending
+  broader content testing.
 
 ## 2026-07-26 — Portable CUDA and streaming batch fork
 

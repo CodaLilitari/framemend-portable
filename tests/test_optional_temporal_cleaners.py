@@ -41,6 +41,21 @@ class FakeTemporalRunner:
         self.closed = True
 
 
+class SequencedTemporalRunner(FakeTemporalRunner):
+    def __init__(self, fill_values: list[int]):
+        super().__init__()
+        self.fill_values = fill_values
+
+    def clean_clip(self, frames_bgr, masks):
+        call_index = len(self.calls)
+        self.calls.append([int(frame[0, 0, 0]) for frame in frames_bgr])
+        self.mask_shapes.append([mask.shape for mask in masks])
+        return [
+            np.full_like(frame, self.fill_values[call_index])
+            for frame in frames_bgr
+        ]
+
+
 def make_frame(index: int, *, size: int = 32) -> np.ndarray:
     frame = np.empty((size, size, 3), dtype=np.uint8)
     frame[..., 0] = index
@@ -107,6 +122,185 @@ class OptionalTemporalCleanerTests(unittest.TestCase):
         self.assertEqual(len(runner.calls), 2)
         self.assertTrue(all(index < 3 for index in runner.calls[0]))
         self.assertTrue(all(index >= 3 for index in runner.calls[1]))
+
+    def test_fitting_segment_keeps_configured_window_and_overlap(self):
+        runner = FakeTemporalRunner()
+        cleaner = ProPainterCleaner(
+            ProPainterConfig(
+                clip_length=4,
+                overlap_frames=1,
+                roi_margin=0,
+                minimum_roi_size=8,
+                max_roi_pixels=32 * 32,
+            ),
+            runner=runner,
+            device=torch.device("cpu"),
+        )
+        frames = [make_frame(index) for index in range(7)]
+        masks = [make_mask() for _ in frames]
+
+        outputs = list(cleaner.iter_clean(zip(frames, masks)))
+
+        self.assertEqual(len(outputs), 7)
+        self.assertEqual(
+            runner.calls,
+            [
+                [0, 1, 2, 3],
+                [3, 4, 5, 6],
+            ],
+        )
+
+    def test_oversized_motion_union_uses_adaptive_native_windows(self):
+        runner = FakeTemporalRunner(fill_value=203)
+        cleaner = ProPainterCleaner(
+            ProPainterConfig(
+                clip_length=4,
+                overlap_frames=1,
+                roi_margin=0,
+                minimum_roi_size=8,
+                max_roi_pixels=8 * 32,
+                track_jump_fraction=1.0,
+            ),
+            runner=runner,
+            device=torch.device("cpu"),
+        )
+        frames = []
+        masks = []
+        for index, left in enumerate((2, 10, 22, 34)):
+            frame = np.zeros((32, 64, 3), dtype=np.uint8)
+            frame[..., 0] = index
+            frame[..., 1] = np.arange(64, dtype=np.uint8)[None, :]
+            frame[..., 2] = np.arange(32, dtype=np.uint8)[:, None]
+            mask = np.zeros((32, 64), dtype=np.uint8)
+            mask[12:16, left : left + 4] = 255
+            frames.append(frame)
+            masks.append(mask)
+
+        outputs = list(cleaner.iter_clean(zip(frames, masks)))
+
+        self.assertEqual(len(outputs), 4)
+        self.assertEqual(
+            runner.calls,
+            [
+                [0, 1, 2, 2],
+                [2, 3, 3, 3],
+            ],
+        )
+        for shapes in runner.mask_shapes:
+            self.assertTrue(
+                all(
+                    height * width <= cleaner.config.max_roi_pixels
+                    for height, width in shapes
+                )
+            )
+        for output, source, mask in zip(outputs, frames, masks):
+            self.assertTrue(np.array_equal(output[mask == 0], source[mask == 0]))
+            self.assertTrue(np.all(output[mask > 0] == 203))
+
+    def test_adaptive_windows_reduce_overlap_and_blend_actual_overlap(self):
+        runner = SequencedTemporalRunner([100, 200])
+        cleaner = ProPainterCleaner(
+            ProPainterConfig(
+                clip_length=4,
+                overlap_frames=2,
+                roi_margin=0,
+                minimum_roi_size=8,
+                max_roi_pixels=8 * 24,
+                track_jump_fraction=1.0,
+            ),
+            runner=runner,
+            device=torch.device("cpu"),
+        )
+        frames = []
+        masks = []
+        for index, left in enumerate((2, 10, 18, 34, 34, 34)):
+            frame = np.zeros((32, 64, 3), dtype=np.uint8)
+            frame[..., 0] = index
+            mask = np.zeros((32, 64), dtype=np.uint8)
+            mask[12:16, left : left + 4] = 255
+            frames.append(frame)
+            masks.append(mask)
+
+        outputs = list(cleaner.iter_clean(zip(frames, masks)))
+
+        self.assertEqual(len(outputs), len(frames))
+        self.assertEqual(
+            runner.calls,
+            [
+                [0, 1, 2, 2],
+                [2, 3, 4, 5],
+            ],
+        )
+        expected_mask_values = [100, 100, 150, 200, 200, 200]
+        for output, mask, expected in zip(
+            outputs,
+            masks,
+            expected_mask_values,
+        ):
+            self.assertTrue(np.all(output[mask > 0] == expected))
+
+    def test_adaptive_singleton_windows_always_advance(self):
+        runner = FakeTemporalRunner(fill_value=203)
+        cleaner = ProPainterCleaner(
+            ProPainterConfig(
+                clip_length=4,
+                overlap_frames=2,
+                roi_margin=0,
+                minimum_roi_size=8,
+                max_roi_pixels=8 * 24,
+                track_jump_fraction=1.0,
+            ),
+            runner=runner,
+            device=torch.device("cpu"),
+        )
+        frames = []
+        masks = []
+        for index, left in enumerate((2, 34, 2, 34)):
+            frame = np.zeros((32, 64, 3), dtype=np.uint8)
+            frame[..., 0] = index
+            mask = np.zeros((32, 64), dtype=np.uint8)
+            mask[12:16, left : left + 4] = 255
+            frames.append(frame)
+            masks.append(mask)
+
+        outputs = list(cleaner.iter_clean(zip(frames, masks)))
+
+        self.assertEqual(len(outputs), len(frames))
+        self.assertEqual(
+            runner.calls,
+            [
+                [0, 0, 0, 0],
+                [1, 1, 1, 1],
+                [2, 2, 2, 2],
+                [3, 3, 3, 3],
+            ],
+        )
+
+    def test_later_singleton_overflow_fails_before_any_inference(self):
+        runner = FakeTemporalRunner()
+        cleaner = ProPainterCleaner(
+            ProPainterConfig(
+                clip_length=4,
+                overlap_frames=1,
+                roi_margin=0,
+                minimum_roi_size=8,
+                max_roi_pixels=64 * 64,
+                track_jump_fraction=1.0,
+            ),
+            runner=runner,
+            device=torch.device("cpu"),
+        )
+        frames = [make_frame(index, size=80) for index in range(3)]
+        masks = [make_mask(size=80), np.full((80, 80), 255, dtype=np.uint8)]
+        masks.append(make_mask(size=80))
+
+        with self.assertRaisesRegex(
+            OptionalBackendError,
+            r"source frame 2.*will not silently downscale",
+        ):
+            list(cleaner.iter_clean(zip(frames, masks)))
+
+        self.assertEqual(runner.calls, [])
 
     def test_runtime_factory_is_injected_without_loading_models(self):
         calls = []

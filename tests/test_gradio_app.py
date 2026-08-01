@@ -16,7 +16,7 @@ os.environ.setdefault("YOLO_CONFIG_DIR", str(_YOLO_CONFIG_ROOT))
 
 import gradio_app  # noqa: E402
 from sorawm.core import AudioMergeError  # noqa: E402
-from sorawm.nvidia_vsr import NvidiaVSROutcome  # noqa: E402
+from sorawm.nvidia_vsr import NvidiaVSRJob, NvidiaVSROutcome  # noqa: E402
 from sorawm.schemas import (  # noqa: E402
     CleanerType,
     MaskCoverage,
@@ -33,6 +33,14 @@ class _ProgressRecorder:
 
     def __call__(self, value, desc=None):
         self.calls.append((value, desc))
+
+
+class _FakeClock:
+    def __init__(self, value: float = 0.0):
+        self.value = value
+
+    def __call__(self) -> float:
+        return self.value
 
 
 class _SuccessfulCleaner:
@@ -73,6 +81,287 @@ class _MixedCleaner:
 
 
 class GradioAppTests(unittest.TestCase):
+    def test_nvidia_console_reporter_waits_for_validated_outcomes(self):
+        first = NvidiaVSRJob(
+            token="first",
+            input_path=Path("one_clean.mp4"),
+            output_path=Path("one_clean_upscaled.mp4"),
+            target="uhd",
+            quality="high_bitrate_high",
+        )
+        second = NvidiaVSRJob(
+            token="second",
+            input_path=Path("two_clean.mp4"),
+            output_path=Path("two_clean_upscaled.mp4"),
+            target="uhd",
+            quality="high_bitrate_high",
+        )
+        clock = _FakeClock()
+        lines = []
+        reporter = gradio_app._NvidiaVSRConsoleReporter(
+            [first, second],
+            Path("C:/outputs"),
+            clock=clock,
+            emit=lines.append,
+        )
+
+        reporter.start()
+        reporter.handle_event(
+            {
+                "event": "ready",
+                "total": 2,
+                "encoder": "h264_nvenc",
+                "derivative": "lossy",
+            }
+        )
+        clock.value = 1
+        reporter.handle_event(
+            {
+                "event": "item_start",
+                "token": "first",
+                "index": 1,
+                "total": 2,
+                "input_width": 1280,
+                "input_height": 704,
+                "output_width": 3840,
+                "output_height": 2112,
+                "quality": "high_bitrate_high",
+            }
+        )
+        reporter.handle_event(
+            {
+                "event": "heartbeat",
+                "token": "first",
+                "elapsed_seconds": 60,
+            }
+        )
+        reporter.handle_event(
+            {
+                "event": "heartbeat",
+                "token": "first",
+                "elapsed_seconds": 75,
+            }
+        )
+        reporter.handle_event(
+            {
+                "event": "item_complete",
+                "token": "first",
+                "index": 1,
+                "total": 2,
+                "frames": 300,
+                "encoder": "h264_nvenc",
+                "derivative": "lossy",
+            }
+        )
+        self.assertFalse(any("] DONE" in line for line in lines))
+
+        clock.value = 138
+        reporter.report_outcome(
+            NvidiaVSROutcome(
+                job=first,
+                output_path=first.output_path,
+            )
+        )
+        clock.value = 140
+        reporter.handle_event(
+            {
+                "event": "item_start",
+                "token": "second",
+                "index": 2,
+                "total": 2,
+                "input_width": 1280,
+                "input_height": 704,
+                "output_width": 3840,
+                "output_height": 2112,
+                "quality": "high_bitrate_high",
+            }
+        )
+        clock.value = 154
+        reporter.report_outcome(
+            NvidiaVSROutcome(
+                job=second,
+                error="mux validation\nfailed",
+            )
+        )
+        clock.value = 155
+        reporter.finish()
+
+        self.assertIn(
+            "[NVIDIA VSR] START | items=2 | target=uhd "
+            '| quality=high_bitrate_high | output="C:\\outputs"',
+            lines,
+        )
+        self.assertTrue(
+            any(
+                "[1/2] START" in line
+                and "1280x704 -> 3840x2112" in line
+                for line in lines
+            )
+        )
+        self.assertTrue(
+            any(
+                "[1/2] DONE" in line
+                and "encoder=h264_nvenc" in line
+                and "frames=300" in line
+                and "elapsed=02:17" in line
+                for line in lines
+            )
+        )
+        self.assertTrue(
+            any(
+                "[2/2] FAIL" in line
+                and 'error="mux validation failed"' in line
+                and "elapsed=00:14" in line
+                for line in lines
+            )
+        )
+        self.assertEqual(
+            sum("[1/2] ACTIVE" in line for line in lines),
+            1,
+        )
+        self.assertTrue(
+            any(
+                "SUMMARY | done=1 | failed=1 | missing=0 | total=2" in line
+                for line in lines
+            )
+        )
+
+    def test_nvidia_console_reporter_handles_failure_before_item_start(self):
+        job = NvidiaVSRJob(
+            token="one",
+            input_path=Path("one_clean.mp4"),
+            output_path=Path("one_clean_upscaled.mp4"),
+        )
+        lines = []
+        reporter = gradio_app._NvidiaVSRConsoleReporter(
+            [job],
+            Path("C:/outputs"),
+            clock=_FakeClock(),
+            emit=lines.append,
+        )
+
+        reporter.start()
+        reporter.report_outcome(
+            NvidiaVSROutcome(job=job, error="preparation failed")
+        )
+        reporter.finish()
+
+        self.assertTrue(
+            any(
+                "[1/1] FAIL" in line
+                and "elapsed=n/a" in line
+                and "preparation failed" in line
+                for line in lines
+            )
+        )
+
+    def test_nvidia_console_reporter_tolerates_malformed_ready_total(self):
+        job = NvidiaVSRJob(
+            token="one",
+            input_path=Path("one_clean.mp4"),
+            output_path=Path("one_clean_upscaled.mp4"),
+        )
+        lines = []
+        reporter = gradio_app._NvidiaVSRConsoleReporter(
+            [job],
+            Path("C:/outputs"),
+            clock=_FakeClock(),
+            emit=lines.append,
+        )
+
+        reporter.start()
+        reporter.handle_event(
+            {
+                "event": "ready",
+                "total": "not-a-number",
+                "encoder": "h264_nvenc",
+            }
+        )
+        reporter.handle_event(
+            {
+                "event": "item_start",
+                "token": "one",
+                "input_width": float("inf"),
+                "input_height": 704,
+                "output_width": 3840,
+                "output_height": 2112,
+            }
+        )
+
+        self.assertTrue(
+            any("[NVIDIA VSR] READY | items=1" in line for line in lines)
+        )
+        self.assertTrue(any("size=n/a" in line for line in lines))
+
+    def test_nvidia_console_reporter_ignores_unknown_and_reports_missing(self):
+        first = NvidiaVSRJob(
+            token="first",
+            input_path=Path("one_clean.mp4"),
+            output_path=Path("one_clean_upscaled.mp4"),
+        )
+        second = NvidiaVSRJob(
+            token="second",
+            input_path=Path("two_clean.mp4"),
+            output_path=Path("two_clean_upscaled.mp4"),
+        )
+        unknown = NvidiaVSRJob(
+            token="unknown",
+            input_path=Path("unknown_clean.mp4"),
+            output_path=Path("unknown_clean_upscaled.mp4"),
+        )
+        lines = []
+        reporter = gradio_app._NvidiaVSRConsoleReporter(
+            [first, second],
+            Path("C:/outputs"),
+            clock=_FakeClock(),
+            emit=lines.append,
+        )
+
+        reporter.start()
+        reporter.handle_event(
+            {
+                "event": "item_start",
+                "token": "first",
+                "input_width": 1280,
+                "input_height": 704,
+                "output_width": 3840,
+                "output_height": 2112,
+            }
+        )
+        reporter.handle_event(
+            {
+                "event": "item_start",
+                "token": "first",
+                "input_width": 1,
+                "input_height": 1,
+                "output_width": 2,
+                "output_height": 2,
+            }
+        )
+        reporter.report_outcome(
+            NvidiaVSROutcome(job=first, output_path=first.output_path)
+        )
+        reporter.report_outcome(
+            NvidiaVSROutcome(job=unknown, output_path=unknown.output_path)
+        )
+        reporter.finish()
+
+        self.assertTrue(
+            any(
+                "[1/2] DONE" in line and "size=3840x2112" in line
+                for line in lines
+            )
+        )
+        self.assertTrue(
+            any("IGNORED | token=unknown" in line for line in lines)
+        )
+        self.assertTrue(
+            any(
+                "SUMMARY | done=1 | failed=0 | missing=1 | total=2" in line
+                for line in lines
+            )
+        )
+
     def test_mask_coverage_is_localized_and_defaults_to_standard(self):
         components = gradio_app.demo.get_config_file()["components"]
         mask_radios = [
@@ -662,6 +951,104 @@ class GradioAppTests(unittest.TestCase):
             )
             release.assert_called_once_with()
             prepare.assert_called_once()
+
+    def test_nvidia_console_failures_and_malformed_events_do_not_break_batch(
+        self,
+    ):
+        class ExplodingReporter:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def start(self):
+                raise RuntimeError("start logger failed")
+
+            def handle_event(self, event):
+                raise RuntimeError("event logger failed")
+
+            def report_outcome(self, outcome):
+                raise RuntimeError("outcome logger failed")
+
+            def finish(self):
+                raise RuntimeError("summary logger failed")
+
+        def fake_upscale(
+            jobs,
+            *,
+            event_callback=None,
+            cancel_event=None,
+        ):
+            for job in jobs:
+                if event_callback is not None:
+                    event_callback(
+                        {
+                            "event": "item_start",
+                            "index": 999,
+                            "total": 1,
+                            "token": job.token,
+                        }
+                    )
+                    event_callback(
+                        {
+                            "event": "heartbeat",
+                            "index": None,
+                            "total": "invalid",
+                            "elapsed_seconds": float("nan"),
+                            "token": job.token,
+                        }
+                    )
+                job.output_path.write_bytes(b"benign-upscaled-placeholder")
+                yield NvidiaVSROutcome(
+                    job=job,
+                    output_path=job.output_path,
+                )
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "malformed-events.mp4"
+            input_path.write_bytes(b"benign-placeholder")
+            progress = _ProgressRecorder()
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                    return_value=_SuccessfulCleaner(),
+                ),
+                patch.object(gradio_app.processor, "release"),
+                patch.object(gradio_app, "_prepare_postprocess_runtime"),
+                patch.object(
+                    gradio_app,
+                    "_NvidiaVSRConsoleReporter",
+                    ExplodingReporter,
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.nvidia_vsr_candidate",
+                    return_value=(True, SimpleNamespace(short_edge=704)),
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.run_nvidia_vsr_batch",
+                    side_effect=fake_upscale,
+                ),
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        postprocess=PostProcess.NVIDIA_VSR.value,
+                        accept_nvidia_terms=True,
+                        progress=progress,
+                    )
+                )
+
+            published = [Path(path) for path in updates[-1][0]]
+            self.assertEqual(
+                [path.name for path in published],
+                [
+                    "malformed-events_clean.mp4",
+                    "malformed-events_clean_upscaled.mp4",
+                ],
+            )
+            self.assertTrue(all(path.is_file() for path in published))
+            self.assertTrue(all(value <= 1.0 for value, _ in progress.calls))
 
     def test_nvidia_vsr_setup_failure_preserves_every_native_clean_output(self):
         with tempfile.TemporaryDirectory() as temp_dir:

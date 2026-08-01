@@ -8,10 +8,12 @@ import os
 import re
 import tempfile
 import threading
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Sequence
 from contextlib import suppress
 from datetime import datetime
 from pathlib import Path
+from time import monotonic
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import gradio as gr
@@ -45,6 +47,9 @@ from sorawm.web_i18n import (
     tr,
 )
 
+if TYPE_CHECKING:
+    from sorawm.nvidia_vsr import NvidiaVSRJob, NvidiaVSROutcome
+
 VIDEO_FILE_TYPES = [".mp4", ".mov", ".avi", ".mkv"]
 _INVALID_WINDOWS_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _WINDOWS_UPLOAD_PATH_BUDGET = 240
@@ -76,6 +81,248 @@ _POSTPROCESS_NAMES = {
     PostProcess.NVIDIA_VSR: "NVIDIA VFX VSR",
 }
 _BATCH_CANCEL_EVENT = threading.Event()
+
+
+class _NvidiaVSRConsoleReporter:
+    """Emit concise, trustworthy lifecycle records for the hidden VSR worker."""
+
+    def __init__(
+        self,
+        jobs: Sequence[NvidiaVSRJob],
+        output_folder: Path,
+        *,
+        clock: Callable[[], float] = monotonic,
+        emit: Callable[[str], None] | None = None,
+    ):
+        self._jobs = {job.token: job for job in jobs}
+        self._positions = {
+            job.token: (index, len(jobs))
+            for index, job in enumerate(jobs, start=1)
+        }
+        self._output_folder = output_folder
+        self._clock = clock
+        self._emit_line = emit or (lambda line: logger.info("{}", line))
+        self._phase_started: float | None = None
+        self._item_started: dict[str, float] = {}
+        self._metadata: dict[str, dict[str, object]] = {}
+        self._heartbeat_minutes: dict[str, int] = {}
+        self._reported_outcomes: set[str] = set()
+        self._completed = 0
+        self._failed = 0
+
+    @staticmethod
+    def _one_line(value: object) -> str:
+        return " ".join(str(value).splitlines()).strip().replace('"', "'")
+
+    @staticmethod
+    def _elapsed(seconds: float | None) -> str:
+        if seconds is None:
+            return "n/a"
+        whole_seconds = max(0, int(seconds))
+        hours, remainder = divmod(whole_seconds, 3600)
+        minutes, seconds = divmod(remainder, 60)
+        if hours:
+            return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+        return f"{minutes:02d}:{seconds:02d}"
+
+    @staticmethod
+    def _geometry(metadata: dict[str, object]) -> str:
+        try:
+            return (
+                f"{int(metadata['input_width'])}x"
+                f"{int(metadata['input_height'])} -> "
+                f"{int(metadata['output_width'])}x"
+                f"{int(metadata['output_height'])}"
+            )
+        except (KeyError, OverflowError, TypeError, ValueError):
+            return "size=n/a"
+
+    @staticmethod
+    def _output_geometry(metadata: dict[str, object]) -> str:
+        try:
+            return (
+                f"{int(metadata['output_width'])}x"
+                f"{int(metadata['output_height'])}"
+            )
+        except (KeyError, OverflowError, TypeError, ValueError):
+            return "n/a"
+
+    def _emit(self, line: str) -> None:
+        try:
+            self._emit_line(line)
+        except Exception as exc:  # noqa: BLE001 - logging cannot break a batch
+            logger.debug("NVIDIA VSR console reporter failed: {}", exc)
+
+    def start(self) -> None:
+        self._phase_started = self._clock()
+        jobs = list(self._jobs.values())
+        if not jobs:
+            return
+        first = jobs[0]
+        self._emit(
+            "[NVIDIA VSR] START"
+            f" | items={len(jobs)}"
+            f" | target={self._one_line(first.target)}"
+            f" | quality={self._one_line(first.quality)}"
+            f' | output="{self._one_line(self._output_folder)}"'
+        )
+
+    def handle_event(self, event: dict[str, object]) -> None:
+        event_name = str(event.get("event") or "")
+        if event_name == "ready":
+            try:
+                total = int(event.get("total", len(self._jobs)))
+            except (OverflowError, TypeError, ValueError):
+                total = len(self._jobs)
+            self._emit(
+                "[NVIDIA VSR] READY"
+                f" | items={total}"
+                f" | encoder={self._one_line(event.get('encoder', 'n/a'))}"
+                f" | derivative={self._one_line(event.get('derivative', 'lossy'))}"
+            )
+            return
+
+        token = str(event.get("token") or "")
+        job = self._jobs.get(token)
+        if job is None:
+            return
+        if event_name == "item_start":
+            if token in self._item_started:
+                return
+            metadata = self._metadata.setdefault(token, {})
+            metadata.update(event)
+            self._item_started[token] = self._clock()
+            index, total = self._positions[token]
+            self._emit(
+                f"[NVIDIA VSR] [{index}/{total}] START"
+                f' | input="{self._one_line(job.input_path.name)}"'
+                f" | {self._geometry(metadata)}"
+                f" | target={self._one_line(job.target)}"
+                f" | quality={self._one_line(job.quality)}"
+            )
+            return
+        if event_name == "item_complete":
+            metadata = self._metadata.setdefault(token, {})
+            metadata.update(event)
+            return
+        if event_name != "heartbeat":
+            return
+
+        try:
+            elapsed_seconds = max(0, int(event.get("elapsed_seconds", 0)))
+        except (OverflowError, TypeError, ValueError):
+            return
+        elapsed_minutes = elapsed_seconds // 60
+        if (
+            elapsed_minutes < 1
+            or self._heartbeat_minutes.get(token) == elapsed_minutes
+        ):
+            return
+        self._heartbeat_minutes[token] = elapsed_minutes
+        index, total = self._positions[token]
+        self._emit(
+            f"[NVIDIA VSR] [{index}/{total}] ACTIVE"
+            f' | input="{self._one_line(job.input_path.name)}"'
+            f" | elapsed={self._elapsed(elapsed_seconds)}"
+        )
+
+    def report_outcome(self, outcome: NvidiaVSROutcome) -> None:
+        token = outcome.job.token
+        if token not in self._jobs:
+            self._emit(
+                "[NVIDIA VSR] IGNORED"
+                f" | token={self._one_line(token)}"
+                " | reason=unknown-job"
+            )
+            return
+        if token in self._reported_outcomes:
+            return
+        self._reported_outcomes.add(token)
+        index, total = self._positions.get(
+            token,
+            (len(self._reported_outcomes), len(self._jobs)),
+        )
+        started = self._item_started.get(token)
+        elapsed = None if started is None else self._clock() - started
+        metadata = self._metadata.get(token, {})
+        if outcome.success:
+            self._completed += 1
+            assert outcome.output_path is not None
+            line = (
+                f"[NVIDIA VSR] [{index}/{total}] DONE"
+                f' | output="{self._one_line(outcome.output_path.name)}"'
+                f" | size={self._output_geometry(metadata)}"
+                f" | encoder={self._one_line(metadata.get('encoder', 'n/a'))}"
+                f" | frames={self._one_line(metadata.get('frames', 'n/a'))}"
+                f" | elapsed={self._elapsed(elapsed)}"
+            )
+            if outcome.warning:
+                line += f' | warning="{self._one_line(outcome.warning)}"'
+            self._emit(line)
+            return
+
+        self._failed += 1
+        self._emit(
+            f"[NVIDIA VSR] [{index}/{total}] FAIL"
+            f' | input="{self._one_line(outcome.job.input_path.name)}"'
+            f" | elapsed={self._elapsed(elapsed)}"
+            f' | error="{self._one_line(outcome.error or "unknown error")}"'
+        )
+
+    def report_setup_failure(self, error: object) -> None:
+        self._failed = len(self._jobs)
+        self._reported_outcomes.update(self._jobs)
+        self._emit(
+            "[NVIDIA VSR] SETUP FAIL"
+            f' | error="{self._one_line(error)}"'
+        )
+
+    def finish(self) -> None:
+        elapsed = (
+            None
+            if self._phase_started is None
+            else self._clock() - self._phase_started
+        )
+        missing = max(0, len(self._jobs) - len(self._reported_outcomes))
+        self._emit(
+            "[NVIDIA VSR] SUMMARY"
+            f" | done={self._completed}"
+            f" | failed={self._failed}"
+            f" | missing={missing}"
+            f" | total={len(self._jobs)}"
+            f" | elapsed={self._elapsed(elapsed)}"
+            f' | output="{self._one_line(self._output_folder)}"'
+        )
+
+
+def _call_nvidia_console_reporter(
+    action: Callable[..., object],
+    *args: object,
+) -> None:
+    """Keep optional console reporting from changing processing outcomes."""
+    try:
+        action(*args)
+    except Exception as exc:  # noqa: BLE001 - reporting must be best-effort
+        logger.debug(
+            "NVIDIA VSR console action {} failed: {}",
+            getattr(action, "__name__", type(action).__name__),
+            exc,
+        )
+
+
+def _nvidia_event_int(
+    event: dict[str, object],
+    key: str,
+    fallback: int,
+    *,
+    minimum: int,
+) -> int:
+    """Parse an untrusted worker progress field without raising."""
+    try:
+        value = int(event.get(key, fallback))
+    except (OverflowError, TypeError, ValueError):
+        value = fallback
+    return max(minimum, value)
 
 
 def _utf16_code_units(value: str) -> int:
@@ -1171,6 +1418,9 @@ def process_batch_videos(
             continue
 
     upscale_total = len(upscale_jobs)
+    upscale_console = _NvidiaVSRConsoleReporter(upscale_jobs, batch_dir)
+    if upscale_jobs:
+        _call_nvidia_console_reporter(upscale_console.start)
     phase_status = tr(
         language,
         "upscale_phase_start",
@@ -1193,6 +1443,11 @@ def process_batch_videos(
             )
         except Exception as exc:
             upscale_failures.append(str(exc))
+            _call_nvidia_console_reporter(
+                upscale_console.report_setup_failure,
+                exc,
+            )
+            _call_nvidia_console_reporter(upscale_console.finish)
             setup_error = tr(
                 language,
                 "upscale_setup_failed",
@@ -1221,14 +1476,29 @@ def process_batch_videos(
         from sorawm.nvidia_vsr import run_nvidia_vsr_batch
 
         def report_upscale_event(event: dict[str, object]) -> None:
+            _call_nvidia_console_reporter(
+                upscale_console.handle_event,
+                event,
+            )
             event_name = event.get("event")
             if event_name not in {"item_start", "heartbeat"}:
                 return
-            index = max(1, int(event.get("index", 1)))
-            total = max(1, int(event.get("total", upscale_total)))
+            index = _nvidia_event_int(event, "index", 1, minimum=1)
+            total = _nvidia_event_int(
+                event,
+                "total",
+                max(upscale_total, 1),
+                minimum=1,
+            )
+            index = min(index, total)
             elapsed_suffix = ""
             if event_name == "heartbeat":
-                elapsed = max(0, int(event.get("elapsed_seconds", 0)))
+                elapsed = _nvidia_event_int(
+                    event,
+                    "elapsed_seconds",
+                    0,
+                    minimum=0,
+                )
                 elapsed_suffix = f" ({elapsed // 60:02d}:{elapsed % 60:02d})"
             progress(
                 0.70 + 0.30 * ((index - 1) / total),
@@ -1246,6 +1516,10 @@ def process_batch_videos(
             ),
             start=1,
         ):
+            _call_nvidia_console_reporter(
+                upscale_console.report_outcome,
+                outcome,
+            )
             progress(
                 0.70
                 + 0.30
@@ -1278,7 +1552,6 @@ def process_batch_videos(
                     f"{outcome.error or 'unknown NVIDIA VSR error'}"
                 )
                 upscale_failures.append(failure)
-                print(f"NVIDIA VSR item failed: {failure}")
                 item_status = tr(
                     language,
                     "item_upscale_failed",
@@ -1293,6 +1566,8 @@ def process_batch_videos(
                 item_status,
             )
 
+    if upscale_jobs:
+        _call_nvidia_console_reporter(upscale_console.finish)
     progress(1.0, desc=tr(language, "progress_complete"))
     yield (
         [str(path) for path in published_paths],

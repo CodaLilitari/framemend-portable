@@ -14,9 +14,9 @@ by Lilitari.
 
 ## Download | 下载
 
-[Download this branch as a ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/archive/refs/heads/codex/slim-diffueraser-rework.zip)
+[Download the lean Windows CUDA rc.5 starter ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.5/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.5.zip)
 
-[下载本分支 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/archive/refs/heads/codex/slim-diffueraser-rework.zip)
+[下载精简版 Windows CUDA rc.5 启动 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.5/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.5.zip)
 
 The recommended **starter ZIP** contains only the application and its verified
 bootstrap metadata. On first launch, `run.bat` downloads and installs the
@@ -52,7 +52,7 @@ DiffuEraser 上游固定的旧版 Torch。
 
 ## Usage | 使用方法
 
-1. Download and fully extract the branch ZIP.
+1. Download and fully extract the release starter ZIP.
 2. Double-click `run.bat`.
 3. Leave the first-launch window open while the verified private runtime,
    and FFmpeg are prepared. The selected detector and cleaning model are

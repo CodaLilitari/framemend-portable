@@ -9,6 +9,7 @@ from typing import Protocol
 
 import numpy as np
 import torch
+from loguru import logger
 
 
 class OptionalBackendError(RuntimeError):
@@ -32,8 +33,17 @@ class TemporalClipRunner(Protocol):
 
 type FrameMaskPair = tuple[np.ndarray, np.ndarray]
 type FrameMaskShot = tuple[np.ndarray, np.ndarray, bool]
+type NativeROI = tuple[int, int, int, int]
+type MaskBounds = tuple[int, int, int, int]
 
 MAX_NATIVE_ROI_SIDE = 960
+
+
+@dataclass(frozen=True, slots=True)
+class _PlannedWindow:
+    start: int
+    end: int
+    roi: NativeROI | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,6 +150,7 @@ class OptionalTemporalCleaner:
             )
 
         segment: list[FrameMaskPair] = []
+        segment_start_index = 0
         previous_center: tuple[float, float] | None = None
         previous_shape: tuple[int, int] | None = None
         boundaries = {
@@ -183,38 +194,66 @@ class OptionalTemporalCleaner:
             if segment and (
                 shot_break or boundary_break or track_jump or shape_change
             ):
-                yield from self._iter_segment(segment)
+                yield from self._iter_segment(
+                    segment,
+                    source_start_index=segment_start_index,
+                )
                 segment = []
 
+            if not segment:
+                segment_start_index = frame_index
             segment.append((frame, mask))
             previous_center = center
             previous_shape = (height, width)
 
         if segment:
-            yield from self._iter_segment(segment)
+            yield from self._iter_segment(
+                segment,
+                source_start_index=segment_start_index,
+            )
 
     def _iter_segment(
         self,
         segment: Sequence[FrameMaskPair],
+        *,
+        source_start_index: int = 0,
     ) -> Iterator[np.ndarray]:
-        clip_length = self.config.clip_length
-        overlap = self.config.overlap_frames
-        step = clip_length - overlap
-        start = 0
+        plans, adapted = self._plan_windows(
+            segment,
+            source_start_index=source_start_index,
+        )
+        if adapted:
+            logger.info(
+                "{} adapted native temporal windows for source frames "
+                "{}-{} ({} window(s), overlap <= {}); no spatial resize "
+                "was used",
+                self.backend_name,
+                source_start_index + 1,
+                source_start_index + len(segment),
+                len(plans),
+                self.config.overlap_frames,
+            )
+
         pending_overlap: list[np.ndarray] | None = None
-
-        while start < len(segment):
-            real_clip = list(segment[start : start + clip_length])
+        previous_end = 0
+        for plan_index, plan in enumerate(plans):
+            real_clip = list(segment[plan.start : plan.end])
             real_count = len(real_clip)
-            if real_count < clip_length:
-                real_clip.extend([real_clip[-1]] * (clip_length - real_count))
+            padded_clip = list(real_clip)
+            if real_count < self.config.clip_length:
+                padded_clip.extend(
+                    [real_clip[-1]] * (self.config.clip_length - real_count)
+                )
 
-            cleaned = self._clean_window(real_clip)[:real_count]
+            cleaned = self._clean_window(
+                padded_clip,
+                planned_roi=plan.roi,
+            )[:real_count]
             if pending_overlap:
                 blend_count = min(
                     len(pending_overlap),
                     len(cleaned),
-                    overlap,
+                    max(0, previous_end - plan.start),
                 )
                 for index in range(blend_count):
                     alpha = (index + 1) / (blend_count + 1)
@@ -229,55 +268,133 @@ class OptionalTemporalCleaner:
                     ).astype(np.uint8)
                     cleaned[index][mask_pixels] = blended
 
-            final_window = start + real_count >= len(segment)
+            final_window = plan_index + 1 == len(plans)
             if final_window:
                 yield from cleaned
                 return
 
-            emit_count = min(step, len(cleaned))
+            next_start = plans[plan_index + 1].start
+            emit_count = next_start - plan.start
             yield from cleaned[:emit_count]
             pending_overlap = [
                 frame.copy() for frame in cleaned[emit_count:]
             ]
-            start += step
+            previous_end = plan.end
+
+    def _plan_windows(
+        self,
+        segment: Sequence[FrameMaskPair],
+        *,
+        source_start_index: int,
+    ) -> tuple[list[_PlannedWindow], bool]:
+        """Choose the longest fitting native windows and feasible overlaps."""
+        if not segment:
+            return [], False
+
+        height, width = segment[0][0].shape[:2]
+        bounds = [self._mask_bounds(mask) for _, mask in segment]
+        for index, item_bounds in enumerate(bounds):
+            roi = self._stable_roi_from_bounds(
+                [item_bounds],
+                width,
+                height,
+            )
+            required_width, required_height = self._aligned_roi_size(roi)
+            if self._roi_exceeds_limits(required_width, required_height):
+                raise self._oversized_roi_error(
+                    required_width,
+                    required_height,
+                    source_frame=source_start_index + index,
+                )
+
+        plans: list[_PlannedWindow] = []
+        adapted = False
+        start = 0
+        total = len(segment)
+        while start < total:
+            maximum_end = min(start + self.config.clip_length, total)
+            chosen_end = start
+            chosen_roi: NativeROI | None = None
+            for end in range(maximum_end, start, -1):
+                roi = self._stable_roi_from_bounds(
+                    bounds[start:end],
+                    width,
+                    height,
+                )
+                required_width, required_height = self._aligned_roi_size(roi)
+                if not self._roi_exceeds_limits(
+                    required_width,
+                    required_height,
+                ):
+                    chosen_end = end
+                    chosen_roi = roi
+                    break
+            if chosen_end <= start:
+                raise AssertionError("Singleton ROI preflight did not advance")
+
+            plans.append(
+                _PlannedWindow(
+                    start=start,
+                    end=chosen_end,
+                    roi=chosen_roi,
+                )
+            )
+            if chosen_end < maximum_end:
+                adapted = True
+            if chosen_end >= total:
+                break
+
+            maximum_overlap = min(
+                self.config.overlap_frames,
+                chosen_end - start - 1,
+            )
+            chosen_overlap = 0
+            for overlap in range(maximum_overlap, -1, -1):
+                next_start = chosen_end - overlap
+                roi = self._stable_roi_from_bounds(
+                    bounds[next_start : chosen_end + 1],
+                    width,
+                    height,
+                )
+                required_width, required_height = self._aligned_roi_size(roi)
+                if not self._roi_exceeds_limits(
+                    required_width,
+                    required_height,
+                ):
+                    chosen_overlap = overlap
+                    break
+            if chosen_overlap < maximum_overlap:
+                adapted = True
+            start = chosen_end - chosen_overlap
+
+        return plans, adapted
 
     def _clean_window(
         self,
         pairs: Sequence[FrameMaskPair],
+        *,
+        planned_roi: NativeROI | None = None,
     ) -> list[np.ndarray]:
         frames = [frame for frame, _ in pairs]
         masks = [mask for _, mask in pairs]
         if not any(np.any(mask > 127) for mask in masks):
             return [frame.copy() for frame in frames]
 
-        roi = self._stable_roi(masks, frames[0].shape[1], frames[0].shape[0])
+        roi = planned_roi or self._stable_roi(
+            masks,
+            frames[0].shape[1],
+            frames[0].shape[0],
+        )
         if roi is None:
             return [frame.copy() for frame in frames]
         left, top, right, bottom = roi
-        crop_height = bottom - top
         crop_width = right - left
-        aligned_height = self._aligned_size(
-            max(crop_height, self.config.minimum_roi_size)
-        )
-        aligned_width = self._aligned_size(
-            max(crop_width, self.config.minimum_roi_size)
-        )
-        area_exceeded = (
-            aligned_height * aligned_width > self.config.max_roi_pixels
-        )
-        side_exceeded = (
-            aligned_height > self.config.max_roi_side
-            or aligned_width > self.config.max_roi_side
-        )
-        if area_exceeded or side_exceeded:
-            raise OptionalBackendError(
-                f"{self.backend_name} needs a {aligned_width}x{aligned_height} "
-                "native crop for this shot, above the configured limits of "
-                f"{self.config.max_roi_side}px per side and "
-                f"{self.config.max_roi_pixels:,} pixels. "
-                "Split the shot/track or reduce crop motion. The upstream "
-                "960-pixel native-side cap is fixed, and the portable adapter "
-                "will not silently downscale and upscale the source."
+        crop_height = bottom - top
+        aligned_width, aligned_height = self._aligned_roi_size(roi)
+        if self._roi_exceeds_limits(aligned_width, aligned_height):
+            raise self._oversized_roi_error(
+                aligned_width,
+                aligned_height,
             )
 
         frame_crops = [
@@ -339,27 +456,44 @@ class OptionalTemporalCleaner:
         masks: Sequence[np.ndarray],
         width: int,
         height: int,
-    ) -> tuple[int, int, int, int] | None:
-        xs: list[np.ndarray] = []
-        ys: list[np.ndarray] = []
-        for mask in masks:
-            y_values, x_values = np.nonzero(mask > 127)
-            if len(x_values):
-                xs.append(x_values)
-                ys.append(y_values)
-        if not xs:
-            return None
+    ) -> NativeROI | None:
+        return self._stable_roi_from_bounds(
+            [self._mask_bounds(mask) for mask in masks],
+            width,
+            height,
+        )
 
+    @staticmethod
+    def _mask_bounds(mask: np.ndarray) -> MaskBounds | None:
+        y_values, x_values = np.nonzero(mask > 127)
+        if not len(x_values):
+            return None
+        return (
+            int(x_values.min()),
+            int(y_values.min()),
+            int(x_values.max()) + 1,
+            int(y_values.max()) + 1,
+        )
+
+    def _stable_roi_from_bounds(
+        self,
+        bounds: Sequence[MaskBounds | None],
+        width: int,
+        height: int,
+    ) -> NativeROI | None:
+        present = [item for item in bounds if item is not None]
+        if not present:
+            return None
         margin = self.config.roi_margin
-        left = max(0, min(int(values.min()) for values in xs) - margin)
+        left = max(0, min(item[0] for item in present) - margin)
         right = min(
             width,
-            max(int(values.max()) for values in xs) + 1 + margin,
+            max(item[2] for item in present) + margin,
         )
-        top = max(0, min(int(values.min()) for values in ys) - margin)
+        top = max(0, min(item[1] for item in present) - margin)
         bottom = min(
             height,
-            max(int(values.max()) for values in ys) + 1 + margin,
+            max(item[3] for item in present) + margin,
         )
         left, right = self._expand_interval(
             left,
@@ -374,6 +508,51 @@ class OptionalTemporalCleaner:
             self.config.minimum_roi_size,
         )
         return left, top, right, bottom
+
+    def _aligned_roi_size(
+        self,
+        roi: NativeROI | None,
+    ) -> tuple[int, int]:
+        if roi is None:
+            return 0, 0
+        left, top, right, bottom = roi
+        aligned_height = self._aligned_size(
+            max(bottom - top, self.config.minimum_roi_size)
+        )
+        aligned_width = self._aligned_size(
+            max(right - left, self.config.minimum_roi_size)
+        )
+        return aligned_width, aligned_height
+
+    def _roi_exceeds_limits(self, width: int, height: int) -> bool:
+        return (
+            width * height > self.config.max_roi_pixels
+            or width > self.config.max_roi_side
+            or height > self.config.max_roi_side
+        )
+
+    def _oversized_roi_error(
+        self,
+        width: int,
+        height: int,
+        *,
+        source_frame: int | None = None,
+    ) -> OptionalBackendError:
+        location = (
+            "this shot"
+            if source_frame is None
+            else f"source frame {source_frame + 1}"
+        )
+        return OptionalBackendError(
+            f"{self.backend_name} needs a {width}x{height} native crop for "
+            f"{location}, above the configured limits of "
+            f"{self.config.max_roi_side}px per side and "
+            f"{self.config.max_roi_pixels:,} pixels. Temporal windows are "
+            "split automatically when motion alone causes the overflow, but "
+            "this frame cannot be reduced further. The upstream 960-pixel "
+            "native-side cap is fixed, and the portable adapter will not "
+            "silently downscale and upscale the source."
+        )
 
     @staticmethod
     def _expand_interval(
