@@ -1,3 +1,4 @@
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -154,6 +155,119 @@ class OptionalTemporalCleanerTests(unittest.TestCase):
         self.assertEqual(config.attention_backend, "SDPA")
         self.assertEqual(config.inference_steps, 2)
         self.assertEqual(ProPainterConfig().max_roi_side, 960)
+
+    def test_diffueraser_fp16_overlay_is_strict_and_idempotent(self):
+        legacy_source = "\n\n".join(
+            original
+            for original, _replacement in (
+                optional_runtime._FP16_OVERLAY_REPLACEMENTS
+            )
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            source_root = Path(temp_dir) / "runtime"
+            source_path = source_root / "libs" / "diffueraser.py"
+            source_path.parent.mkdir(parents=True)
+            source_path.write_text(legacy_source, encoding="utf-8")
+
+            result = optional_runtime._apply_diffueraser_fp16_overlay(
+                source_root
+            )
+            first_pass = source_path.read_text(encoding="utf-8")
+            second_result = optional_runtime._apply_diffueraser_fp16_overlay(
+                source_root
+            )
+
+            self.assertEqual(result, source_root)
+            self.assertEqual(second_result, source_root)
+            self.assertEqual(
+                source_path.read_text(encoding="utf-8"),
+                first_pass,
+            )
+            self.assertEqual(
+                first_pass.count("torch_dtype=torch.float16"),
+                4,
+            )
+            self.assertEqual(
+                first_pass.count("local_files_only=True"),
+                4,
+            )
+            self.assertNotIn(
+                ".to(self.device, torch.float16)",
+                first_pass,
+            )
+            self.assertIn(".to(self.device)", first_pass)
+            self.assertIn("feature_extractor=None", first_pass)
+            self.assertIn("requires_safety_checker=False", first_pass)
+            self.assertIn(
+                "AutoencoderKL.from_pretrained(",
+                first_pass,
+            )
+            self.assertNotIn(
+                "self.vae.load_state_dict(",
+                first_pass,
+            )
+            marker = source_root / optional_runtime._FP16_OVERLAY_MARKER
+            self.assertEqual(
+                marker.read_text(encoding="ascii"),
+                optional_runtime._SOURCE_COMMIT + "\n",
+            )
+
+    def test_diffueraser_fp16_overlay_rejects_source_drift(self):
+        legacy_source = "\n\n".join(
+            original
+            for original, _replacement in (
+                optional_runtime._FP16_OVERLAY_REPLACEMENTS
+            )
+        )
+        first_original = optional_runtime._FP16_OVERLAY_REPLACEMENTS[0][0]
+        drifted_source = legacy_source.replace(
+            first_original,
+            "# unexpected loader implementation",
+            1,
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            source_root = Path(temp_dir) / "runtime"
+            source_path = source_root / "libs" / "diffueraser.py"
+            source_path.parent.mkdir(parents=True)
+            source_path.write_text(drifted_source, encoding="utf-8")
+
+            with self.assertRaisesRegex(
+                optional_runtime.OptionalRuntimeLoadError,
+                "does not match the audited",
+            ):
+                optional_runtime._apply_diffueraser_fp16_overlay(source_root)
+
+            self.assertEqual(
+                source_path.read_text(encoding="utf-8"),
+                drifted_source,
+            )
+            self.assertFalse(
+                (
+                    source_root
+                    / optional_runtime._FP16_OVERLAY_MARKER
+                ).exists()
+            )
+
+    def test_diffueraser_source_root_always_applies_fp16_overlay(self):
+        pack_root = Path("C:/portable/models/optional/propainter")
+        source_root = pack_root / "runtime" / "source-root"
+        with (
+            patch.object(
+                optional_runtime,
+                "_runtime_source_root",
+                return_value=source_root,
+            ) as runtime_source,
+            patch.object(
+                optional_runtime,
+                "_apply_diffueraser_fp16_overlay",
+                return_value=source_root,
+            ) as apply_overlay,
+        ):
+            result = optional_runtime._diffueraser_source_root(pack_root)
+
+        self.assertEqual(result, source_root)
+        runtime_source.assert_called_once_with(pack_root)
+        apply_overlay.assert_called_once_with(source_root)
 
     def test_diffueraser_close_drops_group_offloaded_graph_without_pipeline_to(self):
         runtime = optional_runtime.DiffuEraserRuntime.__new__(

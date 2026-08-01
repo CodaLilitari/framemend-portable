@@ -86,6 +86,15 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 
 ### Fixed
 
+- DiffuEraser's VAE, BrushNet, temporal UNet, and pipeline now load directly
+  in FP16 through the supported Diffusers loader path before the device-only
+  CUDA move. This removes the misleading empty `float32: []` cast warnings,
+  preserves any loader-declared FP32 exceptions, avoids constructing the two
+  largest checkpoints fully in FP32 first, and uses Diffusers' compatibility
+  mapping for the VAE weights instead of a permissive manual state-dict load.
+  The exact-match, idempotent overlay also upgrades already-extracted pinned
+  runtimes and refuses to modify source that does not match the audited
+  commit.
 - Removed DiffuEraser's unsupported teardown-time
   `pipeline.to("cpu")` call after group offloading. UNet and BrushNet groups
   already return to CPU around inference; shutdown now drops the complete

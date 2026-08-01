@@ -104,7 +104,7 @@ an older Torch build that would remove the proven RTX 50-series path.
 
 ### Start it
 
-1. [Download the lean Windows CUDA starter ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.3/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.3.zip).
+1. [Download the lean Windows CUDA starter ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.4/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.4.zip).
 2. Extract the complete ZIP to a normal writable folder.
 3. Double-click **`run.bat`**.
 4. Leave the first-launch window open while the private runtime is prepared.

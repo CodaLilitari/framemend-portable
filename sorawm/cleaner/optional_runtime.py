@@ -41,6 +41,124 @@ class OptionalRuntimeLoadError(RuntimeError):
 
 _SOURCE_COMMIT = "c8461876ad092206ccb1f951bb2ef5820ad7028f"
 _PACKAGE_NAME = "_sorawm_diffueraser_c846187"
+_FP16_OVERLAY_MARKER = ".sorawm-fp16-loader-v1"
+_FP16_OVERLAY_REPLACEMENTS = (
+    (
+        """        vae_config=AutoencoderKL.load_config(os.path.join(repo,"vae/config.json"))
+        self.vae=AutoencoderKL.from_config(vae_config)
+        self.vae.load_state_dict(load_file(ckpt_path) if ckpt_path.endswith(".safetensors") else torch.load(ckpt_path,weights_only=False),strict=False)""",
+        """        vae_config = AutoencoderKL.load_config(
+            os.path.join(repo, "vae/config.json")
+        )
+        self.vae = AutoencoderKL.from_pretrained(
+            os.path.dirname(ckpt_path),
+            torch_dtype=torch.float16,
+            local_files_only=True,
+            use_safetensors=True,
+            sample_size=vae_config["sample_size"],
+            force_upcast=vae_config.get("force_upcast", True),
+            scaling_factor=vae_config.get("scaling_factor", 0.18215),
+        )""",
+    ),
+    (
+        """        self.brushnet = BrushNetModel.from_pretrained(diffueraser_path, subfolder="brushnet")""",
+        """        self.brushnet = BrushNetModel.from_pretrained(
+            diffueraser_path,
+            subfolder="brushnet",
+            torch_dtype=torch.float16,
+            local_files_only=True,
+            use_safetensors=True,
+        )""",
+    ),
+    (
+        """        self.unet_main = UNetMotionModel.from_pretrained(
+            diffueraser_path, subfolder="unet_main",
+        )""",
+        """        self.unet_main = UNetMotionModel.from_pretrained(
+            diffueraser_path,
+            subfolder="unet_main",
+            torch_dtype=torch.float16,
+            local_files_only=True,
+            use_safetensors=True,
+        )""",
+    ),
+    (
+        """        self.pipeline = StableDiffusionDiffuEraserPipeline.from_pretrained(
+            repo,
+            vae=self.vae,
+            text_encoder=None,
+            tokenizer=self.tokenizer,
+            unet=self.unet_main,
+            brushnet=self.brushnet,
+            safety_checker=None,#no need\x20
+        ).to(self.device, torch.float16)""",
+        """        self.pipeline = StableDiffusionDiffuEraserPipeline.from_pretrained(
+            repo,
+            vae=self.vae,
+            text_encoder=None,
+            tokenizer=self.tokenizer,
+            unet=self.unet_main,
+            brushnet=self.brushnet,
+            safety_checker=None,
+            feature_extractor=None,
+            requires_safety_checker=False,
+            torch_dtype=torch.float16,
+            local_files_only=True,
+        ).to(self.device)""",
+    ),
+)
+
+
+def _apply_diffueraser_fp16_overlay(source_root: Path) -> Path:
+    """Apply the audited FP16 loader fix to the exact pinned source."""
+    source_path = source_root / "libs" / "diffueraser.py"
+    try:
+        source = source_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise OptionalRuntimeLoadError(
+            "The pinned DiffuEraser loader could not be read for its "
+            "portable FP16 compatibility overlay"
+        ) from exc
+
+    patched = source
+    changed = False
+    for original, replacement in _FP16_OVERLAY_REPLACEMENTS:
+        original_count = patched.count(original)
+        replacement_count = patched.count(replacement)
+        if original_count == 1 and replacement_count == 0:
+            patched = patched.replace(original, replacement, 1)
+            changed = True
+            continue
+        if original_count == 0 and replacement_count == 1:
+            continue
+        raise OptionalRuntimeLoadError(
+            "The pinned DiffuEraser loader does not match the audited "
+            "portable FP16 overlay. Repair the optional model pack before "
+            "running DiffuEraser."
+        )
+
+    marker_path = source_root / _FP16_OVERLAY_MARKER
+    marker_text = f"{_SOURCE_COMMIT}\n"
+    if changed:
+        temporary = source_path.with_name(source_path.name + ".sorawm-updating")
+        try:
+            temporary.write_text(patched, encoding="utf-8")
+            os.replace(temporary, source_path)
+        except Exception:
+            temporary.unlink(missing_ok=True)
+            raise
+    if (
+        not marker_path.is_file()
+        or marker_path.read_text(encoding="ascii") != marker_text
+    ):
+        marker_temporary = marker_path.with_name(marker_path.name + ".updating")
+        try:
+            marker_temporary.write_text(marker_text, encoding="ascii")
+            os.replace(marker_temporary, marker_path)
+        except Exception:
+            marker_temporary.unlink(missing_ok=True)
+            raise
+    return source_root
 
 
 def _safe_extract_runtime(source_zip: Path, destination: Path) -> Path:
@@ -202,6 +320,11 @@ def _runtime_source_root(propainter_root: Path) -> Path:
     )
 
 
+def _diffueraser_source_root(propainter_root: Path) -> Path:
+    source_root = _runtime_source_root(propainter_root)
+    return _apply_diffueraser_fp16_overlay(source_root)
+
+
 def _bgr_frames_to_pil(frames_bgr: Sequence[np.ndarray]) -> list[Image.Image]:
     return [
         Image.fromarray(np.ascontiguousarray(frame[:, :, ::-1]), mode="RGB")
@@ -347,7 +470,7 @@ class DiffuEraserRuntime:
             PROPAINTER_MODEL_PACK,
             root=requested_propainter_root,
         )
-        source_root = _runtime_source_root(self.propainter_root)
+        source_root = _diffueraser_source_root(self.propainter_root)
         package = _install_source_package(source_root)
         try:
             diffueraser_module = importlib.import_module(

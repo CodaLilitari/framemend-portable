@@ -101,7 +101,7 @@ CUDA Toolkit, системний Python, Git або FFmpeg чи змінюват
 
 ### Запуск
 
-1. [Завантажте компактний стартовий ZIP для Windows CUDA](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.3/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.3.zip).
+1. [Завантажте компактний стартовий ZIP для Windows CUDA](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.4/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.4.zip).
 2. Повністю розпакуйте архів у звичайну папку з правом запису.
 3. Двічі клацніть **`run.bat`**.
 4. Не закривайте вікно першого запуску, доки готується ізольоване середовище.
