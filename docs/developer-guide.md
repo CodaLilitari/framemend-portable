@@ -1,152 +1,260 @@
-# FrameMend Portable — source Gradio and Python API
-
-This page documents the developer-facing interfaces separately from the
-recommended portable Windows workflow.
+# FrameMend source, Python, and Web interfaces
 
 FrameMend Portable is an independent fork of
-[SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
-by linkedlist771. The original Apache-2.0 license, attribution, and citation
-remain applicable. FrameMend Portable is not affiliated with or endorsed by
-linkedlist771, OpenAI, or NVIDIA.
+[linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner).
+The supported RC.9 batch workflow lives in `framemend.pipeline`; the Web UI and
+command line are adapters over that same service.
 
-For normal Windows use, start with the
-[visual Windows quick start](windows-quick-start.md) and
-[detailed one-click guide](../one-click-portable.md).
+> **Technical license warning:** the public lean starter contains unresolved
+> component and model-rights entries. In particular, the detector-weight rights
+> and the PCM weight used by DiffuEraser remain unresolved. An acknowledgment
+> records that you reviewed this warning; it is not permission, a license grant,
+> or legal advice. Review [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and
+> [THIRD_PARTY_COMPONENTS.json](../THIRD_PARTY_COMPONENTS.json) before use or
+> redistribution.
 
-## Supported entry points
+## Install from source
 
-| Interface | Intended audience | Status in rc.8 |
-| --- | --- | --- |
-| Portable Windows Gradio/Web UI | Normal Windows users | Primary and recommended |
-| Source-run Gradio/Web UI | Developers working from a checkout | Supported |
-| Python API | Developers and scripts | Supported with an explicit `output_path` |
-| End-user video CLI | Command-line users | **Not currently provided** |
+Python 3.12 is the supported interpreter. With
+[uv](https://docs.astral.sh/uv/) installed:
 
-The maintenance commands for downloading optional model packs are not a
-general video-processing CLI. Do not present the internal worker, preflight,
-or model-pack commands as supported replacements for the Web UI.
-
-## Source environment
-
-Install the source environment with
-[uv](https://docs.astral.sh/uv/):
-
-```bash
+```powershell
+git clone https://github.com/andreipemberton/framemend-portable.git
+cd framemend-portable
 uv sync
 ```
 
-The project selects its supported PyTorch/CUDA dependencies through
-`pyproject.toml` and `uv.lock`. A manual source environment also needs FFmpeg
-and ffprobe either installed on the system or placed in the repository's
-`ffmpeg/` folder.
+The Windows portable distribution installs a private, pinned interpreter and
+runtime instead. Portable users should not install packages over that runtime.
 
-Do not install an optional backend's upstream requirements over this
-environment. In particular, older DiffuEraser Torch pins can replace the
-validated RTX 50-series CUDA path.
+## Web UI
 
-## Run the source Gradio interface
+Run the source Web UI without opening a browser:
 
-Run:
-
-```bash
-uv run python gradio_app.py
+```powershell
+python -m framemend web
 ```
 
-The interface binds to `127.0.0.1` by default. Set
-`SORAWM_GRADIO_PORT` before launch only when a fixed local port is needed.
+FrameMend prints the local URL. Add `--open-browser` only when you want it to
+launch your default browser:
 
-The source-run Web UI defaults to:
-
-```text
-<repository>\gradio_outputs\
-    processed_YYYYMMDD_HHMMSS_xxxxxx\
+```powershell
+python -m framemend web --open-browser
 ```
 
-If `SORAWM_DATA_DIR` is set, it instead uses:
+In a portable extraction, `run.bat` remains the browser-oriented launcher.
+The Web UI binds to `127.0.0.1` by default.
 
-```text
-<SORAWM_DATA_DIR>\gradio_outputs\
-    processed_YYYYMMDD_HHMMSS_xxxxxx\
+## Command line
+
+The supported portable command is:
+
+```powershell
+.\framemend-cli.bat --help
 ```
 
-The exact permanent batch folder is displayed in the Web UI. Completed files
-appear individually as they validate; no combined results ZIP is created.
+Source and installed-package equivalents are:
 
-The source Gradio interface uses the same batch controls, independent NVIDIA
-cleanup/upscaling choices, output naming, cancellation behavior, and manual
-`batch_state.json` recovery flow as the portable interface. Optional NVIDIA
-VFX still requires Windows x64, a supported NVIDIA RTX/CUDA environment, and
-explicit acceptance of NVIDIA's separate terms before its pinned runtime is
-downloaded.
+```powershell
+python -m framemend --help
+framemend --help
+```
 
-## Python API
+See the [complete CLI reference](cli-reference.md) for every supported
+combination: watermark removal, either or both cleanup effects, upscaling,
+combined stages, explicit outputs, batch directories, recovery, diagnostics,
+model preparation, license inspection, and exit codes.
 
-Python callers choose the destination explicitly. The API does not silently
-select a Gradio batch folder:
+CLI help is deliberately lazy. It does not import Gradio, initialize CUDA,
+load models, download files, or open a browser.
+
+## Supported Python batch API
+
+`framemend.pipeline` is the supported programmatic workflow. It owns ordering,
+model lifetime, collision-safe naming, validation, cancellation, recovery,
+diagnostics, failure continuation, and individual output publication.
+
+### Watermark removal
 
 ```python
 from pathlib import Path
 
-from sorawm.core import SoraWM
-from sorawm.schemas import CleanerType, MaskCoverage, OutputQuality
+from framemend import BatchRequest, BatchSettings, process_batch
 
-input_path = Path("input.mp4")
-output_path = Path("outputs/input_clean.mp4")
+result = process_batch(
+    BatchRequest(
+        inputs=(Path("input.mp4"),),
+        output_dir=Path("outputs"),
+        settings=BatchSettings(
+            watermark=True,
+            cleaner="lama",
+            accept_unresolved_licenses=True,
+        ),
+    )
+)
 
-cleaner = SoraWM(cleaner_type=CleanerType.LAMA)
-cleaner.run(
-    input_path,
-    output_path,
-    output_quality=OutputQuality.SOURCE_FAITHFUL,
-    mask_coverage=MaskCoverage.STANDARD,
+for output in result.outputs:
+    print(output)
+```
+
+The unresolved-license acknowledgment is mandatory while the detector-weight
+rights remain unresolved. Temporal cleaners also require
+`accept_noncommercial_terms=True`.
+
+### Denoise, Deblur, and upscale without watermark removal
+
+```python
+from pathlib import Path
+
+from framemend import BatchRequest, BatchSettings, process_batch
+
+result = process_batch(
+    BatchRequest(
+        inputs=(Path("input.mp4"),),
+        output_dir=Path("outputs"),
+        settings=BatchSettings(
+            watermark=False,
+            denoise_strength="low",
+            deblur_strength="low",
+            upscale_target="uhd",
+            upscale_quality="high",
+            codec="auto",
+            accept_nvidia_terms=True,
+        ),
+    )
 )
 ```
 
-For temporal E2FGVI-HQ cleaning on a compatible NVIDIA CUDA system:
+When enabled together, each frame follows:
 
-```python
-cleaner = SoraWM(cleaner_type=CleanerType.E2FGVI_HQ)
+```text
+decode -> Denoise -> Deblur -> Upscale -> one download/encode
 ```
 
-Keep source and destination paths distinct. `SoraWM.run` creates a missing
-destination parent directory, but the caller remains responsible for choosing
-the output name, deciding collision behavior, and recording failures for a
-scripted batch.
+Denoise-first is a FrameMend engineering choice, not an NVIDIA-prescribed
+ordering. Inspect advanced combined results for texture loss, halos, and
+ringing. Cleanup-only processing preserves the source resolution.
 
-## No supported video CLI in rc.8
+### All stages
 
-FrameMend rc.8 does not ship a validated end-user command such as
-`framemend input.mp4 --output ...`. Use the portable or source Gradio interface
-for interactive single-file and batch processing, or write a Python caller
-around `SoraWM`.
+```python
+from pathlib import Path
 
-A future video CLI must define and test its default output directory,
-`--output`/`--output-dir` behavior, collision handling, batch naming, exit
-codes, failures, and cancellation before it is documented as supported.
+from framemend import BatchRequest, BatchSettings, process_batch
 
-## Useful source overrides
+result = process_batch(
+    BatchRequest(
+        inputs=(Path("one.mp4"), Path("two.mp4")),
+        output_dir=Path("outputs"),
+        settings=BatchSettings(
+            watermark=True,
+            cleaner="propainter",
+            denoise_strength="low",
+            deblur_strength="low",
+            upscale_target="uhd",
+            upscale_quality="high",
+            codec="auto",
+            accept_noncommercial_terms=True,
+            accept_nvidia_terms=True,
+            accept_unresolved_licenses=True,
+        ),
+    )
+)
+```
 
-Portable defaults are suitable for the validated RTX 5070 Ti profile.
-Developer overrides include:
+FrameMend publishes and retains each native `*_clean` master before the
+NVIDIA stage. The NVIDIA worker performs its selected stages in memory and
+creates one final derivative encode; it does not write a hidden lossy cleanup
+intermediate.
 
-- `SORAWM_DATA_DIR`
-- `SORAWM_GRADIO_PORT`
-- `SORAWM_DETECTION_BATCH_SIZE`
-- `SORAWM_INPAINT_BATCH_SIZE`
-- `SORAWM_USE_NVENC=0` to force software x264
-- `SORAWM_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
-- `SORAWM_MASK_COVERAGE=conservative|standard|wider`
-- `SORAWM_NVENC_PRESET`, `SORAWM_NVENC_CQ`, and
-  `SORAWM_NVENC_MULTIPASS`
-- `SORAWM_E2FGVI_CLIP_LENGTH`
-- `SORAWM_E2FGVI_OVERLAP`
-- `SORAWM_E2FGVI_NEIGHBOR_STRIDE`
-- `SORAWM_E2FGVI_MAX_REFS`
-- `SORAWM_E2FGVI_ROI_MARGIN`
-- `SORAWM_E2FGVI_MASK_PADDING`
-- `SORAWM_E2FGVI_MAX_ROI_PIXELS`
-- `SORAWM_E2FGVI_BF16`
-- `SORAWM_E2FGVI_COMPILE`
+### Progress and cancellation
 
-Change one performance override at a time and validate a short representative
-clip before starting a long batch.
+Pass a callback to receive structured `BatchEvent` values, and provide a
+`threading.Event` for cooperative cancellation:
+
+```python
+import threading
+from pathlib import Path
+
+from framemend import BatchRequest, BatchSettings, process_batch
+
+stop = threading.Event()
+
+
+def report(event):
+    print(event.kind, event.message, event.output_path or "")
+
+
+result = process_batch(
+    BatchRequest(
+        inputs=(Path("input.mp4"),),
+        output_dir=Path("outputs"),
+        settings=BatchSettings(
+            watermark=True,
+            accept_unresolved_licenses=True,
+        ),
+        cancel_event=stop,
+    ),
+    event_callback=report,
+)
+```
+
+### Recover an interrupted batch
+
+Recovery restores the settings recorded in a schema-2 `batch_state.json`,
+revalidates completed outputs, and retries only pending or interrupted work.
+Terms are never silently reaccepted:
+
+```python
+from pathlib import Path
+
+from framemend import recover_batch
+
+result = recover_batch(
+    Path("user_data/cli_outputs/processed_example/batch_state.json"),
+    accept_noncommercial_terms=True,
+    accept_nvidia_terms=True,
+    accept_unresolved_licenses=True,
+)
+```
+
+Schema-1 manifests are migrated in place for data recovery. This does not
+restore the removed `sorawm` Python or environment-variable APIs.
+
+## Lower-level watermark engine
+
+Advanced integrations can use `framemend.core.FrameMend` directly:
+
+```python
+from framemend.core import FrameMend
+```
+
+This lower-level engine does not provide the complete supported batch
+contract. Callers are responsible for output naming, terms gates, recovery,
+diagnostics, cancellation, model lifetime, and NVIDIA post-processing. New
+applications should normally use `framemend.pipeline`.
+
+## Clean namespace break
+
+RC.9 intentionally has no `sorawm` import shim, `SoraWM` alias, or
+`SORAWM_*` environment fallback. Active overrides use only:
+
+- `FRAMEMEND_DATA_DIR`
+- `FRAMEMEND_MODEL_DIR`
+- `FRAMEMEND_GPU_TELEMETRY_SECONDS`
+- other documented `FRAMEMEND_*` launcher/runtime variables
+
+Historical upstream names remain only where needed for attribution,
+provenance, changelog history, or recovery migration fixtures.
+
+## Distribution boundary
+
+Only the lean starter ZIP and its SHA-256 file are public RC.9 release assets.
+It excludes NVIDIA wheels, NVIDIA DLLs, model weights, the private Python
+runtime, FFmpeg binaries, `user_data`, and developer-local FullOffline output.
+Large components are downloaded only after the applicable terms and warnings
+have been reviewed.
+
+FullOffline assembly remains developer-local tooling and is not eligible for
+CI or release upload while its corresponding-source, runtime-SBOM, Microsoft
+DLL-rights, and model-license questions remain unresolved.

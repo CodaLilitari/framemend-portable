@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from sorawm.utils.video_utils import VideoLoader
+from framemend.utils.video_utils import VideoLoader
 
 
 class VideoLoaderMetadataTests(unittest.TestCase):
@@ -28,7 +28,7 @@ class VideoLoaderMetadataTests(unittest.TestCase):
             "format": {"duration": "10.01"},
         }
 
-        with patch("sorawm.utils.video_utils.ffmpeg.probe", return_value=probe):
+        with patch("framemend.utils.video_utils.ffmpeg.probe", return_value=probe):
             loader = VideoLoader(Path("input.mp4"))
 
         self.assertEqual(loader.frame_rate, "30000/1001")
@@ -65,7 +65,7 @@ class VideoLoaderMetadataTests(unittest.TestCase):
             "format": {"duration": "1"},
         }
 
-        with patch("sorawm.utils.video_utils.ffmpeg.probe", return_value=probe):
+        with patch("framemend.utils.video_utils.ffmpeg.probe", return_value=probe):
             loader = VideoLoader(Path("input.mp4"))
 
         options = loader.get_output_color_options(rgb_lossless=True)

@@ -8,24 +8,28 @@ from __future__ import annotations
 
 import gc
 import os
-from itertools import islice
+import threading
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
+from itertools import islice
 from pathlib import Path
-from typing import Iterable, Iterator, Sequence
 
 import numpy as np
 import torch
 from loguru import logger
 
-from sorawm.configs import (
+from framemend.configs import (
     E2FGVI_HQ_CHECKPOINT_PATH,
     E2FGVI_HQ_CHECKPOINT_REMOTE_URL,
     E2FGVI_HQ_CHECKPOINT_SHA256,
     E2FGVI_HQ_CHECKPOINT_SIZE,
 )
-from sorawm.models.model.e2fgvi_hq import InpaintGenerator
-from sorawm.utils.devices_utils import get_device, is_bf16_supported
-from sorawm.utils.download_utils import ensure_model_downloaded
+from framemend.models.model.e2fgvi_hq import InpaintGenerator
+from framemend.utils.devices_utils import get_device, is_bf16_supported
+from framemend.utils.download_utils import (
+    ensure_model_downloaded,
+    raise_if_model_preparation_cancelled,
+)
 
 
 def _env_int(name: str, default: int, minimum: int = 1) -> int:
@@ -74,23 +78,23 @@ class E2FGVIHQConfig:
     @classmethod
     def from_environment(cls) -> "E2FGVIHQConfig":
         return cls(
-            clip_length=_env_int("SORAWM_E2FGVI_CLIP_LENGTH", 24, 2),
-            overlap_frames=_env_int("SORAWM_E2FGVI_OVERLAP", 6, 0),
-            neighbor_stride=_env_int("SORAWM_E2FGVI_NEIGHBOR_STRIDE", 5),
-            reference_stride=_env_int("SORAWM_E2FGVI_REFERENCE_STRIDE", 10),
-            max_reference_frames=_env_int("SORAWM_E2FGVI_MAX_REFS", 3, 0),
-            roi_margin=_env_int("SORAWM_E2FGVI_ROI_MARGIN", 128, 0),
-            minimum_roi_size=_env_int("SORAWM_E2FGVI_MIN_ROI", 128, 32),
+            clip_length=_env_int("FRAMEMEND_E2FGVI_CLIP_LENGTH", 24, 2),
+            overlap_frames=_env_int("FRAMEMEND_E2FGVI_OVERLAP", 6, 0),
+            neighbor_stride=_env_int("FRAMEMEND_E2FGVI_NEIGHBOR_STRIDE", 5),
+            reference_stride=_env_int("FRAMEMEND_E2FGVI_REFERENCE_STRIDE", 10),
+            max_reference_frames=_env_int("FRAMEMEND_E2FGVI_MAX_REFS", 3, 0),
+            roi_margin=_env_int("FRAMEMEND_E2FGVI_ROI_MARGIN", 128, 0),
+            minimum_roi_size=_env_int("FRAMEMEND_E2FGVI_MIN_ROI", 128, 32),
             max_padded_roi_pixels=_env_int(
-                "SORAWM_E2FGVI_MAX_ROI_PIXELS",
+                "FRAMEMEND_E2FGVI_MAX_ROI_PIXELS",
                 1_250_000,
                 60 * 108,
             ),
-            mask_padding=_env_int("SORAWM_E2FGVI_MASK_PADDING", 4, 0),
+            mask_padding=_env_int("FRAMEMEND_E2FGVI_MASK_PADDING", 4, 0),
             use_bf16=_env_bool(
-                "SORAWM_E2FGVI_BF16", is_bf16_supported()
+                "FRAMEMEND_E2FGVI_BF16", is_bf16_supported()
             ),
-            enable_torch_compile=_env_bool("SORAWM_E2FGVI_COMPILE", False),
+            enable_torch_compile=_env_bool("FRAMEMEND_E2FGVI_COMPILE", False),
         )
 
 
@@ -103,7 +107,9 @@ class E2FGVIHQCleaner:
         checkpoint_path: Path = E2FGVI_HQ_CHECKPOINT_PATH,
         model: torch.nn.Module | None = None,
         device: torch.device | None = None,
+        cancel_event: threading.Event | None = None,
     ):
+        raise_if_model_preparation_cancelled(cancel_event)
         self.config = config or E2FGVIHQConfig.from_environment()
         self.device = device or get_device()
         if self.device.type != "cuda" and model is None:
@@ -127,26 +133,35 @@ class E2FGVIHQCleaner:
                 E2FGVI_HQ_CHECKPOINT_REMOTE_URL,
                 expected_sha256=E2FGVI_HQ_CHECKPOINT_SHA256,
                 expected_size=E2FGVI_HQ_CHECKPOINT_SIZE,
+                cancel_event=cancel_event,
             )
+            raise_if_model_preparation_cancelled(cancel_event)
             self._checkpoint_path = checkpoint_path
             model = InpaintGenerator(
                 init_weights=False,
                 spynet_pretrained=False,
             )
+            raise_if_model_preparation_cancelled(cancel_event)
             state = self._load_checkpoint_state(checkpoint_path)
+            raise_if_model_preparation_cancelled(cancel_event)
             model.load_state_dict(state, strict=True)
+            raise_if_model_preparation_cancelled(cancel_event)
         elif self.use_bf16:
             self._fp32_fallback_state = {
                 key: value.detach().cpu().clone()
                 for key, value in model.state_dict().items()
             }
 
+        raise_if_model_preparation_cancelled(cancel_event)
         self._eager_model = model.eval().to(self.device)
+        raise_if_model_preparation_cancelled(cancel_event)
         if self.use_bf16:
             self._eager_model = self._eager_model.to(dtype=torch.bfloat16)
+            raise_if_model_preparation_cancelled(cancel_event)
         self.model = self._eager_model
 
         if self.config.enable_torch_compile:
+            raise_if_model_preparation_cancelled(cancel_event)
             try:
                 self.model = torch.compile(
                     self._eager_model,
@@ -159,6 +174,7 @@ class E2FGVIHQCleaner:
                     "E2FGVI-HQ compilation is unavailable; using eager CUDA: {}",
                     exc,
                 )
+            raise_if_model_preparation_cancelled(cancel_event)
 
         precision = "BF16" if self.use_bf16 else "FP32"
         logger.info(
@@ -348,7 +364,7 @@ class E2FGVIHQCleaner:
         if padded_area > self.config.max_padded_roi_pixels:
             raise RuntimeError(
                 "A watermark region is too large for the configured E2FGVI-HQ "
-                "GPU crop limit. Increase SORAWM_E2FGVI_MAX_ROI_PIXELS or use "
+                "GPU crop limit. Increase FRAMEMEND_E2FGVI_MAX_ROI_PIXELS or use "
                 "Fast (LaMa) mode for this video."
             )
 
@@ -456,7 +472,7 @@ class E2FGVIHQCleaner:
         if len(frame_indices) == 1:
             raise RuntimeError(
                 "A single watermark mask exceeds the E2FGVI-HQ GPU crop limit. "
-                "Increase SORAWM_E2FGVI_MAX_ROI_PIXELS or use Fast (LaMa) mode."
+                "Increase FRAMEMEND_E2FGVI_MAX_ROI_PIXELS or use Fast (LaMa) mode."
             )
 
         centers = {
@@ -651,7 +667,7 @@ class E2FGVIHQCleaner:
                 torch.cuda.empty_cache()
                 raise RuntimeError(
                     "E2FGVI-HQ ran out of VRAM. Reduce "
-                    "SORAWM_E2FGVI_NEIGHBOR_STRIDE or SORAWM_E2FGVI_MAX_REFS."
+                    "FRAMEMEND_E2FGVI_NEIGHBOR_STRIDE or FRAMEMEND_E2FGVI_MAX_REFS."
                 ) from exc
             except Exception as exc:
                 if self._compiled:

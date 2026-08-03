@@ -1,1 +1,1 @@
-"""Focused regression tests for the local SoraWatermarkCleaner build."""
+"""Focused regression tests for the FrameMend Portable fork."""

@@ -15,7 +15,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-
 MODEL_SPECS = {
     "best.pt": (
         19_159_322,
@@ -142,6 +141,21 @@ def main() -> int:
     root = args.root.resolve()
     failures: list[str] = []
     warnings: list[str] = []
+    root_text = str(root)
+    if root_text not in sys.path:
+        sys.path.insert(0, root_text)
+    runtime_license_inventory: list[dict] = []
+    compliance = None
+
+    try:
+        compliance = importlib.import_module("framemend.compliance")
+        compliance.load_component_manifest(
+            root / "THIRD_PARTY_COMPONENTS.json"
+        )
+        compliance.load_asset_manifest(root / "ASSET_PROVENANCE.json")
+        print("[OK] component and asset provenance manifests")
+    except Exception as exc:
+        failures.append(f"compliance manifest validation failed: {exc}")
 
     if sys.version_info[:3] != (3, 12, 10):
         failures.append(
@@ -170,8 +184,8 @@ def main() -> int:
                 )
 
     for variable in (
-        "SORAWM_DATA_DIR",
-        "SORAWM_MODEL_DIR",
+        "FRAMEMEND_DATA_DIR",
+        "FRAMEMEND_MODEL_DIR",
         "XDG_CACHE_HOME",
         "TORCH_HOME",
         "HF_HOME",
@@ -229,6 +243,38 @@ def main() -> int:
             )
 
     python_root = Path(sys.executable).resolve().parent
+    try:
+        if compliance is None:
+            raise RuntimeError("compliance module did not load")
+        runtime_license_inventory = compliance.runtime_distribution_inventory(
+            site_packages=python_root / "Lib" / "site-packages",
+            lock_path=lock_path,
+        )
+        unresolved_runtime = [
+            item["name"]
+            for item in runtime_license_inventory
+            if item["status"] != "installed"
+        ]
+        if unresolved_runtime:
+            warnings.append(
+                "runtime license metadata requires review for: "
+                + ", ".join(unresolved_runtime)
+            )
+        if any(
+            item.get("audit_status") != "verified"
+            for item in runtime_license_inventory
+        ):
+            warnings.append(
+                "the generated runtime component inventory is a technical "
+                "metadata audit, not verified redistribution clearance; "
+                "FullOffline remains local-only"
+            )
+        print(
+            "[OK] runtime license inventory: "
+            f"{len(runtime_license_inventory)} locked distributions"
+        )
+    except Exception as exc:
+        failures.append(f"runtime license inventory failed: {exc}")
     for runtime_name, (expected_size, expected_hash) in APP_LOCAL_RUNTIME_SPECS.items():
         runtime_path = python_root / runtime_name
         if not runtime_path.is_file():
@@ -302,7 +348,7 @@ def main() -> int:
             failures.append(str(exc))
 
     model_root = Path(
-        os.environ.get("SORAWM_MODEL_DIR", root / "models")
+        os.environ.get("FRAMEMEND_MODEL_DIR", root / "models")
     ).resolve()
     for relative_path, (expected_size, expected_hash) in MODEL_SPECS.items():
         model_path = model_root / relative_path
@@ -317,9 +363,9 @@ def main() -> int:
 
     if not args.quick and not failures:
         try:
-            importlib.import_module("sorawm.core")
+            importlib.import_module("framemend.core")
             importlib.import_module("gradio_app")
-            web_i18n = importlib.import_module("sorawm.web_i18n")
+            web_i18n = importlib.import_module("framemend.web_i18n")
             missing_translations = web_i18n.validate_translations()
             if missing_translations:
                 raise RuntimeError(
@@ -338,6 +384,7 @@ def main() -> int:
         ),
         "failures": failures,
         "warnings": warnings,
+        "runtime_license_inventory": runtime_license_inventory,
     }
     print(json.dumps(report, indent=2))
     for warning in warnings:

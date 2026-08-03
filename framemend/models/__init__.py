@@ -1,1 +1,1 @@
-"""Neural model definitions used by SoraWatermarkCleaner."""
+"""Neural model definitions used by FrameMend."""

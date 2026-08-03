@@ -14,9 +14,9 @@ _YOLO_CONFIG_ROOT = (
 (_YOLO_CONFIG_ROOT / "Ultralytics").mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("YOLO_CONFIG_DIR", str(_YOLO_CONFIG_ROOT))
 
-from sorawm.core import AudioMergeError, SoraWM
-from sorawm.schemas import CleanerType, OutputQuality
-from sorawm.utils.ffmpeg_utils import (
+from framemend.core import AudioMergeError, FrameMend
+from framemend.schemas import CleanerType, OutputQuality
+from framemend.utils.ffmpeg_utils import (
     get_ffmpeg_executable,
     get_ffprobe_executable,
 )
@@ -46,7 +46,7 @@ class _UnusedCleaner:
 
 class AudioRecoveryTests(unittest.TestCase):
     def test_run_honors_a_preexisting_cancellation_before_video_open(self):
-        sora_wm = SoraWM.__new__(SoraWM)
+        framemend = FrameMend.__new__(FrameMend)
         cancel_event = threading.Event()
         cancel_event.set()
 
@@ -58,12 +58,12 @@ class AudioRecoveryTests(unittest.TestCase):
 
             with (
                 patch(
-                    "sorawm.core.VideoLoader",
+                    "framemend.core.VideoLoader",
                     side_effect=AssertionError("video must not be opened"),
                 ),
                 self.assertRaisesRegex(RuntimeError, "stopped|cancelled"),
             ):
-                sora_wm.run(
+                framemend.run(
                     input_path,
                     output_path,
                     cancel_event=cancel_event,
@@ -72,7 +72,7 @@ class AudioRecoveryTests(unittest.TestCase):
             self.assertFalse(output_path.exists())
 
     def test_fractional_bbox_is_rounded_outward_and_padded(self):
-        mask = SoraWM._mask_from_bbox(
+        mask = FrameMend._mask_from_bbox(
             (10.8, 11.2, 20.1, 21.1),
             width=40,
             height=40,
@@ -84,10 +84,10 @@ class AudioRecoveryTests(unittest.TestCase):
         self.assertTrue(np.array_equal(mask, expected))
 
     def test_source_faithful_nvenc_profile_has_no_bitrate_ceiling_or_scale(self):
-        sora_wm = SoraWM.__new__(SoraWM)
-        sora_wm.encoder = "h264_nvenc"
+        framemend = FrameMend.__new__(FrameMend)
+        framemend.encoder = "h264_nvenc"
         with patch.dict(os.environ, {}, clear=True):
-            options = sora_wm._get_output_options(
+            options = framemend._get_output_options(
                 "4000000",
                 OutputQuality.SOURCE_FAITHFUL,
             )
@@ -101,9 +101,9 @@ class AudioRecoveryTests(unittest.TestCase):
         self.assertFalse(any("scale" in key for key in options))
 
     def test_lossless_master_uses_rgb_ffv1(self):
-        sora_wm = SoraWM.__new__(SoraWM)
-        sora_wm.encoder = "h264_nvenc"
-        options = sora_wm._get_output_options(
+        framemend = FrameMend.__new__(FrameMend)
+        framemend.encoder = "h264_nvenc"
+        options = framemend._get_output_options(
             "4000000",
             OutputQuality.LOSSLESS_MASTER,
         )
@@ -128,11 +128,11 @@ class AudioRecoveryTests(unittest.TestCase):
                 yield np.zeros((2, 2, 3), np.uint8)
                 yield np.zeros((2, 2, 3), np.uint8)
 
-        sora_wm = SoraWM.__new__(SoraWM)
-        sora_wm.detector = _NoWatermarkDetector()
-        sora_wm.cleaner = _UnusedCleaner()
-        sora_wm.cleaner_type = CleanerType.LAMA
-        sora_wm.encoder = "libx264"
+        framemend = FrameMend.__new__(FrameMend)
+        framemend.detector = _NoWatermarkDetector()
+        framemend.cleaner = _UnusedCleaner()
+        framemend.cleaner_type = CleanerType.LAMA
+        framemend.encoder = "libx264"
 
         with TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -141,16 +141,16 @@ class AudioRecoveryTests(unittest.TestCase):
             input_path.write_bytes(b"source-video-bytes")
 
             with (
-                patch("sorawm.core.VideoLoader", FakeVideoLoader),
+                patch("framemend.core.VideoLoader", FakeVideoLoader),
                 patch(
-                    "sorawm.core.ffmpeg.input",
+                    "framemend.core.ffmpeg.input",
                     side_effect=AssertionError("encoder must not start"),
                 ),
             ):
-                sora_wm.run(input_path, output_path)
+                framemend.run(input_path, output_path)
 
             self.assertEqual(output_path.read_bytes(), input_path.read_bytes())
-            self.assertFalse(any(root.glob(".swc-pass-*.mp4")))
+            self.assertFalse(any(root.glob(".framemend-pass-*.mp4")))
 
     def test_no_detection_long_lossless_name_uses_short_remux_staging(self):
         class FakeVideoLoader:
@@ -168,11 +168,11 @@ class AudioRecoveryTests(unittest.TestCase):
                 yield np.zeros((2, 2, 3), np.uint8)
                 yield np.zeros((2, 2, 3), np.uint8)
 
-        sora_wm = SoraWM.__new__(SoraWM)
-        sora_wm.detector = _NoWatermarkDetector()
-        sora_wm.cleaner = _UnusedCleaner()
-        sora_wm.cleaner_type = CleanerType.LAMA
-        sora_wm.encoder = "libx264"
+        framemend = FrameMend.__new__(FrameMend)
+        framemend.detector = _NoWatermarkDetector()
+        framemend.cleaner = _UnusedCleaner()
+        framemend.cleaner_type = CleanerType.LAMA
+        framemend.encoder = "libx264"
         commands = []
 
         def successful_remux(command, capture_output, check):
@@ -200,14 +200,14 @@ class AudioRecoveryTests(unittest.TestCase):
             self.assertGreaterEqual(legacy_units, 260)
 
             with (
-                patch("sorawm.core.VideoLoader", FakeVideoLoader),
-                patch("sorawm.core.subprocess.run", side_effect=successful_remux),
+                patch("framemend.core.VideoLoader", FakeVideoLoader),
+                patch("framemend.core.subprocess.run", side_effect=successful_remux),
                 patch(
-                    "sorawm.core.ffmpeg.input",
+                    "framemend.core.ffmpeg.input",
                     side_effect=AssertionError("encoder must not start"),
                 ),
             ):
-                sora_wm.run(
+                framemend.run(
                     input_path,
                     output_path,
                     output_quality=OutputQuality.LOSSLESS_MASTER,
@@ -218,14 +218,16 @@ class AudioRecoveryTests(unittest.TestCase):
             command = commands[0]
             staging_path = Path(command[-1])
             self.assertEqual(staging_path.parent, output_path.parent)
-            self.assertTrue(staging_path.name.startswith(".swc-pass-"))
+            self.assertTrue(
+                staging_path.name.startswith(".framemend-pass-")
+            )
             self.assertEqual(staging_path.suffix, ".mkv")
             self.assertNotIn(output_path.stem, staging_path.name)
             self.assertEqual(command[command.index("-c") + 1], "copy")
             self.assertFalse(staging_path.exists())
 
     def test_audio_mux_failure_preserves_cleaned_video_and_existing_output(self):
-        sora_wm = SoraWM.__new__(SoraWM)
+        framemend = FrameMend.__new__(FrameMend)
         with TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             input_path = root / "input.mp4"
@@ -236,7 +238,7 @@ class AudioRecoveryTests(unittest.TestCase):
 
             with (
                 patch(
-                    "sorawm.core.ffmpeg.probe",
+                    "framemend.core.ffmpeg.probe",
                     return_value={
                         "streams": [
                             {"codec_type": "video"},
@@ -245,7 +247,7 @@ class AudioRecoveryTests(unittest.TestCase):
                     },
                 ),
                 patch(
-                    "sorawm.core.subprocess.run",
+                    "framemend.core.subprocess.run",
                     return_value=subprocess.CompletedProcess(
                         args=[],
                         returncode=1,
@@ -255,7 +257,7 @@ class AudioRecoveryTests(unittest.TestCase):
                 ),
             ):
                 with self.assertRaises(AudioMergeError) as raised:
-                    sora_wm.merge_audio_track(
+                    framemend.merge_audio_track(
                         input_path,
                         temp_output,
                         final_output,
@@ -270,7 +272,7 @@ class AudioRecoveryTests(unittest.TestCase):
             self.assertEqual(list(root.glob(".*.mux.mp4")), [])
 
     def test_compatible_audio_is_stream_copied(self):
-        sora_wm = SoraWM.__new__(SoraWM)
+        framemend = FrameMend.__new__(FrameMend)
         commands = []
 
         def successful_mux(command, capture_output, check, timeout=None):
@@ -288,7 +290,7 @@ class AudioRecoveryTests(unittest.TestCase):
 
             with (
                 patch(
-                    "sorawm.core.ffmpeg.probe",
+                    "framemend.core.ffmpeg.probe",
                     return_value={
                         "streams": [
                             {"codec_type": "video"},
@@ -296,9 +298,9 @@ class AudioRecoveryTests(unittest.TestCase):
                         ]
                     },
                 ),
-                patch("sorawm.core.subprocess.run", side_effect=successful_mux),
+                patch("framemend.core.subprocess.run", side_effect=successful_mux),
             ):
-                sora_wm.merge_audio_track(input_path, temp_output, final_output)
+                framemend.merge_audio_track(input_path, temp_output, final_output)
 
             self.assertEqual(final_output.read_bytes(), b"muxed-with-original-audio")
             self.assertFalse(temp_output.exists())
@@ -307,7 +309,9 @@ class AudioRecoveryTests(unittest.TestCase):
                 commands[0][commands[0].index("-c:a") + 1],
                 "copy",
             )
-            self.assertTrue(Path(commands[0][-1]).name.startswith(".swc-mux-"))
+            self.assertTrue(
+                Path(commands[0][-1]).name.startswith(".framemend-mux-")
+            )
             self.assertIn("-map_metadata", commands[0])
             self.assertEqual(
                 commands[0][commands[0].index("-map_metadata:s:a:0") + 1],
@@ -316,7 +320,7 @@ class AudioRecoveryTests(unittest.TestCase):
             self.assertIn("-map_chapters", commands[0])
 
     def test_mapped_stream_metadata_is_preserved_per_stream(self):
-        sora_wm = SoraWM.__new__(SoraWM)
+        framemend = FrameMend.__new__(FrameMend)
         commands = []
 
         def successful_mux(command, capture_output, check, timeout=None):
@@ -334,7 +338,7 @@ class AudioRecoveryTests(unittest.TestCase):
 
             with (
                 patch(
-                    "sorawm.core.ffmpeg.probe",
+                    "framemend.core.ffmpeg.probe",
                     return_value={
                         "streams": [
                             {"codec_type": "video"},
@@ -363,9 +367,9 @@ class AudioRecoveryTests(unittest.TestCase):
                         ]
                     },
                 ),
-                patch("sorawm.core.subprocess.run", side_effect=successful_mux),
+                patch("framemend.core.subprocess.run", side_effect=successful_mux),
             ):
-                sora_wm.merge_audio_track(
+                framemend.merge_audio_track(
                     input_path,
                     temp_output,
                     final_output,
@@ -382,7 +386,7 @@ class AudioRecoveryTests(unittest.TestCase):
         self.assertEqual(command[command.index("-c:a") + 1], "copy")
 
     def test_real_ffmpeg_remux_retains_audio_language_without_reencoding(self):
-        sora_wm = SoraWM.__new__(SoraWM)
+        framemend = FrameMend.__new__(FrameMend)
         ffmpeg_executable = get_ffmpeg_executable()
         ffprobe_executable = get_ffprobe_executable()
         for executable in (ffmpeg_executable, ffprobe_executable):
@@ -454,7 +458,7 @@ class AudioRecoveryTests(unittest.TestCase):
                     timeout=30,
                 )
 
-            warning = sora_wm.merge_audio_track(
+            warning = framemend.merge_audio_track(
                 input_path,
                 temp_output,
                 final_output,
@@ -516,7 +520,7 @@ class AudioRecoveryTests(unittest.TestCase):
             )
 
     def test_incompatible_audio_uses_high_quality_aac_fallback(self):
-        sora_wm = SoraWM.__new__(SoraWM)
+        framemend = FrameMend.__new__(FrameMend)
         commands = []
 
         def copy_fails_then_aac_succeeds(
@@ -542,7 +546,7 @@ class AudioRecoveryTests(unittest.TestCase):
 
             with (
                 patch(
-                    "sorawm.core.ffmpeg.probe",
+                    "framemend.core.ffmpeg.probe",
                     return_value={
                         "streams": [
                             {"codec_type": "video"},
@@ -551,11 +555,11 @@ class AudioRecoveryTests(unittest.TestCase):
                     },
                 ),
                 patch(
-                    "sorawm.core.subprocess.run",
+                    "framemend.core.subprocess.run",
                     side_effect=copy_fails_then_aac_succeeds,
                 ),
             ):
-                sora_wm.merge_audio_track(input_path, temp_output, final_output)
+                framemend.merge_audio_track(input_path, temp_output, final_output)
 
             self.assertEqual(len(commands), 2)
             fallback = commands[-1]
@@ -564,7 +568,7 @@ class AudioRecoveryTests(unittest.TestCase):
             self.assertEqual(final_output.read_bytes(), b"muxed-with-aac")
 
     def test_atomic_mux_replace_failure_keeps_video_recovery(self):
-        sora_wm = SoraWM.__new__(SoraWM)
+        framemend = FrameMend.__new__(FrameMend)
 
         def successful_mux(command, capture_output, check, timeout=None):
             Path(command[-1]).write_bytes(b"staged-mux")
@@ -581,7 +585,7 @@ class AudioRecoveryTests(unittest.TestCase):
 
             with (
                 patch(
-                    "sorawm.core.ffmpeg.probe",
+                    "framemend.core.ffmpeg.probe",
                     return_value={
                         "streams": [
                             {"codec_type": "video"},
@@ -589,11 +593,11 @@ class AudioRecoveryTests(unittest.TestCase):
                         ]
                     },
                 ),
-                patch("sorawm.core.subprocess.run", side_effect=successful_mux),
+                patch("framemend.core.subprocess.run", side_effect=successful_mux),
                 patch.object(Path, "replace", side_effect=OSError("destination locked")),
             ):
                 with self.assertRaises(AudioMergeError) as raised:
-                    sora_wm.merge_audio_track(
+                    framemend.merge_audio_track(
                         input_path,
                         temp_output,
                         final_output,
@@ -605,7 +609,7 @@ class AudioRecoveryTests(unittest.TestCase):
             self.assertEqual(list(root.glob(".*.mux.mp4")), [])
 
     def test_no_audio_atomically_promotes_cleaned_video(self):
-        sora_wm = SoraWM.__new__(SoraWM)
+        framemend = FrameMend.__new__(FrameMend)
         commands = []
 
         def successful_mux(command, capture_output, check, timeout=None):
@@ -621,10 +625,10 @@ class AudioRecoveryTests(unittest.TestCase):
             temp_output.write_bytes(b"completed-cleaned-video")
 
             with patch(
-                "sorawm.core.ffmpeg.probe",
+                "framemend.core.ffmpeg.probe",
                 return_value={"streams": [{"codec_type": "video"}]},
-            ), patch("sorawm.core.subprocess.run", side_effect=successful_mux):
-                sora_wm.merge_audio_track(input_path, temp_output, final_output)
+            ), patch("framemend.core.subprocess.run", side_effect=successful_mux):
+                framemend.merge_audio_track(input_path, temp_output, final_output)
 
             self.assertFalse(temp_output.exists())
             self.assertEqual(

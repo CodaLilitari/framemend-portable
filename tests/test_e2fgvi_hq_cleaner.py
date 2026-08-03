@@ -1,16 +1,19 @@
+import threading
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import numpy as np
 import torch
 import torch.nn.functional as functional
 
-from sorawm.cleaner.e2fgvi_hq_cleaner import (
+from framemend.cleaner.e2fgvi_hq_cleaner import (
     E2FGVIHQCleaner,
     E2FGVIHQConfig,
 )
-from sorawm.models.model.modules.feat_prop import modulated_deform_conv2d
+from framemend.models.model.modules.feat_prop import modulated_deform_conv2d
+from framemend.utils.download_utils import ModelPreparationCancelled
 
 
 class ConstantRedModel(torch.nn.Module):
@@ -50,6 +53,30 @@ def make_cleaner(**overrides):
 
 
 class E2FGVIHQCleanerTests(unittest.TestCase):
+    def test_first_use_download_receives_cancel_event(self):
+        cancel = threading.Event()
+        config = E2FGVIHQConfig(
+            use_bf16=False,
+            enable_torch_compile=False,
+        )
+        with (
+            patch(
+                "framemend.cleaner.e2fgvi_hq_cleaner.ensure_model_downloaded",
+                side_effect=ModelPreparationCancelled(
+                    "Model preparation was cancelled"
+                ),
+            ) as download,
+            self.assertRaises(ModelPreparationCancelled),
+        ):
+            E2FGVIHQCleaner(
+                config=config,
+                checkpoint_path=Path("missing-e2fgvi.pth"),
+                device=torch.device("cuda"),
+                cancel_event=cancel,
+            )
+
+        self.assertIs(download.call_args.kwargs["cancel_event"], cancel)
+
     def test_iter_clean_emits_every_frame_once_and_preserves_unmasked_pixels(self):
         cleaner, _ = make_cleaner()
         frames = [np.full((40, 40, 3), index, np.uint8) for index in range(10)]

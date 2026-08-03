@@ -4,14 +4,14 @@ setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" >nul
 
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%CD%\scripts\portable\launch_windows.ps1"
-set "SORAWM_EXIT_CODE=%ERRORLEVEL%"
+set "FRAMEMEND_EXIT_CODE=%ERRORLEVEL%"
 
-if not "%SORAWM_EXIT_CODE%"=="0" (
+if not "%FRAMEMEND_EXIT_CODE%"=="0" (
     echo.
-    echo FrameMend Portable stopped with error %SORAWM_EXIT_CODE%.
+    echo FrameMend Portable stopped with error %FRAMEMEND_EXIT_CODE%.
     echo See the message above for the failing portability check.
     pause
 )
 
 popd >nul
-exit /b %SORAWM_EXIT_CODE%
+exit /b %FRAMEMEND_EXIT_CODE%

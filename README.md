@@ -8,11 +8,22 @@
 for NVIDIA GeForce RTX GPUs with CUDA acceleration and expanded temporal
 cleanup.**
 
-> **Prerelease:** v0.1.0-rc.8 is the current FrameMend Portable Windows CUDA
-> prerelease. Download the named starter ZIP and its adjacent SHA-256 file from
-> Releases; do not use GitHub's automatically generated source-code archives.
-> The bounded RTX 5070 Ti processing and recovery matrix passed on 2026-08-03;
-> this is not a universal hardware or quality guarantee.
+> **RC.9 release target:** the planned tag is
+> `windows-cuda-v0.1.0-rc.9`, with
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
+> `.zip.sha256` file as the only public binary assets. Until that release and
+> its checks complete, use the [Releases page](https://github.com/andreipemberton/framemend-portable/releases)
+> to identify the latest actually published build. Do not use GitHub's
+> automatically generated source-code archives as the portable app. The
+> previous rc.8 hardware results are not an RC.9 validation or a universal
+> hardware or quality guarantee.
+>
+> **Technical license warning:** RC.9's audit still contains unresolved model-
+> rights and redistribution entries, including the detector weights and PCM
+> weights. This is not legal advice, and this build is not represented as fully
+> license-cleared. Acknowledging a warning records that it was reviewed; it
+> does not create permission, cure a licensing issue, or grant additional
+> rights.
 >
 **English** | [Русский](README-ru.md) | [Українська](README-uk.md) |
 [Deutsch](README-de.md) | [Chahta Anumpa](README-cho.md) |
@@ -20,7 +31,8 @@ cleanup.**
 
 **Documentation:** [Visual Windows quick start](docs/windows-quick-start.md) ·
 [Detailed one-click portable guide](one-click-portable.md) ·
-[Source Gradio and Python API](docs/developer-guide.md)
+[CLI reference](docs/cli-reference.md) ·
+[Source, Python, and Web interfaces](docs/developer-guide.md)
 
 > **Independent-fork notice:** FrameMend Portable is an independent fork of
 > [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner),
@@ -70,14 +82,20 @@ Lilitari.
 - Click-to-browse multi-video selection, repeated add-more selection, and
   drag-and-drop
 - An independent **Remove watermarks** toggle plus optional NVIDIA
-  same-resolution Denoise/Deblur and optional upscaling controls. Cleanup-only,
-  upscale-only, and cleanup-plus-upscale batches can run without watermark
+  same-resolution Denoise and Deblur controls plus optional upscaling.
+  Cleanup-only, upscale-only, and any supported chain can run without watermark
   removal; only a batch with every processing stage disabled is rejected
+- Denoise and Deblur can be selected independently or together. The advanced
+  chain runs Denoise → Deblur → Upscale and warns about possible texture loss,
+  halos, ringing, and overprocessing
+- A supported CLI and Python batch API backed by the same
+  `framemend.pipeline` service as the Web UI, including processing, recovery,
+  diagnostics, model preparation, license inspection, and cancellation
 - Selectable English, Russian, Ukrainian, German, and modern Choctaw web UI;
   English is always the default
 - Four cleaning engines: fast frame-batched LaMa, E2FGVI-HQ, optional
   ProPainter, and experimental DiffuEraser
-- Optional NVIDIA VFX Denoise or Deblur at the source resolution, followed
+- Optional NVIDIA VFX Denoise and/or Deblur at the source resolution, followed
   sequentially by optional Video Super Resolution with one final encode.
   Native `*_clean` masters are always retained when watermark removal is used
 - Hard scene cuts and watermark-track jumps split temporal inference, so
@@ -100,7 +118,8 @@ Lilitari.
 - Audio-merge recovery that preserves a successfully cleaned video
 - Atomic `batch_state.json` manifests and a localized, manual **Recover
   interrupted batch** panel that revalidates finished files and retries only
-  pending or interrupted work
+  pending or interrupted work. Schema 2 migrates recoverable schema-1
+  manifests in place without discarding completed outputs
 - Local-only Gradio binding on `127.0.0.1` by default
 
 ## CUDA requirement — read this first
@@ -133,8 +152,10 @@ an older Torch build that would remove the proven RTX 50-series path.
 
 ### Start it
 
-1. [Download the lean Windows CUDA starter ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip)
-   and [its SHA-256 file](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip.sha256).
+1. After RC.9 is published, download the release-target
+   `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
+   `.zip.sha256` file from the
+   [Releases page](https://github.com/andreipemberton/framemend-portable/releases).
 2. Extract the complete ZIP to a normal writable folder.
 3. Double-click **`run.bat`**.
 4. Leave the first-launch window open while the private runtime is prepared.
@@ -142,8 +163,10 @@ an older Torch build that would remove the proven RTX 50-series path.
    same queue.
 
 For the shortest and most predictable Windows paths, fully extract to a
-drive-root folder such as `C:\FrameMend-Portable\` or
-`D:\FrameMend-Portable\`. Do not run the app from inside the ZIP. The
+drive-root folder such as
+`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\` or
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\`. Do not run the app from
+inside the ZIP. The
 application also uses short, collision-safe staging names, so enabling the
 system-wide Windows long-path policy is not required.
 
@@ -155,9 +178,9 @@ are checked by exact size and SHA-256, and stay inside the portable folder.
 NVIDIA VFX is also omitted. After explicit acceptance of NVIDIA's separate
 terms, selecting the post-process downloads and verifies the pinned official
 `nvidia-vfx` 0.1.0.1 wheel (about **468 MiB** downloaded and **793 MiB**
-installed) under `user_data`. It is not copied into the starter or FullOffline
-ZIP. After the one-time download, the folder can be moved to another location
-or drive without installing system-wide software.
+installed) under `user_data`. The public lean ZIP does not redistribute
+NVIDIA's wheel, DLLs, or models. After the one-time download, the folder can be
+moved to another location or drive without installing system-wide software.
 
 All mutable files stay under:
 
@@ -188,7 +211,7 @@ A forced reboot, driver reset, or system crash can leave `status.running.json`
 behind. That means only that the app did not record a graceful finish, not that
 it caused the crash.
 
-### Build starter or full/offline ZIPs
+### Build the public starter or a local developer FullOffline archive
 
 The maintainer builder creates the small first-run starter by default:
 
@@ -197,8 +220,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\scripts\portable\build_windows_portable.ps1
 ```
 
-Use the explicit full/offline mode to preassemble the core runtime, FFmpeg, and
-the three core model files:
+For local development only, the explicit FullOffline mode can preassemble the
+core runtime, FFmpeg, and three core model files:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
@@ -211,6 +234,12 @@ The builder emits a ZIP64 archive, a `.sha256` checksum, and
 allowlist rather than packaging the maintainer's existing environment. Release
 builds refuse a dirty source tree; `-AllowDirty` exists only for local
 development builds.
+
+**FullOffline is developer-local tooling only.** CI and release scripts must
+not upload it. The RC.9 public release boundary is the lean starter ZIP plus
+its SHA-256 file only, until FFmpeg corresponding-source handling, a runtime
+SBOM, Microsoft DLL redistribution rights, and every model-license entry are
+resolved.
 
 ## Cleaning modes
 
@@ -249,7 +278,7 @@ motion and texture cases. Its verified on-demand pack is approximately
 S-Lab License 1.0 non-commercial terms before installing it:
 
 ```powershell
-.\python\python.exe -m sorawm.model_packs install propainter --accept-noncommercial
+.\python\python.exe -m framemend.model_packs install propainter --accept-noncommercial
 ```
 
 ### DiffuEraser — experimental
@@ -261,7 +290,7 @@ native PyTorch SDPA, bounded native-resolution crops, and block-level CPU
 offload so a 16 GB GPU has a feasible path, but offload makes it extremely slow.
 
 ```powershell
-.\python\python.exe -m sorawm.model_packs install diffueraser --accept-noncommercial
+.\python\python.exe -m framemend.model_packs install diffueraser --accept-noncommercial
 ```
 
 **Validation status:** model manifests, resumable downloads, dependency
@@ -289,9 +318,9 @@ stops at hard scene cuts and watermark-location jumps, and refuses to fill
 long unsupported gaps. Wider does not improve YOLO recall; it changes bounded
 temporal recovery and expands the masks around retained detections.
 
-## Optional NVIDIA cleanup and upscaling (rc.8)
+## Optional NVIDIA cleanup and upscaling (RC.9 target)
 
-RC.8 separates NVIDIA processing into independent controls. It
+RC.9 separates NVIDIA Denoise, Deblur, and upscaling into independent controls. It
 runs inside this PyTorch/Gradio portable app; **ComfyUI is not required**.
 Every NVIDIA stage requires 64-bit Windows, the bundled CPython 3.12 runtime,
 an NVIDIA GeForce RTX GPU with working CUDA support, and a compatible current
@@ -299,10 +328,12 @@ NVIDIA driver. Either Studio or Game Ready drivers can work; Studio is the
 conservative recommendation for long creator workloads, but driver branch
 alone is not a guarantee of stability.
 
-- **Cleanup:** Off by default; choose same-resolution **Denoise** or
-  **Deblur**.
-- **Strength:** Low by default, with Medium, High, and Ultra choices. It is
-  used only when cleanup is enabled.
+- **Denoise:** Off by default. When enabled, it has its own Low (default),
+  Medium, High, or Ultra strength.
+- **Deblur:** Independently Off by default, with its own Low (default), Medium,
+  High, or Ultra strength.
+- Both cleanup effects may be enabled together. The UI then shows an advanced
+  warning about texture loss, halos, ringing, and overprocessing.
 - **Upscale:** Off by default.
 - **Target:** UHD by default, with aspect-preserving FHD, QHD, UHD, and
   1.5x/2x/3x/4x choices. The source is never warped or downscaled to satisfy a
@@ -323,8 +354,8 @@ First use requires explicit acceptance of the
 and [Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/).
 The app then downloads and verifies the pinned official
 [`nvidia-vfx` 0.1.0.1](https://pypi.org/project/nvidia-vfx/) wheel. Its roughly
-468 MiB download expands to about 793 MiB under `user_data`; neither portable
-ZIP redistributes NVIDIA's wheel, DLLs, or models.
+468 MiB download expands to about 793 MiB under `user_data`; the public lean
+ZIP does not redistribute NVIDIA's wheel, DLLs, or models.
 
 The processing choices and output names are:
 
@@ -332,16 +363,20 @@ The processing choices and output names are:
 | --- | --- |
 | Watermark removal only | `*_clean` |
 | Direct Denoise / Deblur | `*_denoised` / `*_deblurred` |
+| Direct Denoise + Deblur | `*_denoised_deblurred` |
 | Direct upscale | `*_upscaled` |
 | Direct cleanup + upscale | `*_denoised_upscaled` / `*_deblurred_upscaled` |
+| Direct Denoise + Deblur + upscale | `*_denoised_deblurred_upscaled` |
 | Watermark + cleanup | `*_clean_denoised` / `*_clean_deblurred` |
+| Watermark + Denoise + Deblur | `*_clean_denoised_deblurred` |
 | Watermark + upscale | `*_clean_upscaled` |
-| Watermark + cleanup + upscale | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
+| Watermark + one cleanup + upscale | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
+| Watermark + both cleanups + upscale | `*_clean_denoised_deblurred_upscaled` |
 
-Watermark removal may be turned off for cleanup-only, upscale-only, or chained
-cleanup-plus-upscale work. The app rejects only a batch in which watermark
-removal, NVIDIA cleanup, and NVIDIA upscaling are all disabled. Originals are
-never modified.
+Watermark removal may be turned off for Denoise-only, Deblur-only, both
+cleanups, upscale-only, or any supported cleanup-plus-upscale chain. The app
+rejects only a batch in which watermark removal, both cleanup effects, and
+upscaling are all disabled. Originals are never modified.
 
 When watermark removal is enabled, all videos are cleaned sequentially and
 each native `*_clean` master is published first. The detector and cleaner are
@@ -349,10 +384,16 @@ then fully released before one isolated NVIDIA worker starts. For each frame,
 the worker executes strictly:
 
 ```text
-decode → optional same-resolution cleanup → optional upscale → one download/final encode
+decode → optional Denoise → optional Deblur → optional Upscale → one download/final encode
 ```
 
-Cleanup therefore precedes upscaling, but no cleanup intermediate is saved
+Denoise → Deblur → Upscale is a FrameMend engineering inference. NVIDIA
+documents Denoise and Deblur as same-resolution operations and identifies
+Deblur as useful before super resolution, but it does not prescribe the order
+of the two cleanup effects. Deblurring noisy material can amplify artifacts;
+inspect a two-cleanup result carefully.
+
+Cleanup precedes upscaling, but no cleanup intermediate is saved
 when upscaling follows it. The native `*_clean` master is always retained and
 published when watermark removal is enabled, even if later NVIDIA processing
 is skipped, cancelled, or fails. With watermark removal disabled, the worker
@@ -383,17 +424,14 @@ matrix instead of FFmpeg's implicit defaults. See NVIDIA's
 [Video Super Resolution documentation](https://docs.nvidia.com/maxine/vfx/latest/Filters/VideoSuperResolution.html)
 for the underlying API and filter constraints.
 
-The combined cleanup-plus-upscale rc.8 gate passed on 2026-08-03 on an RTX
-5070 Ti (driver 610.62, PyTorch 2.12.1+cu132, CUDA 13.2/`sm_120`). Three
-consecutive combined runs completed without OOM or driver reset and reported
-14.62 GiB free VRAM after both effects loaded. The bounded matrix also passed
-upscale-only, Denoise Low and Deblur Low alone and chained, Auto HEVC above
-4096, a three-video chained Gradio batch, cancellation, manual recovery, audio
-and signaling preservation, worker exit, and VRAM release checks. Geometric
-fixture review found no obvious ringing, tearing, or warping; Denoise Low did
-soften a high-frequency checker texture, so Cleanup remains Off by default and
-you should inspect cleanup derivatives. See [CHANGELOG.md](CHANGELOG.md) for
-the complete validation record.
+The earlier two-effect cleanup-plus-upscale implementation passed its bounded
+rc.8 gate on 2026-08-03 on an RTX 5070 Ti. That historical result does **not**
+validate RC.9's new three-effect Denoise → Deblur → Upscale chain. RC.9 must
+still pass its planned bounded hardware matrix before release, including three
+consecutive full-chain runs, cleanup-only, HEVC above 4096, cancellation,
+audio-sync, worker-exit, VRAM-return, and visual texture/halo/ringing review.
+Until that gate passes, do not describe the RC.9 three-effect path as RTX 5070
+Ti validated.
 
 ## Output quality and source preservation
 
@@ -436,9 +474,10 @@ processed_YYYYMMDD_HHMMSS_xxxxxx\
 
 A source-run Web UI defaults to
 `<repository>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\`, or to the same
-path beneath `SORAWM_DATA_DIR` when that variable is set. Python API callers
-choose their own `output_path`; this project does not currently present the
-Python example as a finished end-user command-line interface.
+path beneath `FRAMEMEND_DATA_DIR` when that variable is set. The supported CLI
+defaults to `user_data\cli_outputs\processed_<timestamp>_<id>\`;
+`--output-dir` selects a batch directory and `--output` requires exactly one
+resolved input.
 
 When removal is enabled, videos run sequentially to keep GPU memory stable
 while the detector and selected cleaner remain loaded for the cleaning phase.
@@ -469,17 +508,49 @@ download is currently running, it stops cooperatively at the next safe point.
 
 ### Interrupted-batch recovery
 
-The Web UI writes `batch_state.json` atomically after setup and after every
-validated item or stage. It records exact settings, source fingerprints,
-intended outputs, completed validations, failures, cancellation, and pending
-work. On a later launch, a localized **Recover interrupted batch** panel is
-shown only when a recoverable manifest exists.
+The shared Web UI/CLI pipeline writes schema-2 `batch_state.json` atomically
+after setup and after every validated item or stage. It records exact settings,
+source fingerprints, intended outputs, completed validations, failures,
+cancellation, and pending work. On a later launch, a localized **Recover
+interrupted batch** panel is shown only when a recoverable manifest exists.
 
 Recovery is always manual. **Resume** restores the exact saved settings,
 revalidates existing outputs, retains valid completed files, and retries only
 pending or interrupted work. **Dismiss** marks the batch abandoned without
 deleting sources, outputs, logs, or the manifest. A failed later item never
-removes an earlier validated result.
+removes an earlier validated result. When a recoverable schema-1 manifest is
+first found, FrameMend migrates it atomically in place to schema 2 without
+discarding completed outputs. CLI users run `framemend recover`.
+
+Default/Web batch folders keep `batch_state.json` beside their media. Reused
+CLI `--output-dir` or `--output` destinations keep collision-safe recovery
+records under `.framemend-batches\<batch-id>\batch_state.json`; use
+`framemend recover --root <output-folder>` to list them.
+
+## Supported command line and Python pipeline
+
+Portable users run **`framemend-cli.bat`**. Source or installed-package users
+run `framemend` or `python -m framemend`. The supported commands are:
+
+- `framemend process`
+- `framemend recover`
+- `framemend doctor`
+- `framemend models status|install`
+- `framemend licenses [--json]`
+- `framemend web [--open-browser]`
+
+`process` accepts multiple files or directories, searches directories
+non-recursively unless `--recursive` is supplied, and supports watermark
+removal, either or both cleanup effects, upscaling, and every supported chain.
+The CLI never accepts component terms implicitly. See the
+[complete CLI reference](docs/cli-reference.md) for flags, output rules,
+examples, recovery, and exit codes.
+
+The Web UI, CLI, and supported Python batch API are adapters over
+`framemend.pipeline`. RC.9 is a clean namespace break: there is no `sorawm`
+import shim, `SoraWM` alias, or `SORAWM_*` environment-variable fallback.
+Existing recoverable batch data is migrated for data preservation, not API
+compatibility. See the [developer guide](docs/developer-guide.md).
 
 ## Web UI languages
 
@@ -513,35 +584,36 @@ On supported Windows/Linux x86-64 systems, this project selects PyTorch 2.12.1
 with CUDA 13.2. FFmpeg must be installed or placed in `ffmpeg/` for a manual
 source environment.
 
-Run the Gradio interface:
+Run the supported Web command without opening a browser:
 
 ```bash
-python gradio_app.py
+python -m framemend web
 ```
 
-Basic Python usage:
+Add `--open-browser` only when desired. Portable `run.bat` remains the
+browser-oriented launcher.
+
+Supported Python batch usage:
 
 ```python
 from pathlib import Path
 
-from sorawm.core import SoraWM
-from sorawm.schemas import CleanerType, MaskCoverage, OutputQuality
+from framemend import BatchRequest, BatchSettings, process_batch
 
-input_path = Path("input.mp4")
-output_path = Path("cleaned.mp4")
-
-# Fast default:
-cleaner = SoraWM(cleaner_type=CleanerType.LAMA)
-
-# Temporal quality (NVIDIA CUDA required):
-# cleaner = SoraWM(cleaner_type=CleanerType.E2FGVI_HQ)
-
-cleaner.run(
-    input_path,
-    output_path,
-    output_quality=OutputQuality.SOURCE_FAITHFUL,
-    mask_coverage=MaskCoverage.STANDARD,
+result = process_batch(
+    BatchRequest(
+        inputs=(Path("input.mp4"),),
+        output_dir=Path("outputs"),
+        settings=BatchSettings(
+            watermark=True,
+            cleaner="lama",
+            accept_unresolved_licenses=True,
+        ),
+    )
 )
+
+for output in result.outputs:
+    print(output)
 ```
 
 ## Advanced overrides
@@ -549,22 +621,22 @@ cleaner.run(
 Portable defaults are appropriate for an RTX 5070 Ti. Optional environment
 variables include:
 
-- `SORAWM_DETECTION_BATCH_SIZE`
-- `SORAWM_INPAINT_BATCH_SIZE`
-- `SORAWM_USE_NVENC=0` to force software x264
-- `SORAWM_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
-- `SORAWM_MASK_COVERAGE=conservative|standard|wider`
-- `SORAWM_NVENC_PRESET`, `SORAWM_NVENC_CQ`, and `SORAWM_NVENC_MULTIPASS`
-- `SORAWM_GRADIO_PORT` to request a fixed local port
-- `SORAWM_E2FGVI_CLIP_LENGTH`
-- `SORAWM_E2FGVI_OVERLAP`
-- `SORAWM_E2FGVI_NEIGHBOR_STRIDE`
-- `SORAWM_E2FGVI_MAX_REFS`
-- `SORAWM_E2FGVI_ROI_MARGIN`
-- `SORAWM_E2FGVI_MASK_PADDING`
-- `SORAWM_E2FGVI_MAX_ROI_PIXELS`
-- `SORAWM_E2FGVI_BF16`
-- `SORAWM_E2FGVI_COMPILE`
+- `FRAMEMEND_DETECTION_BATCH_SIZE`
+- `FRAMEMEND_INPAINT_BATCH_SIZE`
+- `FRAMEMEND_USE_NVENC=0` to force software x264
+- `FRAMEMEND_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
+- `FRAMEMEND_MASK_COVERAGE=conservative|standard|wider`
+- `FRAMEMEND_NVENC_PRESET`, `FRAMEMEND_NVENC_CQ`, and `FRAMEMEND_NVENC_MULTIPASS`
+- `FRAMEMEND_GRADIO_PORT` to request a fixed local port
+- `FRAMEMEND_E2FGVI_CLIP_LENGTH`
+- `FRAMEMEND_E2FGVI_OVERLAP`
+- `FRAMEMEND_E2FGVI_NEIGHBOR_STRIDE`
+- `FRAMEMEND_E2FGVI_MAX_REFS`
+- `FRAMEMEND_E2FGVI_ROI_MARGIN`
+- `FRAMEMEND_E2FGVI_MASK_PADDING`
+- `FRAMEMEND_E2FGVI_MAX_ROI_PIXELS`
+- `FRAMEMEND_E2FGVI_BF16`
+- `FRAMEMEND_E2FGVI_COMPILE`
 
 ## Dataset
 
@@ -573,16 +645,36 @@ The original author published the labelled detector dataset on
 
 ## License and notices
 
+> **Technical compliance audit, not legal advice.** Unresolved entries remain
+> unresolved; FrameMend Portable RC.9 is not represented as fully
+> license-cleared. Accepting terms or acknowledging a warning does not grant
+> permission and does not replace a rights review for the intended use and
+> redistribution.
+
 FrameMend Portable remains an Apache-2.0 fork of SoraWatermarkCleaner by
 linkedlist771. The root [LICENSE](LICENSE) is preserved. FrameMend Portable is
 independent and is not affiliated with or endorsed by linkedlist771, OpenAI,
 or NVIDIA.
-Optional/runtime components retain their own licenses, including E2FGVI-HQ's
-CC BY-NC terms, ProPainter's S-Lab 1.0 non-commercial terms, Stable Diffusion's
-OpenRAIL terms, the separately licensed proprietary NVIDIA VFX package,
-Ultralytics' AGPL-3.0 package, and the GPL FFmpeg build used by the portable
-bootstrap. Review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before
-redistribution or commercial use.
+Optional/runtime components retain their own licenses and unresolved status:
+
+- Ultralytics remains temporarily distributed under AGPL-3.0, with the complete
+  AGPL text and source location included. The detector-weight rights remain
+  unresolved; the AGPL distribution posture does not resolve them.
+- E2FGVI-HQ and ProPainter have non-commercial terms, Stable Diffusion
+  components have their own OpenRAIL terms, and NVIDIA VFX requires separate
+  NVIDIA terms.
+- LaMa/Big-LaMa and SpyNet/OpenMMLab code and weight provenance are recorded
+  separately. A code license is not automatically a license for model weights;
+  entries remain `unverified` where weight rights are not independently
+  established.
+- The pinned PCM weight repository declares no license. Its status is
+  unresolved, not Apache-2.0.
+- The portable FFmpeg build is GPL. FullOffline remains local developer tooling
+  and is not a public release asset.
+
+Review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the machine-readable
+[THIRD_PARTY_COMPONENTS.json](THIRD_PARTY_COMPONENTS.json) before use,
+redistribution, or commercial deployment.
 
 ## Citation
 

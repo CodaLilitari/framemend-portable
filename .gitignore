@@ -237,6 +237,7 @@ python
 /python.previous.*/
 /models/
 /user_data/
+/logs/
 /ffmpeg.installing/
 /Ultralytics/
 

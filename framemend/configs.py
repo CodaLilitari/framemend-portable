@@ -6,11 +6,10 @@ ROOT = Path(__file__).parent.parent
 
 
 RESOURCES_DIR = ROOT / "resources"
-WATER_MARK_TEMPLATE_IMAGE_PATH = RESOURCES_DIR / "watermark_template.png"
 
-DATA_ROOT = Path(os.environ.get("SORAWM_DATA_DIR", ROOT)).expanduser().resolve()
+DATA_ROOT = Path(os.environ.get("FRAMEMEND_DATA_DIR", ROOT)).expanduser().resolve()
 MODEL_DIR = Path(
-    os.environ.get("SORAWM_MODEL_DIR", RESOURCES_DIR)
+    os.environ.get("FRAMEMEND_MODEL_DIR", RESOURCES_DIR)
 ).expanduser().resolve()
 
 WATER_MARK_DETECT_YOLO_WEIGHTS = MODEL_DIR / "best.pt"

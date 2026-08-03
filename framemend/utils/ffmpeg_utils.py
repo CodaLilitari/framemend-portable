@@ -11,7 +11,7 @@ from functools import lru_cache
 
 from loguru import logger
 
-from sorawm.configs import FFMPEG_DIR_PATH
+from framemend.configs import FFMPEG_DIR_PATH
 
 _DISABLED_VALUES = {"0", "false", "off", "no"}
 
@@ -40,7 +40,7 @@ def get_ffprobe_executable() -> str:
 
 def nvenc_requested() -> bool:
     """Return whether the user has enabled NVENC."""
-    return os.environ.get("SORAWM_USE_NVENC", "1").strip().lower() not in (
+    return os.environ.get("FRAMEMEND_USE_NVENC", "1").strip().lower() not in (
         _DISABLED_VALUES
     )
 

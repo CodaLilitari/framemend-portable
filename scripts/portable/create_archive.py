@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
-
 
 ALREADY_COMPRESSED = {
     ".7z",
@@ -24,6 +24,12 @@ ALREADY_COMPRESSED = {
 FIXED_TIME = (2025, 1, 1, 0, 0, 0)
 IGNORED_DIRECTORY_NAMES = {"__pycache__"}
 IGNORED_SUFFIXES = {".pyc", ".pyo"}
+REQUIRED_RELEASE_FILES = {
+    "ASSET_PROVENANCE.json",
+    "THIRD_PARTY_COMPONENTS.json",
+    "THIRD_PARTY_NOTICES.md",
+}
+PRIVATE_STAGE_ROOTS = {"ffmpeg", "models", "python", "user_data"}
 
 
 def _is_ignored_build_artifact(path: Path, source: Path) -> bool:
@@ -32,6 +38,50 @@ def _is_ignored_build_artifact(path: Path, source: Path) -> bool:
         IGNORED_DIRECTORY_NAMES.intersection(relative.parts)
         or path.suffix.lower() in IGNORED_SUFFIXES
     )
+
+
+def _validate_release_stage(source: Path) -> None:
+    """Reject a local FullOffline stage or leaked private payload."""
+    if (source / "FULL_OFFLINE_LOCAL_ONLY.txt").exists():
+        raise RuntimeError("FullOffline is local-only and cannot be archived")
+
+    manifest_path = source / "PORTABLE_BUILD.json"
+    if not manifest_path.is_file():
+        raise RuntimeError(
+            "Portable release stage is missing PORTABLE_BUILD.json"
+        )
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
+        raise RuntimeError(f"Invalid portable build manifest: {exc}") from exc
+    if (
+        manifest.get("package_flavor") != "starter"
+        or manifest.get("release_eligible") is not True
+    ):
+        raise RuntimeError(
+            "Only a release-eligible lean starter stage may be archived"
+        )
+
+    missing = sorted(
+        name for name in REQUIRED_RELEASE_FILES if not (source / name).is_file()
+    )
+    if missing:
+        raise RuntimeError(
+            "Starter stage is missing compliance files: " + ", ".join(missing)
+        )
+
+    leaked: list[str] = []
+    for path in source.rglob("*"):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(source)
+        if relative.parts and relative.parts[0].casefold() in PRIVATE_STAGE_ROOTS:
+            leaked.append(relative.as_posix())
+    if leaked:
+        raise RuntimeError(
+            "Starter stage contains private runtime/model payload: "
+            + ", ".join(sorted(leaked))
+        )
 
 
 def main() -> int:
@@ -46,6 +96,7 @@ def main() -> int:
         raise SystemExit(f"source folder does not exist: {source}")
     if source == destination or source in destination.parents:
         raise SystemExit("destination must not be inside the source folder")
+    _validate_release_stage(source)
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".part")

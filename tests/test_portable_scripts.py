@@ -12,8 +12,21 @@ E2FGVI_LICENSE_SHA256 = (
 )
 
 
+def _write_release_stage_metadata(stage: Path) -> None:
+    (stage / "PORTABLE_BUILD.json").write_text(
+        '{"package_flavor":"starter","release_eligible":true}',
+        encoding="utf-8",
+    )
+    for name in (
+        "THIRD_PARTY_NOTICES.md",
+        "THIRD_PARTY_COMPONENTS.json",
+        "ASSET_PROVENANCE.json",
+    ):
+        (stage / name).write_text("{}\n", encoding="utf-8")
+
+
 class PortableScriptTests(unittest.TestCase):
-    def test_framemend_branding_preserves_compatibility_identifiers(self):
+    def test_framemend_branding_preserves_fork_provenance(self):
         repository_root = Path(__file__).resolve().parent.parent
         builder = (
             repository_root
@@ -31,11 +44,11 @@ class PortableScriptTests(unittest.TestCase):
             encoding="utf-8"
         )
         model_downloads = (
-            repository_root / "sorawm" / "utils" / "download_utils.py"
+            repository_root / "framemend" / "utils" / "download_utils.py"
         ).read_text(encoding="utf-8")
 
         self.assertIn(
-            '$stageName = "FrameMend-Portable-Windows-CUDA"',
+            '$releaseStageName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9"',
             builder,
         )
         self.assertIn(
@@ -43,7 +56,7 @@ class PortableScriptTests(unittest.TestCase):
             launcher,
         )
         self.assertIn('name = "framemend-portable"', project)
-        self.assertIn("SORAWM_DATA_DIR", launcher)
+        self.assertIn("FRAMEMEND_DATA_DIR", launcher)
         self.assertIn(
             "linkedlist771/SoraWatermarkCleaner",
             model_downloads,
@@ -57,8 +70,8 @@ class PortableScriptTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
 
         self.assertIn("%~dp0", batch_launcher)
-        self.assertIn("SORAWM_DATA_DIR", powershell_launcher)
-        self.assertIn("SORAWM_MODEL_DIR", powershell_launcher)
+        self.assertIn("FRAMEMEND_DATA_DIR", powershell_launcher)
+        self.assertIn("FRAMEMEND_MODEL_DIR", powershell_launcher)
         self.assertIn("YOLO_CONFIG_DIR", powershell_launcher)
         self.assertIn("CUDA_CACHE_PATH", powershell_launcher)
         self.assertIn("127.0.0.1", powershell_launcher)
@@ -89,7 +102,7 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn('"one-click-portable.md"', builder)
         for documentation_file in (
             "docs\\windows-quick-start.md",
-            "docs\\developer-guide.md",
+            "docs\\cli-reference.md",
         ):
             self.assertIn(f'"{documentation_file}"', builder)
         self.assertIn(
@@ -103,8 +116,25 @@ class PortableScriptTests(unittest.TestCase):
         self.assertNotIn('"docs\\release-documentation-checklist.md"', builder)
         self.assertIn('"LICENSE"', builder)
         self.assertIn('"THIRD_PARTY_NOTICES.md"', builder)
+        self.assertIn('"THIRD_PARTY_COMPONENTS.json"', builder)
+        self.assertIn('"ASSET_PROVENANCE.json"', builder)
+        self.assertIn('"framemend-cli.bat"', builder)
         self.assertIn('$licenseSource = Join-Path $sourceRoot "licenses"', builder)
         self.assertIn('"licenses\\Apache-2.0.txt"', builder)
+        self.assertTrue(
+            (
+                repository_root
+                / "licenses"
+                / "Ultralytics-AGPL-3.0.txt"
+            ).is_file()
+        )
+        self.assertTrue(
+            (
+                repository_root
+                / "licenses"
+                / "FFmpeg-GPL-3.0.txt"
+            ).is_file()
+        )
         e2fgvi_license = (
             repository_root / "licenses" / "E2FGVI-CC-BY-NC-4.0.md"
         )
@@ -134,12 +164,16 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn('package_flavor = $(if ($FullOffline)', builder)
         self.assertIn("first_run_bootstrap = -not $FullOffline", builder)
         self.assertIn("runtime_included = [bool]$FullOffline", builder)
-        self.assertIn("if ($FullOffline) {", builder)
-        self.assertIn("Compress-Archive", builder)
         self.assertIn(
-            "-IncludeModels is retained as a compatibility alias for -FullOffline",
+            "release_eligible = (-not $FullOffline) -and (-not $sourceDirty)",
             builder,
         )
+        self.assertIn("if ($FullOffline) {", builder)
+        self.assertIn("FULL_OFFLINE_LOCAL_ONLY.txt", builder)
+        self.assertIn("No ZIP or SHA-256 release asset was created", builder)
+        self.assertIn("Compress-Archive", builder)
+        self.assertNotIn("[Alias(\"IncludeModels\")]", builder)
+        self.assertNotIn("[switch]$IncludeModels", builder)
 
     def test_zip64_builder_uses_one_top_level_folder(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -160,6 +194,7 @@ class PortableScriptTests(unittest.TestCase):
                 "upstream terms\n",
                 encoding="utf-8",
             )
+            _write_release_stage_metadata(source)
             archive = temp_path / "portable.zip"
 
             import sys
@@ -176,6 +211,10 @@ class PortableScriptTests(unittest.TestCase):
                 self.assertEqual(
                     sorted(zip_file.namelist()),
                     [
+                        "Portable App/ASSET_PROVENANCE.json",
+                        "Portable App/PORTABLE_BUILD.json",
+                        "Portable App/THIRD_PARTY_COMPONENTS.json",
+                        "Portable App/THIRD_PARTY_NOTICES.md",
                         "Portable App/licenses/upstream.txt",
                         "Portable App/run.bat",
                         "Portable App/scripts/check.txt",
@@ -195,6 +234,7 @@ class PortableScriptTests(unittest.TestCase):
             staged_licenses.mkdir(parents=True)
             staged_license = staged_licenses / source_license.name
             staged_license.write_bytes(source_license.read_bytes())
+            _write_release_stage_metadata(stage)
             archive = temp_path / "framemend-portable.zip"
 
             import sys
@@ -229,6 +269,7 @@ class PortableScriptTests(unittest.TestCase):
             source = temp_path / "Portable App"
             source.mkdir()
             (source / "runtime.dll").write_bytes(b"portable-runtime" * 4096)
+            _write_release_stage_metadata(source)
             archive = temp_path / "portable.zip"
 
             import sys
@@ -245,6 +286,80 @@ class PortableScriptTests(unittest.TestCase):
                 info = zip_file.getinfo("Portable App/runtime.dll")
                 self.assertEqual(info.compress_type, ZIP_DEFLATED)
                 self.assertLess(info.compress_size, info.file_size)
+
+    def test_archive_rejects_a_full_offline_local_stage(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            source = temp_path / "FrameMend-FullOffline"
+            source.mkdir()
+            (source / "FULL_OFFLINE_LOCAL_ONLY.txt").write_text(
+                "local only\n",
+                encoding="utf-8",
+            )
+            archive = temp_path / "must-not-exist.zip"
+
+            import sys
+            from unittest.mock import patch
+
+            with (
+                patch.object(
+                    sys,
+                    "argv",
+                    ["create_archive.py", str(source), str(archive)],
+                ),
+                self.assertRaisesRegex(RuntimeError, "local-only"),
+            ):
+                create_archive_main()
+
+            self.assertFalse(archive.exists())
+
+    def test_archive_rejects_stage_without_build_manifest(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            source = temp_path / "FrameMend-Starter"
+            source.mkdir()
+            archive = temp_path / "must-not-exist.zip"
+
+            import sys
+            from unittest.mock import patch
+
+            with (
+                patch.object(
+                    sys,
+                    "argv",
+                    ["create_archive.py", str(source), str(archive)],
+                ),
+                self.assertRaisesRegex(RuntimeError, "PORTABLE_BUILD.json"),
+            ):
+                create_archive_main()
+
+            self.assertFalse(archive.exists())
+
+    def test_release_archive_rejects_private_payload_leakage(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            source = temp_path / "FrameMend-Starter"
+            source.mkdir()
+            _write_release_stage_metadata(source)
+            leaked = source / "models" / "secret.safetensors"
+            leaked.parent.mkdir()
+            leaked.write_bytes(b"private model")
+            archive = temp_path / "must-not-exist.zip"
+
+            import sys
+            from unittest.mock import patch
+
+            with (
+                patch.object(
+                    sys,
+                    "argv",
+                    ["create_archive.py", str(source), str(archive)],
+                ),
+                self.assertRaisesRegex(RuntimeError, "private runtime/model"),
+            ):
+                create_archive_main()
+
+            self.assertFalse(archive.exists())
 
     def test_bootstrap_uses_hash_lock_pinned_ffmpeg_and_app_local_runtime(self):
         repository_root = Path(__file__).resolve().parent.parent
@@ -266,6 +381,9 @@ class PortableScriptTests(unittest.TestCase):
             repository_root / "scripts" / "portable" / "preflight.py"
         ).read_text(encoding="utf-8")
         self.assertIn("validate_translations", preflight)
+        self.assertIn("load_component_manifest", preflight)
+        self.assertIn("load_asset_manifest", preflight)
+        self.assertIn("runtime_distribution_inventory", preflight)
 
     def test_nvidia_vsr_worker_and_module_are_included_by_the_portable_builder(self):
         repository_root = Path(__file__).resolve().parent.parent
@@ -276,7 +394,7 @@ class PortableScriptTests(unittest.TestCase):
             / "build_windows_portable.ps1"
         ).read_text(encoding="utf-8")
 
-        self.assertTrue((repository_root / "sorawm" / "nvidia_vsr.py").is_file())
+        self.assertTrue((repository_root / "framemend" / "nvidia_vsr.py").is_file())
         self.assertTrue(
             (
                 repository_root
@@ -286,7 +404,7 @@ class PortableScriptTests(unittest.TestCase):
             ).is_file()
         )
         self.assertIn(
-            'Get-ChildItem -LiteralPath (Join-Path $sourceRoot "sorawm") -File',
+            'Get-ChildItem -LiteralPath (Join-Path $sourceRoot "framemend") -File',
             builder,
         )
         self.assertIn(
@@ -302,7 +420,7 @@ class PortableScriptTests(unittest.TestCase):
             "licenses",
             "resources",
             "scripts",
-            "sorawm",
+            "framemend",
         ):
             with self.subTest(application_tree=application_tree):
                 self.assertRegex(
@@ -313,7 +431,7 @@ class PortableScriptTests(unittest.TestCase):
             "-LiteralPath $applicationTreePath",
             builder,
         )
-        self.assertIn("build_schema = 4", builder)
+        self.assertIn("build_schema = 5", builder)
         self.assertIn("nvidia_vfx_included = $false", builder)
 
     def test_visual_documentation_includes_every_rc8_figure(self):
@@ -321,10 +439,9 @@ class PortableScriptTests(unittest.TestCase):
         quick_start = (
             repository_root / "docs" / "windows-quick-start.md"
         ).read_text(encoding="utf-8")
-        developer_guide = (
-            repository_root / "docs" / "developer-guide.md"
+        cli_reference = (
+            repository_root / "docs" / "cli-reference.md"
         ).read_text(encoding="utf-8")
-        readme = (repository_root / "README.md").read_text(encoding="utf-8")
 
         expected_figures = (
             "02-first-launch-local-ui.png",
@@ -344,17 +461,8 @@ class PortableScriptTests(unittest.TestCase):
         self.assertNotIn("RC8 SCREENSHOT PLACEHOLDER", quick_start)
         self.assertIn("captured from a fresh drive-root extraction", quick_start)
         self.assertIn("locally generated, benign test", quick_start)
-        self.assertIn("does **not** provide a supported end-user", quick_start)
-        self.assertIn("End-user video CLI", developer_guide)
-        self.assertIn("**Not currently provided**", developer_guide)
-        self.assertIn(
-            "[Visual Windows quick start](docs/windows-quick-start.md)",
-            readme,
-        )
-        self.assertIn(
-            "[Source Gradio and Python API](docs/developer-guide.md)",
-            readme,
-        )
+        self.assertIn("shared `framemend.pipeline` service", cli_reference)
+        self.assertIn("framemend-cli.bat process", cli_reference)
 
     def test_seed_only_dependencies_are_absent_from_portable_runtime(self):
         repository_root = Path(__file__).resolve().parent.parent

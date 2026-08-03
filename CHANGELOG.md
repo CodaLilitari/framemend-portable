@@ -8,6 +8,138 @@ history remains available in Git. This changelog tracks work after the
 upstream `portable-fix` baseline at commit `0bc38b9`. Historical release tags,
 archive names, and entries below remain unchanged.
 
+Maintained README languages:
+[English](README.md) · [Русский](README-ru.md) ·
+[Українська](README-uk.md) · [Deutsch](README-de.md) ·
+[Chahta Anumpa](README-cho.md) · [中文](README-zh.md).
+
+## v0.1.0-rc.9 — Unreleased release target
+
+> Planned prerelease tag: `windows-cuda-v0.1.0-rc.9`. The intended public
+> assets are
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
+> `.zip.sha256` file only. This entry records implemented and planned RC.9
+> work; it does **not** claim that the tag, assets, clean-commit audit, fresh
+> portable bootstrap, or RTX 5070 Ti gate have completed.
+>
+> **Technical compliance warning:** unresolved detector-weight and PCM-weight
+> rights remain. This audit is not legal advice, and RC.9 is not represented
+> as fully license-cleared. Acknowledging an unresolved entry is not permission
+> or a license grant.
+
+### FrameMend namespace and shared interfaces
+
+- Moved the active Python package from `sorawm` to `framemend` and renamed the
+  primary implementation class to `FrameMend`.
+- Made RC.9 a deliberate clean namespace break: no `sorawm` import shim,
+  `SoraWM` alias, `SORAWM_*` environment fallback, or legacy worker/runtime
+  protocol remains in active code.
+- Retained the upstream SoraWatermarkCleaner fork relationship, Git ancestry,
+  untouched Apache-2.0 root license, linkedlist771 attribution and citation,
+  independent-fork disclaimer, and Lilitari enhancement credit.
+- Replaced hard-coded modified-file lists with a diff-derived audit against the
+  pinned fork base `de906cdbab0beb0413ee1d4eaa6f44c3dca98a31`.
+- Added the shared `framemend.pipeline` service for ordering, model lifetime,
+  collision-safe naming, output validation, recovery, cancellation,
+  diagnostics, failure continuation, and individual output publication.
+- Made the Web UI, supported CLI, and supported Python batch API adapters over
+  that one service. CLI startup and help do not import or initialize Gradio,
+  CUDA, models, downloads, or a browser.
+- Added `framemend process`, `recover`, `doctor`, `models status|install`,
+  `licenses [--json]`, and `web [--open-browser]`, plus
+  `python -m framemend` and portable `framemend-cli.bat` entry points.
+- Added deterministic multi-file/directory input resolution, optional
+  recursion, collision-safe output paths, explicit single-file `--output`,
+  batch `--output-dir`, default `user_data\cli_outputs\processed_<timestamp>_<id>`
+  output, explicit terms gates, and exit codes 0, 1, 2, and 130.
+- Added complete CLI and Python documentation in
+  [docs/cli-reference.md](docs/cli-reference.md) and
+  [docs/developer-guide.md](docs/developer-guide.md).
+
+### Independent NVIDIA Denoise, Deblur, and Upscale
+
+- Replaced the mutually exclusive cleanup selector with independent Denoise
+  and Deblur toggles and strengths. Both default Off; an enabled effect
+  defaults to Low with Medium, High, and Ultra choices.
+- Added the advanced per-frame chain:
+  `decode → optional Denoise → optional Deblur → optional Upscale → one
+  download/final encode`.
+- Documented Denoise-before-Deblur as a FrameMend engineering inference.
+  NVIDIA describes both as same-resolution effects and Deblur as useful before
+  super resolution, but does not prescribe the order of the two cleanup
+  effects. The UI warns about texture loss, halos, ringing, and overprocessing.
+- Added cleanup-only and all combined output names, including
+  `*_denoised_deblurred`, `*_denoised_deblurred_upscaled`,
+  `*_clean_denoised_deblurred`, and
+  `*_clean_denoised_deblurred_upscaled`.
+- Advanced the isolated NVIDIA worker protocol to schema 3. Every blocking
+  NVIDIA call uses the current CUDA stream; every DLPack result is cloned
+  immediately before another effect or teardown.
+- Preloads selected persistent effects before decode, enforces a 2 GiB
+  driver-reported free-VRAM gate for the three-effect chain, and closes in
+  reverse order: Upscale → Deblur → Denoise. Effects are never moved to CPU.
+- Retains native `*_clean` masters, one final derivative encode, automatic
+  H.264/HEVC selection, NVENC with visible x264/x265 fallback, audio/metadata
+  preservation, isolated worker termination, and separate timing metrics.
+- The earlier rc.8 two-effect hardware results are historical only. RC.9's
+  three-effect RTX 5070 Ti matrix remains a required release gate and must not
+  be described as passed until it actually completes.
+
+### Recovery and portable identity
+
+- Advanced `batch_state.json` to schema 2 and added atomic in-place migration
+  of recoverable schema-1 manifests without discarding completed outputs.
+- Revalidates exact saved settings and completed files and retries only
+  pending/interrupted work. Dismiss marks a batch abandoned without deleting
+  sources, outputs, logs, or the manifest.
+- Renamed the planned portable archive and root folder to
+  `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9`.
+- Revalidates existing compatible model/runtime artifacts and writes new
+  FrameMend markers without redownloading valid large files. NVIDIA terms must
+  be accepted again against the new marker and exact embedded-license hashes.
+
+### License and public-distribution remediation
+
+- Removed the unused vendored IOPaint tree, obsolete Streamlit/server/demo
+  entry points, unused demonstration media, and unused templates from the
+  active public package.
+- Replaced full ComfyUI_DiffuEraser extraction for ProPainter with an exact
+  source-and-license allowlist and added an asset-provenance manifest for
+  retained runtime assets.
+- Added machine-readable
+  [THIRD_PARTY_COMPONENTS.json](THIRD_PARTY_COMPONENTS.json) records with
+  versions, revisions, hashes, license files, redistribution status,
+  acceptance requirements, and `verified`/`unverified` status.
+- Corrected PCM provenance: its pinned weight repository declares no license,
+  so it is unresolved rather than Apache-2.0.
+- Kept Ultralytics temporarily under its AGPL-3.0 distribution posture,
+  including complete AGPL text and source location, while separately marking
+  the detector-weight rights unresolved.
+- Records LaMa/Big-LaMa and SpyNet/OpenMMLab code and weight provenance
+  separately. A code license is not automatically a model-weight license.
+- Requires the same NVIDIA, non-commercial, and unresolved-license gates in
+  the Web UI, CLI, and Python batch API. Acknowledgment does not confer
+  permission.
+- Limits public release assets to the lean starter ZIP and SHA-256. FullOffline
+  remains developer-local tooling and is blocked from CI/release uploads until
+  FFmpeg corresponding-source handling, a runtime SBOM, Microsoft DLL rights,
+  and all model-license entries are resolved.
+
+### Pending RC.9 release gates
+
+- Complete the full automated suite, clean-namespace/provenance audit,
+  component-manifest audit, archive exclusion audit, fresh drive-root bootstrap,
+  and portable CLI smoke test from the exact clean tagged commit.
+- Run three consecutive bounded RTX 5070 Ti
+  Denoise Low → Deblur Low → Standard High UHD chains, plus cleanup-only,
+  HEVC above 4096, cancellation, audio sync, worker exit, VRAM return, and
+  visual texture/halo/ringing checks.
+- Capture new documentation screenshots only after UI freeze, using short,
+  verified-benign, user-owned clips in a genuinely fresh drive-root extraction.
+- Publish the tag and the lean ZIP/SHA pair only on
+  `andreipemberton/framemend-portable`; do not write to the upstream author's
+  repository or publish FullOffline.
+
 ## v0.1.0-rc.8 — 2026-08-03
 
 > Prerelease tag: `windows-cuda-v0.1.0-rc.8`. The lean starter asset is

@@ -3,10 +3,14 @@
 **面向 Windows 的 Sora 水印移除工具——独立便携分支，针对 NVIDIA GeForce RTX
 GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 
-> **预发布版：** v0.1.0-rc.8 是 FrameMend Portable 当前的 Windows CUDA
+> **预发布版：** v0.1.0-rc.9 是 FrameMend Portable 当前的 Windows CUDA
 > 预发布版。请从 Releases 下载指定的启动 ZIP 及其 SHA-256 文件；不要使用 GitHub
-> 自动生成的“Source code”压缩包。RTX 5070 Ti 有界处理与中断恢复验证已于
-> 2026-08-03 通过；这并不代表对所有硬件兼容性或输出质量的普遍保证。
+> 自动生成的“Source code”压缩包。上一版 rc.8 的有界硬件测试并不构成 rc.9
+> 验证，也不代表对所有硬件兼容性或输出质量的普遍保证；rc.9 尚未完成硬件验证。
+>
+> **重要许可证提示：** rc.9 技术审计仍列有部分权重权利与再分发条件未解决。
+> 这不是法律意见，本构建也不宣称已获得完整法律许可。明确确认警告只表示你已阅读
+> 该警告，并不会授予许可、授权或其他权利。
 >
 > **修改声明：** 本 README 由 FrameMend Portable 分支基于
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
@@ -34,8 +38,12 @@ GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 - Python、CUDA 13.2 PyTorch、FFmpeg、模型、缓存和输出都保存在解压目录中
 - 原生支持 RTX 50 系显卡的 `sm_120`
 - 支持点击浏览多选、重复追加选择和拖放多个视频
-- 水印移除、NVIDIA 同分辨率降噪/去模糊和 NVIDIA 放大均为独立选项；只有所有
+- 水印移除、NVIDIA 同分辨率降噪、去模糊和 NVIDIA 放大均为独立选项；只有所有
   处理步骤都关闭时才会拒绝批次
+- NVIDIA 降噪与去模糊可分别开启，也可同时开启；同时开启时按
+  降噪 → 去模糊 → 放大执行，并显示可能过度处理的警告
+- 提供正式支持的命令行界面，与网页界面共用同一管线，可进行批处理、恢复、
+  诊断、模型准备和许可证检查
 - 网页界面可选择英语、俄语、乌克兰语、德语和现代乔克托语，默认英语
 - 四种引擎：快速 LaMa、E2FGVI-HQ、可选 ProPainter 和实验性 DiffuEraser
 - 可选 NVIDIA VFX 同分辨率降噪或去模糊，之后可继续执行 Video Super
@@ -45,7 +53,8 @@ GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 - 未检测到水印时直接复制源文件，不重新编码；兼容音频也会逐比特复制
 - Python、pip、FFmpeg 及三个模型文件均执行 SHA-256 校验和原子安装
 - 音频合并失败时保留已成功清理的视频
-- 原子写入 `batch_state.json`，并提供手动、本地化的中断批次恢复面板
+- 原子写入 `batch_state.json`，并提供手动、本地化的中断批次恢复面板；架构 2
+  会原地迁移可恢复的架构 1 清单，不丢失已完成结果
 - 默认只监听本机 `127.0.0.1`
 
 ## CUDA 要求
@@ -70,15 +79,16 @@ GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 要求：64 位 Windows 10 22H2 或 Windows 11、首次启动可联网、可写入的解压目录。
 E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 
-1. [下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip)，
-   并下载[对应的 SHA-256 文件](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip.sha256)。
+1. [下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.9/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip)，
+   并下载[对应的 SHA-256 文件](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.9/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip.sha256)。
 2. 完整解压到普通文件夹。
 3. 双击 **`run.bat`**。
 4. 首次启动时保持窗口打开，等待私有运行时准备完成。
 5. 浏览器打开后，可在同一个队列中选择单个视频或一批视频。
 
-为了让 Windows 路径尽量短且可预测，请把 ZIP 完整解压到本地磁盘根目录下的短路径，
-例如 `C:\FrameMend-Portable\` 或 `D:\FrameMend-Portable\`。不要直接在 ZIP
+为了让 Windows 路径尽量短且可预测，请把 ZIP 完整解压到本地磁盘根目录，例如
+`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\` 或
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\`。不要直接在 ZIP
 内部运行程序。首次测试时请避免层级很深的 Downloads/桌面目录、云同步目录和网络
 驱动器。程序还会使用短且不会冲突的暂存名称，因此无需启用 Windows
 全局长路径策略。
@@ -89,7 +99,8 @@ E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 移动到其他目录或磁盘，无需安装全局软件。
 NVIDIA VFX 也不包含在启动 ZIP 中。明确接受 NVIDIA 的单独条款后，应用会下载并
 校验官方固定版本 `nvidia-vfx` 0.1.0.1 wheel：下载约 **468 MiB**，安装到
-`user_data` 后约 **793 MiB**。启动 ZIP 与 FullOffline ZIP 都不会包含它。
+`user_data` 后约 **793 MiB**。公开发布物只有精简启动 ZIP；其中不包含 NVIDIA
+wheel、DLL、模型或本地 FullOffline 构建。
 
 可变文件都保存在：
 
@@ -121,7 +132,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\scripts\portable\build_windows_portable.ps1
 ```
 
-如需预装核心运行时、FFmpeg 与三个核心模型的完整离线包：
+本地开发时，如需预装核心运行时、FFmpeg 与三个核心模型的完整离线包：
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
@@ -131,6 +142,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 
 构建器会在 `dist/` 下生成 ZIP、`.sha256` 校验文件与
 `PORTABLE_BUILD.json`。
+
+**FullOffline 仅供开发者在本机使用。** 发布脚本与 CI 不得把它作为公共资产
+上传。在解决 FFmpeg 对应源码、运行时 SBOM、Microsoft DLL 权利与所有模型许可
+之前，rc.9 公共发布仅包含精简启动 ZIP 及其 SHA-256。
 
 ## 修复模式
 
@@ -155,7 +170,7 @@ ProPainter 的已校验模型包约 **0.19 GiB**，按需下载且不包含在�
 安装前必须审阅并接受 S-Lab License 1.0 的非商业条款：
 
 ```powershell
-.\python\python.exe -m sorawm.model_packs install propainter --accept-noncommercial
+.\python\python.exe -m framemend.model_packs install propainter --accept-noncommercial
 ```
 
 ### DiffuEraser（实验性）
@@ -166,22 +181,23 @@ DiffuEraser 在 ProPainter 先验结果上进行扩散细化。它自身再增�
 处理速度极慢。
 
 ```powershell
-.\python\python.exe -m sorawm.model_packs install diffueraser --accept-noncommercial
+.\python\python.exe -m framemend.model_packs install diffueraser --accept-noncommercial
 ```
 
 **验证状态：**清单、可续传下载、依赖隔离、片段边界与卸载接线有自动化测试；
 本机尚未实际验证 DiffuEraser 的 CUDA 输出渲染，因此该模式仍是实验性功能。
 
-## 可选 NVIDIA 清理与放大（rc.8）
+## 可选 NVIDIA 清理与放大（rc.9）
 
-rc.8 将 NVIDIA 处理拆分为独立控件。所有步骤均直接在便携
+rc.9 将 NVIDIA 降噪、去模糊与放大拆分为独立控件。所有步骤均直接在便携
 PyTorch/Gradio 应用中运行，**不需要 ComfyUI**。每个 NVIDIA 步骤都需要
 64 位 Windows、内置 CPython 3.12、支持 CUDA 的 NVIDIA GeForce RTX GPU 与
 兼容的当前 NVIDIA 驱动。Studio 和 Game Ready 均可能正常工作；长时间创作
 任务更保守地建议使用 Studio 驱动。
 
-- **清理：** 默认关闭；可选保持分辨率不变的降噪或去模糊。
-- **强度：** 默认低；另有中、高、超高。
+- **降噪：** 默认关闭；开启后有独立强度，默认低，另有中、高、超高。
+- **去模糊：** 独立且默认关闭；同样可选低、中、高、超高强度。
+- 两者可同时启用；界面会提示纹理损失、光晕与过度处理风险。
 - **放大：** 默认关闭。
 - **目标：** 默认 UHD；另有保持宽高比的 FHD、QHD、UHD 与
   1.5x/2x/3x/4x。
@@ -200,19 +216,27 @@ PyTorch/Gradio 应用中运行，**不需要 ComfyUI**。每个 NVIDIA 步骤都
 | 处理方式 | 输出 |
 | --- | --- |
 | 仅移除水印 | `*_clean` |
-| 直接清理 | `*_denoised` / `*_deblurred` |
+| 直接降噪 / 去模糊 | `*_denoised` / `*_deblurred` |
+| 同时直接降噪和去模糊 | `*_denoised_deblurred` |
 | 直接放大 | `*_upscaled` |
 | 直接清理 + 放大 | `*_denoised_upscaled` / `*_deblurred_upscaled` |
+| 两种直接清理 + 放大 | `*_denoised_deblurred_upscaled` |
 | 水印 + 清理 | `*_clean_denoised` / `*_clean_deblurred` |
+| 水印 + 两种清理 | `*_clean_denoised_deblurred` |
 | 水印 + 放大 | `*_clean_upscaled` |
-| 三个步骤全部启用 | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
+| 水印 + 一种清理 + 放大 | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
+| 四个步骤全部启用 | `*_clean_denoised_deblurred_upscaled` |
 
 启用水印移除时，先逐个处理全部视频并立即发布原生 `*_clean` 母版，然后完全
 卸载检测器和修复模型，再启动一个隔离的 NVIDIA 工作进程。每帧严格按以下顺序：
 
 ```text
-解码 → 可选同分辨率清理 → 可选放大 → 一次下载/最终编码
+解码 → 可选降噪 → 可选去模糊 → 可选放大 → 一次下载/最终编码
 ```
+
+**降噪 → 去模糊 → 放大** 是 FrameMend 的工程判断：NVIDIA 说明两种清理均保持
+分辨率不变，并指出去模糊可用于 super resolution 之前，但没有规定两种清理的
+具体先后顺序。对有噪声素材进行去模糊可能放大伪影；同时开启两者时请格外检查结果。
 
 因此清理后继续放大时不会保存清理中间文件。启用水印移除时始终保留原生
 `*_clean`。关闭移除时，工作进程直接接收未改动的源视频。只有水印移除、NVIDIA
@@ -230,9 +254,11 @@ Video Super Resolution 可能生成合理但非原始的细节，无法找回源
 当前首先支持恒定帧率、无旋转、方形像素的 8 位 SDR；HDR/10 位、VFR、带旋转及
 非方形像素源会被跳过，而不是被静默改变。
 
-清理加放大链路已于 2026-08-03 通过 rc.8 有界硬件验证。RTX 5070 Ti 连续三次
+旧的双效果清理加放大链路已于 2026-08-03 通过 rc.8 有界硬件验证。RTX 5070 Ti 连续三次
 运行均无 OOM 或驱动重置；双效果加载后，驱动报告仍有 14.62 GiB 可用显存。
 Denoise Low 会明显柔化高频棋盘测试纹理，因此清理仍默认关闭，建议逐一检查输出。
+这是 rc.8 的历史结果，不是 rc.9 新三效果链的硬件验证；在完成验证之前，不应宣称
+降噪、去模糊与放大组合已在 RTX 5070 Ti 上通过测试。
 
 ## 输出质量
 
@@ -263,8 +289,9 @@ processed_YYYYMMDD_HHMMSS_xxxxxx\
 
 源码运行的网页界面默认使用
 `<仓库>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\`；设置
-`SORAWM_DATA_DIR` 时使用其下方同一路径。Python API 调用者自行传入
-`output_path`；当前 Python 示例不是完整的最终用户命令行工具。
+`FRAMEMEND_DATA_DIR` 时使用其下方同一路径。正式支持的 CLI 默认写入
+`user_data\cli_outputs\processed_<timestamp>_<id>\`；`--output-dir` 指定批次
+目录，`--output` 仅用于一个输入对应一个明确输出文件。
 
 开启水印移除时，视频会逐个运行以保持显存稳定；检测器和所选清理模型只在清理
 阶段保持加载。直接 NVIDIA 模式不会加载这两者：原始输入会交给隔离的 NVIDIA
@@ -286,12 +313,36 @@ processed_YYYYMMDD_HHMMSS_xxxxxx\
 
 ### 恢复中断批次
 
-网页界面会在初始化以及每个已验证文件或阶段后原子写入
-`batch_state.json`。其中记录准确设置、源文件指纹、预期输出、验证结果、失败、
-取消和待处理工作。下次启动时，只有发现可恢复清单才显示 **恢复中断批次**。
+网页界面与 CLI 的共用管线会在初始化以及每个已验证文件或阶段后原子写入架构 2
+的 `batch_state.json`。其中记录准确设置、源文件指纹、预期输出、验证结果、
+失败、取消和待处理工作。下次启动时，只有发现可恢复清单才显示 **恢复中断批次**。
+
+默认运行和网页界面会为每个批次创建唯一目录，因此 `batch_state.json` 与输出文件
+位于同一目录。CLI 使用可重复利用的 `--output-dir` 或 `--output` 时，清单会单独
+存放在
+`<输出目录>\.framemend-batches\<batch-id>\batch_state.json`，避免后续运行覆盖
+先前的恢复数据。使用 `framemend recover --root <输出目录>` 可列出这些清单。
 
 恢复始终需要手动选择：**继续** 会还原准确设置、重新验证现有输出，只重试待处理
 或中断工作；**忽略** 只把批次标记为已放弃，不会删除源文件、输出、日志或清单。
+首次发现可用的架构 1 清单时，会原子地原地迁移为架构 2，保留已完成输出。CLI
+使用 `framemend recover`。
+
+## 正式支持的命令行界面
+
+便携版用户运行 **`framemend-cli.bat`**；源码安装用户可使用 `framemend` 或
+`python -m framemend`。`process`、`recover`、`doctor`、
+`models status|install`、`licenses [--json]` 与
+`web [--open-browser]` 均使用规范的 `framemend` 命名空间。rc.9 是一次明确的
+命名空间切换，不再提供旧 `sorawm` 包、`SoraWM` 类或 `SORAWM_*` 环境变量。
+
+`framemend process` 可接收多个文件或目录；目录默认不递归，指定
+`--recursive` 后才递归。水印移除默认开启；降噪（`--denoise`）、去模糊
+（`--deblur`）与放大（`--upscale`）可独立启用。CLI 不会默认为用户接受任何
+许可证条件；选择相应组件时必须明确提供条款接受和未解决许可证警告确认参数。
+
+所有组合、输出路径、退出码和示例见
+[CLI 参考文档](docs/cli-reference.md)。
 
 ## 网页界面语言
 
@@ -309,20 +360,23 @@ Windows 用户建议使用上面的便携启动器。开发者也可以使用
 
 ```bash
 uv sync
-python gradio_app.py
+framemend web
 ```
+
+`framemend web` 只打印本地网址，不自动打开浏览器；需要自动打开时请加
+`--open-browser`。便携版 `run.bat` 仍按面向浏览器的方式启动。
 
 基本 Python 用法：
 
 ```python
 from pathlib import Path
 
-from sorawm.core import SoraWM
-from sorawm.schemas import CleanerType
+from framemend.core import FrameMend
+from framemend.schemas import CleanerType
 
-cleaner = SoraWM(cleaner_type=CleanerType.LAMA)
+cleaner = FrameMend(cleaner_type=CleanerType.LAMA)
 # E2FGVI-HQ（必须使用 NVIDIA CUDA）：
-# cleaner = SoraWM(cleaner_type=CleanerType.E2FGVI_HQ)
+# cleaner = FrameMend(cleaner_type=CleanerType.E2FGVI_HQ)
 cleaner.run(Path("input.mp4"), Path("cleaned.mp4"))
 ```
 
@@ -333,14 +387,29 @@ cleaner.run(Path("input.mp4"), Path("cleaned.mp4"))
 
 ## 许可证
 
+> **技术合规审计，不是法律意见。** 未解决项目仍然未解决；FrameMend Portable
+> rc.9 不宣称已经完整获得法律许可。接受条款或确认警告不会授予权限，也不能替代
+> 针对预期使用与再分发场景的权利审查。
+
 FrameMend Portable 仍是 linkedlist771 的 SoraWatermarkCleaner 的 Apache-2.0
 分支，并保留根目录 [LICENSE](LICENSE)。本项目独立于 linkedlist771、OpenAI 和
 NVIDIA，也未获得其认可或背书。
-运行时组件保留各自许可证，包括 E2FGVI-HQ 与
-ProPainter 的非商业条款、Stable Diffusion 组件的 OpenRAIL 条款、
-单独许可的专有 NVIDIA VFX 包、Ultralytics 的 AGPL-3.0 以及 GPL FFmpeg
-构建。重新分发或商业使用前请阅读
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+运行时组件保留各自许可证，具体包括：
+
+- 暂时保留的 Ultralytics 包采用 AGPL-3.0；分发中包含完整 AGPL-3.0 文本与源码
+  地址，但当前检测器权重的权利仍标记为未解决。
+- E2FGVI-HQ 与 ProPainter 有非商业条款；Stable Diffusion 组件采用各自
+  OpenRAIL 条款；NVIDIA VFX 需要单独接受 NVIDIA 条款。
+- LaMa/Big-LaMa 与 SpyNet/OpenMMLab 的代码和权重来源分别记录；不能把代码许可
+  自动推定为权重许可。权重权利未获得独立验证时，相应条目仍为
+  `unverified`/未解决。
+- 固定的 PCM 权重仓库没有声明许可证，因此标记为未解决，而不是 Apache-2.0。
+- 便携 FFmpeg 构建采用 GPL。FullOffline 仅为本地开发工具，不是公共发布资产。
+
+机器可读文件 [THIRD_PARTY_COMPONENTS.json](THIRD_PARTY_COMPONENTS.json)
+记录版本、源码修订、哈希、许可证文件、再分发状态、接受要求和
+`verified`/`unverified` 状态。重新分发或商业使用前，请阅读
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与该清单。
 
 ## 引用
 

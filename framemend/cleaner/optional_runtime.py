@@ -10,8 +10,10 @@ it is never imported from a user's ComfyUI installation.
 from __future__ import annotations
 
 import gc
+import hashlib
 import importlib
 import importlib.util
+import json
 import os
 import shutil
 import sys
@@ -26,7 +28,7 @@ import torch
 from loguru import logger
 from PIL import Image
 
-from sorawm.model_packs import (
+from framemend.model_packs import (
     DIFFUERASER_MODEL_PACK,
     PROPAINTER_MODEL_PACK,
     ModelPackError,
@@ -40,8 +42,57 @@ class OptionalRuntimeLoadError(RuntimeError):
 
 
 _SOURCE_COMMIT = "c8461876ad092206ccb1f951bb2ef5820ad7028f"
-_PACKAGE_NAME = "_sorawm_diffueraser_c846187"
-_FP16_OVERLAY_MARKER = ".sorawm-fp16-loader-v1"
+_PACKAGE_NAME = "_framemend_diffueraser_c846187"
+_FP16_OVERLAY_MARKER = ".framemend-fp16-loader-v1"
+_RUNTIME_SOURCE_MANIFEST = ".framemend-source-manifest-v2.json"
+_INTERIM_SOURCE_MANIFEST = ".source-manifest.json"
+_RUNTIME_LAYOUT_SCHEMA = 2
+_ARCHIVE_ROOT = f"ComfyUI_DiffuEraser-{_SOURCE_COMMIT}"
+_RUNTIME_SOURCE_ALLOWLIST = frozenset(
+    {
+        "LICENSE",
+        "libs/__init__.py",
+        "libs/brushnet_CA.py",
+        "libs/diffueraser.py",
+        "libs/pipeline_diffueraser.py",
+        "libs/transformer_temporal.py",
+        "libs/unet_2d_blocks.py",
+        "libs/unet_2d_condition.py",
+        "libs/unet_3d_blocks.py",
+        "libs/unet_motion_model.py",
+        "libs/v1-inference.yaml",
+        "propainter/inference.py",
+        "propainter/RAFT/__init__.py",
+        "propainter/RAFT/corr.py",
+        "propainter/RAFT/extractor.py",
+        "propainter/RAFT/raft.py",
+        "propainter/RAFT/update.py",
+        "propainter/RAFT/utils/__init__.py",
+        "propainter/RAFT/utils/flow_viz.py",
+        "propainter/RAFT/utils/frame_utils.py",
+        "propainter/RAFT/utils/utils.py",
+        "propainter/model/__init__.py",
+        "propainter/model/misc.py",
+        "propainter/model/propainter.py",
+        "propainter/model/recurrent_flow_completion.py",
+        "propainter/model/modules/__init__.py",
+        "propainter/model/modules/base_module.py",
+        "propainter/model/modules/deformconv.py",
+        "propainter/model/modules/flow_comp_raft.py",
+        "propainter/model/modules/flow_loss_utils.py",
+        "propainter/model/modules/sparse_transformer.py",
+        "propainter/model/modules/spectral_norm.py",
+        "propainter/utils/__init__.py",
+        "propainter/utils/download_util.py",
+        "sd15_repo/model_index.json",
+        "sd15_repo/scheduler/scheduler_config.json",
+        "sd15_repo/tokenizer/merges.txt",
+        "sd15_repo/tokenizer/special_tokens_map.json",
+        "sd15_repo/tokenizer/tokenizer_config.json",
+        "sd15_repo/tokenizer/vocab.json",
+        "sd15_repo/vae/config.json",
+    }
+)
 _FP16_OVERLAY_REPLACEMENTS = (
     (
         """        vae_config=AutoencoderKL.load_config(os.path.join(repo,"vae/config.json"))
@@ -140,7 +191,7 @@ def _apply_diffueraser_fp16_overlay(source_root: Path) -> Path:
     marker_path = source_root / _FP16_OVERLAY_MARKER
     marker_text = f"{_SOURCE_COMMIT}\n"
     if changed:
-        temporary = source_path.with_name(source_path.name + ".sorawm-updating")
+        temporary = source_path.with_name(source_path.name + ".framemend-updating")
         try:
             temporary.write_text(patched, encoding="utf-8")
             os.replace(temporary, source_path)
@@ -161,34 +212,102 @@ def _apply_diffueraser_fp16_overlay(source_root: Path) -> Path:
     return source_root
 
 
+def _runtime_allowlist_digest() -> str:
+    payload = "\n".join(sorted(_RUNTIME_SOURCE_ALLOWLIST)) + "\n"
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _read_runtime_source_manifest(destination: Path) -> dict[str, Any] | None:
+    payload: dict[str, Any] | None = None
+    for marker_name in (
+        _RUNTIME_SOURCE_MANIFEST,
+        _INTERIM_SOURCE_MANIFEST,
+    ):
+        try:
+            candidate = json.loads(
+                (destination / marker_name).read_text(encoding="utf-8")
+            )
+        except (OSError, ValueError):
+            continue
+        if isinstance(candidate, dict):
+            payload = candidate
+            break
+    if payload is None:
+        return None
+    if (
+        payload.get("schema") != _RUNTIME_LAYOUT_SCHEMA
+        or payload.get("source_commit") != _SOURCE_COMMIT
+        or payload.get("allowlist_sha256") != _runtime_allowlist_digest()
+        or set(payload.get("files", {})) != _RUNTIME_SOURCE_ALLOWLIST
+    ):
+        return None
+    return payload
+
+
+def _verified_extracted_root(destination: Path) -> Path | None:
+    manifest = _read_runtime_source_manifest(destination)
+    if manifest is None:
+        return None
+    source_root = destination / _ARCHIVE_ROOT
+    for relative_name, expected_hash in manifest["files"].items():
+        path = source_root.joinpath(*PurePosixPath(relative_name).parts)
+        if not path.is_file():
+            return None
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest != expected_hash:
+            return None
+    marker = destination / _RUNTIME_SOURCE_MANIFEST
+    if not marker.is_file():
+        temporary = marker.with_name(marker.name + ".updating")
+        try:
+            temporary.write_text(
+                json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+            os.replace(temporary, marker)
+            (destination / _INTERIM_SOURCE_MANIFEST).unlink(missing_ok=True)
+        except Exception:
+            temporary.unlink(missing_ok=True)
+            raise
+    return source_root
+
+
 def _safe_extract_runtime(source_zip: Path, destination: Path) -> Path:
-    """Extract a pinned source archive without accepting traversal or links."""
-    marker = destination / ".source-commit"
-    if marker.is_file() and marker.read_text(encoding="ascii").strip() == _SOURCE_COMMIT:
-        roots = [
-            path
-            for path in destination.iterdir()
-            if path.is_dir() and path.name != "__pycache__"
-        ]
-        if len(roots) == 1:
-            return roots[0]
+    """Extract only the audited inference allowlist from the pinned archive."""
+    verified_root = _verified_extracted_root(destination)
+    if verified_root is not None:
+        return verified_root
 
     if destination.exists():
-        raise OptionalRuntimeLoadError(
-            f"Optional runtime extraction is stale at {destination}. "
-            "Remove only that optional runtime folder and rerun model setup."
-        )
+        legacy_marker = destination / ".source-commit"
+        if (
+            legacy_marker.is_file()
+            and legacy_marker.read_text(encoding="ascii").strip()
+            == _SOURCE_COMMIT
+        ):
+            # RC.8 extracted the complete adapter archive. It is safe to
+            # replace only this verified, app-owned extraction with the
+            # inference allowlist while retaining the verified source ZIP.
+            shutil.rmtree(destination)
+        else:
+            raise OptionalRuntimeLoadError(
+                f"Optional runtime extraction is stale at {destination}. "
+                "Remove only that optional runtime folder and rerun model setup."
+            )
 
-    temporary = destination.with_name(destination.name + ".installing")
+    temporary = destination.with_name(
+        f".framemend-{destination.name}.installing"
+    )
     if temporary.exists():
         raise OptionalRuntimeLoadError(
             f"An interrupted optional runtime extraction exists at {temporary}. "
-            "Remove only that .installing folder and retry."
+            "Remove only that .framemend installing folder and retry."
         )
     temporary.mkdir(parents=True)
     try:
         with zipfile.ZipFile(source_zip) as archive:
-            top_levels: set[str] = set()
+            extracted: dict[str, str] = {}
+            seen_members: set[str] = set()
             for member in archive.infolist():
                 relative = PurePosixPath(member.filename)
                 if (
@@ -205,22 +324,47 @@ def _safe_extract_runtime(source_zip: Path, destination: Path) -> Path:
                         f"Links are not allowed in the runtime archive: "
                         f"{member.filename}"
                     )
-                top_levels.add(relative.parts[0])
-                target = temporary.joinpath(*relative.parts)
+                if relative.parts[0] != _ARCHIVE_ROOT:
+                    raise OptionalRuntimeLoadError(
+                        "The pinned optional runtime archive has an unexpected "
+                        f"root: {relative.parts[0]}"
+                    )
                 if member.is_dir():
-                    target.mkdir(parents=True, exist_ok=True)
                     continue
+                inner = PurePosixPath(*relative.parts[1:]).as_posix()
+                if inner not in _RUNTIME_SOURCE_ALLOWLIST:
+                    continue
+                folded = inner.casefold()
+                if folded in seen_members:
+                    raise OptionalRuntimeLoadError(
+                        f"Duplicate allowlisted runtime member: {inner}"
+                    )
+                seen_members.add(folded)
+                target = temporary.joinpath(*relative.parts)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with archive.open(member) as source, target.open("wb") as output:
                     shutil.copyfileobj(source, output)
+                extracted[inner] = hashlib.sha256(target.read_bytes()).hexdigest()
 
-        if len(top_levels) != 1:
+        missing = sorted(_RUNTIME_SOURCE_ALLOWLIST - set(extracted))
+        if missing:
             raise OptionalRuntimeLoadError(
-                "The pinned optional runtime archive has an unexpected layout"
+                "The pinned optional runtime archive is missing audited files: "
+                + ", ".join(missing)
             )
-        (temporary / ".source-commit").write_text(
-            _SOURCE_COMMIT,
-            encoding="ascii",
+        (temporary / _RUNTIME_SOURCE_MANIFEST).write_text(
+            json.dumps(
+                {
+                    "schema": _RUNTIME_LAYOUT_SCHEMA,
+                    "source_commit": _SOURCE_COMMIT,
+                    "allowlist_sha256": _runtime_allowlist_digest(),
+                    "files": dict(sorted(extracted.items())),
+                },
+                indent=2,
+                sort_keys=True,
+            )
+            + "\n",
+            encoding="utf-8",
         )
         os.replace(temporary, destination)
     except Exception:
@@ -228,7 +372,7 @@ def _safe_extract_runtime(source_zip: Path, destination: Path) -> Path:
             shutil.rmtree(temporary)
         raise
 
-    source_root = destination / next(iter(top_levels))
+    source_root = destination / _ARCHIVE_ROOT
     if not (source_root / "libs" / "diffueraser.py").is_file():
         raise OptionalRuntimeLoadError(
             "The extracted optional runtime is missing DiffuEraser source"

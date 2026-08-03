@@ -34,9 +34,9 @@ def _configure_cuda() -> None:
 
 @lru_cache()
 def get_device():
-    requested = os.environ.get("SORAWM_DEVICE", "auto").strip().lower()
+    requested = os.environ.get("FRAMEMEND_DEVICE", "auto").strip().lower()
     if requested not in {"auto", "cpu", "cuda", "mps"}:
-        logger.warning(f"Unknown SORAWM_DEVICE={requested!r}; using auto detection")
+        logger.warning(f"Unknown FRAMEMEND_DEVICE={requested!r}; using auto detection")
         requested = "auto"
 
     device = "cpu"
@@ -87,13 +87,13 @@ def get_device():
 def get_detection_batch_size(device: torch.device | None = None) -> int:
     device = device or get_device()
     default = 16 if device.type == "cuda" else 1
-    return _positive_int_setting("SORAWM_DETECTION_BATCH_SIZE", default)
+    return _positive_int_setting("FRAMEMEND_DETECTION_BATCH_SIZE", default)
 
 
 def get_inpaint_batch_size(device: torch.device | None = None) -> int:
     device = device or get_device()
     default = 8 if device.type == "cuda" else 1
-    return _positive_int_setting("SORAWM_INPAINT_BATCH_SIZE", default)
+    return _positive_int_setting("FRAMEMEND_INPAINT_BATCH_SIZE", default)
 
 
 @lru_cache()

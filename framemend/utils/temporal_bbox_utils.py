@@ -6,7 +6,7 @@ from typing import Sequence
 
 import numpy as np
 
-from sorawm.schemas import MaskCoverage
+from framemend.schemas import MaskCoverage
 
 BBox = tuple[float, float, float, float]
 

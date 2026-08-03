@@ -73,6 +73,56 @@ ENGLISH = {
     "mode_diffueraser": (
         "Experimental — DiffuEraser (CUDA; on-demand; very slow)"
     ),
+    "nvidia_denoise_enabled_label": "Denoise with NVIDIA",
+    "nvidia_denoise_enabled_info": (
+        "Optional same-resolution noise and compression-artifact reduction. "
+        "It runs before Deblur and upscaling when those stages are enabled."
+    ),
+    "nvidia_denoise_strength_label": "Denoise strength",
+    "nvidia_denoise_strength_info": (
+        "Low is the recommended default. Stronger settings can soften "
+        "intentional grain and fine texture."
+    ),
+    "nvidia_deblur_enabled_label": "Deblur with NVIDIA",
+    "nvidia_deblur_enabled_info": (
+        "Optional same-resolution edge restoration. It runs after Denoise "
+        "and before upscaling when those stages are enabled."
+    ),
+    "nvidia_deblur_strength_label": "Deblur strength",
+    "nvidia_deblur_strength_info": (
+        "Low is the recommended default. Stronger settings can produce "
+        "halos or ringing on compressed material."
+    ),
+    "nvidia_cleanup_chain_warning": (
+        "Warning - advanced cleanup chain: Denoise runs first, then Deblur, "
+        "then optional upscaling. Using both cleanup effects may overprocess "
+        "fine texture; start with Low for each."
+    ),
+    "technical_license_warning": (
+        "### Technical license warning\n"
+        "This component audit is technical documentation, not legal advice. "
+        "Some detector and model entries remain unresolved. Acknowledging "
+        "this warning records awareness only; it does not grant permission, "
+        "resolve a license, or authorize any use."
+    ),
+    "unresolved_license_accept_label": (
+        "I understand that some detector and model licenses remain unresolved"
+    ),
+    "unresolved_license_accept_info": (
+        "This includes the current detector weights and the documented LaMa, "
+        "PCM, and SPyNet provenance questions where applicable. Review "
+        "THIRD_PARTY_COMPONENTS.json and THIRD_PARTY_NOTICES.md. Checking "
+        "this box is not permission or legal clearance."
+    ),
+    "pipeline_complete": "Processing complete. Outputs: {outputs}",
+    "pipeline_partial": (
+        "Processing completed with partial success. Outputs: {outputs}; "
+        "failed: {failed}. {details}"
+    ),
+    "pipeline_cancelled": (
+        "Processing stopped. Completed outputs were kept: {outputs}"
+    ),
+    "pipeline_setup_failed": "Could not start processing: {error}",
     "encoder_lossless": "FFV1 lossless master (CPU)",
     "output_quality_label": "Output quality",
     "output_quality_info": (
@@ -1112,6 +1162,27 @@ _POSTPROCESS_TRANSLATIONS = {
             "A previous batch has unfinished work. Resume is manual: completed "
             "files are revalidated and only pending or interrupted stages retry."
         ),
+        "recovery_setting_on": "On",
+        "recovery_setting_off": "Off",
+        "recovery_settings_summary": (
+            "**Restored settings (fixed for this resume):** {pending}/{total} "
+            "items pending; watermark={watermark}; cleaner={cleaner}; "
+            "output={output_quality}; mask={mask}; denoise={denoise}; "
+            "deblur={deblur}; upscale={upscale}; upscale model="
+            "{upscale_quality}; codec={codec}."
+        ),
+        "recovery_requirements_summary": (
+            "**Required re-acceptance for this resume:** {requirements}. "
+            "These acknowledgements are explicit for this run and do not "
+            "change the restored processing settings."
+        ),
+        "recovery_requirement_noncommercial": "non-commercial model terms",
+        "recovery_requirement_nvidia": "NVIDIA VFX terms",
+        "recovery_requirement_unresolved": "unresolved-license warning",
+        "recovery_requirements_none": "none",
+        "recovery_details_failed": (
+            "Could not read the selected batch settings: {error}"
+        ),
         "recovery_select_label": "Recoverable batch",
         "recovery_choice": (
             "{batch_id} · updated {updated_at} · {pending}/{total} pending"
@@ -1332,6 +1403,30 @@ _POSTPROCESS_TRANSLATIONS = {
             "В предыдущей очереди осталась незавершённая работа. Возобновление "
             "запускается вручную: готовые файлы проверяются повторно, а "
             "повторяются только ожидающие или прерванные этапы."
+        ),
+        "recovery_setting_on": "Вкл.",
+        "recovery_setting_off": "Выкл.",
+        "recovery_settings_summary": (
+            "**Восстановленные настройки (неизменны для этого запуска):** "
+            "ожидает {pending}/{total}; водяной знак={watermark}; "
+            "обработчик={cleaner}; вывод={output_quality}; маска={mask}; "
+            "шумоподавление={denoise}; устранение размытия={deblur}; "
+            "масштабирование={upscale}; модель масштабирования="
+            "{upscale_quality}; кодек={codec}."
+        ),
+        "recovery_requirements_summary": (
+            "**Нужно снова принять для этого запуска:** {requirements}. "
+            "Эти подтверждения относятся только к возобновлению и не меняют "
+            "восстановленные настройки обработки."
+        ),
+        "recovery_requirement_noncommercial": "некоммерческие условия моделей",
+        "recovery_requirement_nvidia": "условия NVIDIA VFX",
+        "recovery_requirement_unresolved": (
+            "предупреждение о неустановленных лицензиях"
+        ),
+        "recovery_requirements_none": "ничего",
+        "recovery_details_failed": (
+            "Не удалось прочитать настройки выбранной очереди: {error}"
         ),
         "recovery_select_label": "Очередь для восстановления",
         "recovery_choice": (
@@ -1554,6 +1649,30 @@ _POSTPROCESS_TRANSLATIONS = {
             "У попередній черзі залишилася незавершена робота. Відновлення "
             "запускається вручну: готові файли перевіряються повторно, а "
             "повторюються лише очікувані або перервані етапи."
+        ),
+        "recovery_setting_on": "Увімк.",
+        "recovery_setting_off": "Вимк.",
+        "recovery_settings_summary": (
+            "**Відновлені налаштування (незмінні для цього запуску):** "
+            "очікує {pending}/{total}; водяний знак={watermark}; "
+            "обробник={cleaner}; вивід={output_quality}; маска={mask}; "
+            "усунення шуму={denoise}; усунення розмиття={deblur}; "
+            "масштабування={upscale}; модель масштабування="
+            "{upscale_quality}; кодек={codec}."
+        ),
+        "recovery_requirements_summary": (
+            "**Потрібно повторно прийняти для цього запуску:** {requirements}. "
+            "Ці підтвердження стосуються лише відновлення та не змінюють "
+            "відновлені налаштування обробки."
+        ),
+        "recovery_requirement_noncommercial": "некомерційні умови моделей",
+        "recovery_requirement_nvidia": "умови NVIDIA VFX",
+        "recovery_requirement_unresolved": (
+            "попередження про невизначені ліцензії"
+        ),
+        "recovery_requirements_none": "нічого",
+        "recovery_details_failed": (
+            "Не вдалося прочитати налаштування вибраної черги: {error}"
         ),
         "recovery_select_label": "Черга для відновлення",
         "recovery_choice": (
@@ -1782,6 +1901,33 @@ _POSTPROCESS_TRANSLATIONS = {
             "erfolgt manuell: Fertige Dateien werden erneut geprüft und nur "
             "ausstehende oder unterbrochene Schritte wiederholt."
         ),
+        "recovery_setting_on": "Ein",
+        "recovery_setting_off": "Aus",
+        "recovery_settings_summary": (
+            "**Wiederhergestellte Einstellungen (für diese Fortsetzung "
+            "fest):** {pending}/{total} offen; Wasserzeichen={watermark}; "
+            "Bereiniger={cleaner}; Ausgabe={output_quality}; Maske={mask}; "
+            "Entrauschen={denoise}; Schärfen={deblur}; "
+            "Hochskalieren={upscale}; Upscale-Modell={upscale_quality}; "
+            "Codec={codec}."
+        ),
+        "recovery_requirements_summary": (
+            "**Für diese Fortsetzung erneut zu bestätigen:** {requirements}. "
+            "Diese Bestätigungen gelten nur für diesen Lauf und ändern die "
+            "wiederhergestellten Verarbeitungseinstellungen nicht."
+        ),
+        "recovery_requirement_noncommercial": (
+            "nichtkommerzielle Modellbedingungen"
+        ),
+        "recovery_requirement_nvidia": "NVIDIA-VFX-Bedingungen",
+        "recovery_requirement_unresolved": (
+            "Warnung zu ungeklärten Lizenzen"
+        ),
+        "recovery_requirements_none": "keine",
+        "recovery_details_failed": (
+            "Die Einstellungen des ausgewählten Stapels konnten nicht "
+            "gelesen werden: {error}"
+        ),
         "recovery_select_label": "Wiederherstellbarer Stapel",
         "recovery_choice": (
             "{batch_id} · aktualisiert {updated_at} · {pending}/{total} offen"
@@ -1997,6 +2143,27 @@ _POSTPROCESS_TRANSLATIONS = {
             "Batch himona yʋt work ik im aiokpanchi kiyo. Resume yʋt manual; "
             "file taloa a̱ falamʋt pisa, pending/interrupted stage ʋlla toksʋli."
         ),
+        "recovery_setting_on": "A̱ yesi",
+        "recovery_setting_off": "Iksho",
+        "recovery_settings_summary": (
+            "**Settings a̱ ilapolli (resume ilʋppa ʋt hilachi hinla kiyo):** "
+            "{pending}/{total} pending; watermark={watermark}; "
+            "cleaner={cleaner}; output={output_quality}; mask={mask}; "
+            "denoise={denoise}; deblur={deblur}; upscale={upscale}; "
+            "upscale model={upscale_quality}; codec={codec}."
+        ),
+        "recovery_requirements_summary": (
+            "**Resume ilʋppa ʋt falamʋt accept achi:** {requirements}. "
+            "Acceptance ilʋppa yʋt resume run ilʋppa ʋlla isht ishi, "
+            "restored processing settings a̱ hilachi kiyo."
+        ),
+        "recovery_requirement_noncommercial": "model non-commercial terms",
+        "recovery_requirement_nvidia": "NVIDIA VFX terms",
+        "recovery_requirement_unresolved": "unresolved-license warning",
+        "recovery_requirements_none": "Iksho",
+        "recovery_details_failed": (
+            "Batch atokoli settings a̱ pisa hinla kiyo: {error}"
+        ),
         "recovery_select_label": "Batch a̱ ilapolli",
         "recovery_choice": (
             "{batch_id} · {updated_at} update · {pending}/{total} pending"
@@ -2020,6 +2187,253 @@ _POSTPROCESS_TRANSLATIONS = {
 }
 
 for _language, _strings in _POSTPROCESS_TRANSLATIONS.items():
+    TRANSLATIONS[_language].update(_strings)
+
+_RC9_NVIDIA_TRANSLATIONS = {
+    "ru": {
+        "nvidia_denoise_enabled_label": "Шумоподавление NVIDIA",
+        "nvidia_denoise_enabled_info": (
+            "Необязательное удаление шума и артефактов сжатия без изменения "
+            "разрешения. Если включены другие этапы, выполняется перед "
+            "устранением размытия и масштабированием."
+        ),
+        "nvidia_denoise_strength_label": "Сила шумоподавления",
+        "nvidia_denoise_strength_info": (
+            "По умолчанию рекомендуется низкая. Более сильная обработка "
+            "может смягчить намеренное зерно и мелкие текстуры."
+        ),
+        "nvidia_deblur_enabled_label": "Устранение размытия NVIDIA",
+        "nvidia_deblur_enabled_info": (
+            "Необязательное восстановление чёткости без изменения "
+            "разрешения. Выполняется после шумоподавления и перед "
+            "масштабированием."
+        ),
+        "nvidia_deblur_strength_label": "Сила устранения размытия",
+        "nvidia_deblur_strength_info": (
+            "По умолчанию рекомендуется низкая. Более сильная обработка "
+            "может создать ореолы или звон на сжатом видео."
+        ),
+        "nvidia_cleanup_chain_warning": (
+            "Предупреждение — расширенная цепочка: сначала выполняется "
+            "шумоподавление, затем устранение размытия и необязательное "
+            "масштабирование. Оба эффекта могут чрезмерно обработать мелкие "
+            "текстуры; начните с низкой силы для каждого."
+        ),
+    },
+    "uk": {
+        "nvidia_denoise_enabled_label": "Шумозаглушення NVIDIA",
+        "nvidia_denoise_enabled_info": (
+            "Необов’язкове зменшення шуму й артефактів стиснення без зміни "
+            "роздільності. Якщо ввімкнено інші етапи, виконується перед "
+            "усуненням розмиття та масштабуванням."
+        ),
+        "nvidia_denoise_strength_label": "Сила шумозаглушення",
+        "nvidia_denoise_strength_info": (
+            "Типово рекомендовано низьку. Сильніша обробка може пом’якшити "
+            "навмисне зерно та дрібні текстури."
+        ),
+        "nvidia_deblur_enabled_label": "Усунення розмиття NVIDIA",
+        "nvidia_deblur_enabled_info": (
+            "Необов’язкове відновлення чіткості без зміни роздільності. "
+            "Виконується після шумозаглушення та перед масштабуванням."
+        ),
+        "nvidia_deblur_strength_label": "Сила усунення розмиття",
+        "nvidia_deblur_strength_info": (
+            "Типово рекомендовано низьку. Сильніша обробка може створити "
+            "ореоли або дзвін на стисненому відео."
+        ),
+        "nvidia_cleanup_chain_warning": (
+            "Попередження — розширений ланцюжок: спочатку шумозаглушення, "
+            "потім усунення розмиття й необов’язкове масштабування. Обидва "
+            "ефекти можуть надмірно обробити дрібні текстури; почніть із "
+            "низької сили для кожного."
+        ),
+    },
+    "de": {
+        "nvidia_denoise_enabled_label": "Mit NVIDIA entrauschen",
+        "nvidia_denoise_enabled_info": (
+            "Optionale Rausch- und Kompressionsartefaktminderung bei "
+            "unveränderter Auflösung. Sie läuft vor Schärfung und "
+            "Hochskalierung, wenn diese aktiviert sind."
+        ),
+        "nvidia_denoise_strength_label": "Entrauschungsstärke",
+        "nvidia_denoise_strength_info": (
+            "Niedrig ist die empfohlene Voreinstellung. Höhere Stärken "
+            "können beabsichtigtes Korn und feine Texturen glätten."
+        ),
+        "nvidia_deblur_enabled_label": "Mit NVIDIA schärfen",
+        "nvidia_deblur_enabled_info": (
+            "Optionale Wiederherstellung der Kantenschärfe bei unveränderter "
+            "Auflösung. Sie läuft nach Entrauschen und vor Hochskalierung."
+        ),
+        "nvidia_deblur_strength_label": "Schärfungsstärke",
+        "nvidia_deblur_strength_info": (
+            "Niedrig ist die empfohlene Voreinstellung. Höhere Stärken "
+            "können bei komprimiertem Material Halos oder Ringing erzeugen."
+        ),
+        "nvidia_cleanup_chain_warning": (
+            "Warnung — erweiterte Kette: zuerst Entrauschen, dann Schärfen "
+            "und optional Hochskalieren. Beide Effekte zusammen können feine "
+            "Texturen überbearbeiten; beginnen Sie jeweils mit Niedrig."
+        ),
+    },
+    "cho": {
+        "nvidia_denoise_enabled_label": "NVIDIA isht noise a̱ kobafa",
+        "nvidia_denoise_enabled_info": (
+            "Source resolution ik a̱lhtoba kiyo, noise micha compression "
+            "artifact a̱ kobafa. Deblur micha upscale a̱ enabled ho̱, yamma "
+            "moma bínili."
+        ),
+        "nvidia_denoise_strength_label": "Denoise strength",
+        "nvidia_denoise_strength_info": (
+            "Low yʋt recommended. Strength chito yʋt grain micha texture "
+            "iskitini a̱ soft ishi."
+        ),
+        "nvidia_deblur_enabled_label": "NVIDIA isht blur a̱ kobafa",
+        "nvidia_deblur_enabled_info": (
+            "Source resolution ik a̱lhtoba kiyo, edge clarity a̱ ilapolli. "
+            "Denoise ilappat, upscale bínili."
+        ),
+        "nvidia_deblur_strength_label": "Deblur strength",
+        "nvidia_deblur_strength_info": (
+            "Low yʋt recommended. Strength chito yʋt compressed video a̱ "
+            "halo micha ringing ishi hinla."
+        ),
+        "nvidia_cleanup_chain_warning": (
+            "Holisso — advanced cleanup chain: Denoise yʋt bínili, Deblur "
+            "yʋt ilappat, micha optional upscale yʋt falama. Cleanup ishko "
+            "moma yʋt texture iskitini a̱ overprocess ishi hinla; Low atokoli."
+        ),
+    },
+}
+
+for _language, _strings in _RC9_NVIDIA_TRANSLATIONS.items():
+    TRANSLATIONS[_language].update(_strings)
+
+_RC9_COMPLIANCE_TRANSLATIONS = {
+    "ru": {
+        "technical_license_warning": (
+            "### Техническое предупреждение о лицензиях\n"
+            "Этот аудит компонентов является технической документацией, а "
+            "не юридической консультацией. Статус некоторых детекторов и "
+            "моделей остаётся неурегулированным. Подтверждение означает "
+            "только ознакомление; оно не предоставляет разрешение, не "
+            "устраняет лицензионные вопросы и не разрешает использование."
+        ),
+        "unresolved_license_accept_label": (
+            "Я понимаю, что лицензии некоторых детекторов и моделей остаются "
+            "неурегулированными"
+        ),
+        "unresolved_license_accept_info": (
+            "Это относится к текущим весам детектора и, где применимо, к "
+            "описанным вопросам происхождения LaMa, PCM и SPyNet. Ознакомьтесь "
+            "с THIRD_PARTY_COMPONENTS.json и THIRD_PARTY_NOTICES.md. Этот "
+            "флажок не является разрешением или юридическим заключением."
+        ),
+        "pipeline_complete": "Обработка завершена. Результаты: {outputs}",
+        "pipeline_partial": (
+            "Обработка завершена частично. Результаты: {outputs}; ошибок: "
+            "{failed}. {details}"
+        ),
+        "pipeline_cancelled": (
+            "Обработка остановлена. Готовые результаты сохранены: {outputs}"
+        ),
+        "pipeline_setup_failed": "Не удалось запустить обработку: {error}",
+    },
+    "uk": {
+        "technical_license_warning": (
+            "### Технічне попередження щодо ліцензій\n"
+            "Цей аудит компонентів є технічною документацією, а не юридичною "
+            "консультацією. Статус деяких детекторів і моделей залишається "
+            "неврегульованим. Підтвердження означає лише ознайомлення; воно "
+            "не надає дозволу, не розв’язує ліцензійних питань і не дозволяє "
+            "використання."
+        ),
+        "unresolved_license_accept_label": (
+            "Я розумію, що ліцензії деяких детекторів і моделей залишаються "
+            "неврегульованими"
+        ),
+        "unresolved_license_accept_info": (
+            "Це стосується поточних ваг детектора та, де застосовно, "
+            "задокументованих питань походження LaMa, PCM і SPyNet. "
+            "Перегляньте THIRD_PARTY_COMPONENTS.json і "
+            "THIRD_PARTY_NOTICES.md. Цей прапорець не є дозволом або "
+            "юридичним висновком."
+        ),
+        "pipeline_complete": "Обробку завершено. Результати: {outputs}",
+        "pipeline_partial": (
+            "Обробку завершено частково. Результати: {outputs}; помилок: "
+            "{failed}. {details}"
+        ),
+        "pipeline_cancelled": (
+            "Обробку зупинено. Готові результати збережено: {outputs}"
+        ),
+        "pipeline_setup_failed": "Не вдалося запустити обробку: {error}",
+    },
+    "de": {
+        "technical_license_warning": (
+            "### Technischer Lizenzhinweis\n"
+            "Diese Komponentenprüfung ist technische Dokumentation und keine "
+            "Rechtsberatung. Bei einigen Detektoren und Modellen sind "
+            "Lizenzfragen weiterhin ungeklärt. Die Bestätigung dokumentiert "
+            "nur die Kenntnisnahme; sie erteilt keine Erlaubnis, klärt keine "
+            "Lizenz und berechtigt nicht zur Nutzung."
+        ),
+        "unresolved_license_accept_label": (
+            "Mir ist bewusst, dass Lizenzen einiger Detektoren und Modelle "
+            "weiterhin ungeklärt sind"
+        ),
+        "unresolved_license_accept_info": (
+            "Dies betrifft die aktuellen Detektorgewichte sowie gegebenenfalls "
+            "die dokumentierten Herkunftsfragen zu LaMa, PCM und SPyNet. Lesen "
+            "Sie THIRD_PARTY_COMPONENTS.json und THIRD_PARTY_NOTICES.md. Das "
+            "Aktivieren ist weder eine Erlaubnis noch eine rechtliche Freigabe."
+        ),
+        "pipeline_complete": "Verarbeitung abgeschlossen. Ausgaben: {outputs}",
+        "pipeline_partial": (
+            "Verarbeitung teilweise abgeschlossen. Ausgaben: {outputs}; "
+            "fehlgeschlagen: {failed}. {details}"
+        ),
+        "pipeline_cancelled": (
+            "Verarbeitung gestoppt. Fertige Ausgaben wurden beibehalten: "
+            "{outputs}"
+        ),
+        "pipeline_setup_failed": (
+            "Die Verarbeitung konnte nicht gestartet werden: {error}"
+        ),
+    },
+    "cho": {
+        "technical_license_warning": (
+            "### Technical license holisso\n"
+            "Component audit ilappat technical documentation, law anumpa ik "
+            "im aiokpanchi kiyo. Detector micha model license holisso moma "
+            "yʋt unresolved. Holisso ilʋppat a̱ accept chi ho̱, ithana achi "
+            "ʋlla; permission ik im ishi kiyo, license ik im aiokpanchi kiyo, "
+            "micha use a̱ authorize ik im ishi kiyo."
+        ),
+        "unresolved_license_accept_label": (
+            "Detector micha model license holisso moma yʋt unresolved a̱ "
+            "ithana"
+        ),
+        "unresolved_license_accept_info": (
+            "Current detector weights micha LaMa, PCM, SPyNet provenance "
+            "holisso yʋt applicable ho̱ ilapolli. THIRD_PARTY_COMPONENTS.json "
+            "micha THIRD_PARTY_NOTICES.md a̱ pisa. Checkbox ilʋppat yʋt "
+            "permission keyu ho̱ legal clearance kiyo."
+        ),
+        "pipeline_complete": "Processing isht taloa. Output: {outputs}",
+        "pipeline_partial": (
+            "Processing yʋt part isht taloa. Output: {outputs}; {failed} ik "
+            "asha. {details}"
+        ),
+        "pipeline_cancelled": (
+            "Processing a̱ kobafa. Output taloa yʋt kanchi: {outputs}"
+        ),
+        "pipeline_setup_failed": "Processing a̱ hoponi hinla kiyo: {error}",
+    },
+}
+
+for _language, _strings in _RC9_COMPLIANCE_TRANSLATIONS.items():
     TRANSLATIONS[_language].update(_strings)
 
 

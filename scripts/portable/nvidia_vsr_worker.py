@@ -23,18 +23,18 @@ from fractions import Fraction
 from pathlib import Path
 from typing import BinaryIO, TextIO
 
-EVENT_PREFIX = "SORAWM_EVENT "
+EVENT_PREFIX = "FRAMEMEND_EVENT "
 _EMIT_LOCK = threading.Lock()
 _PROTOCOL_STREAM: TextIO | None = None
 _REDIRECTED_STDOUT_OWNER: TextIO | None = None
 _PROGRESS_INTERVAL_SECONDS = 0.5
-_MIN_DRIVER_HEADROOM_BYTES = 1024**3
+_MIN_COMBINED_HEADROOM_BYTES = 1024**3
+_MIN_THREE_EFFECT_HEADROOM_BYTES = 2 * 1024**3
 _H264_MAX_DIMENSION = 4096
 _HEVC_MAX_DIMENSION = 8192
 _UPSCALE_QUALITIES = frozenset(
     {"high", "ultra", "high_bitrate_high", "high_bitrate_ultra"}
 )
-_CLEANUP_MODES = frozenset({"off", "denoise", "deblur"})
 _CLEANUP_STRENGTHS = frozenset({"low", "medium", "high", "ultra"})
 _CODECS = frozenset({"auto", "h264", "hevc"})
 
@@ -101,8 +101,8 @@ def _emit(event: str, **values: object) -> None:
 def _read_jobs(manifest: Path) -> list[dict[str, object]]:
     data = json.loads(manifest.read_text(encoding="utf-8"))
     schema = data.get("schema")
-    if schema not in {1, 2}:
-        raise RuntimeError("NVIDIA VSR worker manifest has unsupported schema")
+    if schema != 3:
+        raise RuntimeError("NVIDIA VFX worker manifest has unsupported schema")
     jobs = data.get("jobs")
     if not isinstance(jobs, list) or not jobs:
         raise RuntimeError("NVIDIA VSR worker manifest has no jobs")
@@ -175,34 +175,38 @@ def _read_jobs(manifest: Path) -> list[dict[str, object]]:
                 f"NVIDIA VSR worker job has invalid quality {quality!r}"
             )
         raw_job["quality"] = quality
-        if schema == 1:
-            raw_job.setdefault("cleanup_mode", "off")
-            raw_job.setdefault("cleanup_strength", "low")
-            raw_job.setdefault("upscale_enabled", True)
-            raw_job.setdefault("codec", "h264")
-        cleanup_mode = str(raw_job.get("cleanup_mode") or "").strip().casefold()
-        cleanup_strength = (
-            str(raw_job.get("cleanup_strength") or "").strip().casefold()
-        )
+        cleanup_strengths: dict[str, str | None] = {}
+        for effect in ("denoise", "deblur"):
+            key = f"{effect}_strength"
+            value = raw_job.get(key)
+            if value is None:
+                cleanup_strengths[key] = None
+                continue
+            if not isinstance(value, str):
+                raise TypeError(
+                    f"NVIDIA VFX worker job has invalid {effect} strength"
+                )
+            normalized = value.strip().casefold()
+            if normalized not in _CLEANUP_STRENGTHS:
+                raise RuntimeError(
+                    f"NVIDIA VFX worker job has invalid {effect} strength"
+                )
+            cleanup_strengths[key] = normalized
         upscale_enabled = raw_job.get("upscale_enabled")
         codec = str(raw_job.get("codec") or "").strip().casefold()
-        if cleanup_mode not in _CLEANUP_MODES:
-            raise RuntimeError(
-                "NVIDIA VSR worker job has invalid cleanup mode"
-            )
-        if cleanup_strength not in _CLEANUP_STRENGTHS:
-            raise RuntimeError(
-                "NVIDIA VSR worker job has invalid cleanup strength"
-            )
         if not isinstance(upscale_enabled, bool):
             raise TypeError(
-                "NVIDIA VSR worker job has invalid upscale_enabled"
+                "NVIDIA VFX worker job has invalid upscale_enabled"
             )
         if codec not in _CODECS:
-            raise RuntimeError("NVIDIA VSR worker job has invalid codec")
-        if cleanup_mode == "off" and not upscale_enabled:
+            raise RuntimeError("NVIDIA VFX worker job has invalid codec")
+        if (
+            cleanup_strengths["denoise_strength"] is None
+            and cleanup_strengths["deblur_strength"] is None
+            and not upscale_enabled
+        ):
             raise RuntimeError(
-                "NVIDIA VSR worker job has no enabled operation"
+                "NVIDIA VFX worker job has no enabled operation"
             )
         input_geometry = (int(raw_job["width"]), int(raw_job["height"]))
         output_geometry = (
@@ -211,7 +215,7 @@ def _read_jobs(manifest: Path) -> list[dict[str, object]]:
         )
         if not upscale_enabled and output_geometry != input_geometry:
             raise RuntimeError(
-                "Cleanup-only NVIDIA job must preserve source resolution"
+                "Cleanup-only NVIDIA VFX job must preserve source resolution"
             )
         if upscale_enabled and (
             output_geometry[0] < input_geometry[0]
@@ -221,8 +225,7 @@ def _read_jobs(manifest: Path) -> list[dict[str, object]]:
             raise RuntimeError(
                 "NVIDIA upscale job must enlarge at least one dimension"
             )
-        raw_job["cleanup_mode"] = cleanup_mode
-        raw_job["cleanup_strength"] = cleanup_strength
+        raw_job.update(cleanup_strengths)
         raw_job["upscale_enabled"] = upscale_enabled
         raw_job["codec"] = _resolve_codec(
             codec,
@@ -750,39 +753,50 @@ def _driver_memory_stats(torch) -> dict[str, int]:
     return stats
 
 
-def _cleanup_quality(job: dict[str, object]) -> str | None:
-    mode = str(job["cleanup_mode"])
-    if mode == "off":
+def _cleanup_quality(
+    job: dict[str, object],
+    effect: str,
+) -> str | None:
+    strength = job[f"{effect}_strength"]
+    if strength is None:
         return None
-    return f"{mode}_{job['cleanup_strength']}"
+    return f"{effect}_{strength}"
 
 
 class _ActiveNvidiaPipeline:
-    """Keep at most one cleanup and one upscale effect loaded."""
+    """Keep at most denoise, deblur, and upscale effects loaded."""
 
     def __init__(self, video_super_res, quality_levels):
-        self._cleanup = _ActiveVSR(video_super_res, quality_levels)
+        self._denoise = _ActiveVSR(video_super_res, quality_levels)
+        self._deblur = _ActiveVSR(video_super_res, quality_levels)
         self._upscale = _ActiveVSR(video_super_res, quality_levels)
 
     def prepare(
         self,
         job: dict[str, object],
         torch,
-    ) -> tuple[object | None, object | None, dict[str, int]]:
+    ) -> tuple[
+        object | None,
+        object | None,
+        object | None,
+        dict[str, int],
+    ]:
         """Load every selected effect before FFmpeg starts streaming frames."""
         input_width = int(job["width"])
         input_height = int(job["height"])
         output_width = int(job["output_width"])
         output_height = int(job["output_height"])
-        cleanup_quality = _cleanup_quality(job)
+        denoise_quality = _cleanup_quality(job, "denoise")
+        deblur_quality = _cleanup_quality(job, "deblur")
         upscale_enabled = bool(job["upscale_enabled"])
         upscale_quality = str(job["quality"])
 
-        cleanup_effect = None
+        denoise_effect = None
+        deblur_effect = None
         upscale_effect = None
         try:
             # Drop mismatched effects in reverse execution order before
-            # allocating their replacements. This prevents a transient third
+            # allocating their replacements. This prevents a transient fourth
             # native effect. Close failures are fatal: silently reusing a
             # partially released native CUDA graph is unsafe.
             if not upscale_enabled or not self._upscale.matches(
@@ -793,21 +807,37 @@ class _ActiveNvidiaPipeline:
                 upscale_quality,
             ):
                 self._upscale.close()
-            if cleanup_quality is None or not self._cleanup.matches(
+            if deblur_quality is None or not self._deblur.matches(
                 input_width,
                 input_height,
                 input_width,
                 input_height,
-                cleanup_quality or "",
+                deblur_quality or "",
             ):
-                self._cleanup.close()
-            if cleanup_quality is not None:
-                cleanup_effect = self._cleanup.get(
+                self._deblur.close()
+            if denoise_quality is None or not self._denoise.matches(
+                input_width,
+                input_height,
+                input_width,
+                input_height,
+                denoise_quality or "",
+            ):
+                self._denoise.close()
+            if denoise_quality is not None:
+                denoise_effect = self._denoise.get(
                     input_width,
                     input_height,
                     input_width,
                     input_height,
-                    cleanup_quality,
+                    denoise_quality,
+                )
+            if deblur_quality is not None:
+                deblur_effect = self._deblur.get(
+                    input_width,
+                    input_height,
+                    input_width,
+                    input_height,
+                    deblur_quality,
                 )
             if upscale_enabled:
                 upscale_effect = self._upscale.get(
@@ -823,23 +853,34 @@ class _ActiveNvidiaPipeline:
             torch.cuda.synchronize()
             stats = _driver_memory_stats(torch)
             free_bytes = stats.get("driver_free_bytes")
-            if (
-                cleanup_effect is not None
-                and upscale_effect is not None
-            ):
+            effect_count = sum(
+                effect is not None
+                for effect in (
+                    denoise_effect,
+                    deblur_effect,
+                    upscale_effect,
+                )
+            )
+            if effect_count >= 2:
                 if free_bytes is None:
                     raise _VramHeadroomError(
                         "Could not read driver VRAM headroom after loading "
-                        "the combined NVIDIA cleanup and upscale effects"
+                        "the combined NVIDIA VFX effects"
                     )
-                if free_bytes < _MIN_DRIVER_HEADROOM_BYTES:
+                required_headroom = (
+                    _MIN_THREE_EFFECT_HEADROOM_BYTES
+                    if effect_count == 3
+                    else _MIN_COMBINED_HEADROOM_BYTES
+                )
+                if free_bytes < required_headroom:
                     raise _VramHeadroomError(
-                        "Combined NVIDIA cleanup and upscaling left only "
+                        "Combined NVIDIA VFX processing left only "
                         f"{free_bytes / (1024**3):.2f} GiB of "
-                        "driver-reported VRAM free; at least 1.00 GiB "
+                        "driver-reported VRAM free; at least "
+                        f"{required_headroom / (1024**3):.2f} GiB "
                         "headroom is required"
                     )
-            return cleanup_effect, upscale_effect, stats
+            return denoise_effect, deblur_effect, upscale_effect, stats
         except Exception as prepare_error:
             cleanup_errors: list[Exception] = []
             try:
@@ -870,7 +911,11 @@ class _ActiveNvidiaPipeline:
     def close(self, *, best_effort: bool = False) -> None:
         """Release native effects in the reverse of execution order."""
         close_errors: list[Exception] = []
-        for active_effect in (self._upscale, self._cleanup):
+        for active_effect in (
+            self._upscale,
+            self._deblur,
+            self._denoise,
+        ):
             try:
                 active_effect.close()
             except Exception as exc:  # noqa: BLE001 - native boundary
@@ -909,35 +954,48 @@ def _run_effect(
 def _apply_effects(
     input_tensor,
     *,
-    cleanup_effect,
+    denoise_effect,
+    deblur_effect,
     upscale_effect,
     torch,
     stream_ptr: int,
     timings: dict[str, float],
 ):
-    """Execute cleanup then upscale on one shared CUDA stream."""
+    """Execute denoise, deblur, then upscale on one shared CUDA stream."""
     output_tensor = input_tensor
-    if cleanup_effect is not None:
-        started = time.monotonic()
-        cleaned = _run_effect(
-            cleanup_effect,
+    if denoise_effect is not None:
+        started = time.perf_counter()
+        denoised = _run_effect(
+            denoise_effect,
             output_tensor,
             torch=torch,
             stream_ptr=stream_ptr,
         )
-        timings["cleanup_seconds"] += time.monotonic() - started
+        timings["denoise_seconds"] += time.perf_counter() - started
         if output_tensor is not input_tensor:
             del output_tensor
-        output_tensor = cleaned
+        output_tensor = denoised
+    if deblur_effect is not None:
+        started = time.perf_counter()
+        deblurred = _run_effect(
+            deblur_effect,
+            output_tensor,
+            torch=torch,
+            stream_ptr=stream_ptr,
+        )
+        timings["deblur_seconds"] += time.perf_counter() - started
+        if output_tensor is not input_tensor:
+            del output_tensor
+        output_tensor = deblurred
     if upscale_effect is not None:
-        started = time.monotonic()
+        started = time.perf_counter()
         upscaled = _run_effect(
             upscale_effect,
             output_tensor,
             torch=torch,
             stream_ptr=stream_ptr,
         )
-        timings["upscale_seconds"] += time.monotonic() - started
+        timings["upscale_seconds"] += time.perf_counter() - started
         if output_tensor is not input_tensor:
             del output_tensor
         output_tensor = upscaled
@@ -980,12 +1038,13 @@ def _process_item(
     decoder: subprocess.Popen[bytes] | None = None
     encoder: subprocess.Popen[bytes] | None = None
     frames = 0
-    item_started = time.monotonic()
+    item_started = time.perf_counter()
     timings = {
         "effect_preflight_seconds": 0.0,
         "decode_wait_seconds": 0.0,
         "upload_preparation_seconds": 0.0,
-        "cleanup_seconds": 0.0,
+        "denoise_seconds": 0.0,
+        "deblur_seconds": 0.0,
         "upscale_seconds": 0.0,
         "download_seconds": 0.0,
         "encoder_backpressure_flush_seconds": 0.0,
@@ -997,13 +1056,15 @@ def _process_item(
         torch.cuda.reset_peak_memory_stats()
     gpu_before = _driver_memory_stats(torch)
     try:
-        preflight_started = time.monotonic()
-        cleanup_effect, upscale_effect, gpu_after_load = active_vsr.prepare(
-            job,
-            torch,
-        )
+        preflight_started = time.perf_counter()
+        (
+            denoise_effect,
+            deblur_effect,
+            upscale_effect,
+            gpu_after_load,
+        ) = active_vsr.prepare(job, torch)
         timings["effect_preflight_seconds"] = (
-            time.monotonic() - preflight_started
+            time.perf_counter() - preflight_started
         )
         decoder = subprocess.Popen(
             _decoder_command(ffmpeg, job),
@@ -1023,10 +1084,10 @@ def _process_item(
         assert encoder.stdin is not None
         last_progress = 0.0
         while True:
-            decode_started = time.monotonic()
+            decode_started = time.perf_counter()
             raw = _read_exact(decoder.stdout, frame_bytes)
             timings["decode_wait_seconds"] += (
-                time.monotonic() - decode_started
+                time.perf_counter() - decode_started
             )
             if not raw:
                 break
@@ -1034,7 +1095,7 @@ def _process_item(
                 raise RuntimeError(
                     "FFmpeg decoder returned an incomplete RGB frame"
                 )
-            preparation_started = time.monotonic()
+            preparation_started = time.perf_counter()
             # frombuffer is read-only, so copy before creating the tensor.
             frame = numpy.frombuffer(raw, dtype=numpy.uint8).reshape(
                 input_height,
@@ -1050,11 +1111,12 @@ def _process_item(
             )
             stream_ptr = int(torch.cuda.current_stream().cuda_stream)
             timings["upload_preparation_seconds"] += (
-                time.monotonic() - preparation_started
+                time.perf_counter() - preparation_started
             )
             output_tensor = _apply_effects(
                 input_tensor,
-                cleanup_effect=cleanup_effect,
+                denoise_effect=denoise_effect,
+                deblur_effect=deblur_effect,
                 upscale_effect=upscale_effect,
                 torch=torch,
                 stream_ptr=stream_ptr,
@@ -1083,7 +1145,7 @@ def _process_item(
                     "NVIDIA VSR returned an unexpected tensor shape "
                     f"{tuple(output_tensor.shape)!r}"
                 )
-            download_started = time.monotonic()
+            download_started = time.perf_counter()
             output_frame = (
                 output_tensor.clamp_(0.0, 1.0)
                 .mul_(255.0)
@@ -1095,13 +1157,13 @@ def _process_item(
             )
             del output_tensor
             timings["download_seconds"] += (
-                time.monotonic() - download_started
+                time.perf_counter() - download_started
             )
             try:
-                encode_started = time.monotonic()
+                encode_started = time.perf_counter()
                 encoder.stdin.write(output_frame.tobytes())
                 timings["encoder_backpressure_flush_seconds"] += (
-                    time.monotonic() - encode_started
+                    time.perf_counter() - encode_started
                 )
             except BrokenPipeError as exc:
                 raise _EncoderError(
@@ -1122,12 +1184,12 @@ def _process_item(
             del frame, output_frame, raw
 
         decoder.stdout.close()
-        decode_flush_started = time.monotonic()
+        decode_flush_started = time.perf_counter()
         decoder_return = decoder.wait(timeout=60)
         timings["decode_wait_seconds"] += (
-            time.monotonic() - decode_flush_started
+            time.perf_counter() - decode_flush_started
         )
-        encode_flush_started = time.monotonic()
+        encode_flush_started = time.perf_counter()
         try:
             encoder.stdin.close()
         except BrokenPipeError as exc:
@@ -1142,7 +1204,7 @@ def _process_item(
                 f"FFmpeg {encoder_name} encoder timed out"
             ) from exc
         timings["encoder_backpressure_flush_seconds"] += (
-            time.monotonic() - encode_flush_started
+            time.perf_counter() - encode_flush_started
         )
         if decoder_return != 0:
             raise RuntimeError(
@@ -1161,7 +1223,7 @@ def _process_item(
             )
         if output_path.stat().st_size <= 0:
             raise RuntimeError("NVIDIA VSR created an empty staging video")
-        timings["total_seconds"] = time.monotonic() - item_started
+        timings["total_seconds"] = time.perf_counter() - item_started
         if metrics is not None:
             metrics["timings"] = {
                 key: round(value, 6)
@@ -1292,8 +1354,8 @@ def main() -> int:
                 output_width=job["output_width"],
                 output_height=job["output_height"],
                 quality=job["quality"],
-                cleanup_mode=job["cleanup_mode"],
-                cleanup_strength=job["cleanup_strength"],
+                denoise_strength=job["denoise_strength"],
+                deblur_strength=job["deblur_strength"],
                 upscale_enabled=job["upscale_enabled"],
                 codec=job["codec"],
             )

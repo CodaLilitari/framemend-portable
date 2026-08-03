@@ -14,9 +14,9 @@ def _load_web_app():
 
 
 def main() -> int:
-    from sorawm.diagnostics import start_run_diagnostics
+    from framemend.diagnostics import start_run_diagnostics
 
-    configured_root = os.environ.get("SORAWM_DATA_DIR")
+    configured_root = os.environ.get("FRAMEMEND_DATA_DIR")
     data_root = Path(configured_root) if configured_root else None
     diagnostics = start_run_diagnostics(data_root)
     try:

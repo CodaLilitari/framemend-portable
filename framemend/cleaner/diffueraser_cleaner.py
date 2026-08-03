@@ -8,13 +8,13 @@ from pathlib import Path
 
 import torch
 
-from sorawm.cleaner.optional_runtime import create_optional_runtime
-from sorawm.cleaner.optional_temporal import (
+from framemend.cleaner.optional_runtime import create_optional_runtime
+from framemend.cleaner.optional_temporal import (
     OptionalTemporalCleaner,
     OptionalTemporalConfig,
     TemporalClipRunner,
 )
-from sorawm.utils.devices_utils import get_device
+from framemend.utils.devices_utils import get_device
 
 RuntimeFactory = Callable[..., TemporalClipRunner]
 

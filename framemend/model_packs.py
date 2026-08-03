@@ -18,6 +18,7 @@ import importlib.metadata
 import json
 import os
 import shutil
+import threading
 from collections.abc import Callable, Iterable, Mapping
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
@@ -29,7 +30,7 @@ from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 from tqdm import tqdm
 
-from sorawm.configs import MODEL_DIR
+from framemend.configs import MODEL_DIR
 
 
 class ModelPackError(RuntimeError):
@@ -40,8 +41,16 @@ class ModelPackLicenseError(ModelPackError):
     """Raised when a restricted model license has not been acknowledged."""
 
 
+class ModelPackUnresolvedLicenseError(ModelPackLicenseError):
+    """Raised when an unresolved artifact license was not acknowledged."""
+
+
 class ModelPackNotReadyError(ModelPackError):
     """Raised when an optional backend cannot yet be loaded safely."""
+
+
+class ModelPackCancelled(ModelPackError):
+    """Raised when optional model-pack setup is cooperatively cancelled."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +109,7 @@ class ModelPack:
     requires_noncommercial_acceptance: bool
     license_notice: str
     license_files: tuple[str, ...] = ()
+    requires_unresolved_license_acceptance: bool = False
 
     @property
     def total_size(self) -> int:
@@ -122,6 +132,7 @@ class ModelPackStatus:
     incompatible_requirements: tuple[str, ...]
     missing_pack_dependencies: tuple[str, ...]
     license_accepted: bool
+    unresolved_licenses_accepted: bool
     marker_valid: bool
 
     @property
@@ -133,6 +144,7 @@ class ModelPackStatus:
             or self.incompatible_requirements
             or self.missing_pack_dependencies
             or not self.license_accepted
+            or not self.unresolved_licenses_accepted
             or not self.marker_valid
         )
 
@@ -166,6 +178,10 @@ class ModelPackStatus:
             )
         if not self.license_accepted:
             details.append("the non-commercial ProPainter terms are not accepted")
+        if not self.unresolved_licenses_accepted:
+            details.append(
+                "the unresolved PCM model-license warning is not acknowledged"
+            )
         if not self.marker_valid and not (
             self.missing_artifacts or self.invalid_artifacts
         ):
@@ -176,10 +192,12 @@ class ModelPackStatus:
             if self.pack.requires_noncommercial_acceptance
             else ""
         )
+        if self.pack.requires_unresolved_license_acceptance:
+            acceptance_flag += " --accept-unresolved-licenses"
         setup = (
             f"{self.pack.total_gib:.2f} GiB is required. Once the optional "
             "dependency installer is present, run "
-            f"`python\\python.exe -m sorawm.model_packs install "
+            f"`python\\python.exe -m framemend.model_packs install "
             f"{self.pack.name}{acceptance_flag}` from the portable folder. "
             "Use only this app's pinned runtime and model-pack installer so its "
             "CUDA 13.2/RTX 50 support and verified artifacts remain intact."
@@ -228,7 +246,7 @@ def _artifact(
 
 _COMBINED_DIFFUERASER_MODEL_PACK = ModelPack(
     name="_combined_diffueraser",
-    schema=1,
+    schema=2,
     display_name="DiffuEraser + ProPainter",
     artifacts=(
         _artifact(
@@ -293,8 +311,11 @@ _COMBINED_DIFFUERASER_MODEL_PACK = ModelPack(
             ),
             134_621_524,
             "4c5f27a727d12146de4b1d987cee3343bca89b085d12b03c45297af05ce88ef4",
-            "Apache-2.0",
-            "https://github.com/G-U-N/Phased-Consistency-Model",
+            "LicenseRef-PCM-Weights-Unresolved",
+            (
+                "https://huggingface.co/wangfuyun/PCM_Weights/tree/"
+                f"{_PCM_REVISION}"
+            ),
         ),
         _artifact(
             "SD VAE config",
@@ -480,8 +501,11 @@ _COMBINED_DIFFUERASER_MODEL_PACK = ModelPack(
         "DiffuEraser uses ProPainter as its prior. ProPainter code and weights "
         "are licensed for non-commercial use under the S-Lab License 1.0; "
         "commercial use requires permission from its authors. Stable Diffusion "
-        "components retain the CreativeML Open RAIL-M terms."
+        "components retain the CreativeML Open RAIL-M terms. The pinned PCM "
+        "weight repository publishes no license declaration; acknowledging "
+        "that unresolved status does not grant permission."
     ),
+    requires_unresolved_license_acceptance=True,
 )
 
 
@@ -540,7 +564,7 @@ PROPAINTER_MODEL_PACK = ModelPack(
 
 DIFFUERASER_MODEL_PACK = ModelPack(
     name="diffueraser",
-    schema=2,
+    schema=3,
     display_name="DiffuEraser",
     artifacts=tuple(
         artifact
@@ -556,6 +580,7 @@ DIFFUERASER_MODEL_PACK = ModelPack(
         "SD-VAE-ft-MSE-MIT.txt",
         "Apache-2.0.txt",
     ),
+    requires_unresolved_license_acceptance=True,
 )
 
 MODEL_PACKS: Mapping[str, ModelPack] = {
@@ -619,16 +644,31 @@ def _license_path(root: Path, name: str) -> Path:
     return candidate
 
 
-def _sha256(path: Path) -> str:
+def _raise_if_cancelled(cancel_event: threading.Event | None) -> None:
+    if cancel_event is not None and cancel_event.is_set():
+        raise ModelPackCancelled("Optional model-pack setup was cancelled")
+
+
+def _sha256(
+    path: Path,
+    *,
+    cancel_event: threading.Event | None = None,
+) -> str:
+    _raise_if_cancelled(cancel_event)
     digest = hashlib.sha256()
     with path.open("rb") as source:
-        for chunk in iter(lambda: source.read(8 * 1024 * 1024), b""):
+        while True:
+            _raise_if_cancelled(cancel_event)
+            chunk = source.read(8 * 1024 * 1024)
+            if not chunk:
+                break
             digest.update(chunk)
+    _raise_if_cancelled(cancel_event)
     return digest.hexdigest()
 
 
 def _marker_path(root: Path, pack: ModelPack) -> Path:
-    return root / f".{pack.name}-pack-v{pack.schema}.json"
+    return root / f".framemend-{pack.name}-pack-v{pack.schema}.json"
 
 
 def _read_marker(root: Path, pack: ModelPack) -> dict | None:
@@ -727,6 +767,9 @@ def inspect_model_pack(
             incompatible_requirements.append(incompatible_item)
 
     accepted = bool(marker and marker.get("noncommercial_accepted"))
+    unresolved_accepted = bool(
+        marker and marker.get("unresolved_licenses_accepted")
+    )
     missing_pack_dependencies: list[str] = []
     for dependency_name in pack.dependencies:
         dependency = get_model_pack(dependency_name)
@@ -743,6 +786,8 @@ def inspect_model_pack(
         missing_pack_dependencies=tuple(missing_pack_dependencies),
         license_accepted=accepted
         or not pack.requires_noncommercial_acceptance,
+        unresolved_licenses_accepted=unresolved_accepted
+        or not pack.requires_unresolved_license_acceptance,
         marker_valid=marker is not None,
     )
 
@@ -793,12 +838,19 @@ def _build_install_plan(pack: ModelPack, root: Path) -> InstallPlan:
     return tuple(ordered)
 
 
-def _preflight_runtime_requirements(plan: InstallPlan) -> None:
+def _preflight_runtime_requirements(
+    plan: InstallPlan,
+    *,
+    cancel_event: threading.Event | None = None,
+) -> None:
     """Refuse model transfer until the tested Python stack is present."""
+    _raise_if_cancelled(cancel_event)
     missing: set[str] = set()
     incompatible: set[str] = set()
     for pack, _ in plan:
+        _raise_if_cancelled(cancel_event)
         for requirement in pack.requirements:
+            _raise_if_cancelled(cancel_event)
             missing_item, incompatible_item = _requirement_problem(requirement)
             if missing_item:
                 missing.add(missing_item)
@@ -841,12 +893,14 @@ def _remaining_artifact_bytes(
     destination: Path,
     *,
     force: bool,
+    cancel_event: threading.Event | None = None,
 ) -> int:
+    _raise_if_cancelled(cancel_event)
     if (
         not force
         and destination.is_file()
         and destination.stat().st_size == artifact.size
-        and _sha256(destination) == artifact.sha256
+        and _sha256(destination, cancel_event=cancel_event) == artifact.sha256
     ):
         return 0
     if force:
@@ -861,23 +915,33 @@ def _remaining_artifact_bytes(
     return artifact.size - partial_size
 
 
-def _preflight_free_disk(plan: InstallPlan, *, force: bool) -> None:
+def _preflight_free_disk(
+    plan: InstallPlan,
+    *,
+    force: bool,
+    cancel_event: threading.Event | None = None,
+) -> None:
     """Check all packs and dependencies before the first network request."""
+    _raise_if_cancelled(cancel_event)
     required_by_device: dict[int, int] = {}
     disk_path_by_device: dict[int, Path] = {}
     for pack, root in plan:
+        _raise_if_cancelled(cancel_event)
         existing = _nearest_existing_path(root)
         device = existing.stat().st_dev
         disk_path_by_device.setdefault(device, existing)
         required_by_device.setdefault(device, 0)
         for artifact in pack.artifacts:
+            _raise_if_cancelled(cancel_event)
             required_by_device[device] += _remaining_artifact_bytes(
                 artifact,
                 _artifact_path(root, artifact),
                 force=force,
+                cancel_event=cancel_event,
             )
 
     for device, required in required_by_device.items():
+        _raise_if_cancelled(cancel_event)
         if required == 0:
             continue
         # Leave room for filesystem bookkeeping, pack markers, and extraction
@@ -901,7 +965,7 @@ def _preflight_free_disk(plan: InstallPlan, *, force: bool) -> None:
 def _installation_lock(root: Path, pack: ModelPack):
     """Serialize setup with an atomic, application-local lock file."""
     root.mkdir(parents=True, exist_ok=True)
-    lock_path = root / ".install.lock"
+    lock_path = root / ".framemend-install.lock"
     try:
         descriptor = os.open(
             lock_path,
@@ -942,14 +1006,16 @@ def _download_verified(
     *,
     force: bool = False,
     progress_callback: DownloadProgress | None = None,
+    cancel_event: threading.Event | None = None,
 ) -> Path:
     """Download one artifact atomically, retaining a valid partial on failure."""
+    _raise_if_cancelled(cancel_event)
     destination.parent.mkdir(parents=True, exist_ok=True)
     if (
         not force
         and destination.is_file()
         and destination.stat().st_size == artifact.size
-        and _sha256(destination) == artifact.sha256
+        and _sha256(destination, cancel_event=cancel_event) == artifact.sha256
     ):
         return destination
 
@@ -965,6 +1031,7 @@ def _download_verified(
     if offset:
         headers["Range"] = f"bytes={offset}-"
 
+    _raise_if_cancelled(cancel_event)
     response = requests.get(
         artifact.url,
         stream=True,
@@ -993,7 +1060,9 @@ def _download_verified(
                 desc=artifact.name,
             ) as progress_bar:
                 completed = offset
+                _raise_if_cancelled(cancel_event)
                 for chunk in response.iter_content(chunk_size=8 * 1024 * 1024):
+                    _raise_if_cancelled(cancel_event)
                     if not chunk:
                         continue
                     output.write(chunk)
@@ -1005,22 +1074,25 @@ def _download_verified(
                             completed,
                             artifact.size,
                         )
+                    _raise_if_cancelled(cancel_event)
     finally:
         response.close()
 
+    _raise_if_cancelled(cancel_event)
     if not partial.is_file() or partial.stat().st_size != artifact.size:
         actual = partial.stat().st_size if partial.is_file() else 0
         raise ModelPackError(
             f"{artifact.name} download is incomplete "
             f"({actual}/{artifact.size} bytes); rerun setup to resume."
         )
-    actual_hash = _sha256(partial)
+    actual_hash = _sha256(partial, cancel_event=cancel_event)
     if actual_hash != artifact.sha256:
         partial.unlink(missing_ok=True)
         raise ModelPackError(
             f"{artifact.name} failed SHA-256 verification "
             f"({actual_hash}); the partial file was removed."
         )
+    _raise_if_cancelled(cancel_event)
     os.replace(partial, destination)
     return destination
 
@@ -1030,14 +1102,18 @@ def _write_verified_marker(
     pack: ModelPack,
     *,
     noncommercial_accepted: bool,
+    unresolved_licenses_accepted: bool = False,
+    cancel_event: threading.Event | None = None,
 ) -> Path:
+    _raise_if_cancelled(cancel_event)
     artifacts: dict[str, dict[str, int | str]] = {}
     for artifact in pack.artifacts:
+        _raise_if_cancelled(cancel_event)
         path = _artifact_path(root, artifact)
         if (
             not path.is_file()
             or path.stat().st_size != artifact.size
-            or _sha256(path) != artifact.sha256
+            or _sha256(path, cancel_event=cancel_event) != artifact.sha256
         ):
             raise ModelPackError(
                 f"Cannot mark an unverified artifact ready: "
@@ -1052,14 +1128,15 @@ def _write_verified_marker(
 
     licenses: dict[str, dict[str, int | str]] = {}
     for license_name in pack.license_files:
+        _raise_if_cancelled(cancel_event)
         source = _license_source_path(license_name)
         destination = _license_path(root, license_name)
         destination.parent.mkdir(parents=True, exist_ok=True)
-        expected_hash = _sha256(source)
+        expected_hash = _sha256(source, cancel_event=cancel_event)
         if (
             not destination.is_file()
             or destination.stat().st_size != source.stat().st_size
-            or _sha256(destination) != expected_hash
+            or _sha256(destination, cancel_event=cancel_event) != expected_hash
         ):
             temporary_license = destination.with_suffix(
                 destination.suffix + ".tmp"
@@ -1067,6 +1144,7 @@ def _write_verified_marker(
             temporary_license.unlink(missing_ok=True)
             try:
                 shutil.copy2(source, temporary_license)
+                _raise_if_cancelled(cancel_event)
                 os.replace(temporary_license, destination)
             except Exception:
                 temporary_license.unlink(missing_ok=True)
@@ -1078,21 +1156,29 @@ def _write_verified_marker(
             "mtime_ns": stat.st_mtime_ns,
         }
 
+    _raise_if_cancelled(cancel_event)
     marker = {
         "pack": pack.name,
         "schema": pack.schema,
         "verified_utc": datetime.now(UTC).isoformat(),
         "noncommercial_accepted": noncommercial_accepted,
+        "unresolved_licenses_accepted": unresolved_licenses_accepted,
         "artifacts": artifacts,
         "licenses": licenses,
     }
     marker_path = _marker_path(root, pack)
     temporary = marker_path.with_suffix(marker_path.suffix + ".tmp")
-    temporary.write_text(
-        json.dumps(marker, indent=2, sort_keys=True),
-        encoding="utf-8",
-    )
-    os.replace(temporary, marker_path)
+    temporary.unlink(missing_ok=True)
+    try:
+        temporary.write_text(
+            json.dumps(marker, indent=2, sort_keys=True),
+            encoding="utf-8",
+        )
+        _raise_if_cancelled(cancel_event)
+        os.replace(temporary, marker_path)
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
     return marker_path
 
 
@@ -1101,13 +1187,16 @@ def install_model_pack(
     *,
     root: Path | None = None,
     accept_noncommercial: bool = False,
+    accept_unresolved_licenses: bool = False,
     force: bool = False,
     progress_callback: DownloadProgress | None = None,
+    cancel_event: threading.Event | None = None,
 ) -> Path:
     """Download and verify a pack after explicit license acceptance.
 
     This function never invokes pip and never changes torch or torchvision.
     """
+    _raise_if_cancelled(cancel_event)
     if isinstance(pack, str):
         pack = get_model_pack(pack)
     if pack.requires_noncommercial_acceptance and not accept_noncommercial:
@@ -1115,10 +1204,21 @@ def install_model_pack(
             pack.license_notice
             + " Pass accept_noncommercial=True only after reviewing those terms."
         )
+    if (
+        pack.requires_unresolved_license_acceptance
+        and not accept_unresolved_licenses
+    ):
+        raise ModelPackUnresolvedLicenseError(
+            pack.license_notice
+            + " Pass accept_unresolved_licenses=True only after reviewing "
+            "the unresolved component entry in THIRD_PARTY_NOTICES.md. "
+            "Acknowledgment is not a license grant."
+        )
 
     root = Path(root or model_pack_root(pack)).resolve()
     plan = _build_install_plan(pack, root)
     for planned_pack, _ in plan:
+        _raise_if_cancelled(cancel_event)
         if (
             planned_pack.requires_noncommercial_acceptance
             and not accept_noncommercial
@@ -1128,30 +1228,55 @@ def install_model_pack(
                 + " Pass accept_noncommercial=True only after reviewing "
                 "those terms."
             )
+        if (
+            planned_pack.requires_unresolved_license_acceptance
+            and not accept_unresolved_licenses
+        ):
+            raise ModelPackUnresolvedLicenseError(
+                planned_pack.license_notice
+                + " Pass accept_unresolved_licenses=True only after reviewing "
+                "the unresolved component entry in THIRD_PARTY_NOTICES.md. "
+                "Acknowledgment is not a license grant."
+            )
 
     # These checks intentionally happen before directory creation, lock files,
     # or the first HTTP request.
-    _preflight_runtime_requirements(plan)
-    _preflight_free_disk(plan, force=force)
+    _preflight_runtime_requirements(plan, cancel_event=cancel_event)
+    _preflight_free_disk(
+        plan,
+        force=force,
+        cancel_event=cancel_event,
+    )
+    _raise_if_cancelled(cancel_event)
 
     with ExitStack() as locks:
         for planned_pack, planned_root in plan:
+            _raise_if_cancelled(cancel_event)
             locks.enter_context(
                 _installation_lock(planned_root, planned_pack)
             )
+            _raise_if_cancelled(cancel_event)
         for planned_pack, planned_root in plan:
+            _raise_if_cancelled(cancel_event)
             for artifact in planned_pack.artifacts:
+                _raise_if_cancelled(cancel_event)
                 _download_verified(
                     artifact,
                     _artifact_path(planned_root, artifact),
                     force=force,
                     progress_callback=progress_callback,
+                    cancel_event=cancel_event,
                 )
+                _raise_if_cancelled(cancel_event)
             _write_verified_marker(
                 planned_root,
                 planned_pack,
                 noncommercial_accepted=accept_noncommercial,
+                unresolved_licenses_accepted=accept_unresolved_licenses,
+                cancel_event=cancel_event,
             )
+            _raise_if_cancelled(cancel_event)
+    _raise_if_cancelled(cancel_event)
     return root
 
 
@@ -1185,6 +1310,8 @@ def _format_status(status: ModelPackStatus) -> str:
             lines.append(f"{label}: {', '.join(values)}")
     if not status.license_accepted:
         lines.append("License acceptance: required")
+    if not status.unresolved_licenses_accepted:
+        lines.append("Unresolved-license acknowledgment: required")
     return "\n".join(lines)
 
 
@@ -1202,6 +1329,14 @@ def _build_parser() -> argparse.ArgumentParser:
                 "--accept-noncommercial",
                 action="store_true",
             )
+            subparser.add_argument(
+                "--accept-unresolved-licenses",
+                action="store_true",
+                help=(
+                    "Acknowledge that some pinned weights have no declared "
+                    "license; this is not a permission grant."
+                ),
+            )
             subparser.add_argument("--force", action="store_true")
     return parser
 
@@ -1217,6 +1352,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             pack,
             root=args.root,
             accept_noncommercial=args.accept_noncommercial,
+            accept_unresolved_licenses=args.accept_unresolved_licenses,
             force=args.force,
         )
     except ModelPackError as exc:

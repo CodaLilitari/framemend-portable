@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from sorawm.utils.scene_utils import (
+from framemend.utils.scene_utils import (
     SceneCutConfig,
     SceneCutDetector,
     merge_segment_boundaries,

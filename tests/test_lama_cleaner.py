@@ -1,5 +1,6 @@
 import hashlib
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -7,8 +8,11 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from sorawm.utils.download_utils import ensure_model_downloaded
-from sorawm.watermark_cleaner import WaterMarkCleaner
+from framemend.utils.download_utils import (
+    ModelPreparationCancelled,
+    ensure_model_downloaded,
+)
+from framemend.watermark_cleaner import WaterMarkCleaner
 
 
 class _ConstantModel(torch.nn.Module):
@@ -76,6 +80,26 @@ class LaMaCleanerTests(unittest.TestCase):
         self.assertTrue(np.array_equal(result[mask == 0], image[mask == 0]))
         self.assertTrue(np.all(result[mask == 255] == 127))
 
+    def test_first_use_download_receives_cancel_event(self):
+        cancel = threading.Event()
+        with (
+            patch(
+                "framemend.watermark_cleaner.ensure_model_downloaded",
+                side_effect=ModelPreparationCancelled(
+                    "Model preparation was cancelled"
+                ),
+            ) as download,
+            self.assertRaises(ModelPreparationCancelled),
+        ):
+            WaterMarkCleaner(
+                checkpoint_path=Path("missing-lama.pt"),
+                device=torch.device("cpu"),
+                batch_size=1,
+                cancel_event=cancel,
+            )
+
+        self.assertIs(download.call_args.kwargs["cancel_event"], cancel)
+
 
 class VerifiedDownloadTests(unittest.TestCase):
     def test_valid_existing_artifact_does_not_use_network(self):
@@ -86,7 +110,7 @@ class VerifiedDownloadTests(unittest.TestCase):
             model_path.write_bytes(payload)
 
             with patch(
-                "sorawm.utils.download_utils.requests.get"
+                "framemend.utils.download_utils.requests.get"
             ) as request_get:
                 result = ensure_model_downloaded(
                     model_path,
@@ -97,6 +121,46 @@ class VerifiedDownloadTests(unittest.TestCase):
 
             self.assertEqual(result, model_path)
             request_get.assert_not_called()
+
+    def test_streamed_download_cancellation_removes_partial_file(self):
+        cancel = threading.Event()
+
+        class CancellingResponse:
+            def __init__(self):
+                self.headers = {"content-length": "12"}
+
+            @staticmethod
+            def raise_for_status():
+                return None
+
+            @staticmethod
+            def iter_content(*, chunk_size):
+                self.assertEqual(chunk_size, 1024 * 1024)
+                yield b"first-"
+                cancel.set()
+                yield b"second"
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            model_path = Path(temp_dir) / "model.pt"
+            partial_path = model_path.with_suffix(".pt.download")
+            with (
+                patch(
+                    "framemend.utils.download_utils.requests.get",
+                    return_value=CancellingResponse(),
+                ),
+                self.assertRaisesRegex(
+                    ModelPreparationCancelled,
+                    "cancelled",
+                ),
+            ):
+                ensure_model_downloaded(
+                    model_path,
+                    "https://example.invalid/model.pt",
+                    cancel_event=cancel,
+                )
+
+            self.assertFalse(model_path.exists())
+            self.assertFalse(partial_path.exists())
 
 
 if __name__ == "__main__":

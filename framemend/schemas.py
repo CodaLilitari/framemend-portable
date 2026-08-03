@@ -55,16 +55,8 @@ class NvidiaVSRQuality(str, Enum):
     HIGH_BITRATE_ULTRA = "high_bitrate_ultra"
 
 
-class NvidiaCleanupMode(str, Enum):
-    """Optional same-resolution NVIDIA cleanup applied before upscaling."""
-
-    OFF = "off"
-    DENOISE = "denoise"
-    DEBLUR = "deblur"
-
-
-class NvidiaCleanupStrength(str, Enum):
-    """NVIDIA denoise/deblur strength."""
+class NvidiaStrength(str, Enum):
+    """Strength for an independently enabled NVIDIA cleanup effect."""
 
     LOW = "low"
     MEDIUM = "medium"

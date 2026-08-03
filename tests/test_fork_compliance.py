@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+PINNED_FORK_BASE = "de906cdbab0beb0413ee1d4eaa6f44c3dca98a31"
 UPSTREAM_URL = "https://github.com/linkedlist771/SoraWatermarkCleaner"
 UPSTREAM_LICENSE_SHA256 = (
     "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
@@ -18,33 +21,6 @@ E2FGVI_LICENSE_URL = (
 )
 E2FGVI_LICENSE_SHA256 = (
     "14a453bf4b3d9c39719c93a36e8f341e281b30660e0982cfaf4768915a0e8358"
-)
-
-# These paths existed in the upstream portable-fix baseline and have been
-# modified by this fork. Apache-2.0 section 4(b) requires each modified file to
-# carry a prominent change notice.
-MODIFIED_UPSTREAM_FILES = (
-    ".gitignore",
-    "README-zh.md",
-    "README.md",
-    "app.py",
-    "example.py",
-    "gradio_app.py",
-    "one-click-portable.md",
-    "pyproject.toml",
-    "run.bat",
-    "sorawm/configs.py",
-    "sorawm/core.py",
-    "sorawm/iopaint/__init__.py",
-    "sorawm/iopaint/model/lama.py",
-    "sorawm/utils/devices_utils.py",
-    "sorawm/utils/download_utils.py",
-    "sorawm/utils/ffmpeg_utils.py",
-    "sorawm/utils/imputation_utils.py",
-    "sorawm/utils/video_utils.py",
-    "sorawm/watermark_cleaner.py",
-    "sorawm/watermark_detector.py",
-    "uv.lock",
 )
 
 MAINTAINED_READMES = (
@@ -61,7 +37,143 @@ def canonical_lf_bytes(path: Path) -> bytes:
     return path.read_bytes().replace(b"\r\n", b"\n")
 
 
+def _git_bytes(*arguments: str) -> bytes:
+    completed = subprocess.run(
+        ["git", *arguments],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+    )
+    return completed.stdout
+
+
+def modified_upstream_text_files() -> tuple[str, ...]:
+    """Derive retained modified files from the pinned upstream fork base.
+
+    A current ``framemend/...`` path maps to ``sorawm/...`` when that path
+    existed at the pinned base. Deleted upstream files need no in-file notice,
+    while new FrameMend-only files are not mislabeled as upstream changes.
+    """
+
+    base_paths = {
+        value.decode("utf-8")
+        for value in _git_bytes(
+            "ls-tree",
+            "-r",
+            "--name-only",
+            "-z",
+            PINNED_FORK_BASE,
+        ).split(b"\0")
+        if value
+    }
+    current_paths = {
+        value.decode("utf-8")
+        for value in _git_bytes(
+            "ls-files",
+            "-co",
+            "--exclude-standard",
+            "-z",
+        ).split(b"\0")
+        if value
+    }
+    modified: list[str] = []
+    for relative_path in sorted(current_paths):
+        path = ROOT / relative_path
+        if not path.is_file():
+            continue
+        base_path = relative_path
+        if relative_path.startswith("framemend/"):
+            renamed_base = "sorawm/" + relative_path.removeprefix(
+                "framemend/"
+            )
+            if renamed_base in base_paths:
+                base_path = renamed_base
+        if base_path not in base_paths:
+            continue
+        try:
+            current_text = path.read_text(encoding="utf-8-sig")
+            base_text = _git_bytes(
+                "show",
+                f"{PINNED_FORK_BASE}:{base_path}",
+            ).decode("utf-8-sig")
+        except UnicodeDecodeError:
+            continue
+        if current_text.replace("\r\n", "\n") != base_text.replace(
+            "\r\n",
+            "\n",
+        ):
+            modified.append(relative_path)
+    return tuple(modified)
+
+
 class ForkComplianceTests(unittest.TestCase):
+    def test_pinned_fork_base_is_available_and_ancestral(self):
+        _git_bytes("cat-file", "-e", f"{PINNED_FORK_BASE}^{{commit}}")
+        completed = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", PINNED_FORK_BASE, "HEAD"],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+        )
+        self.assertEqual(
+            completed.returncode,
+            0,
+            "Pinned fork base is not an ancestor of HEAD",
+        )
+
+    def test_framemend_import_succeeds_and_sorawm_import_fails(self):
+        script = (
+            "import sys\n"
+            f"sys.path.insert(0, {str(ROOT)!r})\n"
+            "import framemend\n"
+            "try:\n"
+            "    import sorawm\n"
+            "except ModuleNotFoundError as exc:\n"
+            "    assert exc.name == 'sorawm'\n"
+            "else:\n"
+            "    raise AssertionError('legacy sorawm package still imports')\n"
+        )
+        completed = subprocess.run(
+            [sys.executable, "-I", "-c", script],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(
+            completed.returncode,
+            0,
+            completed.stdout + completed.stderr,
+        )
+
+    def test_active_runtime_has_no_obsolete_namespace_or_staging_prefix(self):
+        active_paths = [
+            *(ROOT / "framemend").rglob("*.py"),
+            *(ROOT / "scripts").rglob("*.py"),
+            *(ROOT / "scripts").rglob("*.ps1"),
+            ROOT / "gradio_app.py",
+            ROOT / "run.bat",
+            ROOT / "framemend-cli.bat",
+            ROOT / "pyproject.toml",
+        ]
+        forbidden = ("sorawm", "SoraWM", "SORAWM", ".swc-")
+        violations: list[str] = []
+        for path in active_paths:
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8-sig")
+            for token in forbidden:
+                if token in text:
+                    violations.append(
+                        f"{path.relative_to(ROOT).as_posix()}: {token}"
+                    )
+        self.assertEqual(
+            violations,
+            [],
+            "Obsolete active namespace identifiers remain: "
+            + ", ".join(violations),
+        )
+
     def test_root_license_is_the_unmodified_upstream_apache_license(self):
         license_bytes = canonical_lf_bytes(ROOT / "LICENSE")
 
@@ -89,15 +201,17 @@ class ForkComplianceTests(unittest.TestCase):
 
     def test_every_modified_upstream_file_has_a_prominent_notice(self):
         missing: list[str] = []
-        for relative_path in MODIFIED_UPSTREAM_FILES:
+        modified_files = modified_upstream_text_files()
+        self.assertTrue(modified_files)
+        for relative_path in modified_files:
             path = ROOT / relative_path
             opening = "\n".join(
-                path.read_text(encoding="utf-8-sig").splitlines()[:12]
+                path.read_text(encoding="utf-8-sig").splitlines()[:24]
             )
             names_upstream = "linkedlist771/SoraWatermarkCleaner" in opening
             identifies_modification = (
-                "Modified from " in opening
-                or "Modification notice:" in opening
+                "modified from " in opening.casefold()
+                or "modification notice:" in opening.casefold()
                 or "修改声明" in opening
             )
             if not names_upstream or not identifies_modification:

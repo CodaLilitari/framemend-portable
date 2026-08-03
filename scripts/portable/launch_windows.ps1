@@ -7,7 +7,7 @@ Set-StrictMode -Version 2.0
 
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
 $python = Join-Path $root "python\python.exe"
-$runtimeMarker = Join-Path $root "python\.sorawm-portable-runtime.json"
+$runtimeMarker = Join-Path $root "python\.framemend-portable-runtime.json"
 $bootstrap = Join-Path $root "scripts\portable\bootstrap_windows.ps1"
 $preflight = Join-Path $root "scripts\portable\preflight.py"
 $appEntry = Join-Path $root "scripts\portable\app_entry.py"
@@ -41,10 +41,10 @@ foreach ($directory in @(
     New-Item -ItemType Directory -Path $directory -Force | Out-Null
 }
 
-$env:SORAWM_DATA_DIR = $dataRoot
-$env:SORAWM_MODEL_DIR = $modelRoot
-$env:SORAWM_GRADIO_HOST = if ($env:SORAWM_GRADIO_HOST) {
-    $env:SORAWM_GRADIO_HOST
+$env:FRAMEMEND_DATA_DIR = $dataRoot
+$env:FRAMEMEND_MODEL_DIR = $modelRoot
+$env:FRAMEMEND_GRADIO_HOST = if ($env:FRAMEMEND_GRADIO_HOST) {
+    $env:FRAMEMEND_GRADIO_HOST
 } else {
     "127.0.0.1"
 }

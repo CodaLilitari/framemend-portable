@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from sorawm.watermark_detector import SoraWaterMarkDetector
+from framemend.watermark_detector import FrameMendWatermarkDetector
 
 
 class _FakeTensor:
@@ -35,7 +35,7 @@ class _FakeResult:
 
 class WatermarkDetectorPrecisionTests(unittest.TestCase):
     def test_bbox_retains_subpixel_precision_for_outward_mask_rounding(self):
-        result = SoraWaterMarkDetector._parse_result(_FakeResult())
+        result = FrameMendWatermarkDetector._parse_result(_FakeResult())
 
         self.assertEqual(
             result["bbox"],

@@ -117,7 +117,7 @@ class ModulatedDeformConv2d(nn.Module):
         )
 
 
-from sorawm.models.model.modules.flow_comp import flow_warp
+from framemend.models.model.modules.flow_comp import flow_warp
 
 
 class SecondOrderDeformableAlignment(ModulatedDeformConv2d):

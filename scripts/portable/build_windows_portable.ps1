@@ -8,9 +8,6 @@ param(
     [switch]$FullOffline,
 
     [Parameter()]
-    [switch]$IncludeModels,
-
-    [Parameter()]
     [switch]$RequireCuda,
 
     [Parameter()]
@@ -23,14 +20,6 @@ param(
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version 2.0
 
-$legacyIncludeModels = [bool]$IncludeModels
-if ($legacyIncludeModels) {
-    Write-Warning (
-        "-IncludeModels is retained as a compatibility alias for -FullOffline. " +
-        "New release builds should use -FullOffline."
-    )
-    $FullOffline = $true
-}
 if ($RequireCuda -and -not $FullOffline) {
     throw (
         "-RequireCuda applies only to a preassembled runtime. Use " +
@@ -52,7 +41,14 @@ if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
 }
 $outputRoot = [IO.Path]::GetFullPath($OutputDirectory).TrimEnd("\")
 $outputPrefix = $outputRoot + "\"
-$stageName = "FrameMend-Portable-Windows-CUDA"
+$releaseStageName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9"
+$stageName = $(
+    if ($FullOffline) {
+        $releaseStageName + "-FullOffline-LOCAL-ONLY"
+    } else {
+        $releaseStageName
+    }
+)
 $stageRoot = [IO.Path]::GetFullPath((Join-Path $outputRoot $stageName))
 $stagePrefix = $stageRoot + "\"
 $gitCommit = ""
@@ -110,7 +106,7 @@ try {
             "licenses",
             "resources",
             "scripts",
-            "sorawm"
+            "framemend"
         )) {
             $applicationTreePath = Join-Path $stageRoot $applicationTree
             if (Test-Path -LiteralPath $applicationTreePath) {
@@ -125,6 +121,7 @@ try {
     $rootFiles = @(
         "gradio_app.py",
         "run.bat",
+        "framemend-cli.bat",
         "README.md",
         "README-ru.md",
         "README-uk.md",
@@ -135,6 +132,8 @@ try {
         "CHANGELOG.md",
         "LICENSE",
         "THIRD_PARTY_NOTICES.md",
+        "THIRD_PARTY_COMPONENTS.json",
+        "ASSET_PROVENANCE.json",
         "requirements-portable-windows.in",
         "requirements-portable-windows.txt"
     )
@@ -146,6 +145,7 @@ try {
     }
     $documentationFiles = @(
         "docs\windows-quick-start.md",
+        "docs\cli-reference.md",
         "docs\developer-guide.md"
     )
     $documentationTarget = Join-Path $stageRoot "docs"
@@ -184,15 +184,15 @@ try {
         -Destination (Join-Path $stageRoot "licenses\Apache-2.0.txt") `
         -Force
 
-    $sorawmTarget = Join-Path $stageRoot "sorawm"
-    New-Item -ItemType Directory -Path $sorawmTarget -Force | Out-Null
-    foreach ($file in Get-ChildItem -LiteralPath (Join-Path $sourceRoot "sorawm") -File) {
-        Copy-Item -LiteralPath $file.FullName -Destination $sorawmTarget -Force
+    $framemendTarget = Join-Path $stageRoot "framemend"
+    New-Item -ItemType Directory -Path $framemendTarget -Force | Out-Null
+    foreach ($file in Get-ChildItem -LiteralPath (Join-Path $sourceRoot "framemend") -File) {
+        Copy-Item -LiteralPath $file.FullName -Destination $framemendTarget -Force
     }
     foreach ($directoryName in @("cleaner", "models", "utils")) {
         Copy-Item `
-            -LiteralPath (Join-Path $sourceRoot "sorawm\$directoryName") `
-            -Destination $sorawmTarget `
+            -LiteralPath (Join-Path $sourceRoot "framemend\$directoryName") `
+            -Destination $framemendTarget `
             -Recurse `
             -Force
     }
@@ -215,10 +215,6 @@ try {
     New-Item -ItemType Directory -Path (Join-Path $stageRoot "ffmpeg") -Force | Out-Null
     New-Item -ItemType Directory -Path (Join-Path $stageRoot "models\checkpoint") -Force | Out-Null
     New-Item -ItemType Directory -Path (Join-Path $stageRoot "resources") -Force | Out-Null
-    Copy-Item `
-        -LiteralPath (Join-Path $sourceRoot "resources\watermark_template.png") `
-        -Destination (Join-Path $stageRoot "resources\watermark_template.png") `
-        -Force
 
     # Source folders may contain ignored bytecode created by local tests. Keep
     # it out of both starter and full/offline artifacts: it can embed local
@@ -308,63 +304,119 @@ try {
     if ($FullOffline) {
         $runtimeMetadata = (
             Get-Content `
-                -LiteralPath (Join-Path $stageRoot "python\.sorawm-portable-runtime.json") `
+                -LiteralPath (Join-Path $stageRoot "python\.framemend-portable-runtime.json") `
                 -Raw |
                 ConvertFrom-Json
         )
     }
 
     $buildManifest = [ordered]@{
-        build_schema = 4
+        build_schema = 5
         built_utc = [DateTime]::UtcNow.ToString("o")
         source_commit = $gitCommit
         source_dirty = $sourceDirty
-        package_flavor = $(if ($FullOffline) { "full_offline" } else { "starter" })
+        package_flavor = $(if ($FullOffline) { "full_offline_local_stage" } else { "starter" })
+        release_eligible = (-not $FullOffline) -and (-not $sourceDirty)
         first_run_bootstrap = -not $FullOffline
         runtime_included = [bool]$FullOffline
         includes_models = $includesModels
         nvidia_vfx_included = $false
+        component_manifest_sha256 = (
+            Get-FileHash `
+                -LiteralPath (Join-Path $stageRoot "THIRD_PARTY_COMPONENTS.json") `
+                -Algorithm SHA256
+        ).Hash.ToLowerInvariant()
+        asset_manifest_sha256 = (
+            Get-FileHash `
+                -LiteralPath (Join-Path $stageRoot "ASSET_PROVENANCE.json") `
+                -Algorithm SHA256
+        ).Hash.ToLowerInvariant()
         runtime = $runtimeMetadata
     }
     $buildManifest |
         ConvertTo-Json -Depth 5 |
         Set-Content -LiteralPath (Join-Path $stageRoot "PORTABLE_BUILD.json") -Encoding UTF8
 
+    if ($FullOffline) {
+        @"
+LOCAL DEVELOPMENT STAGE ONLY
+
+This folder contains a preassembled private runtime and model files. FrameMend
+does not create a FullOffline archive because the redistributable runtime SBOM,
+FFmpeg corresponding-source fulfillment, Microsoft runtime redistribution
+review, and model-license audit are incomplete.
+
+Do not upload or publish this folder as a release asset.
+"@ |
+            Set-Content `
+                -LiteralPath (Join-Path $stageRoot "FULL_OFFLINE_LOCAL_ONLY.txt") `
+                -Encoding UTF8
+        Write-Host ""
+        Write-Host "FullOffline local stage is ready." -ForegroundColor Yellow
+        Write-Host "Folder: $stageRoot"
+        Write-Warning (
+            "No ZIP or SHA-256 release asset was created. FullOffline is " +
+            "developer-local only."
+        )
+        return
+    }
+
+    $forbiddenStarterFiles = @(
+        Get-ChildItem -LiteralPath $stageRoot -File -Recurse -Force |
+            Where-Object {
+                $_.Extension -in @(
+                    ".dll",
+                    ".exe",
+                    ".onnx",
+                    ".pt",
+                    ".pth",
+                    ".safetensors",
+                    ".whl"
+                ) -or
+                $_.FullName.StartsWith(
+                    (Join-Path $stageRoot "user_data") + "\",
+                    [StringComparison]::OrdinalIgnoreCase
+                ) -or
+                $_.FullName.StartsWith(
+                    (Join-Path $stageRoot "python") + "\",
+                    [StringComparison]::OrdinalIgnoreCase
+                )
+            }
+    )
+    if ($forbiddenStarterFiles.Count -gt 0) {
+        throw (
+            "Starter stage contains private runtime/model files: " +
+            (($forbiddenStarterFiles | ForEach-Object { $_.FullName }) -join ", ")
+        )
+    }
+
     $archivePath = Join-Path $outputRoot ($stageName + ".zip")
     if (Test-Path -LiteralPath $archivePath) {
         Remove-Item -LiteralPath $archivePath -Force
     }
     $archiveScript = Join-Path $stageRoot "scripts\portable\create_archive.py"
-    if ($FullOffline) {
-        $archivePython = Join-Path $stageRoot "python\python.exe"
-        & $archivePython $archiveScript $stageRoot $archivePath
+    $sourcePython = Join-Path $sourceRoot "python\python.exe"
+    if (Test-Path -LiteralPath $sourcePython -PathType Leaf) {
+        & $sourcePython $archiveScript $stageRoot $archivePath
         if ($LASTEXITCODE -ne 0) {
-            throw "ZIP64 archive creation failed with exit code $LASTEXITCODE"
+            throw "Starter archive creation failed with exit code $LASTEXITCODE"
         }
     } else {
-        $sourcePython = Join-Path $sourceRoot "python\python.exe"
-        if (Test-Path -LiteralPath $sourcePython -PathType Leaf) {
-            & $sourcePython $archiveScript $stageRoot $archivePath
-            if ($LASTEXITCODE -ne 0) {
-                throw "Starter archive creation failed with exit code $LASTEXITCODE"
-            }
-        } else {
-            $temporaryArchive = $archivePath + ".part.zip"
+        $temporaryArchive = $archivePath + ".part.zip"
+        if (Test-Path -LiteralPath $temporaryArchive) {
+            Remove-Item -LiteralPath $temporaryArchive -Force
+        }
+        try {
+            Compress-Archive `
+                -LiteralPath $stageRoot `
+                -DestinationPath $temporaryArchive `
+                -CompressionLevel Optimal
+            Move-Item -LiteralPath $temporaryArchive -Destination $archivePath
+        } catch {
             if (Test-Path -LiteralPath $temporaryArchive) {
                 Remove-Item -LiteralPath $temporaryArchive -Force
             }
-            try {
-                Compress-Archive `
-                    -LiteralPath $stageRoot `
-                    -DestinationPath $temporaryArchive `
-                    -CompressionLevel Optimal
-                Move-Item -LiteralPath $temporaryArchive -Destination $archivePath
-            } catch {
-                if (Test-Path -LiteralPath $temporaryArchive) {
-                    Remove-Item -LiteralPath $temporaryArchive -Force
-                }
-                throw
-            }
+            throw
         }
     }
 

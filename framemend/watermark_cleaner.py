@@ -7,22 +7,26 @@ larger.
 """
 
 # Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
+import threading
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 import cv2
 import numpy as np
 import torch
 from loguru import logger
 
-from sorawm.configs import (
+from framemend.configs import (
     LAMA_CLEAN_WEIGHTS,
     LAMA_CLEAN_WEIGHTS_REMOTE_URL,
     LAMA_CLEAN_WEIGHTS_SHA256,
     LAMA_CLEAN_WEIGHTS_SIZE,
 )
-from sorawm.utils.devices_utils import get_device, get_inpaint_batch_size
-from sorawm.utils.download_utils import ensure_model_downloaded
+from framemend.utils.devices_utils import get_device, get_inpaint_batch_size
+from framemend.utils.download_utils import (
+    ensure_model_downloaded,
+    raise_if_model_preparation_cancelled,
+)
 
 
 def _ceil_modulo(value: int, modulo: int) -> int:
@@ -59,7 +63,9 @@ class WaterMarkCleaner:
         model: torch.nn.Module | None = None,
         device: torch.device | None = None,
         batch_size: int | None = None,
+        cancel_event: threading.Event | None = None,
     ):
+        raise_if_model_preparation_cancelled(cancel_event)
         self.device = device or get_device()
         self.batch_size = batch_size or get_inpaint_batch_size(self.device)
         self.checkpoint_path = checkpoint_path
@@ -70,11 +76,15 @@ class WaterMarkCleaner:
                 LAMA_CLEAN_WEIGHTS_REMOTE_URL,
                 expected_sha256=LAMA_CLEAN_WEIGHTS_SHA256,
                 expected_size=LAMA_CLEAN_WEIGHTS_SIZE,
+                cancel_event=cancel_event,
             )
+            raise_if_model_preparation_cancelled(cancel_event)
             logger.info("Loading LaMa from: {}", checkpoint_path)
             model = torch.jit.load(checkpoint_path, map_location="cpu")
 
+        raise_if_model_preparation_cancelled(cancel_event)
         self.model = model.eval().to(self.device)
+        raise_if_model_preparation_cancelled(cancel_event)
         logger.info(
             "Watermark cleaner ready: model=lama, device={}, batch={}, precision=FP32",
             self.device,

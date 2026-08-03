@@ -13,8 +13,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from framemend import diagnostics
 from scripts.portable import app_entry
-from sorawm import diagnostics
 
 _FIXED_NOW = datetime(2026, 8, 2, 12, 34, 56, tzinfo=UTC)
 
@@ -81,10 +81,10 @@ class DiagnosticsTests(unittest.TestCase):
                 from pathlib import Path
 
                 data_root = Path(sys.argv[1])
-                os.environ["SORAWM_DATA_DIR"] = str(data_root)
+                os.environ["FRAMEMEND_DATA_DIR"] = str(data_root)
                 original_stdout = sys.stdout
                 original_stderr = sys.stderr
-                import sorawm.diagnostics as diagnostics
+                import framemend.diagnostics as diagnostics
 
                 if data_root.exists():
                     raise SystemExit(10)
@@ -333,7 +333,7 @@ class DiagnosticsTests(unittest.TestCase):
                 import os
                 import sys
                 from pathlib import Path
-                from sorawm.diagnostics import start_run_diagnostics
+                from framemend.diagnostics import start_run_diagnostics
 
                 run = start_run_diagnostics(
                     Path(sys.argv[1]),
@@ -400,10 +400,10 @@ class PortableAppEntryTests(unittest.TestCase):
             with (
                 patch.dict(
                     os.environ,
-                    {"SORAWM_DATA_DIR": str(data_root)},
+                    {"FRAMEMEND_DATA_DIR": str(data_root)},
                 ),
                 patch(
-                    "sorawm.diagnostics.start_run_diagnostics",
+                    "framemend.diagnostics.start_run_diagnostics",
                     side_effect=start,
                 ),
                 patch.object(
@@ -443,7 +443,7 @@ class PortableAppEntryTests(unittest.TestCase):
         with (
             patch.dict(os.environ, {}, clear=True),
             patch(
-                "sorawm.diagnostics.start_run_diagnostics",
+                "framemend.diagnostics.start_run_diagnostics",
                 side_effect=start,
             ),
             patch.object(app_entry, "_load_web_app", side_effect=fail_load),
@@ -469,7 +469,7 @@ class PortableAppEntryTests(unittest.TestCase):
         with (
             patch.dict(os.environ, {}, clear=True),
             patch(
-                "sorawm.diagnostics.start_run_diagnostics",
+                "framemend.diagnostics.start_run_diagnostics",
                 return_value=recording_diagnostics,
             ),
             patch.object(app_entry, "_load_web_app", return_value=web_app),

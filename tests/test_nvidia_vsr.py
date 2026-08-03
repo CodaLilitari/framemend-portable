@@ -10,19 +10,40 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from sorawm import nvidia_vsr
-from sorawm.nvidia_vsr import (
+from framemend import nvidia_vsr
+from framemend.nvidia_vsr import (
+    NVIDIA_VFX_EMBEDDED_LICENSES,
     NVIDIA_VFX_VERSION,
+    NvidiaVFXJob,
     NvidiaVFXRuntimeStatus,
     NvidiaVSRError,
-    NvidiaVSRJob,
     VideoProbe,
     inspect_nvidia_vfx_runtime,
-    nvidia_vsr_candidate,
+    nvidia_vfx_candidate,
     prepare_nvidia_vfx_runtime,
-    run_nvidia_vsr_batch,
+    run_nvidia_vfx_batch,
     target_dimensions,
 )
+
+
+def make_embedded_license_fixture(
+    runtime_root: Path,
+    *,
+    content: bytes = b"FrameMend NVIDIA license verification fixture\n",
+) -> dict[str, dict[str, int | str]]:
+    relative_path = (
+        "nvidia_vfx-0.1.0.1.dist-info/licenses/packaging/"
+        "NVIDIA-License-Fixture.txt"
+    )
+    target = runtime_root.joinpath(*relative_path.split("/"))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(content)
+    return {
+        relative_path: {
+            "size": len(content),
+            "sha256": hashlib.sha256(content).hexdigest(),
+        }
+    }
 
 
 def make_probe(
@@ -93,7 +114,7 @@ def load_worker_module():
         / "portable"
         / "nvidia_vsr_worker.py"
     )
-    module_name = f"_sorawm_nvidia_vsr_worker_test_{id(worker_path)}"
+    module_name = f"_framemend_nvidia_vsr_worker_test_{id(worker_path)}"
     spec = importlib.util.spec_from_file_location(module_name, worker_path)
     if spec is None or spec.loader is None:
         raise RuntimeError("Could not load NVIDIA VSR worker for testing")
@@ -192,7 +213,7 @@ class NvidiaVSRGeometryTests(unittest.TestCase):
                     "probe_video",
                     return_value=details,
                 ):
-                    eligible, returned = nvidia_vsr_candidate(path, target)
+                    eligible, returned = nvidia_vfx_candidate(path, target)
                 self.assertIs(returned, details)
                 self.assertEqual(eligible, expected)
 
@@ -226,23 +247,22 @@ class NvidiaVSRGeometryTests(unittest.TestCase):
             height=2160,
         )
         with patch.object(nvidia_vsr, "probe_video", return_value=details):
-            cleanup_only, _ = nvidia_vsr_candidate(
+            cleanup_only, _ = nvidia_vfx_candidate(
                 details.path,
                 "uhd",
                 upscale_enabled=False,
-                cleanup_mode="denoise",
+                denoise_strength="low",
             )
-            no_operation, _ = nvidia_vsr_candidate(
+            no_operation, _ = nvidia_vfx_candidate(
                 details.path,
                 "uhd",
                 upscale_enabled=False,
-                cleanup_mode="off",
             )
-            cleanup_with_no_growth, _ = nvidia_vsr_candidate(
+            cleanup_with_no_growth, _ = nvidia_vfx_candidate(
                 details.path,
                 "uhd",
                 upscale_enabled=True,
-                cleanup_mode="denoise",
+                denoise_strength="low",
             )
         self.assertTrue(cleanup_only)
         self.assertFalse(no_operation)
@@ -251,12 +271,12 @@ class NvidiaVSRGeometryTests(unittest.TestCase):
         output_width, output_height, effective_upscale, warning = (
             nvidia_vsr._validate_source(
                 details,
-                NvidiaVSRJob(
+                NvidiaVFXJob(
                     token="cleanup-native",
                     input_path=details.path,
                     output_path=Path("already-uhd_denoised.mp4"),
                     target="uhd",
-                    cleanup_mode="denoise",
+                    denoise_strength="low",
                     upscale_enabled=True,
                 ),
             )
@@ -267,21 +287,20 @@ class NvidiaVSRGeometryTests(unittest.TestCase):
 
     def test_source_validation_rejects_no_op_and_oversized_h264(self):
         details = make_probe(Path("video.mp4"), width=2048, height=1080)
-        with self.assertRaisesRegex(NvidiaVSRError, "Enable NVIDIA cleanup"):
+        with self.assertRaisesRegex(NvidiaVSRError, "Enable NVIDIA denoise"):
             nvidia_vsr._validate_source(
                 details,
-                NvidiaVSRJob(
+                NvidiaVFXJob(
                     token="noop",
                     input_path=details.path,
                     output_path=Path("noop.mp4"),
-                    cleanup_mode="off",
                     upscale_enabled=False,
                 ),
             )
         with self.assertRaisesRegex(NvidiaVSRError, "H.264 output is limited"):
             nvidia_vsr._validate_source(
                 details,
-                NvidiaVSRJob(
+                NvidiaVFXJob(
                     token="h264-too-large",
                     input_path=details.path,
                     output_path=Path("large.mp4"),
@@ -408,6 +427,55 @@ class NvidiaVSRGeometryTests(unittest.TestCase):
 
 
 class NvidiaVFXRuntimeTests(unittest.TestCase):
+    def test_private_runtime_install_prefix_uses_framemend_namespace(self):
+        self.assertEqual(
+            nvidia_vsr._RUNTIME_INSTALL_PREFIX,
+            ".framemend-nvidia-vfx-installing-",
+        )
+        self.assertEqual(
+            nvidia_vsr._WORKER_MANIFEST_PREFIX,
+            ".framemend-nvidia-vfx-jobs-",
+        )
+
+    def test_embedded_license_manifest_is_pinned_to_exact_wheel_files(self):
+        self.assertEqual(len(NVIDIA_VFX_EMBEDDED_LICENSES), 5)
+        self.assertEqual(
+            NVIDIA_VFX_EMBEDDED_LICENSES[
+                (
+                    "nvidia_vfx-0.1.0.1.dist-info/licenses/packaging/"
+                    "NVIDIA-Software-License-Agreement-2025.05.05.pdf"
+                )
+            ],
+            {
+                "size": 186_823,
+                "sha256": (
+                    "887d7381eed7cd2e6d9fbfa9c9bbda4e32df20bf506cff79dc5"
+                    "c8dae20ccc531"
+                ),
+            },
+        )
+        self.assertEqual(
+            NVIDIA_VFX_EMBEDDED_LICENSES[
+                (
+                    "nvidia_vfx-0.1.0.1.dist-info/licenses/packaging/"
+                    "ThirdPartyLicenses_VFX_SDK.txt"
+                )
+            ],
+            {
+                "size": 1_383_377,
+                "sha256": (
+                    "207b323c79c8d73a1570378597b77dd6ce15d05d0391d9c4d1ae"
+                    "f628490bbe70"
+                ),
+            },
+        )
+        payload = nvidia_vsr._acceptance_payload()
+        self.assertEqual(payload["schema"], 2)
+        self.assertEqual(
+            payload["embedded_licenses"],
+            NVIDIA_VFX_EMBEDDED_LICENSES,
+        )
+
     def test_runtime_status_requires_package_version_and_current_terms(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             runtime_root = Path(temp_dir) / "nvidia_vfx"
@@ -417,51 +485,175 @@ class NvidiaVFXRuntimeTests(unittest.TestCase):
                 self.assertIn("not been installed", missing.reason)
 
                 (runtime_root / "nvvfx").mkdir(parents=True)
-                with patch.object(
+                license_manifest = make_embedded_license_fixture(runtime_root)
+                license_patch = patch.object(
                     nvidia_vsr,
-                    "_installed_version",
-                    return_value="0.0.0",
-                ):
-                    wrong_version = inspect_nvidia_vfx_runtime()
-                self.assertFalse(wrong_version.ready)
-                self.assertEqual(wrong_version.installed_version, "0.0.0")
+                    "NVIDIA_VFX_EMBEDDED_LICENSES",
+                    license_manifest,
+                )
+                with license_patch:
+                    with patch.object(
+                        nvidia_vsr,
+                        "_installed_version",
+                        return_value="0.0.0",
+                    ):
+                        wrong_version = inspect_nvidia_vfx_runtime()
+                    self.assertFalse(wrong_version.ready)
+                    self.assertEqual(
+                        wrong_version.installed_version,
+                        "0.0.0",
+                    )
 
-                with patch.object(
-                    nvidia_vsr,
-                    "_installed_version",
-                    return_value=NVIDIA_VFX_VERSION,
-                ):
-                    no_terms = inspect_nvidia_vfx_runtime()
-                    self.assertFalse(no_terms.ready)
-                    self.assertFalse(no_terms.terms_current)
+                    with patch.object(
+                        nvidia_vsr,
+                        "_installed_version",
+                        return_value=NVIDIA_VFX_VERSION,
+                    ):
+                        no_terms = inspect_nvidia_vfx_runtime()
+                        self.assertFalse(no_terms.ready)
+                        self.assertFalse(no_terms.terms_current)
 
-                    nvidia_vsr._write_acceptance(runtime_root)
-                    ready = inspect_nvidia_vfx_runtime()
-                self.assertTrue(ready.ready)
-                self.assertTrue(ready.terms_current)
-                self.assertEqual(ready.installed_version, NVIDIA_VFX_VERSION)
+                        nvidia_vsr._write_acceptance(runtime_root)
+                        ready = inspect_nvidia_vfx_runtime()
+                    self.assertTrue(ready.ready)
+                    self.assertTrue(ready.terms_current)
+                    self.assertEqual(
+                        ready.installed_version,
+                        NVIDIA_VFX_VERSION,
+                    )
 
     def test_stale_terms_marker_is_not_current(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             runtime_root = Path(temp_dir) / "nvidia_vfx"
             (runtime_root / "nvvfx").mkdir(parents=True)
-            marker = runtime_root / nvidia_vsr._ACCEPTANCE_FILENAME
-            payload = nvidia_vsr._acceptance_payload()
-            payload["wheel_sha256"] = "stale"
-            marker.write_text(json.dumps(payload), encoding="utf-8")
+            license_manifest = make_embedded_license_fixture(runtime_root)
 
             with (
                 patch.object(nvidia_vsr, "_RUNTIME_ROOT", runtime_root),
+                patch.object(
+                    nvidia_vsr,
+                    "NVIDIA_VFX_EMBEDDED_LICENSES",
+                    license_manifest,
+                ),
                 patch.object(
                     nvidia_vsr,
                     "_installed_version",
                     return_value=NVIDIA_VFX_VERSION,
                 ),
             ):
+                marker = runtime_root / nvidia_vsr._ACCEPTANCE_FILENAME
+                payload = nvidia_vsr._acceptance_payload()
+                payload["wheel_sha256"] = "stale"
+                marker.write_text(json.dumps(payload), encoding="utf-8")
                 status = inspect_nvidia_vfx_runtime()
 
             self.assertFalse(status.ready)
             self.assertFalse(status.terms_current)
+
+    def test_runtime_status_rejects_missing_or_tampered_embedded_license(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            runtime_root = Path(temp_dir) / "nvidia_vfx"
+            (runtime_root / "nvvfx").mkdir(parents=True)
+            license_manifest = make_embedded_license_fixture(runtime_root)
+            relative_path = next(iter(license_manifest))
+            marker = runtime_root / nvidia_vsr._ACCEPTANCE_FILENAME
+
+            with (
+                patch.object(nvidia_vsr, "_RUNTIME_ROOT", runtime_root),
+                patch.object(
+                    nvidia_vsr,
+                    "NVIDIA_VFX_EMBEDDED_LICENSES",
+                    license_manifest,
+                ),
+                patch.object(
+                    nvidia_vsr,
+                    "_installed_version",
+                    return_value=NVIDIA_VFX_VERSION,
+                ),
+            ):
+                payload = {
+                    **nvidia_vsr._acceptance_payload(),
+                    "accepted_at_utc": "2026-08-03T12:00:00+00:00",
+                }
+                marker.write_text(json.dumps(payload), encoding="utf-8")
+                license_path = runtime_root.joinpath(*relative_path.split("/"))
+                license_path.unlink()
+                missing = inspect_nvidia_vfx_runtime()
+                self.assertFalse(missing.ready)
+                self.assertIn("missing its embedded license", missing.reason)
+
+                license_path.write_bytes(b"tampered")
+                tampered = inspect_nvidia_vfx_runtime()
+                self.assertFalse(tampered.ready)
+                self.assertIn("does not match the pinned wheel", tampered.reason)
+
+    def test_write_acceptance_refuses_unverified_embedded_licenses(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            runtime_root = Path(temp_dir) / "nvidia_vfx"
+            license_manifest = {
+                "licenses/NVIDIA-License.txt": {
+                    "size": 5,
+                    "sha256": hashlib.sha256(b"terms").hexdigest(),
+                }
+            }
+            with (
+                patch.object(
+                    nvidia_vsr,
+                    "NVIDIA_VFX_EMBEDDED_LICENSES",
+                    license_manifest,
+                ),
+                self.assertRaisesRegex(
+                    NvidiaVSRError,
+                    "missing its embedded license",
+                ),
+            ):
+                nvidia_vsr._write_acceptance(runtime_root)
+
+            self.assertFalse(
+                (runtime_root / nvidia_vsr._ACCEPTANCE_FILENAME).exists()
+            )
+
+    def test_prepare_revalidates_existing_runtime_without_redownload(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            runtime_root = Path(temp_dir) / "runtime" / "nvidia_vfx"
+            (runtime_root / "nvvfx").mkdir(parents=True)
+            license_manifest = make_embedded_license_fixture(runtime_root)
+            with (
+                patch.object(nvidia_vsr, "_RUNTIME_ROOT", runtime_root),
+                patch.object(
+                    nvidia_vsr,
+                    "NVIDIA_VFX_EMBEDDED_LICENSES",
+                    license_manifest,
+                ),
+                patch.object(
+                    nvidia_vsr,
+                    "_installed_version",
+                    return_value=NVIDIA_VFX_VERSION,
+                ),
+                patch.object(nvidia_vsr.sys, "platform", "win32"),
+                patch.object(
+                    nvidia_vsr.platform,
+                    "machine",
+                    return_value="AMD64",
+                ),
+                patch.object(nvidia_vsr, "_verify_runtime_import") as verify,
+                patch.object(nvidia_vsr, "_download_wheel") as download,
+            ):
+                status = prepare_nvidia_vfx_runtime(accept_terms=True)
+
+            self.assertTrue(status.ready)
+            verify.assert_called_once_with(runtime_root, cancel_event=None)
+            download.assert_not_called()
+            payload = json.loads(
+                (
+                    runtime_root / nvidia_vsr._ACCEPTANCE_FILENAME
+                ).read_text(encoding="utf-8")
+            )
+            self.assertEqual(payload["schema"], 2)
+            self.assertEqual(
+                payload["embedded_licenses"],
+                license_manifest,
+            )
 
     def test_terms_marker_requires_a_timezone_aware_acceptance_timestamp(self):
         payload = {
@@ -473,6 +665,15 @@ class NvidiaVFXRuntimeTests(unittest.TestCase):
         self.assertFalse(nvidia_vsr._terms_are_current(payload))
         payload["accepted_at_utc"] = "2026-07-29T10:00:00+00:00"
         self.assertTrue(nvidia_vsr._terms_are_current(payload))
+
+    def test_terms_marker_requires_exact_embedded_license_manifest(self):
+        payload = {
+            **nvidia_vsr._acceptance_payload(),
+            "accepted_at_utc": "2026-08-03T12:00:00+00:00",
+        }
+        self.assertTrue(nvidia_vsr._terms_are_current(payload))
+        payload["embedded_licenses"] = {}
+        self.assertFalse(nvidia_vsr._terms_are_current(payload))
 
     def test_prepare_rejects_unaccepted_terms_before_writes_or_network(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -515,7 +716,7 @@ class NvidiaVFXRuntimeTests(unittest.TestCase):
             return types.SimpleNamespace(
                 returncode=0,
                 stdout=(
-                    "SORAWM_RUNTIME "
+                    "FRAMEMEND_RUNTIME "
                     + json.dumps(
                         {
                             "version": NVIDIA_VFX_VERSION,
@@ -724,12 +925,12 @@ class _FakeWorkerProcess:
 class NvidiaVSRBatchTests(unittest.TestCase):
     def test_controller_fault_becomes_one_error_outcome_per_job(self):
         jobs = [
-            NvidiaVSRJob(
+            NvidiaVFXJob(
                 token="one",
                 input_path=Path("one.mp4"),
                 output_path=Path("one_upscaled.mp4"),
             ),
-            NvidiaVSRJob(
+            NvidiaVFXJob(
                 token="two",
                 input_path=Path("two.mp4"),
                 output_path=Path("two_upscaled.mp4"),
@@ -737,10 +938,10 @@ class NvidiaVSRBatchTests(unittest.TestCase):
         ]
         with patch.object(
             nvidia_vsr,
-            "_run_nvidia_vsr_batch_impl",
+            "_run_nvidia_vfx_batch_impl",
             side_effect=NvidiaVSRError("simulated worker fault"),
         ):
-            outcomes = list(run_nvidia_vsr_batch(jobs))
+            outcomes = list(run_nvidia_vfx_batch(jobs))
 
         self.assertEqual([outcome.job for outcome in outcomes], jobs)
         self.assertTrue(
@@ -755,7 +956,7 @@ class NvidiaVSRBatchTests(unittest.TestCase):
             source_path.write_bytes(b"source")
             output_path = root / "clean_upscaled.mp4"
             stage_path = root / ".stage.mp4"
-            job = NvidiaVSRJob(
+            job = NvidiaVFXJob(
                 token="bad-protocol",
                 input_path=source_path,
                 output_path=output_path,
@@ -768,7 +969,21 @@ class NvidiaVSRBatchTests(unittest.TestCase):
                 installed_version=NVIDIA_VFX_VERSION,
                 terms_current=True,
             )
-            process = _FakeWorkerProcess("SORAWM_EVENT {this is not json}\n")
+            process = _FakeWorkerProcess("FRAMEMEND_EVENT {this is not json}\n")
+            captured_manifest = {}
+
+            def start_worker(command, **kwargs):
+                del kwargs
+                manifest_index = command.index("--manifest") + 1
+                captured_manifest.update(
+                    json.loads(
+                        Path(command[manifest_index]).read_text(
+                            encoding="utf-8"
+                        )
+                    )
+                )
+                return process
+
             with (
                 patch.object(
                     nvidia_vsr,
@@ -788,7 +1003,7 @@ class NvidiaVSRBatchTests(unittest.TestCase):
                 patch.object(
                     nvidia_vsr.subprocess,
                     "Popen",
-                    return_value=process,
+                    side_effect=start_worker,
                 ),
                 patch.object(nvidia_vsr, "_terminate_process_tree"),
                 patch.object(
@@ -797,14 +1012,21 @@ class NvidiaVSRBatchTests(unittest.TestCase):
                     side_effect=OSError("disabled in test"),
                 ),
             ):
-                outcomes = list(run_nvidia_vsr_batch([job]))
+                outcomes = list(run_nvidia_vfx_batch([job]))
 
             self.assertEqual(len(outcomes), 1)
             self.assertIn("malformed event data", outcomes[0].error)
             self.assertFalse(stage_path.exists())
             self.assertFalse(output_path.exists())
+            self.assertEqual(captured_manifest["schema"], 3)
+            self.assertIsNone(
+                captured_manifest["jobs"][0]["denoise_strength"]
+            )
+            self.assertIsNone(
+                captured_manifest["jobs"][0]["deblur_strength"]
+            )
             self.assertEqual(
-                list(root.glob(".nvidia-vsr-jobs-*.json")),
+                list(root.glob(".framemend-nvidia-vfx-jobs-*.json")),
                 [],
             )
 
@@ -815,7 +1037,7 @@ class NvidiaVSRBatchTests(unittest.TestCase):
             source_path.write_bytes(b"source")
             output_path = root / "clean_upscaled.mp4"
             stage_path = root / ".stage.mp4"
-            job = NvidiaVSRJob(
+            job = NvidiaVFXJob(
                 token="stalled",
                 input_path=source_path,
                 output_path=output_path,
@@ -914,7 +1136,7 @@ class NvidiaVSRBatchTests(unittest.TestCase):
                     side_effect=monotonic,
                 ),
             ):
-                outcomes = list(run_nvidia_vsr_batch([job]))
+                outcomes = list(run_nvidia_vfx_batch([job]))
 
             self.assertEqual(len(outcomes), 1)
             self.assertIn("no processing progress", outcomes[0].error)
@@ -941,6 +1163,10 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
             "fps": 30,
             "frames": 90,
             "quality": "high_bitrate_high",
+            "denoise_strength": None,
+            "deblur_strength": None,
+            "upscale_enabled": True,
+            "codec": "auto",
             "conversion_matrix": "bt709",
             "conversion_range": "tv",
             "chroma_location": "left",
@@ -948,24 +1174,25 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             manifest = Path(temp_dir) / "jobs.json"
             manifest.write_text(
-                json.dumps({"schema": 1, "jobs": [valid_job]}),
+                json.dumps({"schema": 3, "jobs": [valid_job]}),
                 encoding="utf-8",
             )
             jobs = self.worker._read_jobs(manifest)
             self.assertEqual(jobs[0]["fps"], 30.0)
             self.assertEqual(jobs[0]["frames"], 90)
-            self.assertEqual(jobs[0]["cleanup_mode"], "off")
+            self.assertIsNone(jobs[0]["denoise_strength"])
+            self.assertIsNone(jobs[0]["deblur_strength"])
             self.assertTrue(jobs[0]["upscale_enabled"])
             self.assertEqual(jobs[0]["codec"], "h264")
 
             manifest.write_text(
-                json.dumps({"schema": 1, "jobs": [valid_job, valid_job.copy()]}),
+                json.dumps({"schema": 3, "jobs": [valid_job, valid_job.copy()]}),
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(RuntimeError, "repeats token"):
                 self.worker._read_jobs(manifest)
 
-    def test_schema_two_accepts_chained_cleanup_and_resolves_auto_codec(self):
+    def test_schema_three_accepts_three_effect_chain_and_resolves_auto_codec(self):
         chained_job = {
             "token": "chain",
             "input": "input.mp4",
@@ -977,8 +1204,8 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
             "fps": 30,
             "frames": 90,
             "quality": "ultra",
-            "cleanup_mode": "denoise",
-            "cleanup_strength": "medium",
+            "denoise_strength": "medium",
+            "deblur_strength": "high",
             "upscale_enabled": True,
             "codec": "auto",
             "conversion_matrix": "bt709",
@@ -987,16 +1214,16 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             manifest = Path(temp_dir) / "jobs.json"
             manifest.write_text(
-                json.dumps({"schema": 2, "jobs": [chained_job]}),
+                json.dumps({"schema": 3, "jobs": [chained_job]}),
                 encoding="utf-8",
             )
             [job] = self.worker._read_jobs(manifest)
         self.assertEqual(job["quality"], "ultra")
-        self.assertEqual(job["cleanup_mode"], "denoise")
-        self.assertEqual(job["cleanup_strength"], "medium")
+        self.assertEqual(job["denoise_strength"], "medium")
+        self.assertEqual(job["deblur_strength"], "high")
         self.assertEqual(job["codec"], "hevc")
 
-    def test_schema_two_rejects_no_op_and_cleanup_resize(self):
+    def test_schema_three_rejects_no_op_and_cleanup_resize(self):
         base_job = {
             "token": "bad",
             "input": "input.mp4",
@@ -1008,8 +1235,8 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
             "fps": 30,
             "frames": 90,
             "quality": "high",
-            "cleanup_mode": "off",
-            "cleanup_strength": "low",
+            "denoise_strength": None,
+            "deblur_strength": None,
             "upscale_enabled": False,
             "codec": "auto",
             "conversion_matrix": "bt709",
@@ -1018,7 +1245,7 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             manifest = Path(temp_dir) / "jobs.json"
             manifest.write_text(
-                json.dumps({"schema": 2, "jobs": [base_job]}),
+                json.dumps({"schema": 3, "jobs": [base_job]}),
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(RuntimeError, "no enabled operation"):
@@ -1026,15 +1253,22 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
 
             cleanup_resize = {
                 **base_job,
-                "cleanup_mode": "deblur",
+                "deblur_strength": "low",
                 "output_width": 1920,
                 "output_height": 1080,
             }
             manifest.write_text(
-                json.dumps({"schema": 2, "jobs": [cleanup_resize]}),
+                json.dumps({"schema": 3, "jobs": [cleanup_resize]}),
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(RuntimeError, "preserve source"):
+                self.worker._read_jobs(manifest)
+
+            manifest.write_text(
+                json.dumps({"schema": 2, "jobs": [base_job]}),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(RuntimeError, "unsupported schema"):
                 self.worker._read_jobs(manifest)
 
     def test_runtime_maps_standard_ultra_and_all_cleanup_strengths(self):
@@ -1251,7 +1485,7 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
         self.assertEqual(managers[-1].quality, 18)
         self.assertEqual(managers[-1].device, 0)
 
-    def test_combined_effects_use_one_stream_and_clone_before_next_call(self):
+    def test_three_effects_use_one_stream_and_clone_before_next_call(self):
         events = []
 
         class FakeTensor:
@@ -1284,10 +1518,15 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
                 )
                 return type("Result", (), {"image": f"{self.name}-capsule"})()
 
-        timings = {"cleanup_seconds": 0.0, "upscale_seconds": 0.0}
+        timings = {
+            "denoise_seconds": 0.0,
+            "deblur_seconds": 0.0,
+            "upscale_seconds": 0.0,
+        }
         result = self.worker._apply_effects(
             FakeTensor("input"),
-            cleanup_effect=FakeEffect("cleanup"),
+            denoise_effect=FakeEffect("denoise"),
+            deblur_effect=FakeEffect("deblur"),
             upscale_effect=FakeEffect("upscale"),
             torch=FakeTorch,
             stream_ptr=8675309,
@@ -1298,13 +1537,22 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
         self.assertEqual(
             events,
             [
-                ("cleanup", "run", "input", False, 8675309),
-                ("cleanup-capsule", "from_dlpack"),
-                ("cleanup-capsule", "clone"),
+                ("denoise", "run", "input", False, 8675309),
+                ("denoise-capsule", "from_dlpack"),
+                ("denoise-capsule", "clone"),
+                (
+                    "deblur",
+                    "run",
+                    "denoise-capsule-owned",
+                    False,
+                    8675309,
+                ),
+                ("deblur-capsule", "from_dlpack"),
+                ("deblur-capsule", "clone"),
                 (
                     "upscale",
                     "run",
-                    "cleanup-capsule-owned",
+                    "deblur-capsule-owned",
                     False,
                     8675309,
                 ),
@@ -1312,10 +1560,11 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
                 ("upscale-capsule", "clone"),
             ],
         )
-        self.assertGreaterEqual(timings["cleanup_seconds"], 0.0)
+        self.assertGreaterEqual(timings["denoise_seconds"], 0.0)
+        self.assertGreaterEqual(timings["deblur_seconds"], 0.0)
         self.assertGreaterEqual(timings["upscale_seconds"], 0.0)
 
-    def test_combined_pipeline_preflights_and_tears_down_in_reverse(self):
+    def test_three_effect_pipeline_preflights_and_tears_down_in_reverse(self):
         lifecycle = []
 
         class FakeManager:
@@ -1363,31 +1612,40 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
         fake_torch = type("FakeTorch", (), {"cuda": FakeCuda})()
         pipeline = self.worker._ActiveNvidiaPipeline(
             FakeManager,
-            {"denoise_low": 8, "high": 3},
+            {"denoise_low": 8, "deblur_medium": 13, "high": 3},
         )
-        cleanup, upscale, stats = pipeline.prepare(
+        denoise, deblur, upscale, stats = pipeline.prepare(
             {
                 "width": 1280,
                 "height": 720,
                 "output_width": 2560,
                 "output_height": 1440,
-                "cleanup_mode": "denoise",
-                "cleanup_strength": "low",
+                "denoise_strength": "low",
+                "deblur_strength": "medium",
                 "upscale_enabled": True,
                 "quality": "high",
             },
             fake_torch,
         )
-        self.assertIsNotNone(cleanup)
+        self.assertIsNotNone(denoise)
+        self.assertIsNotNone(deblur)
         self.assertIsNotNone(upscale)
         self.assertEqual(stats["driver_free_bytes"], 2 * 1024**3)
         pipeline.close()
         self.assertLess(
             lifecycle.index(("load", 8)),
+            lifecycle.index(("load", 13)),
+        )
+        self.assertLess(
+            lifecycle.index(("load", 13)),
             lifecycle.index(("load", 3)),
         )
         self.assertLess(
             lifecycle.index(("exit", 3)),
+            lifecycle.index(("exit", 13)),
+        )
+        self.assertLess(
+            lifecycle.index(("exit", 13)),
             lifecycle.index(("exit", 8)),
         )
 
@@ -1435,14 +1693,76 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
                     "height": 720,
                     "output_width": 2560,
                     "output_height": 1440,
-                    "cleanup_mode": "deblur",
-                    "cleanup_strength": "low",
+                    "denoise_strength": None,
+                    "deblur_strength": "low",
                     "upscale_enabled": True,
                     "quality": "ultra",
                 },
                 fake_torch,
             )
         self.assertEqual(exited, [4, 12])
+        self.assertTrue(
+            self.worker._is_fatal_runtime_error(raised.exception)
+        )
+
+    def test_three_effect_pipeline_requires_two_gib_headroom(self):
+        exited = []
+
+        class FakeManager:
+            def __init__(self, quality, device):
+                self.quality = quality
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, traceback):
+                exited.append(self.quality)
+
+            def load(self):
+                return None
+
+        class FakeCuda:
+            @staticmethod
+            def synchronize():
+                return None
+
+            @staticmethod
+            def mem_get_info():
+                return 2 * 1024**3 - 1, 16 * 1024**3
+
+            @staticmethod
+            def empty_cache():
+                return None
+
+        fake_torch = type("FakeTorch", (), {"cuda": FakeCuda})()
+        pipeline = self.worker._ActiveNvidiaPipeline(
+            FakeManager,
+            {
+                "denoise_low": 8,
+                "deblur_low": 12,
+                "high": 3,
+            },
+        )
+
+        with self.assertRaisesRegex(
+            self.worker._VramHeadroomError,
+            "at least 2.00 GiB",
+        ) as raised:
+            pipeline.prepare(
+                {
+                    "width": 1280,
+                    "height": 720,
+                    "output_width": 2560,
+                    "output_height": 1440,
+                    "denoise_strength": "low",
+                    "deblur_strength": "low",
+                    "upscale_enabled": True,
+                    "quality": "high",
+                },
+                fake_torch,
+            )
+
+        self.assertEqual(exited, [3, 12, 8])
         self.assertTrue(
             self.worker._is_fatal_runtime_error(raised.exception)
         )
@@ -1489,8 +1809,8 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
                     "height": 720,
                     "output_width": 2560,
                     "output_height": 1440,
-                    "cleanup_mode": "denoise",
-                    "cleanup_strength": "low",
+                    "denoise_strength": "low",
+                    "deblur_strength": None,
                     "upscale_enabled": True,
                     "quality": "high",
                 },
@@ -1586,8 +1906,8 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
                     "height": 720,
                     "output_width": 3840,
                     "output_height": 2160,
-                    "cleanup_mode": "deblur",
-                    "cleanup_strength": "low",
+                    "denoise_strength": None,
+                    "deblur_strength": "low",
                     "upscale_enabled": True,
                     "quality": "ultra",
                 },
@@ -1612,8 +1932,8 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
             "output_width": 2560,
             "output_height": 1440,
             "quality": "high",
-            "cleanup_mode": "off",
-            "cleanup_strength": "low",
+            "denoise_strength": None,
+            "deblur_strength": None,
             "upscale_enabled": True,
             "codec": "h264",
         }

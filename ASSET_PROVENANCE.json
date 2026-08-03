@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "assets": [
+    {
+      "path": "docs/images/rc8/02-first-launch-local-ui.png",
+      "size_bytes": 101880,
+      "sha256": "b37cecbff997b1bed74b439a109898f0d8d2f64a18841a3cf03f0290f9e96633",
+      "purpose": "documentation screenshot",
+      "provenance": "FrameMend fresh drive-root validation capture using short verified-benign locally generated clips",
+      "redistribution": "project-documentation"
+    },
+    {
+      "path": "docs/images/rc8/03-batch-selection-controls.png",
+      "size_bytes": 64910,
+      "sha256": "08f32cd1d8e6714108e2f41f212af4465d0857ae99381eb07bbe0cc728aa42dd",
+      "purpose": "documentation screenshot",
+      "provenance": "FrameMend fresh drive-root validation capture using short verified-benign locally generated clips",
+      "redistribution": "project-documentation"
+    },
+    {
+      "path": "docs/images/rc8/04-nvidia-controls-and-terms.png",
+      "size_bytes": 107076,
+      "sha256": "05403423164061ddaf292c1b6bf086075a6fd0597061a180a1536cee214cd775",
+      "purpose": "documentation screenshot",
+      "provenance": "FrameMend fresh drive-root validation capture using short verified-benign locally generated clips",
+      "redistribution": "project-documentation"
+    },
+    {
+      "path": "docs/images/rc8/05-active-batch-streaming.png",
+      "size_bytes": 73549,
+      "sha256": "adce8510f9f7781652bf8398c33556454b21f3011c456f6ce4cfa7e498db60a4",
+      "purpose": "documentation screenshot",
+      "provenance": "FrameMend fresh drive-root validation capture using short verified-benign locally generated clips",
+      "redistribution": "project-documentation"
+    },
+    {
+      "path": "docs/images/rc8/06-output-folder-and-names.png",
+      "size_bytes": 78137,
+      "sha256": "534db9126b4721914d0478588b31a63dd05a35a6b17e4ca1750fb63633ee1fde",
+      "purpose": "documentation screenshot",
+      "provenance": "FrameMend fresh drive-root validation capture using short verified-benign locally generated clips",
+      "redistribution": "project-documentation"
+    },
+    {
+      "path": "docs/images/rc8/07-recovery-panel.png",
+      "size_bytes": 97122,
+      "sha256": "bb1b2757b02aa0f529830b96f839bb4226a97eaa0993954ff4f36136ca0af62f",
+      "purpose": "documentation screenshot",
+      "provenance": "FrameMend fresh drive-root validation capture using short verified-benign locally generated clips",
+      "redistribution": "project-documentation"
+    }
+  ]
+}

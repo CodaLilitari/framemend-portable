@@ -7,30 +7,48 @@ by linkedlist771. It is optimized for NVIDIA GeForce RTX GPUs with CUDA
 acceleration and expanded temporal cleanup. It is not affiliated with or
 endorsed by linkedlist771, OpenAI, or NVIDIA.
 
-> **RC.8 prerelease:** This guide matches the released v0.1.0-rc.8 starter ZIP.
-> The screenshots below were captured from a fresh drive-root extraction of
-> that build. The batch examples use short, locally generated, benign test
-> patterns rather than downloaded media.
+> **RC.9 release target:** the planned tag is
+> `windows-cuda-v0.1.0-rc.9`, and the planned public files are
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` plus its adjacent
+> `.zip.sha256`. RC.9 has not yet passed its release or RTX hardware gates.
+> The existing `images/rc8/` screenshots below were
+> captured from a fresh drive-root extraction of rc.8 and are clearly
+> historical layout references,
+> not evidence of RC.9 validation. Replace them only after the
+> RC.9 UI is frozen and a genuinely fresh drive-root test completes.
+>
+> **Technical license warning:** detector-weight and PCM-weight rights remain
+> unresolved. Ultralytics is temporarily distributed under AGPL-3.0 with its
+> source location and full license text, but that does not resolve the
+> detector-weight rights. This is not legal advice, and acknowledgment is not
+> permission or a license grant. Review
+> [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and
+> [THIRD_PARTY_COMPONENTS.json](../THIRD_PARTY_COMPONENTS.json).
+
+**Languages:** [English](../README.md) · [Русский](../README-ru.md) ·
+[Українська](../README-uk.md) · [Deutsch](../README-de.md) ·
+[Chahta Anumpa](../README-cho.md) · [中文](../README-zh.md)
 
 For full option details, licensing notes, troubleshooting, and the complete
 output-name matrix, see the
-[detailed one-click portable guide](../one-click-portable.md). Developers
-should use the separate
-[source Gradio and Python API guide](developer-guide.md).
+[detailed one-click portable guide](../one-click-portable.md). Command-line
+users should use the [CLI reference](cli-reference.md); developers should use
+the [source, Python, and Web guide](developer-guide.md).
 
 ## 1. Download and fully extract
 
-Download the lean Windows CUDA starter ZIP from the
+After RC.9 is actually published, download
+`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
+`.zip.sha256` from the
 [FrameMend Portable releases page](https://github.com/andreipemberton/framemend-portable/releases).
-Choose the named FrameMend portable ZIP, not GitHub's automatically generated
-**Source code** archives, and verify the accompanying SHA-256 file when one is
-provided.
+Until then, the name is a release target, not a live download. Do not use
+GitHub's automatically generated **Source code** archives as the portable app.
 
 Fully extract the ZIP beneath a short local drive-root path, for example:
 
 ```text
-C:\FrameMend-Portable\
-D:\FrameMend-Portable\
+C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\
+D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\
 ```
 
 Do not launch the application from inside the ZIP. Avoid a deeply nested
@@ -41,9 +59,9 @@ names, so enabling the system-wide Windows long-path policy is not required.
 
 Double-click `run.bat` in the extracted folder.
 
-The published release supplies the starter ZIP and a separate `.sha256` file.
-The screenshot sequence begins after extraction so it does not imply that
-GitHub's generated source archives are runnable portable builds.
+The RC.9 public-release boundary is the lean starter ZIP and separate
+`.sha256` only. FullOffline remains local developer tooling and must not be
+uploaded by release scripts or CI.
 
 ## 2. Let the first launch finish
 
@@ -56,11 +74,10 @@ installed system-wide.
 When preparation finishes, the local Web UI opens on `127.0.0.1`. A later
 launch reuses the prepared private runtime.
 
-![FrameMend Portable local Web UI after a successful fresh first launch](images/rc8/02-first-launch-local-ui.png)
+![Historical rc.8 FrameMend Portable local Web UI](images/rc8/02-first-launch-local-ui.png)
 
-*Figure 1 — After the fresh first-launch preparation completed, the FrameMend
-Portable Web UI opened locally at `127.0.0.1`. Later launches reuse the private
-runtime stored inside the extracted folder.*
+*Historical Figure 1 (rc.8) — This layout reference shows the local UI at
+`127.0.0.1`; it is not an RC.9 validation screenshot.*
 
 ## 3. Select the work and settings
 
@@ -80,25 +97,40 @@ The originals are never overwritten.
 ![Three benign test videos selected in the FrameMend batch list](images/rc8/03-batch-selection-controls.png)
 
 *Figure 2 — `Browse and add videos` accepts multiple files in one selection and
-can be used again to append more. This documentation run selected three
-locally generated test-pattern videos.*
+can be used again to append more. This documentation run used a
+locally generated, benign test set containing three test-pattern videos.*
 
 ## 4. Optional NVIDIA cleanup and upscaling
 
 The independent NVIDIA controls support:
 
-- **Cleanup:** Off by default, or same-resolution Denoise/Deblur;
-- **Strength:** Low by default, then Medium, High, or Ultra;
+- **Denoise:** independently Off by default, with Low (default), Medium, High,
+  or Ultra strength;
+- **Deblur:** independently Off by default, with its own Low (default), Medium,
+  High, or Ultra strength;
 - **Upscale:** Off by default;
 - **Target:** aspect-preserving FHD, QHD, UHD (default), or 1.5x–4x;
 - **NVIDIA quality:** Standard High (default), Standard Ultra, Clean-source
   High, or Clean-source Ultra; and
 - **Codec:** Auto (default), H.264, or HEVC.
 
-Cleanup runs before optional upscaling. When both are enabled, FrameMend makes
+Denoise and Deblur may be enabled separately or together. When both are
+selected, the advanced chain is:
+
+```text
+Denoise → Deblur → Upscale
+```
+
+That order is a FrameMend engineering inference, not an NVIDIA-prescribed
+two-cleanup order. Deblurring noisy input can amplify artifacts, so the UI
+warns about texture loss, halos, ringing, and overprocessing. FrameMend makes
 one final NVIDIA derivative and does not save a cleanup-only intermediate.
 When watermark removal is enabled, the native `*_clean` master is still
 published and retained.
+
+Turn **Remove watermarks** off to run Denoise-only, Deblur-only, both
+same-resolution cleanup effects, upscale-only, or a cleanup-plus-upscale chain
+directly on the unchanged source.
 
 Selecting cleanup or upscaling reveals an unchecked NVIDIA terms control.
 First use requires explicit acceptance of the NVIDIA Software License
@@ -106,11 +138,10 @@ Agreement, AI Product Terms, and Open Model License. Only then does FrameMend
 download and verify the pinned NVIDIA VFX runtime beneath `user_data`; the
 portable ZIP does not redistribute it.
 
-![Expanded NVIDIA cleanup and upscale controls with the terms box unchecked](images/rc8/04-nvidia-controls-and-terms.png)
+![Historical rc.8 NVIDIA controls](images/rc8/04-nvidia-controls-and-terms.png)
 
-*Figure 3 — Cleanup and upscaling are independent. Selecting either reveals
-the NVIDIA terms control, which remains unchecked until the user explicitly
-accepts it. The pinned runtime is downloaded only after that acceptance.*
+*Historical Figure 3 (rc.8) — The RC.9 UI adds independent Denoise and Deblur
+strengths. This older image is not proof that RC.9 passed validation.*
 
 ## 5. Start, monitor, or stop the batch
 
@@ -143,9 +174,10 @@ include:
 
 - watermark removal: `*_clean`;
 - direct Denoise or Deblur: `*_denoised` or `*_deblurred`;
+- direct Denoise plus Deblur: `*_denoised_deblurred`;
 - direct upscale: `*_upscaled`; and
-- all three stages: `*_clean_denoised_upscaled` or
-  `*_clean_deblurred_upscaled`.
+- watermark removal plus both cleanups and upscale:
+  `*_clean_denoised_deblurred_upscaled`.
 
 See the [detailed guide](../one-click-portable.md) for the exact naming matrix.
 
@@ -157,14 +189,21 @@ is no combined results ZIP.*
 
 ## 7. Recover interrupted work manually
 
-FrameMend writes an atomic `batch_state.json` after setup and every validated
-item or stage. On a later launch, **Recover interrupted batch** appears only
-when unfinished work is recoverable.
+The shared Web UI/CLI pipeline writes a schema-2 `batch_state.json` atomically
+after setup and every validated item or stage. On a later launch, **Recover
+interrupted batch** appears only when unfinished work is recoverable. A
+recoverable schema-1 manifest is migrated atomically in place without
+discarding completed outputs.
 
 - **Resume selected batch** restores the saved settings, revalidates existing
   files, and retries only pending or interrupted work.
 - **Dismiss** marks that recovery record abandoned without deleting sources,
   outputs, logs, or the manifest.
+
+Default Web batches keep `batch_state.json` in the displayed batch folder.
+CLI runs that reuse a chosen `--output-dir` keep separate manifests under
+`.framemend-batches\<batch-id>\batch_state.json`, so later runs cannot replace
+earlier recovery state.
 
 ![Recover interrupted batch panel with Resume and Dismiss controls](images/rc8/07-recovery-panel.png)
 
@@ -172,9 +211,19 @@ when unfinished work is recoverable.
 recoverable. Resume revalidates completed files and retries pending stages;
 Dismiss abandons the recovery record without deleting user files.*
 
-## Web UI versus command line
+## Web UI, command line, and Python
 
-The portable Gradio/Web UI is the primary and recommended Windows interface.
-FrameMend rc.8 does **not** provide a supported end-user video-processing CLI.
-Developers can run the source Gradio interface or call the Python API with an
-explicit output path; see the [developer guide](developer-guide.md).
+The portable Web UI remains the recommended graphical Windows interface.
+Portable CLI users run `framemend-cli.bat`; source users run `framemend` or
+`python -m framemend`. CLI outputs default to:
+
+```text
+<portable-folder>\user_data\cli_outputs\
+    processed_<timestamp>_<id>\
+```
+
+The Web UI, CLI, and supported Python API all use `framemend.pipeline`. RC.9
+is a clean namespace break with no `sorawm` import shim, `SoraWM` alias, or
+`SORAWM_*` fallback. See the [CLI reference](cli-reference.md) for every
+processing combination and the [developer guide](developer-guide.md) for the
+Python API.

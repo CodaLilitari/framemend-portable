@@ -5,12 +5,12 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from sorawm.configs import (
+from framemend.configs import (
     PHY_NET_CHECKPOINT_PATH,
     PHY_NET_CHECKPOINT_REMOTE_URL,
     PHY_NET_CHECKPOINT_SHA256,
 )
-from sorawm.utils.download_utils import ensure_model_downloaded
+from framemend.utils.download_utils import ensure_model_downloaded
 
 
 class ConvModule(nn.Module):

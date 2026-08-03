@@ -1,14 +1,23 @@
-# FrameMend Portable stable-release documentation gate
+# FrameMend Portable RC.9 documentation and release gate
 
 Complete this documentation pass after the feature set and Web UI layout are
 frozen, before promoting the Windows CUDA build from a prerelease.
 
-> **Current state:** v0.1.0-rc.8 was published as a prerelease on 2026-08-03.
-> The bounded RTX 5070 Ti processing and interrupted-batch recovery gates
-> passed. The final runtime code passed a fresh drive-root launch and benign
-> UI/documentation run; the clean tagged archive, checksum, tag provenance,
-> release assets, fork relationship, and six screenshots were then audited.
-> Promotion from prerelease to a stable release remains a separate gate.
+> **Current state:** RC.9 is a release target, not a completed release. The
+> planned tag is `windows-cuda-v0.1.0-rc.9`; the planned public files are
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
+> `.zip.sha256`. Do not mark this checklist complete, describe RC.9 as RTX
+> validated, or add direct asset links until the exact clean tagged commit,
+> archive, tests, hardware gate, and GitHub assets are verified.
+>
+> **Technical compliance warning:** unresolved detector-weight and PCM-weight
+> entries remain. This checklist is not legal advice. Acknowledgment does not
+> create permission, resolve a license, or make RC.9 fully license-cleared.
+
+**Maintained language documents:** [English](../README.md) ·
+[Русский](../README-ru.md) · [Українська](../README-uk.md) ·
+[Deutsch](../README-de.md) · [Chahta Anumpa](../README-cho.md) ·
+[中文](../README-zh.md)
 
 ## Naming, fork status, and attribution
 
@@ -31,26 +40,52 @@ frozen, before promoting the Windows CUDA build from a prerelease.
   `THIRD_PARTY_NOTICES.md`, and applicable complete third-party license texts.
 - Use `https://github.com/andreipemberton/framemend-portable` for current
   fork-owned repository links. Keep upstream and model URLs unchanged.
-- Preserve historical rc.1–rc.7 tag names and archive filenames. Add an rc.8
-  download link only after the matching release asset exists and is verified.
+- Preserve historical tag names and archive filenames. Add direct RC.9 asset
+  links only after the matching ZIP and SHA-256 exist and are independently
+  verified.
+
+## License and distribution boundary
+
+- Publish only the lean starter ZIP and its SHA-256. FullOffline is
+  developer-local tooling; CI and release scripts must refuse to upload it.
+- Retain the untouched upstream Apache-2.0 license and diff-derived
+  modification audit against the pinned fork base.
+- Include the complete Ultralytics AGPL-3.0 text and source location while
+  stating that detector-weight rights remain unresolved. AGPL distribution
+  compliance is not a detector-weight license.
+- Record LaMa/Big-LaMa and SpyNet/OpenMMLab code and weight provenance
+  separately. Never infer a model-weight license solely from a code license.
+- Record that the pinned PCM weight repository declares no license; mark it
+  unresolved, not Apache-2.0.
+- Audit [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and
+  [THIRD_PARTY_COMPONENTS.json](../THIRD_PARTY_COMPONENTS.json). Unknown
+  components may not remain silent.
+- Keep the technical-audit/not-legal-advice warning prominent in the Web UI,
+  CLI, Python API documentation, release notes, and all maintained READMEs.
 
 ## Audience and supported entry points
 
-Document these paths separately so users are never asked to infer that they
-behave the same way:
+Document these adapters over the shared `framemend.pipeline` service:
 
 1. **Portable Windows Gradio/Web UI** — the primary and recommended path for
    normal Windows users.
-2. **Source-run Gradio/Web UI** — intended for developers who install the
-   project from source.
-3. **Python API** — intended for developers and scripts.
-4. **Command line** — do not describe the current Python example as a finished
-   end-user CLI. Before release, either add and validate a real video CLI or
-   state clearly that one is not currently provided.
+2. **Portable CLI** — `framemend-cli.bat`, with full batch feature parity.
+3. **Source/installed CLI** — `framemend` or `python -m framemend`.
+4. **Source-run Gradio/Web UI** — `framemend web`; it prints the URL and opens
+   no browser unless `--open-browser` is supplied.
+5. **Supported Python batch API** — `framemend.pipeline`, intended for
+   developers and scripts.
 
-The user-facing guide should lead with the portable Gradio path. It must not
-require knowledge of Python, Git, FFmpeg, CUDA Toolkit installation, or
-ComfyUI.
+The old `sorawm` import, `SoraWM` alias, and `SORAWM_*` environment variables
+must fail or remain absent by design. Schema-1 recovery migration is data
+preservation, not legacy API compatibility.
+
+Link and validate [the CLI reference](cli-reference.md) and
+[the developer guide](developer-guide.md).
+
+The user-facing guide should lead with the portable Web UI while documenting
+the CLI as fully supported. Neither path should require knowledge of a system
+Python, Git, FFmpeg, CUDA Toolkit installation, or ComfyUI.
 
 ## Windows extraction guidance
 
@@ -58,8 +93,8 @@ Recommend fully extracting the ZIP directly beneath a local drive letter, for
 example:
 
 ```text
-C:\FrameMend-Portable\
-D:\FrameMend-Portable\
+C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\
+D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\
 ```
 
 Explain that users must not run the application from inside the ZIP. A short,
@@ -84,8 +119,8 @@ order:
 6. Selecting multiple videos with **Browse and add videos**, including
    Ctrl/Shift multi-select and adding another selection.
 7. Choosing a cleaning engine, output profile, language, independent NVIDIA
-   Cleanup and Upscale controls, cleanup strength, target, upscale model, and
-   output codec.
+   Denoise, Deblur, and Upscale controls, both cleanup strengths, target,
+   upscale model, the advanced overprocessing warning, and output codec.
 8. Any first-use model download and license-acceptance prompt. For either
    NVIDIA cleanup or upscaling, capture the unchecked-by-default acceptance
    control, links to all three NVIDIA terms, download progress, and ready
@@ -97,6 +132,9 @@ order:
     derivatives using the naming matrix below.
 13. The manual **Recover interrupted batch** panel, Resume, Dismiss, and the
     most common recovery/log messages.
+14. The portable CLI help, representative `process` command, default
+    `user_data\cli_outputs\processed_<timestamp>_<id>` directory, and
+    `recover`/`doctor`/`licenses` commands.
 
 Use only short, verified-benign, user-owned demonstration clips; do not fetch
 random public videos for documentation. Redact usernames, unrelated files,
@@ -123,11 +161,23 @@ reference:
   <repository>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\
   ```
 
-  If `SORAWM_DATA_DIR` is set, it instead uses:
+  If `FRAMEMEND_DATA_DIR` is set, it instead uses:
 
   ```text
-  <SORAWM_DATA_DIR>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\
+  <FRAMEMEND_DATA_DIR>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\
   ```
+
+- A portable or source CLI batch defaults to:
+
+  ```text
+  <data-root>\cli_outputs\processed_<timestamp>_<id>\
+  ```
+
+  `--output FILE` requires exactly one resolved input. `--output-dir DIR`
+  supports any batch size. Inputs from files and directories are deduplicated
+  and sorted deterministically; directory traversal is non-recursive unless
+  `--recursive` is supplied. Existing files and source files are never
+  overwritten; collisions receive numeric suffixes.
 
 - Normal completed masters retain the source container where possible and use
   `<original-name>_clean.<source-extension>`. Lossless masters use MKV.
@@ -137,11 +187,15 @@ reference:
   | --- | --- |
   | Watermark only | `*_clean` |
   | Direct Denoise / Deblur | `*_denoised` / `*_deblurred` |
+  | Direct Denoise + Deblur | `*_denoised_deblurred` |
   | Direct upscale | `*_upscaled` |
   | Direct cleanup + upscale | `*_denoised_upscaled` / `*_deblurred_upscaled` |
+  | Direct Denoise + Deblur + upscale | `*_denoised_deblurred_upscaled` |
   | Watermark + cleanup | `*_clean_denoised` / `*_clean_deblurred` |
+  | Watermark + Denoise + Deblur | `*_clean_denoised_deblurred` |
   | Watermark + upscale | `*_clean_upscaled` |
-  | All three | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
+  | Watermark + one cleanup + upscale | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
+  | All four | `*_clean_denoised_deblurred_upscaled` |
 
   When watermark removal is enabled, NVIDIA outputs never replace the native
   clean master. When cleanup is followed by upscaling, no cleanup-only
@@ -149,26 +203,26 @@ reference:
 - Document the aspect-preserving FHD/QHD/UHD and 1.5x/2x/3x/4x target choices,
   UHD default, 4x maximum, and Standard High (default), Standard Ultra,
   Clean-source High, and Clean-source Ultra model choices.
-- Document Cleanup Off (default), Denoise, and Deblur; Strength Low (default),
-  Medium, High, and Ultra; Upscale Off by default; and Codec Auto (default),
-  H.264, and HEVC.
+- Document Denoise and Deblur as independently Off by default, each with its
+  own Low (default), Medium, High, and Ultra strength; Upscale Off by default;
+  and Codec Auto (default), H.264, and HEVC. Selecting both cleanup effects
+  must show an advanced overprocessing warning.
 - Document that Auto uses H.264 only when both dimensions are at most 4096 and
   HEVC when either dimension is above 4096; explicit H.264 above 4096 fails
   preflight, and any dimension above 8192 is rejected. Document visible
   x264/x265 fallback reporting and HEVC `hvc1` tagging.
-- State the per-frame order as `decode → optional cleanup → optional upscale →
-  one final encode`, and state clearly that NVIDIA cleanup is
-  same-resolution.
+- State the per-frame order as `decode → optional Denoise → optional Deblur →
+  optional Upscale → one final encode`. State clearly that both cleanup
+  effects are same-resolution and that the Denoise-before-Deblur order is a
+  FrameMend engineering inference, not an NVIDIA-prescribed order.
 - State that the initial NVIDIA path supports SDR 8-bit sources and rejects
   HDR/10-bit input. Do not describe the per-frame API integration as temporal.
-- Explain atomic `batch_state.json`, exact-setting restoration, output
-  revalidation, pending-only retry, and Dismiss marking a batch abandoned
-  without deleting anything.
-- Python API callers choose the destination by passing `output_path`; the API
-  does not silently select the Gradio batch folder.
-- If a real CLI is added, document and test its default output directory,
-  `--output`/`--output-dir` behavior, collision handling, batch naming, and exit
-  codes before presenting it as supported.
+- Explain schema-2 atomic `batch_state.json`, schema-1 in-place migration,
+  exact-setting restoration, output revalidation, pending-only retry, and
+  Dismiss marking a batch abandoned without deleting anything.
+- Document CLI exit codes 0, 1, 2, and 130; explicit terms gates; collision
+  handling; recovery; and individual output publication. The CLI must never
+  import or initialize Gradio.
 
 ## Required validation before capturing screenshots
 
@@ -180,26 +234,29 @@ reference:
   advertised output path and filename.
 - Exercise no-watermark passthrough, one actual watermark removal, Stop current
   batch, and one optional-model first-use path.
-- **Completed 2026-08-03:** the bounded RTX 5070 Ti matrix passed Standard High
-  upscale-only; Denoise Low cleanup-only and chained; Deblur Low cleanup-only
-  and chained; Auto HEVC at 4128x1024; a three-video chained Gradio batch;
-  cancellation; exact CFR/frame/duration/aspect, color/chroma and metadata
-  signaling, bit-identical copied audio, visual inspection, worker exit, and
-  VRAM-release checks.
-- **Completed 2026-08-03:** three consecutive combined cleanup-plus-upscale
-  invocations avoided OOM and driver reset and retained 14.62 GiB of
-  driver-reported free VRAM after both effects loaded, exceeding the 1 GiB
-  gate. Chaining is therefore enabled in the rc.8 prerelease.
-- **Completed 2026-08-03:** after forced termination immediately after the
-  first clean manifest, manual resume retained the first validated output with
-  the same SHA-256 and retried only pending work. Cancellation left no output
-  or staging residue and the worker exited. Dismiss must continue to delete
+- Treat the 2026-08-03 rc.8 two-effect results as historical context only.
+  They do not satisfy the RC.9 three-effect gate.
+- Run three consecutive bounded RTX 5070 Ti
+  Denoise Low → Deblur Low → Standard High UHD invocations. Require at least
+  2 GiB driver-reported free VRAM headroom with all three effects loaded and no
+  OOM or driver reset.
+- Validate Denoise-only, Deblur-only, both cleanups without upscaling,
+  upscale-only, Auto HEVC above 4096, a three-video full-chain batch,
+  cancellation, exact CFR/frame/duration/aspect, color/chroma and metadata
+  signaling, audio sync, worker exit, VRAM return, and visual texture,
+  halo/ringing, tearing, and warping checks.
+- Force termination after a completed stage. Confirm schema-2 manual resume
+  retains validated outputs, retries only pending work, and migrates a
+  schema-1 fixture without deleting any output. Confirm Dismiss deletes
   nothing.
-- Inspect both portable archives and confirm that neither redistributes the
-  NVIDIA wheel, DLLs, or models. Confirm the installed package preserves its
-  embedded license files under `user_data`.
-- If a CLI is added, run its help, single-file, multi-file, explicit-output,
-  failure, and cancellation paths. Do not document untested commands.
+- Inspect the lean starter archive and confirm it excludes the NVIDIA wheel,
+  DLLs, models, `user_data`, and all FullOffline payloads. Confirm installed
+  NVIDIA files preserve embedded licenses under `user_data`.
+- Run all CLI help commands without model loading, downloads, CUDA
+  initialization, Gradio startup, or browser opening. Run single-file,
+  multi-file, directories with and without recursion, every stage combination,
+  explicit output, output directory, collision, partial failure, cancellation,
+  recovery, doctor, model status/install, and license inspection.
 - Retake screenshots after any UI wording, layout, filename, or output-folder
   change.
 
@@ -207,14 +264,15 @@ reference:
 
 - A short visual quick start linked near the top of `README.md`.
 - A detailed portable Windows guide linked from the release notes.
-- A separate developer page for source Gradio and the Python API or validated
-  CLI.
+- A separate [developer page](developer-guide.md) for source Web use and the
+  shared Python API, plus the [complete CLI reference](cli-reference.md).
 - Matching output-location and troubleshooting language in all maintained
   translations.
 - A final link and screenshot check against the published release assets.
-- **Completed 2026-08-03:** six genuine screenshots from the fresh drive-root
-  extraction document the local UI, multi-file selection, NVIDIA controls and
-  terms, active batch state, permanent individual outputs, and manual recovery.
-- **Completed 2026-08-03:** the named ZIP and `.sha256` assets were published
-  at tag `windows-cuda-v0.1.0-rc.8`; GitHub reports the expected asset digest,
-  and the repository remains a fork of `linkedlist771/SoraWatermarkCleaner`.
+- Existing `images/rc8/` screenshots are historical references only. Capture
+  RC.9 screenshots after UI freeze from a fresh drive-root extraction using
+  short, verified-benign, user-owned clips.
+- After all gates pass, verify that the exact RC.9 tag, ZIP, `.sha256`, commit,
+  GitHub digest, and fork relationship match. Only then replace
+  release-target wording with published-release wording and add direct asset
+  links.

@@ -3,7 +3,7 @@
 用于验证本地FFmpeg是否正确配置
 """
 
-from sorawm.utils.ffmpeg_utils import init_ffmpeg, check_ffmpeg_available
+from framemend.utils.ffmpeg_utils import check_ffmpeg_available, init_ffmpeg
 
 if __name__ == "__main__":
     print("=" * 70)

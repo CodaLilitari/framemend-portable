@@ -1,9 +1,10 @@
 """Durable state for resumable local Gradio video batches.
 
-The state file intentionally contains only JSON-compatible values.  It lives
-beside the batch outputs so a portable installation can be moved without a
-database, and every update is written through a same-directory temporary file
-before ``os.replace`` makes it visible.
+The state file intentionally contains only JSON-compatible values. It lives
+either beside a unique batch output set or below the chosen output directory's
+``.framemend-batches`` metadata tree, so a portable installation can be moved
+without a database. Every update is written through a same-directory temporary
+file before ``os.replace`` makes it visible.
 """
 
 from __future__ import annotations
@@ -19,7 +20,8 @@ from typing import Any
 from uuid import uuid4
 
 BATCH_STATE_FILENAME = "batch_state.json"
-BATCH_STATE_SCHEMA = 1
+BATCH_METADATA_DIRECTORY = ".framemend-batches"
+BATCH_STATE_SCHEMA = 2
 OUTPUT_VALIDATION_SCHEMA = 2
 _RECOVERABLE_STATES = frozenset({"running", "cancelled", "interrupted", "failed"})
 _TERMINAL_ITEM_STATES = frozenset({"complete", "skipped"})
@@ -226,21 +228,55 @@ def write_batch_state(path: Path, payload: dict[str, Any]) -> Path:
     return target
 
 
+def _migrate_schema_one(payload: dict[str, Any]) -> dict[str, Any]:
+    """Translate RC.8's exclusive cleanup setting to independent effects."""
+
+    migrated = deepcopy(payload)
+    settings = migrated.get("settings")
+    if not isinstance(settings, dict):
+        raise TypeError("Batch state is missing settings")
+
+    cleanup_mode = str(settings.pop("nvidia_cleanup", "off"))
+    cleanup_strength = str(settings.pop("nvidia_cleanup_strength", "low"))
+    if cleanup_mode not in {"off", "denoise", "deblur"}:
+        raise ValueError(
+            f"Unsupported schema-1 NVIDIA cleanup mode: {cleanup_mode!r}"
+        )
+    if cleanup_strength not in {"low", "medium", "high", "ultra"}:
+        raise ValueError(
+            "Unsupported schema-1 NVIDIA cleanup strength: "
+            f"{cleanup_strength!r}"
+        )
+
+    settings["nvidia_denoise_strength"] = (
+        cleanup_strength if cleanup_mode == "denoise" else None
+    )
+    settings["nvidia_deblur_strength"] = (
+        cleanup_strength if cleanup_mode == "deblur" else None
+    )
+    migrated["schema"] = BATCH_STATE_SCHEMA
+    return migrated
+
+
 def load_batch_state(path: Path) -> dict[str, Any]:
-    """Load and minimally validate a persisted state document."""
+    """Load state, atomically upgrading RC.8 schema-1 manifests in place."""
     target = Path(path).expanduser().resolve()
     payload = json.loads(target.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise TypeError("Batch state must be a JSON object")
-    if payload.get("schema") != BATCH_STATE_SCHEMA:
+    schema = payload.get("schema")
+    if schema not in {1, BATCH_STATE_SCHEMA}:
         raise ValueError(
-            f"Unsupported batch state schema: {payload.get('schema')!r}"
+            f"Unsupported batch state schema: {schema!r}"
         )
     if not isinstance(payload.get("settings"), dict):
         raise TypeError("Batch state is missing settings")
     items = payload.get("items")
     if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
         raise ValueError("Batch state is missing items")
+    if schema == 1:
+        payload = _migrate_schema_one(payload)
+        write_batch_state(target, payload)
     return payload
 
 
@@ -280,13 +316,20 @@ def set_stage_state(
     )
     if item is None:
         raise KeyError(f"Unknown recovery item index: {item_index}")
-    item[f"{stage}_state"] = str(state)
+    validation: dict[str, Any] | None = None
     if state == "complete":
         if output_path is None:
             raise ValueError("A completed stage requires an output path")
-        item[f"{stage}_validation"] = output_validation(output_path)
+        # Validate before publishing the terminal state in memory. If hashing
+        # or filesystem validation fails, the caller can persist the existing
+        # pending/running/failed state and recovery will still retry the stage.
+        validation = output_validation(output_path)
+
+    item[f"{stage}_state"] = str(state)
+    if state == "complete":
+        item[f"{stage}_validation"] = validation
         item[f"{stage}_last_error"] = None
-    elif state != "complete":
+    else:
         item[f"{stage}_validation"] = None
     if error:
         item[f"{stage}_last_error"] = str(error)
@@ -388,7 +431,18 @@ def list_recoverable_batches(output_root: Path) -> list[RecoverableBatch]:
     if not root.is_dir():
         return []
     batches: list[RecoverableBatch] = []
-    for manifest in root.glob(f"processed_*/{BATCH_STATE_FILENAME}"):
+    candidates = {
+        candidate.resolve()
+        for candidate in (
+            root / BATCH_STATE_FILENAME,
+            *root.glob(f"processed_*/{BATCH_STATE_FILENAME}"),
+            *root.glob(
+                f"**/{BATCH_METADATA_DIRECTORY}/*/{BATCH_STATE_FILENAME}"
+            ),
+        )
+        if candidate.is_file()
+    }
+    for manifest in candidates:
         try:
             payload = load_batch_state(manifest)
         except (

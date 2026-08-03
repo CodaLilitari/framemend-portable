@@ -35,9 +35,9 @@ from uuid import uuid4
 
 from loguru import logger
 
-from sorawm.configs import FFMPEG_DIR_PATH, ROOT
-from sorawm.core import AudioMergeError, SoraWM, _reserve_staging_path
-from sorawm.utils.ffmpeg_utils import (
+from framemend.configs import FFMPEG_DIR_PATH, ROOT
+from framemend.core import AudioMergeError, FrameMend, _reserve_staging_path
+from framemend.utils.ffmpeg_utils import (
     get_ffmpeg_executable,
     get_ffprobe_executable,
 )
@@ -54,6 +54,52 @@ NVIDIA_VFX_WHEEL_SHA256 = (
     "b6cfaff5f435ad18329a1e1c1ac3ceb36f2aa6cfb0774d271c0bcc3aeaf31c53"
 )
 NVIDIA_VFX_WHEEL_SIZE = 490_396_952
+NVIDIA_VFX_EMBEDDED_LICENSES = {
+    (
+        "nvidia_vfx-0.1.0.1.dist-info/licenses/packaging/"
+        "NVIDIA-Open-Model-License-Agreements-24-10-2025.pdf"
+    ): {
+        "size": 79_005,
+        "sha256": (
+            "4d2fb590aa9b30c47f2058bff17291df7fa2aa0c1bd775a20703da9bb267cfab"
+        ),
+    },
+    (
+        "nvidia_vfx-0.1.0.1.dist-info/licenses/packaging/"
+        "NVIDIA-Software-License-Agreement-2025.05.05.pdf"
+    ): {
+        "size": 186_823,
+        "sha256": (
+            "887d7381eed7cd2e6d9fbfa9c9bbda4e32df20bf506cff79dc5c8dae20ccc531"
+        ),
+    },
+    (
+        "nvidia_vfx-0.1.0.1.dist-info/licenses/packaging/"
+        "product-specific-terms-for-nvidia-ai-products-2025.05.05.pdf"
+    ): {
+        "size": 66_627,
+        "sha256": (
+            "5c755ab1145deb6ce422c2d376f4c3adb55da9f6f2492f35e6d4759e7e3e5499"
+        ),
+    },
+    (
+        "nvidia_vfx-0.1.0.1.dist-info/licenses/packaging/THIRD_PARTY.md"
+    ): {
+        "size": 13_449,
+        "sha256": (
+            "079c2cec811e34bbe321cd66578c7f1092c68550a5d0bfc5edd96f02e8fe68b8"
+        ),
+    },
+    (
+        "nvidia_vfx-0.1.0.1.dist-info/licenses/packaging/"
+        "ThirdPartyLicenses_VFX_SDK.txt"
+    ): {
+        "size": 1_383_377,
+        "sha256": (
+            "207b323c79c8d73a1570378597b77dd6ce15d05d0391d9c4d1aef628490bbe70"
+        ),
+    },
+}
 
 NVIDIA_TERMS = {
     "nvidia_software_license_agreement": {
@@ -82,8 +128,10 @@ NVIDIA_TERMS = {
 _USER_DATA_ROOT = ROOT / "user_data"
 _RUNTIME_ROOT = _USER_DATA_ROOT / "runtime" / "nvidia_vfx"
 _CACHE_ROOT = _USER_DATA_ROOT / "cache" / "nvidia-vfx"
-_ACCEPTANCE_FILENAME = ".sorawm-nvidia-terms.json"
-_EVENT_PREFIX = "SORAWM_EVENT "
+_ACCEPTANCE_FILENAME = ".framemend-nvidia-terms.json"
+_RUNTIME_INSTALL_PREFIX = ".framemend-nvidia-vfx-installing-"
+_WORKER_MANIFEST_PREFIX = ".framemend-nvidia-vfx-jobs-"
+_EVENT_PREFIX = "FRAMEMEND_EVENT "
 _WORKER_SILENCE_TIMEOUT_SECONDS = 600
 _WORKER_NO_PROGRESS_TIMEOUT_SECONDS = 600
 _RECOVERY_REMUX_TIMEOUT_SECONDS = 300
@@ -94,7 +142,6 @@ _VALID_TARGETS = frozenset(
 _VALID_QUALITIES = frozenset(
     {"high", "ultra", "high_bitrate_high", "high_bitrate_ultra"}
 )
-_VALID_CLEANUP_MODES = frozenset({"off", "denoise", "deblur"})
 _VALID_CLEANUP_STRENGTHS = frozenset(
     {"low", "medium", "high", "ultra"}
 )
@@ -246,21 +293,21 @@ class NvidiaVFXRuntimeStatus:
 
 
 @dataclass(frozen=True, slots=True)
-class NvidiaVSRJob:
+class NvidiaVFXJob:
     token: str
     input_path: Path
     output_path: Path
     target: str = "uhd"
     quality: str = "high"
-    cleanup_mode: str = "off"
-    cleanup_strength: str = "low"
+    denoise_strength: str | None = None
+    deblur_strength: str | None = None
     upscale_enabled: bool = True
     codec: str = "auto"
 
 
 @dataclass(frozen=True, slots=True)
-class NvidiaVSROutcome:
-    job: NvidiaVSRJob
+class NvidiaVFXOutcome:
+    job: NvidiaVFXJob
     output_path: Path | None = None
     error: str | None = None
     warning: str | None = None
@@ -272,20 +319,20 @@ class NvidiaVSROutcome:
 
 @dataclass(frozen=True, slots=True)
 class _PreparedNvidiaJob:
-    job: NvidiaVSRJob
+    job: NvidiaVFXJob
     source: VideoProbe
     stage_path: Path
     output_width: int
     output_height: int
     quality: str
-    cleanup_mode: str
-    cleanup_strength: str
+    denoise_strength: str | None
+    deblur_strength: str | None
     upscale_enabled: bool
     codec: str
     warning: str | None = None
 
 
-NvidiaVSREventCallback = Callable[[dict[str, object]], None]
+NvidiaVFXEventCallback = Callable[[dict[str, object]], None]
 NvidiaVFXProgressCallback = Callable[[dict[str, object]], None]
 
 
@@ -311,22 +358,18 @@ def _normalize_quality(quality: str) -> str:
     return normalized
 
 
-def _normalize_cleanup_mode(mode: str) -> str:
-    normalized = str(mode).strip().casefold().replace("-", "_")
-    if normalized not in _VALID_CLEANUP_MODES:
-        choices = ", ".join(sorted(_VALID_CLEANUP_MODES))
-        raise NvidiaVSRError(
-            f"Unknown NVIDIA cleanup mode {mode!r}; choose one of {choices}"
-        )
-    return normalized
-
-
-def _normalize_cleanup_strength(strength: str) -> str:
+def _normalize_cleanup_strength(
+    strength: str | None,
+    *,
+    effect: str,
+) -> str | None:
+    if strength is None:
+        return None
     normalized = str(strength).strip().casefold().replace("-", "_")
     if normalized not in _VALID_CLEANUP_STRENGTHS:
         choices = ", ".join(sorted(_VALID_CLEANUP_STRENGTHS))
         raise NvidiaVSRError(
-            "Unknown NVIDIA cleanup strength "
+            f"Unknown NVIDIA {effect} strength "
             f"{strength!r}; choose one of {choices}"
         )
     return normalized
@@ -578,17 +621,25 @@ def target_dimensions(
     return output_width, output_height, actual_scale
 
 
-def nvidia_vsr_candidate(
+def nvidia_vfx_candidate(
     path: Path,
     target: str = "uhd",
     *,
     upscale_enabled: bool = True,
-    cleanup_mode: str = "off",
+    denoise_strength: str | None = None,
+    deblur_strength: str | None = None,
     cancel_event: threading.Event | None = None,
 ) -> tuple[bool, VideoProbe]:
     """Return whether this input can run the selected NVIDIA operation(s)."""
     details = probe_video(path, cancel_event=cancel_event)
-    normalized_cleanup = _normalize_cleanup_mode(cleanup_mode)
+    normalized_denoise = _normalize_cleanup_strength(
+        denoise_strength,
+        effect="denoise",
+    )
+    normalized_deblur = _normalize_cleanup_strength(
+        deblur_strength,
+        effect="deblur",
+    )
     if upscale_enabled:
         output_width, output_height, _ = target_dimensions(details, target)
         upscale_is_useful = (
@@ -596,7 +647,11 @@ def nvidia_vsr_candidate(
         )
     else:
         upscale_is_useful = False
-    useful_operation = upscale_is_useful or normalized_cleanup != "off"
+    useful_operation = (
+        upscale_is_useful
+        or normalized_denoise is not None
+        or normalized_deblur is not None
+    )
     return (
         details.is_sdr_8bit
         and not details.probable_vfr
@@ -608,10 +663,14 @@ def nvidia_vsr_candidate(
 
 def _acceptance_payload() -> dict[str, object]:
     return {
-        "schema": 1,
+        "schema": 2,
         "package": "nvidia-vfx",
         "package_version": NVIDIA_VFX_VERSION,
         "wheel_sha256": NVIDIA_VFX_WHEEL_SHA256,
+        "embedded_licenses": {
+            path: dict(metadata)
+            for path, metadata in NVIDIA_VFX_EMBEDDED_LICENSES.items()
+        },
         "terms": NVIDIA_TERMS,
     }
 
@@ -631,7 +690,14 @@ def _terms_are_current(payload: dict[str, object] | None) -> bool:
     expected = _acceptance_payload()
     if not all(
         payload.get(key) == expected[key]
-        for key in ("schema", "package", "package_version", "wheel_sha256", "terms")
+        for key in (
+            "schema",
+            "package",
+            "package_version",
+            "wheel_sha256",
+            "embedded_licenses",
+            "terms",
+        )
     ):
         return False
     accepted_at = payload.get("accepted_at_utc")
@@ -654,6 +720,42 @@ def _installed_version(runtime_root: Path) -> str | None:
     except (OSError, ValueError):
         return None
     return None
+
+
+def _verify_embedded_licenses(runtime_root: Path) -> tuple[bool, str]:
+    """Verify every license file embedded in the exact pinned NVIDIA wheel."""
+    for relative_path, expected in NVIDIA_VFX_EMBEDDED_LICENSES.items():
+        license_path = runtime_root.joinpath(*relative_path.split("/"))
+        if not license_path.is_file():
+            return (
+                False,
+                (
+                    "NVIDIA VFX runtime is missing its embedded license file "
+                    f"{relative_path}"
+                ),
+            )
+        try:
+            digest, size = _sha256_and_size(license_path)
+        except OSError as exc:
+            return (
+                False,
+                (
+                    "NVIDIA VFX embedded license file could not be read "
+                    f"({relative_path}): {exc}"
+                ),
+            )
+        if (
+            size != expected["size"]
+            or digest.casefold() != str(expected["sha256"]).casefold()
+        ):
+            return (
+                False,
+                (
+                    "NVIDIA VFX embedded license file does not match the "
+                    f"pinned wheel ({relative_path})"
+                ),
+            )
+    return True, "NVIDIA VFX embedded license files match the pinned wheel"
 
 
 def inspect_nvidia_vfx_runtime() -> NvidiaVFXRuntimeStatus:
@@ -682,6 +784,15 @@ def inspect_nvidia_vfx_runtime() -> NvidiaVFXRuntimeStatus:
             ),
             runtime_root=runtime_root,
             installed_version=version,
+        )
+    licenses_valid, license_reason = _verify_embedded_licenses(runtime_root)
+    if not licenses_valid:
+        return NvidiaVFXRuntimeStatus(
+            ready=False,
+            reason=license_reason,
+            runtime_root=runtime_root,
+            installed_version=version,
+            terms_current=False,
         )
     terms_current = _terms_are_current(_read_acceptance(runtime_root))
     if not terms_current:
@@ -1058,7 +1169,7 @@ def _verify_runtime_import(
         "version=next((d.version for d in m.distributions(path=[root]) "
         "if (d.metadata.get('Name') or '').lower().replace('_','-')"
         "=='nvidia-vfx'),None);"
-        "print('SORAWM_RUNTIME '+json.dumps({'version':version,"
+        "print('FRAMEMEND_RUNTIME '+json.dumps({'version':version,"
         "'api':VideoSuperRes.__name__,'qualities':qualities}))"
     )
     result = _run_cancelable(
@@ -1068,9 +1179,9 @@ def _verify_runtime_import(
     )
     marker = next(
         (
-            line.removeprefix("SORAWM_RUNTIME ")
+            line.removeprefix("FRAMEMEND_RUNTIME ")
             for line in result.stdout.splitlines()
-            if line.startswith("SORAWM_RUNTIME ")
+            if line.startswith("FRAMEMEND_RUNTIME ")
         ),
         None,
     )
@@ -1093,6 +1204,11 @@ def _verify_runtime_import(
 
 
 def _write_acceptance(runtime_root: Path) -> None:
+    licenses_valid, license_reason = _verify_embedded_licenses(runtime_root)
+    if not licenses_valid:
+        raise NvidiaVSRError(
+            "Cannot record NVIDIA terms acceptance: " + license_reason
+        )
     payload = {
         **_acceptance_payload(),
         "accepted_at_utc": datetime.now(UTC).isoformat(),
@@ -1154,7 +1270,7 @@ def prepare_nvidia_vfx_runtime(
     runtime_parent = current.runtime_root.parent
     runtime_parent.mkdir(parents=True, exist_ok=True)
     temporary = runtime_parent / (
-        f".nvidia_vfx.installing-{uuid4().hex[:10]}"
+        f"{_RUNTIME_INSTALL_PREFIX}{uuid4().hex[:10]}"
     )
     temporary.mkdir()
     try:
@@ -1207,7 +1323,7 @@ def prepare_nvidia_vfx_runtime(
 
 def _validate_source(
     source: VideoProbe,
-    job: NvidiaVSRJob,
+    job: NvidiaVFXJob,
 ) -> tuple[int, int, bool, str | None]:
     if source.probable_vfr:
         raise NvidiaVSRError(
@@ -1230,20 +1346,30 @@ def _validate_source(
             f"({source.sample_aspect_ratio}). This first NVIDIA VSR "
             "integration accepts square-pixel video only."
         )
-    cleanup_mode = _normalize_cleanup_mode(job.cleanup_mode)
-    _normalize_cleanup_strength(job.cleanup_strength)
+    denoise_strength = _normalize_cleanup_strength(
+        job.denoise_strength,
+        effect="denoise",
+    )
+    deblur_strength = _normalize_cleanup_strength(
+        job.deblur_strength,
+        effect="deblur",
+    )
     if not isinstance(job.upscale_enabled, bool):
         raise NvidiaVSRError("NVIDIA upscale_enabled must be true or false")
-    if cleanup_mode == "off" and not job.upscale_enabled:
+    cleanup_enabled = (
+        denoise_strength is not None or deblur_strength is not None
+    )
+    if not cleanup_enabled and not job.upscale_enabled:
         raise NvidiaVSRError(
-            "Enable NVIDIA cleanup, upscaling, or both before processing"
+            "Enable NVIDIA denoise, deblur, upscaling, or a combination "
+            "before processing"
         )
     effective_upscale = job.upscale_enabled
     warning: str | None = None
     if effective_upscale:
         output_width, output_height, _ = target_dimensions(source, job.target)
         if output_width <= source.width and output_height <= source.height:
-            if cleanup_mode == "off":
+            if not cleanup_enabled:
                 raise NvidiaVSRError(
                     f"{job.input_path.name} is already "
                     f"{source.width}x{source.height}; target {job.target!r} "
@@ -1431,7 +1557,7 @@ def _promote_with_source_streams(
     cancel_event: threading.Event | None = None,
 ) -> str | None:
     try:
-        return SoraWM.merge_audio_track(
+        return FrameMend.merge_audio_track(
             source_path,
             stage_path,
             final_path,
@@ -1527,16 +1653,16 @@ def _worker_environment(runtime_root: Path) -> dict[str, str]:
     )
     # The worker also receives an explicit path argument; this ensures native
     # dependency lookup sees the private runtime from process start.
-    environment["SORAWM_NVIDIA_VFX_RUNTIME"] = str(runtime_root)
+    environment["FRAMEMEND_NVIDIA_VFX_RUNTIME"] = str(runtime_root)
     return environment
 
 
-def _run_nvidia_vsr_batch_impl(
-    jobs: Sequence[NvidiaVSRJob],
+def _run_nvidia_vfx_batch_impl(
+    jobs: Sequence[NvidiaVFXJob],
     *,
-    event_callback: NvidiaVSREventCallback | None = None,
+    event_callback: NvidiaVFXEventCallback | None = None,
     cancel_event: threading.Event | None = None,
-) -> Iterator[NvidiaVSROutcome]:
+) -> Iterator[NvidiaVFXOutcome]:
     if not jobs:
         return
     if cancel_event is not None and cancel_event.is_set():
@@ -1551,17 +1677,21 @@ def _run_nvidia_vsr_batch_impl(
         raise NvidiaVSRError(f"NVIDIA VSR worker is missing: {worker_script}")
 
     prepared: list[_PreparedNvidiaJob] = []
-    preparation_failures: list[NvidiaVSROutcome] = []
+    preparation_failures: list[NvidiaVFXOutcome] = []
     for job in jobs:
         try:
             if job.input_path.resolve() == job.output_path.resolve():
                 raise NvidiaVSRError(
-                    "NVIDIA VSR output must be separate from the cleaned input"
+                    "NVIDIA VFX output must be separate from the input"
                 )
             quality = _normalize_quality(job.quality)
-            cleanup_mode = _normalize_cleanup_mode(job.cleanup_mode)
-            cleanup_strength = _normalize_cleanup_strength(
-                job.cleanup_strength
+            denoise_strength = _normalize_cleanup_strength(
+                job.denoise_strength,
+                effect="denoise",
+            )
+            deblur_strength = _normalize_cleanup_strength(
+                job.deblur_strength,
+                effect="deblur",
             )
             source = probe_video(
                 job.input_path,
@@ -1592,8 +1722,8 @@ def _run_nvidia_vsr_batch_impl(
                     output_width=output_width,
                     output_height=output_height,
                     quality=quality,
-                    cleanup_mode=cleanup_mode,
-                    cleanup_strength=cleanup_strength,
+                    denoise_strength=denoise_strength,
+                    deblur_strength=deblur_strength,
                     upscale_enabled=effective_upscale,
                     codec=codec,
                     warning=preparation_warning,
@@ -1601,19 +1731,19 @@ def _run_nvidia_vsr_batch_impl(
             )
         except Exception as exc:  # noqa: BLE001 - one bad item must not stop batch
             preparation_failures.append(
-                NvidiaVSROutcome(job=job, error=str(exc))
+                NvidiaVFXOutcome(job=job, error=str(exc))
             )
     if not prepared:
         yield from preparation_failures
         return
 
     manifest_path = prepared[0].job.output_path.parent / (
-        f".nvidia-vsr-jobs-{uuid4().hex[:10]}.json"
+        f"{_WORKER_MANIFEST_PREFIX}{uuid4().hex[:10]}.json"
     )
     manifest_temp = manifest_path.with_suffix(".json.tmp")
     try:
         manifest = {
-            "schema": 2,
+            "schema": 3,
             "jobs": [
                 {
                     "token": item.job.token,
@@ -1626,8 +1756,8 @@ def _run_nvidia_vsr_batch_impl(
                     "fps": item.source.fps,
                     "frames": item.source.frames,
                     "quality": item.quality,
-                    "cleanup_mode": item.cleanup_mode,
-                    "cleanup_strength": item.cleanup_strength,
+                    "denoise_strength": item.denoise_strength,
+                    "deblur_strength": item.deblur_strength,
                     "upscale_enabled": item.upscale_enabled,
                     "codec": item.codec,
                     "color_transfer": item.source.color_transfer,
@@ -1731,12 +1861,12 @@ def _run_nvidia_vsr_batch_impl(
 
         event_reader = threading.Thread(
             target=read_events,
-            name="nvidia-vsr-event-reader",
+            name="framemend-nvidia-vfx-event-reader",
             daemon=True,
         )
         log_reader = threading.Thread(
             target=read_logs,
-            name="nvidia-vsr-log-reader",
+            name="framemend-nvidia-vfx-log-reader",
             daemon=True,
         )
         event_reader.start()
@@ -1874,7 +2004,7 @@ def _run_nvidia_vsr_batch_impl(
                 handled.add(token)
                 with suppress(OSError):
                     stage_path.unlink()
-                yield NvidiaVSROutcome(
+                yield NvidiaVFXOutcome(
                     job=job,
                     error=str(
                         event.get("error") or "NVIDIA VSR item failed"
@@ -1887,7 +2017,7 @@ def _run_nvidia_vsr_batch_impl(
             handled.add(token)
             try:
                 worker_frames = int(event["frames"])
-                validation_started = time.monotonic()
+                validation_started = time.perf_counter()
                 stage = _validate_processed_video(
                     source,
                     stage_path,
@@ -1897,16 +2027,16 @@ def _run_nvidia_vsr_batch_impl(
                     expected_codec=item.codec,
                     cancel_event=cancel_event,
                 )
-                validation_seconds = time.monotonic() - validation_started
-                remux_started = time.monotonic()
+                validation_seconds = time.perf_counter() - validation_started
+                remux_started = time.perf_counter()
                 remux_warning = _promote_with_source_streams(
                     job.input_path,
                     stage_path,
                     job.output_path,
                     cancel_event=cancel_event,
                 )
-                remux_seconds = time.monotonic() - remux_started
-                final_validation_started = time.monotonic()
+                remux_seconds = time.perf_counter() - remux_started
+                final_validation_started = time.perf_counter()
                 validation_warning = _validate_final_video(
                     source,
                     stage,
@@ -1914,7 +2044,7 @@ def _run_nvidia_vsr_batch_impl(
                     cancel_event=cancel_event,
                 )
                 final_validation_seconds = (
-                    time.monotonic() - final_validation_started
+                    time.perf_counter() - final_validation_started
                 )
                 warning = "; ".join(
                     message
@@ -1975,7 +2105,7 @@ def _run_nvidia_vsr_batch_impl(
                             "gpu": event.get("gpu", {}),
                         }
                     )
-                yield NvidiaVSROutcome(
+                yield NvidiaVFXOutcome(
                     job=job,
                     output_path=job.output_path,
                     warning=warning,
@@ -1985,7 +2115,7 @@ def _run_nvidia_vsr_batch_impl(
                     stage_path.unlink()
                 with suppress(OSError):
                     job.output_path.unlink()
-                yield NvidiaVSROutcome(job=job, error=str(exc))
+                yield NvidiaVFXOutcome(job=job, error=str(exc))
 
         return_code = process.wait(timeout=30)
         event_reader.join(timeout=1)
@@ -2012,7 +2142,7 @@ def _run_nvidia_vsr_batch_impl(
                 continue
             with suppress(OSError):
                 item.stage_path.unlink()
-            yield NvidiaVSROutcome(
+            yield NvidiaVFXOutcome(
                 job=item.job,
                 error=(
                     fatal_error
@@ -2031,16 +2161,16 @@ def _run_nvidia_vsr_batch_impl(
                 item.stage_path.unlink()
 
 
-def run_nvidia_vsr_batch(
-    jobs: Sequence[NvidiaVSRJob],
+def run_nvidia_vfx_batch(
+    jobs: Sequence[NvidiaVFXJob],
     *,
-    event_callback: NvidiaVSREventCallback | None = None,
+    event_callback: NvidiaVFXEventCallback | None = None,
     cancel_event: threading.Event | None = None,
-) -> Iterator[NvidiaVSROutcome]:
+) -> Iterator[NvidiaVFXOutcome]:
     """Run a private worker and convert batch failures into per-item outcomes."""
     handled: set[str] = set()
     try:
-        for outcome in _run_nvidia_vsr_batch_impl(
+        for outcome in _run_nvidia_vfx_batch_impl(
             jobs,
             event_callback=event_callback,
             cancel_event=cancel_event,
@@ -2050,4 +2180,4 @@ def run_nvidia_vsr_batch(
     except Exception as exc:  # noqa: BLE001 - convert controller fault per item
         for job in jobs:
             if job.token not in handled:
-                yield NvidiaVSROutcome(job=job, error=str(exc))
+                yield NvidiaVFXOutcome(job=job, error=str(exc))

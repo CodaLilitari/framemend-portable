@@ -9,8 +9,8 @@ _YOLO_CONFIG_ROOT = (
 (_YOLO_CONFIG_ROOT / "Ultralytics").mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("YOLO_CONFIG_DIR", str(_YOLO_CONFIG_ROOT))
 
-from sorawm.core import _create_cleaner
-from sorawm.schemas import CleanerType
+from framemend.core import _create_cleaner
+from framemend.schemas import CleanerType
 
 
 class CleanerFactoryTests(unittest.TestCase):
@@ -23,14 +23,14 @@ class CleanerFactoryTests(unittest.TestCase):
         diffueraser.config.mask_padding = 8
 
         with (
-            patch("sorawm.core.WaterMarkCleaner", return_value=lama) as lama_cls,
-            patch("sorawm.core.E2FGVIHQCleaner", return_value=e2fgvi) as e2_cls,
+            patch("framemend.core.WaterMarkCleaner", return_value=lama) as lama_cls,
+            patch("framemend.core.E2FGVIHQCleaner", return_value=e2fgvi) as e2_cls,
             patch(
-                "sorawm.cleaner.propainter_cleaner.ProPainterCleaner",
+                "framemend.cleaner.propainter_cleaner.ProPainterCleaner",
                 return_value=propainter,
             ) as propainter_cls,
             patch(
-                "sorawm.cleaner.diffueraser_cleaner.DiffuEraserCleaner",
+                "framemend.cleaner.diffueraser_cleaner.DiffuEraserCleaner",
                 return_value=diffueraser,
             ) as diffueraser_cls,
         ):

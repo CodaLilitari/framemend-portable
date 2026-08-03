@@ -197,7 +197,7 @@ class _GpuTelemetryThread(threading.Thread):
         *,
         interval_seconds: float,
     ):
-        super().__init__(name="sorawm-gpu-telemetry", daemon=True)
+        super().__init__(name="framemend-gpu-telemetry", daemon=True)
         self._owner = owner
         self._interval_seconds = max(float(interval_seconds), 0.05)
         self._stop_event = threading.Event()
@@ -686,13 +686,13 @@ def start_run_diagnostics(
         if _ACTIVE_RUN is not None and not _ACTIVE_RUN._closed:
             return _ACTIVE_RUN
         if data_root is None:
-            configured = os.environ.get("SORAWM_DATA_DIR")
+            configured = os.environ.get("FRAMEMEND_DATA_DIR")
             data_root = (
                 Path(configured) if configured else Path(__file__).resolve().parents[1]
             )
         if telemetry_interval is None:
             configured_interval = os.environ.get(
-                "SORAWM_GPU_TELEMETRY_SECONDS",
+                "FRAMEMEND_GPU_TELEMETRY_SECONDS",
                 str(_DEFAULT_TELEMETRY_SECONDS),
             )
             try:

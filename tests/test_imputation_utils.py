@@ -1,6 +1,6 @@
 import unittest
 
-from sorawm.utils.imputation_utils import (
+from framemend.utils.imputation_utils import (
     find_2d_data_bkps,
     get_interval_average_bbox,
 )

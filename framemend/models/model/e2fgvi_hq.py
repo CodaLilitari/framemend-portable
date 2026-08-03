@@ -6,15 +6,15 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from sorawm.models.model.modules.feat_prop import (
+from framemend.models.model.modules.feat_prop import (
     BidirectionalPropagation,
     SecondOrderDeformableAlignment,
 )
 
-# from sorawm.models.sorawm.models.model.modules.flow_comp import SPyNet
-from sorawm.models.model.modules.flow_comp import SPyNet
-from sorawm.models.model.modules.spectral_norm import spectral_norm as _spectral_norm
-from sorawm.models.model.modules.tfocal_transformer_hq import (
+# from framemend.models.framemend.models.model.modules.flow_comp import SPyNet
+from framemend.models.model.modules.flow_comp import SPyNet
+from framemend.models.model.modules.spectral_norm import spectral_norm as _spectral_norm
+from framemend.models.model.modules.tfocal_transformer_hq import (
     SoftComp,
     SoftSplit,
     TemporalFocalTransformerBlock,

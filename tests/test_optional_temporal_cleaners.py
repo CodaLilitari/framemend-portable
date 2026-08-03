@@ -6,13 +6,13 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import torch
 
-from sorawm.cleaner import optional_runtime
-from sorawm.cleaner.diffueraser_cleaner import (
+from framemend.cleaner import optional_runtime
+from framemend.cleaner.diffueraser_cleaner import (
     DiffuEraserCleaner,
     DiffuEraserConfig,
 )
-from sorawm.cleaner.optional_temporal import OptionalBackendError
-from sorawm.cleaner.propainter_cleaner import (
+from framemend.cleaner.optional_temporal import OptionalBackendError
+from framemend.cleaner.propainter_cleaner import (
     ProPainterCleaner,
     ProPainterConfig,
 )

@@ -1,7 +1,7 @@
 import unittest
 
-from sorawm.schemas import MaskCoverage
-from sorawm.utils.temporal_bbox_utils import (
+from framemend.schemas import MaskCoverage
+from framemend.utils.temporal_bbox_utils import (
     get_extra_mask_padding,
     get_mask_coverage_policy,
     stabilize_bboxes,

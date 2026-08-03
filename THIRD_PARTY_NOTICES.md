@@ -15,10 +15,18 @@ carry the corresponding complete license texts. The links below identify the
 upstream terms; a notice or SPDX identifier alone is not a substitute where a
 license requires its text to accompany redistribution.
 
-The portable archive carries the applicable complete texts under `licenses/`;
-the complete Apache License 2.0 text is also present as the root `LICENSE`.
-When an optional model pack is installed, its verification marker also tracks
-copies placed in that pack's own `licenses/` directory.
+The public portable asset is the lean starter ZIP. It carries the applicable
+complete texts under `licenses/`; the complete Apache License 2.0 text is also
+present as the root `LICENSE`. A machine-readable technical inventory is
+included as [`THIRD_PARTY_COMPONENTS.json`](THIRD_PARTY_COMPONENTS.json), and
+retained documentation assets are recorded in
+[`ASSET_PROVENANCE.json`](ASSET_PROVENANCE.json). When an optional model pack
+is installed, its verification marker also tracks copies placed in that pack's
+own `licenses/` directory.
+
+Several entries below are deliberately marked **unresolved**. A warning or
+acknowledgment makes that uncertainty visible; it does not create a license or
+grant permission. The release must not be described as legally cleared.
 
 ## Original SoraWatermarkCleaner
 
@@ -66,6 +74,8 @@ on-demand weight files:
 - License:
   [S-Lab License 1.0](https://github.com/sczhou/ProPainter/blob/main/LICENSE),
   non-commercial
+- Complete license text:
+  [`licenses/ProPainter-S-Lab-1.0.txt`](licenses/ProPainter-S-Lab-1.0.txt)
 - Optional download: approximately 0.19 GiB, including the pinned portable
   adapter source
 
@@ -80,27 +90,37 @@ content-addressed model artifacts:
 
 - Project: [lixiaowen-xw/DiffuEraser](https://github.com/lixiaowen-xw/DiffuEraser)
 - DiffuEraser code and primary weights:
-  [Apache-2.0](https://github.com/lixiaowen-xw/DiffuEraser/blob/master/LICENSE)
+  [Apache-2.0 at pinned revision `ad510dc`](https://github.com/lixiaowen-xw/DiffuEraser/blob/ad510dca07fa8e155d4bd8d002085bb8ec8f60e5/LICENSE);
+  complete Apache-2.0 text is the root [`LICENSE`](LICENSE)
 - Portable adapter source:
   [smthemex/ComfyUI_DiffuEraser](https://github.com/smthemex/ComfyUI_DiffuEraser),
   pinned at commit `c8461876ad092206ccb1f951bb2ef5820ad7028f`;
   [MIT](https://github.com/smthemex/ComfyUI_DiffuEraser/blob/c8461876ad092206ccb1f951bb2ef5820ad7028f/LICENSE)
 - Stable Diffusion 1.5 components:
-  [CreativeML Open RAIL-M](https://github.com/CompVis/stable-diffusion/blob/main/LICENSE)
+  [CreativeML Open RAIL-M](https://github.com/CompVis/stable-diffusion/blob/main/LICENSE);
+  complete text:
+  [`licenses/Stable-Diffusion-CreativeML-OpenRAIL-M.txt`](licenses/Stable-Diffusion-CreativeML-OpenRAIL-M.txt)
 - Stable Diffusion VAE:
-  [MIT](https://huggingface.co/stabilityai/sd-vae-ft-mse)
-- Phased Consistency Model component:
-  [Apache-2.0](https://github.com/G-U-N/Phased-Consistency-Model/blob/master/LICENSE)
+  [MIT](https://huggingface.co/stabilityai/sd-vae-ft-mse);
+  complete text:
+  [`licenses/SD-VAE-ft-MSE-MIT.txt`](licenses/SD-VAE-ft-MSE-MIT.txt)
+- PCM SD1.5 two-step LoRA weight:
+  **unresolved**. The exact pinned
+  [`wangfuyun/PCM_Weights` revision](https://huggingface.co/wangfuyun/PCM_Weights/tree/39560fead4ce00f94db3cb8e93dd8fba90ec0be6)
+  publishes no license declaration. The Apache-2.0 license of the separate
+  Phased-Consistency-Model source repository must not be represented as the
+  license of this downloaded weight.
 - Additional DiffuEraser download: approximately 8.86 GiB; approximately
   9.05 GiB total with its required ProPainter pack
 
 DiffuEraser uses ProPainter as its temporal prior, so the ProPainter
-non-commercial restriction applies to the combined path even though the
-DiffuEraser components themselves use other licenses. Model files are omitted
-from the starter ZIP, downloaded only after explicit acceptance, and verified
-by exact size and SHA-256. The adapter remains experimental and requires
-broader content validation; inclusion of notices is not a quality
-certification.
+non-commercial restriction applies to the combined path. Model files are
+omitted from the starter ZIP, downloaded only after explicit non-commercial
+acceptance **and** acknowledgment of the unresolved PCM-weight entry, and
+verified by exact size and SHA-256. The acknowledgment is not a permission
+grant. FrameMend extracts an exact inference-file allowlist from the verified
+adapter archive rather than installing its ComfyUI nodes, examples, demos,
+training files, or media.
 
 ## NVIDIA Video Effects cleanup and Video Super Resolution
 
@@ -128,12 +148,13 @@ the first download or use and records the accepted package and terms versions
 under `user_data`. A changed package or terms version requires acceptance
 again.
 
-Neither the lean starter ZIP nor the FullOffline ZIP redistributes the NVIDIA
-wheel, DLLs, or models. A user-initiated first-use installer downloads the
-pinned official wheel into `user_data`, verifies its exact size and SHA-256,
-and preserves the package's embedded `.dist-info/licenses` files. Distributors
-must not add those NVIDIA artifacts to a release without independently
-satisfying NVIDIA's redistribution requirements.
+The lean starter ZIP does not redistribute the NVIDIA wheel, DLLs, or models.
+A user-initiated first-use installer downloads the pinned official wheel into
+`user_data`, verifies its exact size and SHA-256, and preserves the package's
+embedded `.dist-info/licenses` files. FullOffline is a developer-local staging
+mode and cannot create a release archive. Distributors must not add NVIDIA
+artifacts to a release without independently satisfying NVIDIA's
+redistribution requirements.
 
 Cleanup and upscaling are independent, optional controls. NVIDIA cleanup is
 same-resolution and executes before optional upscaling. When both are selected,
@@ -165,35 +186,69 @@ optional compatible runtime.
 
 ## LaMa / IOPaint model integration
 
+- LaMa source: [advimman/lama](https://github.com/advimman/lama),
+  Apache-2.0; complete text: root [`LICENSE`](LICENSE)
 - IOPaint project: [Sanster/IOPaint](https://github.com/Sanster/IOPaint)
 - Big LaMa model host: [Sanster/models](https://github.com/Sanster/models)
 
 The focused LaMa runtime path is based on the LaMa integration previously
-vendored from IOPaint. Upstream notices and model terms continue to apply.
+vendored from IOPaint. The LaMa architecture source is Apache-2.0. The current
+`big-lama.pt` host does not provide a model-specific license, so checkpoint
+rights are **unresolved** and require explicit acknowledgment before use. The
+Apache-declared `smartywu/big-lama` mirror is only a future replacement
+candidate until byte-level or regression equivalence is established.
+
+## OpenMMLab/MMEditing SPyNet
+
+E2FGVI-HQ uses a focused SPyNet implementation and the official
+`spynet_20210409-c6c1bd09.pth` checkpoint hosted by OpenMMLab:
+
+- Project: [open-mmlab/mmagic](https://github.com/open-mmlab/mmagic)
+- Source license: Apache-2.0; complete text: root [`LICENSE`](LICENSE)
+- Checkpoint:
+  [OpenMMLab BasicVSR model host](https://download.openmmlab.com/mmediting/restorers/basicvsr/spynet_20210409-c6c1bd09.pth)
+
+The historical source revision has not been pinned independently and the audit
+has not confirmed that the repository license expressly covers the hosted
+checkpoint. Its checkpoint redistribution status is therefore **unresolved**.
 
 ## Ultralytics
 
 - Project: [ultralytics/ultralytics](https://github.com/ultralytics/ultralytics)
 - Python package used by the detector: `ultralytics`
 - Open-source license: AGPL-3.0
+- Complete AGPL-3.0 text:
+  [`licenses/Ultralytics-AGPL-3.0.txt`](licenses/Ultralytics-AGPL-3.0.txt)
 - Alternative commercial terms: available from Ultralytics
 
-The detector runtime depends on the Ultralytics package. Users and distributors
-are responsible for complying with the applicable AGPL-3.0 terms or obtaining
-appropriate commercial terms from Ultralytics. The private runtime preserves
-the license file installed with the Ultralytics package.
+The detector runtime depends on the Ultralytics package. FrameMend has not
+established that its distribution and service behavior satisfies AGPL-3.0 and
+has not established that commercial terms were obtained. This remains
+**unresolved**; an acknowledgment is not a substitute for compliance.
+
+## Sora watermark detector weight
+
+The pinned `best.pt` comes from the original project's V0.0.1 release and is
+verified by exact size and SHA-256. That release does not publish detector
+training provenance or weight-specific terms. The weight's rights are
+**unresolved** and separate from the Ultralytics runtime license. The lean
+starter does not redistribute the weight.
 
 ## FFmpeg Windows build
 
 - FFmpeg: [ffmpeg.org](https://ffmpeg.org/)
 - Binary build project: [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds)
 - Portable asset: `ffmpeg-N-125773-g7002e01c19-win64-gpl.zip`
-- Build license class: GPLv3
+- Build license class: GPLv3-or-later (`ffmpeg -L` reports version 3 or, at
+  the user's option, any later version)
+- Complete GPLv3 text:
+  [`licenses/FFmpeg-GPL-3.0.txt`](licenses/FFmpeg-GPL-3.0.txt)
 
 The bootstrap pins the dated `autobuild-2026-07-26-13-28` release, verifies its
-committed SHA-256 and exact size, and requires the included FFmpeg license file.
-A preassembled portable redistribution must also preserve the corresponding
-license and source-availability information.
+committed SHA-256 and exact size, and preserves the included FFmpeg license
+file. The public starter does not include the binaries. A preassembled
+redistribution would also need to satisfy corresponding-source obligations;
+FullOffline therefore remains a local stage and emits no ZIP.
 
 ## CPython
 
@@ -209,7 +264,9 @@ verification. This avoids a dependency on a system-installed Visual C++
 Redistributable. Microsoft documents app-local deployment as a supported
 deployment option; the Microsoft runtime files remain subject to Microsoft's
 redistribution and license terms. The scikit-learn wheel's installed license
-notices are preserved in its `.dist-info` directory.
+notices are preserved in its `.dist-info` directory. The current audit does
+not establish public redistribution rights from this wheel-extraction path,
+which is another reason a preassembled FullOffline runtime is not released.
 
 ## PyTorch and TorchVision
 
@@ -226,4 +283,8 @@ fixed runtime to preserve native RTX 50-series (`sm_120`) support.
 The private runtime also contains Gradio and its transitive dependencies, plus
 OpenCV, NumPy, pandas, scikit-learn, ruptures, ffmpeg-python, requests, Loguru,
 and tqdm. Their metadata and license files are installed alongside the packages
-under `python/Lib/site-packages`.
+under `python/Lib/site-packages`. The hash lock currently pins 93
+distributions. `framemend.compliance` inventories every locked installed
+distribution and reports ambiguous or absent metadata without guessing. A
+legally reviewed redistributable runtime SBOM is not complete; only the lean
+starter is a public release asset.

@@ -4,12 +4,20 @@
 optimiert für NVIDIA-GeForce-RTX-GPUs mit CUDA-Beschleunigung und erweiterter
 temporaler Bereinigung.**
 
-> **Vorabversion:** v0.1.0-rc.8 ist die aktuelle Windows-CUDA-Vorabversion von
+> **Vorabversion:** v0.1.0-rc.9 ist die aktuelle Windows-CUDA-Vorabversion von
 > FrameMend Portable. Laden Sie aus den Releases das benannte Starter-ZIP und
 > die zugehörige SHA-256-Datei herunter; verwenden Sie nicht die automatisch
-> erzeugten GitHub-Quellcodearchive. Die begrenzten Verarbeitungs- und
-> Wiederherstellungsprüfungen auf einer RTX 5070 Ti wurden am 03.08.2026
-> bestanden; dies ist keine allgemeine Hardware- oder Qualitätsgarantie.
+> erzeugten GitHub-Quellcodearchive. Die begrenzten Hardwaretests der
+> vorherigen rc.8 sind weder eine Validierung von rc.9 noch eine allgemeine
+> Hardware- oder Qualitätsgarantie; die Hardwarevalidierung von rc.9 steht noch
+> aus.
+>
+> **Wichtiger Lizenzhinweis:** Der technische Audit von rc.9 weist ungelöste
+> Fragen zu den Rechten einzelner Gewichte und zur Weitergabe aus. Dies ist
+> keine Rechtsberatung, und der Build wird nicht als vollständig rechtlich
+> freigegeben dargestellt. Eine ausdrückliche Bestätigung bedeutet nur, dass
+> Sie die Warnung gelesen haben; sie erteilt keine Erlaubnis, Lizenz oder
+> zusätzlichen Rechte.
 >
 [English](README.md) | [Русский](README-ru.md) |
 [Українська](README-uk.md) | **Deutsch** |
@@ -65,9 +73,15 @@ CPU-Fallback. Erweitert von Lilitari.
 - Mehrfachauswahl über den Dateidialog, wiederholtes Hinzufügen weiterer
   Dateigruppen und Drag-and-drop
 - Unabhängige Bedienelemente für **Wasserzeichen entfernen**, optionale
-  gleichauflösende NVIDIA-Bereinigung (Entrauschen/Entschärfen) und optionale
+  gleichauflösende NVIDIA-Bereinigung (Entrauschen und Entschärfen) und optionale
   Hochskalierung; nur ein Stapel ohne jeden aktivierten Verarbeitungsschritt
   wird abgewiesen
+- NVIDIA-Entrauschen und -Entschärfen lassen sich unabhängig oder gemeinsam
+  aktivieren; gemeinsam gilt Entrauschen → Entschärfen → Hochskalierung und die
+  Oberfläche warnt vor möglicher Überbearbeitung
+- Unterstützte Befehlszeile mit derselben gemeinsamen Pipeline wie die
+  Weboberfläche: Stapelverarbeitung, Wiederherstellung, Diagnose,
+  Modellvorbereitung und Lizenzübersicht
 - Umschaltbare Weboberfläche auf Englisch, Russisch, Ukrainisch, Deutsch und
   modernem Choctaw; Englisch ist immer die Standardsprache
 - Vier Engines: schneller LaMa-Modus, E2FGVI-HQ, optionaler ProPainter und
@@ -95,7 +109,8 @@ CPU-Fallback. Erweitert von Lilitari.
 - Wiederherstellung bei Fehlern der Audiozusammenführung, die ein erfolgreich
   bereinigtes Video bewahrt
 - Atomare `batch_state.json`-Manifeste und eine manuelle, lokalisierte
-  Wiederherstellung unterbrochener Stapel
+  Wiederherstellung unterbrochener Stapel; Schema 2 migriert geeignete
+  Schema-1-Manifeste an Ort und Stelle, ohne fertige Ergebnisse zu verlieren
 - Gradio ist standardmäßig nur lokal an `127.0.0.1` gebunden
 
 ## CUDA-Anforderung — bitte zuerst lesen
@@ -128,8 +143,8 @@ fixiert ein älteres Torch und würde den geprüften RTX-50-Pfad beschädigen.
 
 ### Start
 
-1. [Laden Sie das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip)
-   und [die zugehörige SHA-256-Datei](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip.sha256).
+1. [Laden Sie das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.9/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip)
+   und [die zugehörige SHA-256-Datei](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.9/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip.sha256).
 2. Entpacken Sie das vollständige ZIP in einen normalen, beschreibbaren Ordner.
 3. Doppelklicken Sie auf **`run.bat`**.
 4. Lassen Sie das Fenster beim ersten Start geöffnet, während die private
@@ -139,7 +154,8 @@ fixiert ein älteres Torch und würde den geprüften RTX-50-Pfad beschädigen.
 
 Für möglichst kurze und berechenbare Windows-Pfade entpacken Sie das ZIP
 vollständig direkt unter einem lokalen Laufwerk, zum Beispiel nach
-`C:\FrameMend-Portable\` oder `D:\FrameMend-Portable\`. Starten Sie die
+`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\` oder
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\`. Starten Sie die
 Anwendung nicht innerhalb des ZIP-Archivs. Vermeiden Sie beim ersten Test tief
 verschachtelte Downloads-/Desktop-Ordner, Cloud-Synchronisierung und
 Netzlaufwerke. Die Anwendung verwendet zusätzlich kurze, kollisionssichere
@@ -155,8 +171,9 @@ portablen Ordner.
 NVIDIA VFX ist ebenfalls nicht im Starter-ZIP enthalten. Nach ausdrücklicher
 Zustimmung zu den separaten NVIDIA-Bedingungen lädt und prüft die Anwendung das
 offizielle festgeschriebene Wheel `nvidia-vfx` 0.1.0.1: etwa **468 MiB**
-Download und **793 MiB** installiert unter `user_data`. Kein portables ZIP
-enthält es.
+Download und **793 MiB** installiert unter `user_data`. Öffentlich wird nur das
+schlanke Starter-ZIP veröffentlicht; NVIDIA-Wheel, DLLs, Modelle und der lokale
+FullOffline-Build sind nicht darin enthalten.
 
 Alle veränderlichen Dateien verbleiben in:
 
@@ -189,7 +206,7 @@ Neustart, Treiber-Reset oder Systemabsturz kann `status.running.json`
 zurückbleiben. Das belegt nur, dass die Anwendung keinen ordnungsgemäßen
 Abschluss aufgezeichnet hat, nicht dass sie den Absturz verursacht hat.
 
-### Starter- oder vollständiges Offline-ZIP erstellen
+### Starter- oder lokales vollständiges Offline-ZIP erstellen
 
 Der Builder erstellt standardmäßig das kleine Starter-Paket:
 
@@ -198,7 +215,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\scripts\portable\build_windows_portable.ps1
 ```
 
-Für die vorbereitete Kernlaufzeit, FFmpeg und die drei Kernmodelle:
+Für die lokale Entwicklung können Kernlaufzeit, FFmpeg und die drei Kernmodelle
+vorbereitet werden:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
@@ -211,6 +229,12 @@ Der Builder erzeugt unter `dist/` ein ZIP64-Archiv, eine
 Positivliste der Anwendungsdateien, anstatt die vorhandene Umgebung des
 Maintainers zu verpacken. Release-Builds lehnen einen veränderten Quellbaum ab;
 `-AllowDirty` ist ausschließlich für lokale Entwicklungs-Builds vorgesehen.
+
+**FullOffline ist ausschließlich ein lokales Entwicklerwerkzeug.** Release-
+und CI-Skripte dürfen es nicht als öffentlichen Artefakt hochladen. Der
+öffentliche rc.9-Release enthält nur das schlanke Starter-ZIP und dessen
+SHA-256, solange korrespondierender FFmpeg-Quellcode, Laufzeit-SBOM, Rechte an
+Microsoft-DLLs und sämtliche Modelllizenzen nicht geklärt sind.
 
 ## Bereinigungsmodi
 
@@ -248,7 +272,7 @@ ist nicht im Starter-ZIP enthalten. Vor der Installation müssen die
 nichtkommerziellen Bedingungen der S-Lab License 1.0 akzeptiert werden:
 
 ```powershell
-.\python\python.exe -m sorawm.model_packs install propainter --accept-noncommercial
+.\python\python.exe -m framemend.model_packs install propainter --accept-noncommercial
 ```
 
 ### DiffuEraser — experimentell
@@ -260,7 +284,7 @@ Originalauflösung, PyTorch SDPA und blockweises CPU-Offloading. Dieses
 Offloading macht die Verarbeitung extrem langsam.
 
 ```powershell
-.\python\python.exe -m sorawm.model_packs install diffueraser --accept-noncommercial
+.\python\python.exe -m framemend.model_packs install diffueraser --accept-noncommercial
 ```
 
 **Validierungsstatus:** Manifeste, fortsetzbare Downloads,
@@ -289,9 +313,10 @@ keine langen unbelegten Lücken. Breiter erhöht nicht die YOLO-Erkennungsrate;
 es ändert die begrenzte zeitliche Ergänzung und erweitert die Masken um
 beibehaltene Erkennungen.
 
-## Optionale NVIDIA-Bereinigung und -Hochskalierung (rc.8)
+## Optionale NVIDIA-Bereinigung und -Hochskalierung (rc.9)
 
-RC.8 trennt die NVIDIA-Schritte in unabhängige Bedienelemente.
+RC.9 trennt NVIDIA-Entrauschen, -Entschärfen und -Hochskalierung in unabhängige
+Bedienelemente.
 Alles läuft direkt in der portablen PyTorch-/Gradio-Anwendung; **ComfyUI ist
 nicht erforderlich**. Jeder NVIDIA-Schritt benötigt 64-Bit-Windows, die
 gebündelte CPython-3.12-Laufzeit, eine NVIDIA-GeForce-RTX-GPU mit funktionierender
@@ -299,9 +324,12 @@ CUDA-Unterstützung und einen kompatiblen aktuellen NVIDIA-Treiber. Studio- und
 Game-Ready-Treiber können funktionieren; für lange Kreativaufgaben wird
 konservativ der Studio-Treiber empfohlen.
 
-- **Bereinigung:** standardmäßig Aus; **Entrauschen** oder **Entschärfen** in
-  gleicher Auflösung.
-- **Stärke:** standardmäßig Niedrig; außerdem Mittel, Hoch und Ultra.
+- **Entrauschen:** standardmäßig Aus; aktiviert mit eigener Stärke, standardmäßig
+  Niedrig, außerdem Mittel, Hoch und Ultra.
+- **Entschärfen:** unabhängig und standardmäßig Aus; mit eigener Stärke
+  Niedrig, Mittel, Hoch oder Ultra.
+- Beide Effekte können gemeinsam aktiviert werden. Die Oberfläche warnt dann
+  vor möglichem Texturverlust, Halos und Überbearbeitung.
 - **Hochskalierung:** standardmäßig Aus.
 - **Ziel:** standardmäßig UHD; außerdem FHD, QHD, UHD sowie 1,5x/2x/3x/4x,
   stets unter Beibehaltung des Seitenverhältnisses.
@@ -323,12 +351,16 @@ unter `user_data`; kein portables ZIP verteilt NVIDIA-Wheel, DLLs oder Modelle.
 | Verarbeitung | Ausgabe |
 | --- | --- |
 | Nur Wasserzeichenentfernung | `*_clean` |
-| Direkte Bereinigung | `*_denoised` / `*_deblurred` |
+| Direktes Entrauschen / Entschärfen | `*_denoised` / `*_deblurred` |
+| Beide direkten Bereinigungen | `*_denoised_deblurred` |
 | Direkte Hochskalierung | `*_upscaled` |
 | Direkte Bereinigung + Hochskalierung | `*_denoised_upscaled` / `*_deblurred_upscaled` |
+| Beide direkten Bereinigungen + Hochskalierung | `*_denoised_deblurred_upscaled` |
 | Wasserzeichen + Bereinigung | `*_clean_denoised` / `*_clean_deblurred` |
+| Wasserzeichen + beide Bereinigungen | `*_clean_denoised_deblurred` |
 | Wasserzeichen + Hochskalierung | `*_clean_upscaled` |
-| Alle drei Schritte | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
+| Wasserzeichen + eine Bereinigung + Hochskalierung | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
+| Alle vier Schritte | `*_clean_denoised_deblurred_upscaled` |
 
 Bei Wasserzeichenentfernung werden zuerst alle Videos nacheinander bereinigt
 und ihre nativen `*_clean`-Master sofort veröffentlicht. Danach werden
@@ -336,8 +368,15 @@ Detektor und Bereiniger vollständig entladen und ein isolierter NVIDIA-Worker
 gestartet. Pro Frame gilt strikt:
 
 ```text
-Dekodieren → optionale gleichauflösende Bereinigung → optionale Hochskalierung → ein Download/eine Endkodierung
+Dekodieren → optionales Entrauschen → optionales Entschärfen → optionale Hochskalierung → ein Download/eine Endkodierung
 ```
+
+Die Reihenfolge **Entrauschen → Entschärfen → Hochskalierung** ist eine
+FrameMend-Entwicklungsentscheidung: NVIDIA beschreibt beide Bereinigungen als
+gleichauflösend und Entschärfen als nützlich vor Super Resolution, schreibt
+aber keine genaue Reihenfolge der beiden Bereinigungen vor. Entschärfen kann
+Rauschartefakte verstärken; prüfen Sie Ausgaben mit beiden Effekten besonders
+sorgfältig.
 
 Folgt auf die NVIDIA-Bereinigung eine Hochskalierung, wird deshalb keine
 Bereinigungs-Zwischendatei gespeichert. Der native `*_clean`-Master bleibt
@@ -362,12 +401,16 @@ Zunächst wird nur 8-Bit-SDR mit konstanter Bildrate, ohne Rotation und mit
 quadratischen Pixeln unterstützt. HDR/10-Bit-, VFR-, rotierte und
 anamorphotische Quellen werden übersprungen statt still verändert.
 
-Die Kombination aus Bereinigung und Hochskalierung hat die begrenzte
+Die frühere Zwei-Effekt-Kombination aus Bereinigung und Hochskalierung hat die begrenzte
 rc.8-Hardwareprüfung am 03.08.2026 bestanden. Drei aufeinanderfolgende Läufe
 auf der RTX 5070 Ti endeten ohne OOM oder Treiberreset; nach dem Laden beider
 Effekte waren laut Treiber noch 14,62 GiB VRAM frei. Denoise Low glättete eine
 hochfrequente Schachbrett-Testtextur sichtbar. Daher bleibt Bereinigung
-standardmäßig ausgeschaltet, und die Ausgaben sollten geprüft werden.
+standardmäßig ausgeschaltet, und die Ausgaben sollten geprüft werden. Dies ist
+ein historisches rc.8-Ergebnis, keine Hardwarevalidierung der neuen
+Drei-Effekt-Kette von rc.9. Bis zu deren Prüfung gilt die Kombination aus
+Entrauschen, Entschärfen und Hochskalierung nicht als auf der RTX 5070 Ti
+validiert.
 
 ## Ausgabequalität und Quellenerhaltung
 
@@ -414,8 +457,9 @@ processed_YYYYMMDD_HHMMSS_xxxxxx\
 
 Eine aus dem Quellcode gestartete Weboberfläche verwendet standardmäßig
 `<Repository>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\` oder denselben
-Pfad unter `SORAWM_DATA_DIR`. Python-API-Aufrufer geben `output_path` selbst an;
-das Python-Beispiel ist derzeit keine fertige Endbenutzer-CLI.
+Pfad unter `FRAMEMEND_DATA_DIR`. Die unterstützte CLI speichert standardmäßig
+unter `user_data\cli_outputs\processed_<timestamp>_<id>\`; `--output-dir` legt
+den Stapelordner fest und `--output` genau eine Datei für genau eine Eingabe.
 
 Bei eingeschalteter Entfernung werden die Videos nacheinander verarbeitet, um
 die GPU-Speichernutzung stabil zu halten; Detektor und gewähltes
@@ -448,16 +492,49 @@ endet sie kooperativ am nächsten sicheren Punkt.
 
 ### Wiederherstellung unterbrochener Stapel
 
-Die Weboberfläche schreibt `batch_state.json` atomar nach der Einrichtung und
+Die gemeinsame Pipeline von Weboberfläche und CLI schreibt
+`batch_state.json` mit Schema 2 atomar nach der Einrichtung und
 nach jedem geprüften Element oder Schritt. Gespeichert werden exakte
 Einstellungen, Quellfingerabdrücke, geplante Ausgaben, Prüfungen, Fehler,
 Abbruch und ausstehende Arbeit. Beim nächsten Start erscheint **Unterbrochenen
 Stapel wiederherstellen** nur, wenn ein wiederherstellbares Manifest vorliegt.
 
+Bei Standardläufen und in der Weboberfläche besitzt jeder Stapel einen
+eindeutigen Ordner; dort liegt `batch_state.json` direkt neben den Ausgaben.
+Verwendet die CLI dagegen ein wiederverwendetes `--output-dir` oder `--output`,
+wird das Manifest isoliert unter
+`<Ausgabeordner>\.framemend-batches\<batch-id>\batch_state.json` gespeichert,
+damit ein späterer Lauf keine früheren Wiederherstellungsdaten überschreibt.
+Mit `framemend recover --root <Ausgabeordner>` werden diese Manifeste
+aufgelistet.
+
 Die Fortsetzung erfolgt immer manuell: **Fortsetzen** stellt die exakten
 Einstellungen wieder her, prüft vorhandene Ausgaben erneut und wiederholt nur
 ausstehende oder unterbrochene Arbeit. **Verwerfen** markiert den Stapel als
-aufgegeben, ohne Quellen, Ausgaben, Protokolle oder Manifest zu löschen.
+aufgegeben, ohne Quellen, Ausgaben, Protokolle oder Manifest zu löschen. Ein
+geeignetes Schema-1-Manifest wird beim ersten Fund atomar an Ort und Stelle auf
+Schema 2 migriert, damit fertige Ausgaben nicht verloren gehen. Verwenden Sie
+in der CLI `framemend recover`.
+
+## Unterstützte Befehlszeile
+
+Portable Benutzer starten **`framemend-cli.bat`**; nach einer
+Quellinstallation stehen `framemend` und `python -m framemend` bereit. Die
+Befehle `process`, `recover`, `doctor`, `models status|install`,
+`licenses [--json]` und `web [--open-browser]` verwenden den kanonischen
+Namensraum `framemend`. Das alte Paket `sorawm`, die Klasse `SoraWM` und
+`SORAWM_*`-Variablen werden in rc.9 bewusst nicht unterstützt.
+
+`framemend process` nimmt mehrere Dateien oder Verzeichnisse entgegen.
+Verzeichnisse werden ohne `--recursive` nicht rekursiv durchsucht.
+Wasserzeichenentfernung ist standardmäßig an; Entrauschen (`--denoise`),
+Entschärfen (`--deblur`) und Hochskalierung (`--upscale`) lassen sich
+unabhängig aktivieren. Die CLI akzeptiert Lizenzbedingungen niemals
+stillschweigend: Für gewählte Komponenten müssen die zugehörigen
+Zustimmungs- und Warnbestätigungsoptionen ausdrücklich gesetzt werden.
+
+Alle Kombinationen, Ausgabepfade, Exitcodes und Beispiele beschreibt die
+[CLI-Referenz](docs/cli-reference.md).
 
 ## Sprachen der Weboberfläche
 
@@ -493,28 +570,31 @@ Auf unterstützten 64-Bit-Systemen mit Windows oder Linux wählt dieses Projekt
 PyTorch 2.12.1 mit CUDA 13.2. Für eine manuell eingerichtete Umgebung muss
 FFmpeg installiert oder in `ffmpeg/` abgelegt sein.
 
-Gradio-Oberfläche starten:
+Unterstützten Web-Befehl starten, ohne den Browser automatisch zu öffnen:
 
 ```bash
-python gradio_app.py
+framemend web
 ```
+
+Fügen Sie `--open-browser` nur hinzu, wenn der Browser automatisch geöffnet
+werden soll. `run.bat` bleibt der browserorientierte portable Start.
 
 Grundlegende Python-Verwendung:
 
 ```python
 from pathlib import Path
 
-from sorawm.core import SoraWM
-from sorawm.schemas import CleanerType, MaskCoverage, OutputQuality
+from framemend.core import FrameMend
+from framemend.schemas import CleanerType, MaskCoverage, OutputQuality
 
 input_path = Path("input.mp4")
 output_path = Path("cleaned.mp4")
 
 # Schneller Standard:
-cleaner = SoraWM(cleaner_type=CleanerType.LAMA)
+cleaner = FrameMend(cleaner_type=CleanerType.LAMA)
 
 # Temporale Qualität (NVIDIA CUDA erforderlich):
-# cleaner = SoraWM(cleaner_type=CleanerType.E2FGVI_HQ)
+# cleaner = FrameMend(cleaner_type=CleanerType.E2FGVI_HQ)
 
 cleaner.run(
     input_path,
@@ -529,22 +609,22 @@ cleaner.run(
 Die portablen Standardwerte eignen sich für eine RTX 5070 Ti. Folgende
 optionale Umgebungsvariablen stehen zur Verfügung:
 
-- `SORAWM_DETECTION_BATCH_SIZE`
-- `SORAWM_INPAINT_BATCH_SIZE`
-- `SORAWM_USE_NVENC=0`, um Software-x264 zu erzwingen
-- `SORAWM_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
-- `SORAWM_MASK_COVERAGE=conservative|standard|wider`
-- `SORAWM_NVENC_PRESET`, `SORAWM_NVENC_CQ` und `SORAWM_NVENC_MULTIPASS`
-- `SORAWM_GRADIO_PORT`, um einen festen lokalen Port anzufordern
-- `SORAWM_E2FGVI_CLIP_LENGTH`
-- `SORAWM_E2FGVI_OVERLAP`
-- `SORAWM_E2FGVI_NEIGHBOR_STRIDE`
-- `SORAWM_E2FGVI_MAX_REFS`
-- `SORAWM_E2FGVI_ROI_MARGIN`
-- `SORAWM_E2FGVI_MASK_PADDING`
-- `SORAWM_E2FGVI_MAX_ROI_PIXELS`
-- `SORAWM_E2FGVI_BF16`
-- `SORAWM_E2FGVI_COMPILE`
+- `FRAMEMEND_DETECTION_BATCH_SIZE`
+- `FRAMEMEND_INPAINT_BATCH_SIZE`
+- `FRAMEMEND_USE_NVENC=0`, um Software-x264 zu erzwingen
+- `FRAMEMEND_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
+- `FRAMEMEND_MASK_COVERAGE=conservative|standard|wider`
+- `FRAMEMEND_NVENC_PRESET`, `FRAMEMEND_NVENC_CQ` und `FRAMEMEND_NVENC_MULTIPASS`
+- `FRAMEMEND_GRADIO_PORT`, um einen festen lokalen Port anzufordern
+- `FRAMEMEND_E2FGVI_CLIP_LENGTH`
+- `FRAMEMEND_E2FGVI_OVERLAP`
+- `FRAMEMEND_E2FGVI_NEIGHBOR_STRIDE`
+- `FRAMEMEND_E2FGVI_MAX_REFS`
+- `FRAMEMEND_E2FGVI_ROI_MARGIN`
+- `FRAMEMEND_E2FGVI_MASK_PADDING`
+- `FRAMEMEND_E2FGVI_MAX_ROI_PIXELS`
+- `FRAMEMEND_E2FGVI_BF16`
+- `FRAMEMEND_E2FGVI_COMPILE`
 
 ## Datensatz
 
@@ -554,16 +634,39 @@ veröffentlicht.
 
 ## Lizenz und Hinweise
 
+> **Technischer Compliance-Audit, keine Rechtsberatung.** Ungelöste Einträge
+> bleiben ungelöst; FrameMend Portable rc.9 wird nicht als vollständig
+> rechtlich freigegeben dargestellt. Zustimmung zu Bedingungen oder
+> Bestätigung einer Warnung erteilt keine Erlaubnis und ersetzt keine Prüfung
+> der Rechte für die beabsichtigte Nutzung und Weitergabe.
+
 FrameMend Portable bleibt ein Apache-2.0-Fork von SoraWatermarkCleaner von
 linkedlist771. Die Stammdatei [LICENSE](LICENSE) bleibt unverändert erhalten.
 Das Projekt ist unabhängig und weder mit linkedlist771, OpenAI oder NVIDIA
 verbunden noch von ihnen unterstützt.
-Optionale und Laufzeitkomponenten behalten ihre eigenen Lizenzen, darunter die
-nichtkommerziellen Bedingungen von E2FGVI-HQ und ProPainter, die
-OpenRAIL-Bedingungen der Stable-Diffusion-Komponenten, das separat lizenzierte
-proprietäre NVIDIA-VFX-Paket, das AGPL-3.0-Paket von Ultralytics und der GPL-Build von
-FFmpeg. Lesen Sie vor einer Weitergabe oder kommerziellen Nutzung
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Optionale und Laufzeitkomponenten behalten ihre eigenen Lizenzen. Insbesondere:
+
+- Ultralytics bleibt vorläufig ein AGPL-3.0-Paket; vollständiger AGPL-Text und
+  Quelladresse sind enthalten, die Rechte an den verwendeten
+  Detektorgewichten bleiben jedoch ungelöst.
+- E2FGVI-HQ und ProPainter unterliegen nichtkommerziellen Bedingungen;
+  Stable-Diffusion-Komponenten eigenen OpenRAIL-Bedingungen; NVIDIA VFX
+  separaten NVIDIA-Bedingungen.
+- Herkunft und Rechte von Code und Gewichten für LaMa/Big-LaMa und
+  SpyNet/OpenMMLab werden getrennt erfasst; eine Codelizenz darf nicht
+  automatisch auf Gewichte übertragen werden.
+  Sind Gewichtsrechte nicht unabhängig belegt, bleibt der Eintrag
+  `unverified`/ungelöst.
+- Das festgeschriebene Repository der PCM-Gewichte nennt keine Lizenz. Ihr
+  Status ist daher ungelöst und nicht Apache-2.0.
+- Der portable FFmpeg-Build steht unter GPL. FullOffline bleibt ein lokales
+  Entwicklerwerkzeug und ist kein veröffentlichter Artefakt.
+
+Die maschinenlesbare Datei
+[THIRD_PARTY_COMPONENTS.json](THIRD_PARTY_COMPONENTS.json) nennt Version,
+Quellrevision, Hashes, Lizenzdateien, Weitergabestatus, nötige Zustimmungen und
+den Status `verified`/`unverified`. Lesen Sie vor Weitergabe oder kommerzieller
+Nutzung [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) und dieses Manifest.
 
 ## Zitat
 

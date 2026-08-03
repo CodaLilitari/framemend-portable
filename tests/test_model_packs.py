@@ -1,23 +1,28 @@
 # ruff: noqa: SIM117
 
 import hashlib
+import threading
 import unittest
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from sorawm.model_packs import (
+from framemend.model_packs import (
     DIFFUERASER_MODEL_PACK,
     PROPAINTER_MODEL_PACK,
     ModelArtifact,
     ModelPack,
+    ModelPackCancelled,
     ModelPackError,
     ModelPackLicenseError,
     ModelPackNotReadyError,
+    ModelPackUnresolvedLicenseError,
     _artifact_path,
+    _download_verified,
     _installation_lock,
     _marker_path,
+    _sha256,
     _write_verified_marker,
     inspect_model_pack,
     install_model_pack,
@@ -31,6 +36,7 @@ def make_tiny_pack(
     *,
     dependencies: tuple[str, ...] = (),
     restricted: bool = False,
+    unresolved: bool = False,
     license_files: tuple[str, ...] = (),
 ) -> tuple[ModelPack, bytes]:
     content = f"{name}-model".encode("ascii")
@@ -52,6 +58,7 @@ def make_tiny_pack(
             requirements=(),
             dependencies=dependencies,
             requires_noncommercial_acceptance=restricted,
+            requires_unresolved_license_acceptance=unresolved,
             license_notice="Test non-commercial terms.",
             license_files=license_files,
         ),
@@ -65,6 +72,7 @@ def materialize_ready_pack(
     content: bytes,
     *,
     accepted: bool = False,
+    unresolved_accepted: bool = False,
 ) -> None:
     root.mkdir(parents=True, exist_ok=True)
     destination = _artifact_path(root, pack.artifacts[0])
@@ -74,10 +82,164 @@ def materialize_ready_pack(
         root,
         pack,
         noncommercial_accepted=accepted,
+        unresolved_licenses_accepted=unresolved_accepted,
     )
 
 
 class ModelPackTests(unittest.TestCase):
+    def test_pre_cancelled_install_stops_before_setup_or_network(self):
+        pack, _ = make_tiny_pack("cancelled")
+        cancel = threading.Event()
+        cancel.set()
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir) / pack.name
+            with (
+                patch(
+                    "framemend.model_packs._preflight_runtime_requirements"
+                ) as runtime_preflight,
+                patch(
+                    "framemend.model_packs._preflight_free_disk"
+                ) as disk_preflight,
+                patch("framemend.model_packs.requests.get") as request,
+            ):
+                with self.assertRaises(ModelPackCancelled):
+                    install_model_pack(
+                        pack,
+                        root=root,
+                        cancel_event=cancel,
+                    )
+
+            runtime_preflight.assert_not_called()
+            disk_preflight.assert_not_called()
+            request.assert_not_called()
+            self.assertFalse(root.exists())
+
+    def test_cancellation_between_artifacts_releases_install_lock(self):
+        first_content = b"first-model"
+        second_content = b"second-model"
+        artifacts = tuple(
+            ModelArtifact(
+                name=f"{name} test model",
+                relative_path=PurePosixPath(f"weights/{name}.bin"),
+                url=f"https://example.invalid/{name}.bin",
+                size=len(content),
+                sha256=hashlib.sha256(content).hexdigest(),
+                license_id="test-only",
+                source_url="https://example.invalid/source",
+            )
+            for name, content in (
+                ("first", first_content),
+                ("second", second_content),
+            )
+        )
+        pack = ModelPack(
+            name="two-artifacts",
+            schema=1,
+            display_name="Two Artifacts",
+            artifacts=artifacts,
+            requirements=(),
+            dependencies=(),
+            requires_noncommercial_acceptance=False,
+            license_notice="Test terms.",
+        )
+        cancel = threading.Event()
+
+        def download_once(artifact, destination, **kwargs):
+            del artifact, destination
+            self.assertIs(kwargs["cancel_event"], cancel)
+            cancel.set()
+
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir) / pack.name
+            with (
+                patch("framemend.model_packs._preflight_free_disk"),
+                patch(
+                    "framemend.model_packs._download_verified",
+                    side_effect=download_once,
+                ) as download,
+                patch(
+                    "framemend.model_packs._write_verified_marker"
+                ) as marker,
+            ):
+                with self.assertRaises(ModelPackCancelled):
+                    install_model_pack(
+                        pack,
+                        root=root,
+                        cancel_event=cancel,
+                    )
+
+            download.assert_called_once()
+            marker.assert_not_called()
+            self.assertFalse((root / ".framemend-install.lock").exists())
+
+    def test_download_cancellation_preserves_resumable_partial(self):
+        content = b"first-second"
+        artifact = ModelArtifact(
+            name="resumable test model",
+            relative_path=PurePosixPath("weights/model.bin"),
+            url="https://example.invalid/model.bin",
+            size=len(content),
+            sha256=hashlib.sha256(content).hexdigest(),
+            license_id="test-only",
+            source_url="https://example.invalid/source",
+        )
+        cancel = threading.Event()
+
+        class FakeResponse:
+            status_code = 200
+
+            def __init__(self):
+                self.closed = False
+
+            def iter_content(self, *, chunk_size):
+                self.assert_chunk_size = chunk_size
+                yield b"first"
+                cancel.set()
+                yield b"-second"
+
+            def raise_for_status(self):
+                return None
+
+            def close(self):
+                self.closed = True
+
+        response = FakeResponse()
+        with TemporaryDirectory() as temp_dir:
+            destination = Path(temp_dir) / "weights" / "model.bin"
+            with patch(
+                "framemend.model_packs.requests.get",
+                return_value=response,
+            ):
+                with self.assertRaises(ModelPackCancelled):
+                    _download_verified(
+                        artifact,
+                        destination,
+                        cancel_event=cancel,
+                    )
+
+            partial = destination.with_name(destination.name + ".part")
+            self.assertEqual(partial.read_bytes(), b"first")
+            self.assertFalse(destination.exists())
+            self.assertTrue(response.closed)
+
+    def test_sha256_checks_cancellation_between_large_chunks(self):
+        class CancelDuringHash:
+            def __init__(self):
+                self.checks = 0
+
+            def is_set(self):
+                self.checks += 1
+                return self.checks >= 3
+
+        with TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "large.bin"
+            path.write_bytes(b"x" * (8 * 1024 * 1024 + 1))
+
+            with self.assertRaises(ModelPackCancelled):
+                _sha256(path, cancel_event=CancelDuringHash())
+
+            self.assertTrue(path.is_file())
+
     def test_propainter_is_a_small_independent_pack_and_diffueraser_depends_on_it(self):
         pro_paths = {
             str(artifact.relative_path)
@@ -98,6 +260,18 @@ class ModelPackTests(unittest.TestCase):
         self.assertFalse(any("propainter/" in path for path in diff_paths))
         self.assertTrue(PROPAINTER_MODEL_PACK.requires_noncommercial_acceptance)
         self.assertTrue(DIFFUERASER_MODEL_PACK.requires_noncommercial_acceptance)
+        self.assertTrue(
+            DIFFUERASER_MODEL_PACK.requires_unresolved_license_acceptance
+        )
+        pcm_artifact = next(
+            artifact
+            for artifact in DIFFUERASER_MODEL_PACK.artifacts
+            if "PCM" in artifact.name
+        )
+        self.assertEqual(
+            pcm_artifact.license_id,
+            "LicenseRef-PCM-Weights-Unresolved",
+        )
 
     def test_optional_lock_helper_never_returns_torch_wheels(self):
         requirements = optional_installer_requirements(
@@ -118,7 +292,7 @@ class ModelPackTests(unittest.TestCase):
     def test_noncommercial_acceptance_fails_before_network_or_filesystem_changes(self):
         with TemporaryDirectory() as temp_dir:
             root = Path(temp_dir) / "propainter"
-            with patch("sorawm.model_packs._download_verified") as download:
+            with patch("framemend.model_packs._download_verified") as download:
                 with self.assertRaisesRegex(
                     ModelPackLicenseError,
                     "non-commercial",
@@ -132,19 +306,37 @@ class ModelPackTests(unittest.TestCase):
             download.assert_not_called()
             self.assertFalse(root.exists())
 
+    def test_unresolved_acceptance_fails_before_network_or_filesystem_changes(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir) / "diffueraser"
+            with patch("framemend.model_packs._download_verified") as download:
+                with self.assertRaisesRegex(
+                    ModelPackUnresolvedLicenseError,
+                    "Acknowledgment is not a license grant",
+                ):
+                    install_model_pack(
+                        DIFFUERASER_MODEL_PACK,
+                        root=root,
+                        accept_noncommercial=True,
+                        accept_unresolved_licenses=False,
+                    )
+
+            download.assert_not_called()
+            self.assertFalse(root.exists())
+
     def test_selecting_propainter_does_not_schedule_diffueraser_artifacts(self):
         scheduled = []
         with TemporaryDirectory() as temp_dir:
             with (
-                patch("sorawm.model_packs._preflight_runtime_requirements"),
-                patch("sorawm.model_packs._preflight_free_disk"),
+                patch("framemend.model_packs._preflight_runtime_requirements"),
+                patch("framemend.model_packs._preflight_free_disk"),
                 patch(
-                    "sorawm.model_packs._download_verified",
+                    "framemend.model_packs._download_verified",
                     side_effect=lambda artifact, destination, **kwargs: scheduled.append(
                         artifact.name
                     ),
                 ),
-                patch("sorawm.model_packs._write_verified_marker"),
+                patch("framemend.model_packs._write_verified_marker"),
             ):
                 install_model_pack(
                     PROPAINTER_MODEL_PACK,
@@ -165,20 +357,21 @@ class ModelPackTests(unittest.TestCase):
         scheduled = []
         with TemporaryDirectory() as temp_dir:
             with (
-                patch("sorawm.model_packs._preflight_runtime_requirements"),
-                patch("sorawm.model_packs._preflight_free_disk"),
+                patch("framemend.model_packs._preflight_runtime_requirements"),
+                patch("framemend.model_packs._preflight_free_disk"),
                 patch(
-                    "sorawm.model_packs._download_verified",
+                    "framemend.model_packs._download_verified",
                     side_effect=lambda artifact, destination, **kwargs: scheduled.append(
                         artifact.name
                     ),
                 ),
-                patch("sorawm.model_packs._write_verified_marker"),
+                patch("framemend.model_packs._write_verified_marker"),
             ):
                 install_model_pack(
                     DIFFUERASER_MODEL_PACK,
                     root=Path(temp_dir) / "diffueraser",
                     accept_noncommercial=True,
+                    accept_unresolved_licenses=True,
                 )
 
         pro_names = [
@@ -196,7 +389,7 @@ class ModelPackTests(unittest.TestCase):
             materialize_ready_pack(root, pack, content)
 
             with patch(
-                "sorawm.model_packs._sha256",
+                "framemend.model_packs._sha256",
                 side_effect=AssertionError("status must trust verified stat data"),
             ):
                 status = inspect_model_pack(pack, root=root)
@@ -245,7 +438,7 @@ class ModelPackTests(unittest.TestCase):
             )
 
             with patch(
-                "sorawm.model_packs.get_model_pack",
+                "framemend.model_packs.get_model_pack",
                 return_value=dependency,
             ):
                 self.assertTrue(inspect_model_pack(pack, root=root).ready)
@@ -263,11 +456,11 @@ class ModelPackTests(unittest.TestCase):
             root = Path(temp_dir) / "propainter"
             with (
                 patch(
-                    "sorawm.model_packs.RuntimeRequirement.installed_version",
+                    "framemend.model_packs.RuntimeRequirement.installed_version",
                     return_value=None,
                 ),
-                patch("sorawm.model_packs._preflight_free_disk") as disk_check,
-                patch("sorawm.model_packs._download_verified") as download,
+                patch("framemend.model_packs._preflight_free_disk") as disk_check,
+                patch("framemend.model_packs._download_verified") as download,
             ):
                 with self.assertRaisesRegex(
                     ModelPackNotReadyError,
@@ -289,10 +482,10 @@ class ModelPackTests(unittest.TestCase):
             root = Path(temp_dir) / pack.name
             with (
                 patch(
-                    "sorawm.model_packs.shutil.disk_usage",
+                    "framemend.model_packs.shutil.disk_usage",
                     return_value=SimpleNamespace(free=0),
                 ),
-                patch("sorawm.model_packs._download_verified") as download,
+                patch("framemend.model_packs._download_verified") as download,
             ):
                 with self.assertRaisesRegex(
                     ModelPackError,
@@ -308,7 +501,9 @@ class ModelPackTests(unittest.TestCase):
         with TemporaryDirectory() as temp_dir:
             root = Path(temp_dir) / pack.name
             with _installation_lock(root, pack):
-                self.assertTrue((root / ".install.lock").is_file())
+                self.assertTrue(
+                    (root / ".framemend-install.lock").is_file()
+                )
                 with self.assertRaisesRegex(
                     ModelPackError,
                     "already running",
@@ -316,9 +511,11 @@ class ModelPackTests(unittest.TestCase):
                     with _installation_lock(root, pack):
                         self.fail("a second installer acquired the same lock")
 
-            self.assertFalse((root / ".install.lock").exists())
+            self.assertFalse((root / ".framemend-install.lock").exists())
             with _installation_lock(root, pack):
-                self.assertTrue((root / ".install.lock").is_file())
+                self.assertTrue(
+                    (root / ".framemend-install.lock").is_file()
+                )
 
     def test_require_model_pack_explains_safe_cuda_setup(self):
         with TemporaryDirectory() as temp_dir:
@@ -330,8 +527,29 @@ class ModelPackTests(unittest.TestCase):
 
         message = str(raised.exception)
         self.assertIn("--accept-noncommercial", message)
+        self.assertIn("--accept-unresolved-licenses", message)
         self.assertIn("pinned runtime and model-pack installer", message)
         self.assertIn("CUDA 13.2/RTX 50", message)
+
+    def test_unresolved_marker_gate_is_persisted_and_enforced(self):
+        pack, content = make_tiny_pack("unresolved", unresolved=True)
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir) / pack.name
+            materialize_ready_pack(root, pack, content)
+            status = inspect_model_pack(pack, root=root)
+            self.assertFalse(status.ready)
+            self.assertFalse(status.unresolved_licenses_accepted)
+
+            _write_verified_marker(
+                root,
+                pack,
+                noncommercial_accepted=False,
+                unresolved_licenses_accepted=True,
+            )
+            status = inspect_model_pack(pack, root=root)
+
+        self.assertTrue(status.ready)
+        self.assertTrue(status.unresolved_licenses_accepted)
 
 
 if __name__ == "__main__":

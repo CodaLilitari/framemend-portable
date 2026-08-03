@@ -18,27 +18,30 @@ from loguru import logger
 from tqdm import tqdm
 
 import ffmpeg
-from sorawm.cleaner.e2fgvi_hq_cleaner import (
+from framemend.cleaner.e2fgvi_hq_cleaner import (
     E2FGVIHQCleaner,
     E2FGVIHQConfig,
 )
-from sorawm.schemas import CleanerType, MaskCoverage, OutputQuality
+from framemend.schemas import CleanerType, MaskCoverage, OutputQuality
+from framemend.utils.download_utils import (
+    raise_if_model_preparation_cancelled,
+)
 
 # 初始化ffmpeg路径配置（优先使用本地ffmpeg）
-from sorawm.utils.ffmpeg_utils import (
+from framemend.utils.ffmpeg_utils import (
     get_ffmpeg_executable,
     init_ffmpeg,
     is_encoder_usable,
     nvenc_requested,
 )
-from sorawm.utils.scene_utils import SceneCutDetector, merge_segment_boundaries
-from sorawm.utils.temporal_bbox_utils import (
+from framemend.utils.scene_utils import SceneCutDetector, merge_segment_boundaries
+from framemend.utils.temporal_bbox_utils import (
     get_extra_mask_padding,
     stabilize_bboxes,
 )
-from sorawm.utils.video_utils import VideoLoader
-from sorawm.watermark_cleaner import WaterMarkCleaner
-from sorawm.watermark_detector import SoraWaterMarkDetector
+from framemend.utils.video_utils import VideoLoader
+from framemend.watermark_cleaner import WaterMarkCleaner
+from framemend.watermark_detector import FrameMendWatermarkDetector
 
 init_ffmpeg()
 
@@ -156,7 +159,7 @@ def _reserve_staging_path(
     staging_suffix = suffix or output_video_path.suffix or ".tmp"
     descriptor, staging_name = tempfile.mkstemp(
         dir=output_video_path.parent,
-        prefix=f".swc-{purpose}-",
+        prefix=f".framemend-{purpose}-",
         suffix=staging_suffix,
     )
     os.close(descriptor)
@@ -167,7 +170,7 @@ def _resolve_output_quality(
     output_quality: OutputQuality | str | None,
 ) -> OutputQuality:
     configured = output_quality or os.environ.get(
-        "SORAWM_OUTPUT_QUALITY",
+        "FRAMEMEND_OUTPUT_QUALITY",
         OutputQuality.SOURCE_FAITHFUL.value,
     )
     try:
@@ -183,7 +186,7 @@ def _resolve_mask_coverage(
     mask_coverage: MaskCoverage | str | None,
 ) -> MaskCoverage:
     configured = mask_coverage or os.environ.get(
-        "SORAWM_MASK_COVERAGE",
+        "FRAMEMEND_MASK_COVERAGE",
         MaskCoverage.STANDARD.value,
     )
     try:
@@ -242,10 +245,13 @@ def _create_cleaner(
     *,
     enable_torch_compile: bool | None = None,
     use_bf16: bool | None = None,
+    cancel_event: threading.Event | None = None,
 ):
     """Construct exactly the selected backend with no silent fallback."""
+    raise_if_model_preparation_cancelled(cancel_event)
+    cancel_kwargs = {"cancel_event": cancel_event} if cancel_event is not None else {}
     if cleaner_type == CleanerType.LAMA:
-        cleaner = WaterMarkCleaner()
+        cleaner = WaterMarkCleaner(**cancel_kwargs)
         return cleaner, 0
 
     if cleaner_type == CleanerType.E2FGVI_HQ:
@@ -260,38 +266,59 @@ def _create_cleaner(
                 temporal_config,
                 use_bf16=use_bf16,
             )
-        cleaner = E2FGVIHQCleaner(config=temporal_config)
+        cleaner = E2FGVIHQCleaner(
+            config=temporal_config,
+            **cancel_kwargs,
+        )
         return cleaner, temporal_config.mask_padding
 
     if cleaner_type == CleanerType.PROPAINTER:
-        from sorawm.cleaner.propainter_cleaner import ProPainterCleaner
+        from framemend.cleaner.propainter_cleaner import ProPainterCleaner
 
+        raise_if_model_preparation_cancelled(cancel_event)
         cleaner = ProPainterCleaner()
+        raise_if_model_preparation_cancelled(cancel_event)
         return cleaner, int(getattr(cleaner.config, "mask_padding", 6))
 
     if cleaner_type == CleanerType.DIFFUERASER:
-        from sorawm.cleaner.diffueraser_cleaner import DiffuEraserCleaner
+        from framemend.cleaner.diffueraser_cleaner import DiffuEraserCleaner
 
+        raise_if_model_preparation_cancelled(cancel_event)
         cleaner = DiffuEraserCleaner()
+        raise_if_model_preparation_cancelled(cancel_event)
         return cleaner, int(getattr(cleaner.config, "mask_padding", 8))
 
     raise ValueError(f"Unsupported cleaning backend: {cleaner_type}")
 
 
-class SoraWM:
+class FrameMend:
     def __init__(
         self,
         cleaner_type: CleanerType | str = CleanerType.LAMA,
         enable_torch_compile: bool | None = None,
         use_bf16: bool | None = None,
+        cancel_event: threading.Event | None = None,
     ):
+        raise_if_model_preparation_cancelled(cancel_event)
         self.cleaner_type = CleanerType(cleaner_type)
-        self.detector = SoraWaterMarkDetector()
-        self.cleaner, self.mask_padding = _create_cleaner(
-            self.cleaner_type,
-            enable_torch_compile=enable_torch_compile,
-            use_bf16=use_bf16,
+        self.detector = None
+        self.cleaner = None
+        cancel_kwargs = (
+            {"cancel_event": cancel_event} if cancel_event is not None else {}
         )
+        try:
+            self.detector = FrameMendWatermarkDetector(**cancel_kwargs)
+            raise_if_model_preparation_cancelled(cancel_event)
+            self.cleaner, self.mask_padding = _create_cleaner(
+                self.cleaner_type,
+                enable_torch_compile=enable_torch_compile,
+                use_bf16=use_bf16,
+                cancel_event=cancel_event,
+            )
+            raise_if_model_preparation_cancelled(cancel_event)
+        except Exception:
+            self.close()
+            raise
         self.encoder = (
             "h264_nvenc"
             if (
@@ -368,18 +395,18 @@ class SoraWM:
                 "pix_fmt": "yuv420p",
                 "vcodec": "h264_nvenc",
                 "preset": os.environ.get(
-                    "SORAWM_NVENC_PRESET",
+                    "FRAMEMEND_NVENC_PRESET",
                     "p7" if source_faithful else "p6",
                 ),
                 "tune": "hq",
                 "profile": "high",
                 "rc": "vbr",
                 "cq": os.environ.get(
-                    "SORAWM_NVENC_CQ",
+                    "FRAMEMEND_NVENC_CQ",
                     "16" if source_faithful else "18",
                 ),
                 "multipass": os.environ.get(
-                    "SORAWM_NVENC_MULTIPASS",
+                    "FRAMEMEND_NVENC_MULTIPASS",
                     "fullres" if source_faithful else "qres",
                 ),
                 "spatial-aq": "1",
@@ -1012,14 +1039,3 @@ class SoraWM:
         if x2 > x1 and y2 > y1:
             mask[y1:y2, x1:x2] = 255
         return mask
-
-
-if __name__ == "__main__":
-    from pathlib import Path
-
-    input_video_path = Path(
-        "resources/19700121_1645_68e0a027836c8191a50bea3717ea7485.mp4"
-    )
-    output_video_path = Path("outputs/sora_watermark_removed.mp4")
-    sora_wm = SoraWM()
-    sora_wm.run(input_video_path, output_video_path)

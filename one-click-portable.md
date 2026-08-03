@@ -4,15 +4,31 @@
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > by the FrameMend Portable fork; see [CHANGELOG.md](CHANGELOG.md).
 >
-> **Prerelease / 预发布版:** v0.1.0-rc.8 is the current FrameMend Portable
-> Windows CUDA prerelease. Download the named starter ZIP and its SHA-256 file
-> from Releases; do not use GitHub's automatically generated source-code
-> archives. The bounded RTX 5070 Ti processing and recovery matrix passed on
-> 2026-08-03; this is not a universal hardware or quality guarantee.
-> v0.1.0-rc.8 是 FrameMend Portable 当前的 Windows CUDA 预发布版。请从
-> Releases 下载指定的启动 ZIP 及其 SHA-256 文件；不要使用 GitHub 自动生成的
-> “Source code”压缩包。RTX 5070 Ti 有界处理与恢复验证已于 2026-08-03 通过；
-> 这并不代表对所有硬件兼容性或输出质量的普遍保证。
+> **RC.9 release target / RC.9 发布目标:** the planned tag is
+> `windows-cuda-v0.1.0-rc.9`, with
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
+> `.zip.sha256` file as the only public binary assets. Until publication and
+> verification complete, use the Releases page to identify the latest
+> actually published build. The previous rc.8 hardware results are not an
+> RC.9 validation or a universal guarantee.
+> 计划标签为 `windows-cuda-v0.1.0-rc.9`，公共二进制资产仅包括
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` 及相邻的
+> `.zip.sha256`。发布和校验完成前，请在 Releases 页面确认最新的实际发布版本。
+> 之前的 rc.8 硬件结果不构成 rc.9 验证或普遍保证。
+>
+> **Technical license warning / 技术许可证警告:** unresolved detector-weight
+> and PCM-weight rights remain. This is not legal advice, and RC.9 is not
+> represented as fully license-cleared. Acknowledgment is not permission or a
+> license grant. 检测器权重和 PCM 权重权利仍未解决；这不是法律意见，也不表示
+> rc.9 已获得完整法律许可。确认警告不会授予许可或权限。
+
+**Languages:** [English](README.md) · [Русский](README-ru.md) ·
+[Українська](README-uk.md) · [Deutsch](README-de.md) ·
+[Chahta Anumpa](README-cho.md) · [中文](README-zh.md)
+
+**More documentation:** [Windows quick start](docs/windows-quick-start.md) ·
+[CLI reference](docs/cli-reference.md) ·
+[Developer guide](docs/developer-guide.md)
 
 FrameMend Portable is an independent Windows-portable Sora watermark remover
 fork of
@@ -44,11 +60,16 @@ NVIDIA 均无隶属关系，也未获得其认可或背书。项目保留原作�
 
 ## Download | 下载
 
-[Download the lean Windows CUDA rc.8 starter ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip)
-· [SHA-256](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip.sha256)
+After RC.9 is published, download the release-target
+`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
+`.zip.sha256` from the
+[FrameMend Portable Releases page](https://github.com/andreipemberton/framemend-portable/releases).
+Do not use GitHub's automatically generated source archives.
 
-[下载精简版 Windows CUDA rc.8 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip)
-· [SHA-256](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip.sha256)
+RC.9 发布后，请从
+[FrameMend Portable Releases 页面](https://github.com/andreipemberton/framemend-portable/releases)
+下载目标文件 `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` 及相邻的
+`.zip.sha256`，不要使用 GitHub 自动生成的源码压缩包。
 
 The recommended **starter ZIP** contains only the application and its verified
 bootstrap metadata. On first launch, `run.bat` downloads and installs the
@@ -87,8 +108,9 @@ DiffuEraser 上游固定的旧版 Torch。
 ## Usage | 使用方法
 
 1. Download and fully extract the release starter ZIP. For the shortest paths,
-   use a drive-root folder such as `C:\FrameMend-Portable\` or
-   `D:\FrameMend-Portable\`. Do not run it inside the ZIP; a short local path
+   use a drive-root folder such as
+   `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\` or
+   `D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\`. Do not run it inside the ZIP; a short local path
    avoids third-party cache/path problems without requiring the system-wide
    Windows long-path policy.
 2. Double-click `run.bat`.
@@ -100,12 +122,13 @@ DiffuEraser 上游固定的旧版 Torch。
    add-more selections, and drag-and-drop.
 5. Leave **Remove watermarks** on to choose a cleaner, mask coverage, and
    output profile. Independently choose optional NVIDIA same-resolution
-   **Denoise** or **Deblur**, and independently enable upscaling. Watermark
-   removal may be off for cleanup-only, upscale-only, or chained processing.
+   **Denoise**, **Deblur**, or both, and independently enable upscaling.
+   Watermark removal may be off for cleanup-only, upscale-only, or chained processing.
    A batch is rejected only when all processing is disabled.
-6. If an NVIDIA stage is selected, choose cleanup strength, upscale target and
-   model where applicable, and output codec. Accept NVIDIA's separate terms
-   before the first use.
+6. If an NVIDIA stage is selected, choose each cleanup strength, the upscale
+   target and model where applicable, and the output codec. When both cleanup
+   effects are selected, FrameMend runs Denoise → Deblur → Upscale and warns
+   about possible overprocessing. Accept NVIDIA's separate terms before first use.
 7. Results appear one by one in the listed permanent output folder. Native
    `*_clean` masters are always published and retained when watermark removal
    is enabled. No combined results ZIP is created, and originals are never
@@ -152,8 +175,8 @@ Optional packs are downloaded only after reviewing and accepting their
 non-commercial terms:
 
 ```powershell
-.\python\python.exe -m sorawm.model_packs install propainter --accept-noncommercial
-.\python\python.exe -m sorawm.model_packs install diffueraser --accept-noncommercial
+.\python\python.exe -m framemend.model_packs install propainter --accept-noncommercial
+.\python\python.exe -m framemend.model_packs install diffueraser --accept-noncommercial
 ```
 
 - **快速 — LaMa：**默认吞吐模式，可使用较慢的 CPU 回退。
@@ -164,13 +187,14 @@ non-commercial terms:
 
 ## Optional NVIDIA cleanup and upscaling | 可选 NVIDIA 清理与放大
 
-RC.8 has independent NVIDIA controls. **Cleanup** is Off by
-default and offers same-resolution Denoise or Deblur; **Strength** defaults to
-Low and also offers Medium, High, and Ultra. **Upscale** is independently Off
-by default. Its target defaults to UHD and also offers FHD, QHD, UHD, and
-1.5x/2x/3x/4x without warping the aspect ratio. The upscale model defaults to
-**Standard High**, with Standard Ultra, Clean-source High, and Clean-source
-Ultra choices.
+RC.9 gives **Denoise**, **Deblur**, and **Upscale** independent controls.
+Denoise and Deblur are each Off by default and each has its own Low (default),
+Medium, High, or Ultra strength. They may be enabled separately or together.
+Selecting both shows an advanced warning about texture loss, halos, ringing,
+and overprocessing. Upscale is independently Off by default. Its target
+defaults to UHD and also offers FHD, QHD, UHD, and 1.5x/2x/3x/4x without
+warping the aspect ratio. The upscale model defaults to **Standard High**, with
+Standard Ultra, Clean-source High, and Clean-source Ultra choices.
 
 **Codec** defaults to Auto: H.264 when both output dimensions are at most
 4096, and HEVC when either dimension is above 4096. Explicit H.264 above 4096
@@ -187,26 +211,35 @@ first-use terms gate. The user must explicitly accept the
 and [Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/).
 The app then downloads and verifies the pinned official
 [`nvidia-vfx` 0.1.0.1](https://pypi.org/project/nvidia-vfx/) wheel under
-`user_data`. Neither portable ZIP redistributes NVIDIA's wheel, DLLs, or
-models.
+`user_data`. The public lean ZIP does not redistribute NVIDIA's wheel, DLLs,
+or models.
 
 | Processing | Output |
 | --- | --- |
 | Watermark only | `*_clean` |
 | Direct Denoise / Deblur | `*_denoised` / `*_deblurred` |
+| Direct Denoise + Deblur | `*_denoised_deblurred` |
 | Direct upscale | `*_upscaled` |
 | Direct cleanup + upscale | `*_denoised_upscaled` / `*_deblurred_upscaled` |
+| Direct Denoise + Deblur + upscale | `*_denoised_deblurred_upscaled` |
 | Watermark + cleanup | `*_clean_denoised` / `*_clean_deblurred` |
+| Watermark + Denoise + Deblur | `*_clean_denoised_deblurred` |
 | Watermark + upscale | `*_clean_upscaled` |
-| All three | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
+| Watermark + one cleanup + upscale | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
+| All four | `*_clean_denoised_deblurred_upscaled` |
 
 With watermark removal on, native `*_clean` masters are published first and
 always retained. The remover is then unloaded before one isolated NVIDIA
 worker starts. Each frame follows:
 
 ```text
-decode → optional same-resolution cleanup → optional upscale → one download/final encode
+decode → optional Denoise → optional Deblur → optional Upscale → one download/final encode
 ```
+
+Denoise → Deblur → Upscale is a FrameMend engineering inference. NVIDIA
+documents both cleanup effects as same-resolution operations and identifies
+Deblur as useful before super resolution, but it does not prescribe the order
+of the two cleanup effects. Deblurring noisy input may amplify artifacts.
 
 No cleanup intermediate is saved when upscaling follows it. With watermark
 removal off, the unchanged source goes directly to the selected NVIDIA stage
@@ -222,43 +255,70 @@ as temporally aware. Video Super Resolution may invent plausible detail; keep
 the original and any native `*_clean` master, and inspect faces, text, thin
 lines, fast motion, oversmoothing, and ringing.
 
-Combined cleanup-plus-upscale passed the bounded rc.8 hardware gate on
-2026-08-03. Three consecutive RTX 5070 Ti invocations completed without OOM or
-driver reset and reported 14.62 GiB free VRAM after both effects loaded. The
-cleanup-only, upscale-only, chained, Auto HEVC above 4096, three-video batch,
-cancellation, recovery, media-preservation, worker-exit, and VRAM-release
-checks also passed. Denoise Low softened a high-frequency checker fixture, so
-Cleanup remains Off by default and users should inspect cleanup derivatives.
+The earlier two-effect implementation passed a bounded rc.8 hardware gate.
+That historical result does not validate RC.9's new three-effect
+Denoise → Deblur → Upscale path. RC.9 still requires its planned RTX 5070 Ti
+gate before release; do not describe that path as validated until the gate
+actually passes.
 
-rc.8 将 NVIDIA 清理与放大拆分为独立控件。清理默认关闭，可选同分辨率降噪或
-去模糊；强度默认低，另有中、高、超高。放大也默认关闭，目标默认 UHD，另有
-FHD、QHD、UHD 和 1.5x/2x/3x/4x；放大模型默认 Standard High，另有 Standard
+rc.9 将 NVIDIA 降噪、去模糊和放大拆分为独立控件。降噪与去模糊均默认关闭，
+各自可选低（默认）、中、高、超高强度，也可以同时启用；同时启用时会提示纹理
+损失、光晕、振铃和过度处理风险。放大也默认关闭，目标默认 UHD，另有 FHD、
+QHD、UHD 和 1.5x/2x/3x/4x；放大模型默认 Standard High，另有 Standard
 Ultra、Clean-source High 和 Clean-source Ultra。
 
 编码器默认自动：输出两边都不超过 4096 时使用 H.264，任一边超过 4096 时使用
-HEVC，任一边超过 8192 则拒绝。清理后继续放大时按“解码→同分辨率清理→放大→
-一次最终编码”执行，不保存清理中间文件。启用水印移除时始终先发布并保留原生
+HEVC，任一边超过 8192 则拒绝。处理顺序为“解码→可选降噪→可选去模糊→
+可选放大→一次最终编码”，不保存清理中间文件。此顺序是 FrameMend 的工程判断，
+并非 NVIDIA 指定的双清理顺序。启用水印移除时始终先发布并保留原生
 `*_clean`。NVIDIA 衍生视频即使封装为 MKV 也仍为有损视频。
 
 选择任一 NVIDIA 步骤都会显示首次条款接受控件；官方固定运行时只下载到
-`user_data`，不会包含在便携 ZIP 中。清理加放大组合已于 2026-08-03 通过 rc.8
-有界验证：RTX 5070 Ti 连续三次运行均无 OOM/驱动重置，双效果加载后仍有
-14.62 GiB 驱动报告可用显存。低强度降噪会柔化高频棋盘纹理，因此清理仍默认关闭，
-建议逐一检查清理后的输出。
+`user_data`，不会包含在公共精简 ZIP 中。旧双效果实现曾通过 rc.8 有界硬件测试，
+但这并不验证 rc.9 新的“降噪→去模糊→放大”三效果路径；必须先完成计划中的
+RTX 5070 Ti 测试，才能宣称该路径已通过验证。
 
 ## Interrupted-batch recovery | 中断批次恢复
 
-The Web UI writes `batch_state.json` atomically after setup and each validated
-item or stage. It records exact settings, source fingerprints, intended
-outputs, validations, failures, cancellation, and pending work. On a later
-launch, **Recover interrupted batch** appears only when a recoverable manifest
-exists. Resume is manual: it restores exact settings, revalidates outputs, and
-retries only pending/interrupted work. Dismiss marks the batch abandoned
-without deleting sources, outputs, logs, or the manifest.
+The shared Web UI/CLI pipeline writes schema-2 `batch_state.json` atomically
+after setup and each validated item or stage. It records exact settings, source
+fingerprints, intended outputs, validations, failures, cancellation, and
+pending work. On a later launch, **Recover interrupted batch** appears only
+when a recoverable manifest exists. Resume is manual: it restores exact
+settings, revalidates outputs, and retries only pending/interrupted work.
+Dismiss marks the batch abandoned without deleting sources, outputs, logs, or
+the manifest. A recoverable schema-1 manifest is migrated atomically in place
+to schema 2 without losing completed outputs. CLI users run
+`framemend recover`.
 
-网页界面会原子写入 `batch_state.json`。下次启动时仅在存在可恢复清单时显示
-**恢复中断批次**；手动继续会恢复准确设置并只重试未完成工作，忽略则只标记放弃，
-不会删除源文件、结果、日志或清单。
+Default/Web batch folders keep `batch_state.json` beside the outputs. Reused
+CLI output destinations keep isolated records under
+`.framemend-batches\<batch-id>\batch_state.json`; list them with
+`framemend recover --root <output-folder>`.
+
+网页界面与 CLI 的共用管线会原子写入架构 2 的 `batch_state.json`。下次启动时
+仅在存在可恢复清单时显示 **恢复中断批次**；手动继续会恢复准确设置并只重试
+未完成工作，忽略则只标记放弃，不会删除源文件、结果、日志或清单。可恢复的
+架构 1 清单会原地原子迁移到架构 2，不丢失已完成输出。
+
+## Supported CLI and Python pipeline | 支持的 CLI 与 Python 管线
+
+Portable users run `framemend-cli.bat`; source users run `framemend` or
+`python -m framemend`. The Web UI, CLI, and Python batch API all use
+`framemend.pipeline`. CLI commands cover processing, recovery, diagnostics,
+model status/install, license inspection, and the Web server. CLI help does not
+load models, initialize CUDA, start Gradio, download files, or open a browser.
+CLI batches default to
+`user_data\cli_outputs\processed_<timestamp>_<id>\`; `--output-dir` selects a
+batch directory and `--output` requires exactly one resolved input.
+
+便携版使用 `framemend-cli.bat`；源码版使用 `framemend` 或
+`python -m framemend`。网页界面、CLI 与 Python 批处理 API 均使用
+`framemend.pipeline`。rc.9 是一次干净的命名空间切换：不再提供旧 `sorawm`
+导入兼容层、`SoraWM` 别名或 `SORAWM_*` 环境变量回退。
+
+See the [complete CLI reference](docs/cli-reference.md) and
+[developer guide](docs/developer-guide.md).
 
 ## Output quality | 输出质量
 
@@ -300,11 +360,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\scripts\portable\build_windows_portable.ps1
 ```
 
-For a preassembled package containing the private runtime, FFmpeg, and the
-three core model files, use the explicit **full/offline** mode. Optional
-ProPainter/DiffuEraser packs remain on demand. The NVIDIA VFX runtime is never
-redistributed in either portable archive and remains a user-accepted first-use
-download:
+For local developer testing only, the explicit **FullOffline** mode can
+preassemble the private runtime, FFmpeg, and three core model files. Optional
+ProPainter/DiffuEraser packs remain on demand. NVIDIA VFX remains a
+user-accepted first-use download:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
@@ -312,12 +371,31 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -FullOffline -RequireCuda
 ```
 
-The full/offline artifact is several gigabytes and may exceed GitHub's
-per-asset upload limit. `-IncludeModels` remains a compatibility alias for
-`-FullOffline`; new build commands should use `-FullOffline`.
+**FullOffline is developer-local tooling only and must not be uploaded by
+release scripts or CI.** The RC.9 public boundary is only the lean starter ZIP
+and its SHA-256 file, pending FFmpeg corresponding-source handling, a runtime
+SBOM, Microsoft DLL redistribution rights, and resolution of all model-license
+entries.
 
-构建脚本现在默认创建体积较小、首次运行时自举的**启动版**。使用
-`-FullOffline -RequireCuda` 可创建包含私有运行时、FFmpeg 和三个核心模型文件的
-**完整离线版**；ProPainter 与 DiffuEraser 仍按需下载。NVIDIA VFX 不会在任一
-portable ZIP 中重新分发，必须由用户接受条款后首次下载。完整离线版有数 GB，
-可能超过 GitHub 的单文件上传限制。
+构建脚本默认创建体积较小、首次运行时自举的**启动版**。仅在本地开发测试时，
+可使用 `-FullOffline -RequireCuda` 创建包含私有运行时、FFmpeg 和三个核心模型
+文件的完整离线版。**FullOffline 仅是开发者本地工具，发布脚本和 CI 不得上传。**
+rc.9 公共资产边界仅为精简启动 ZIP 及其 SHA-256。
+
+## License audit boundary | 许可证审计边界
+
+This is a technical compliance audit, not legal advice. Detector-weight rights
+remain unresolved. Ultralytics remains temporarily distributed under
+AGPL-3.0 with its complete text and source location, but that does not resolve
+the detector-weight rights. The pinned PCM weight repository declares no
+license. LaMa/Big-LaMa and SpyNet/OpenMMLab code and weight provenance are
+tracked separately; a code license is not automatically a weight license.
+Acknowledging these warnings is not permission.
+
+这是技术合规审计，不是法律意见。检测器权重权利仍未解决。Ultralytics 暂按
+AGPL-3.0 分发并附完整许可证文本和源码位置，但这不能解决检测器权重权利。固定的
+PCM 权重仓库没有声明许可证。LaMa/Big-LaMa 与 SpyNet/OpenMMLab 的代码和权重
+来源分别记录；代码许可证不能自动视为权重许可证。确认这些警告并不授予权限。
+
+Review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and
+[THIRD_PARTY_COMPONENTS.json](THIRD_PARTY_COMPONENTS.json).

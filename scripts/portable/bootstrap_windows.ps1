@@ -194,12 +194,12 @@ $downloadRoot = Join-Path $cacheRoot "bootstrap"
 $modelRoot = Join-Path $rootPath "models"
 $tempRoot = Join-Path $dataRoot "temp"
 $pythonRoot = Join-Path $rootPath "python"
-$pythonInstalling = Join-Path $rootPath "python.installing"
+$pythonInstalling = Join-Path $rootPath ".framemend-python.installing"
 $ffmpegRoot = Join-Path $rootPath "ffmpeg"
-$ffmpegInstalling = Join-Path $rootPath "ffmpeg.installing"
+$ffmpegInstalling = Join-Path $rootPath ".framemend-ffmpeg.installing"
 $requirements = Join-Path $rootPath "requirements-portable-windows.txt"
 $preflight = Join-Path $rootPath "scripts\portable\preflight.py"
-$runtimeMarker = Join-Path $pythonRoot ".sorawm-portable-runtime.json"
+$runtimeMarker = Join-Path $pythonRoot ".framemend-portable-runtime.json"
 
 foreach ($directory in @(
     $dataRoot,
@@ -220,8 +220,8 @@ foreach ($directory in @(
     New-Item -ItemType Directory -Path $directory -Force | Out-Null
 }
 
-$env:SORAWM_DATA_DIR = $dataRoot
-$env:SORAWM_MODEL_DIR = $modelRoot
+$env:FRAMEMEND_DATA_DIR = $dataRoot
+$env:FRAMEMEND_MODEL_DIR = $modelRoot
 $env:XDG_CACHE_HOME = $cacheRoot
 $env:TORCH_HOME = Join-Path $cacheRoot "torch"
 $env:HF_HOME = Join-Path $cacheRoot "huggingface"

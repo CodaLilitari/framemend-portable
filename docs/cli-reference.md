@@ -1,0 +1,322 @@
+# FrameMend command-line guide
+
+FrameMend RC.9 supports the same processing stages from the portable command
+line and the Web UI. Both adapters use the shared `framemend.pipeline` service;
+the CLI does not import or start Gradio.
+
+For a portable extraction, use:
+
+```powershell
+.\framemend-cli.bat <command> [options]
+```
+
+For a source checkout or installed package, use either:
+
+```powershell
+python -m framemend <command> [options]
+framemend <command> [options]
+```
+
+Run `.\framemend-cli.bat --help` and
+`.\framemend-cli.bat process --help` for the complete current option list.
+Help does not load models, initialize CUDA, download files, start Gradio, or
+open a browser.
+
+## Terms and unresolved-license acknowledgments
+
+The CLI never accepts terms implicitly:
+
+- Watermark removal currently requires
+  `--accept-unresolved-licenses` because the detector-weight rights remain
+  unresolved. DiffuEraser also uses a PCM weight whose repository declares no
+  license.
+- E2FGVI-HQ, ProPainter, and DiffuEraser require
+  `--accept-noncommercial-terms`.
+- Denoise, Deblur, or upscaling requires `--accept-nvidia-terms`.
+
+An unresolved-license acknowledgment records that you reviewed the warning. It
+does not create permission, cure a license problem, or represent legal advice.
+Inspect the current inventory first:
+
+```powershell
+.\framemend-cli.bat licenses
+.\framemend-cli.bat licenses --json
+```
+
+## Processing examples
+
+The examples use `input.mp4`. Quote any path containing spaces.
+
+### Watermark removal only
+
+```powershell
+.\framemend-cli.bat process input.mp4 `
+  --watermark `
+  --cleaner lama `
+  --accept-unresolved-licenses
+```
+
+For a non-commercial temporal cleaner:
+
+```powershell
+.\framemend-cli.bat process input.mp4 `
+  --cleaner e2fgvi-hq `
+  --accept-noncommercial-terms `
+  --accept-unresolved-licenses
+```
+
+The other cleaner values are `propainter` and `diffueraser`. Output quality can
+be `balanced`, `source-faithful`, or `lossless-master`; mask coverage can be
+`conservative`, `standard`, or `wider`.
+
+### Denoise only
+
+```powershell
+.\framemend-cli.bat process input.mp4 `
+  --no-watermark `
+  --denoise low `
+  --accept-nvidia-terms
+```
+
+### Deblur only
+
+```powershell
+.\framemend-cli.bat process input.mp4 `
+  --no-watermark `
+  --deblur low `
+  --accept-nvidia-terms
+```
+
+### Denoise and Deblur at the source resolution
+
+```powershell
+.\framemend-cli.bat process input.mp4 `
+  --no-watermark `
+  --denoise low `
+  --deblur low `
+  --accept-nvidia-terms
+```
+
+When both are selected, FrameMend performs Denoise first and Deblur second.
+This is a FrameMend engineering choice: NVIDIA identifies both as
+same-resolution operations and recommends Deblur as a possible
+super-resolution pre-process, but does not prescribe this two-cleanup order.
+Inspect the result for texture loss, halos, and ringing.
+
+### Upscale only
+
+```powershell
+.\framemend-cli.bat process input.mp4 `
+  --no-watermark `
+  --upscale uhd `
+  --upscale-model standard-high `
+  --codec auto `
+  --accept-nvidia-terms
+```
+
+Targets are `fhd`, `qhd`, `uhd`, `1.5x`, `2x`, `3x`, and `4x`.
+Upscale models are `standard-high`, `standard-ultra`, `clean-high`, and
+`clean-ultra`.
+
+### Cleanup followed by upscale
+
+```powershell
+.\framemend-cli.bat process input.mp4 `
+  --no-watermark `
+  --denoise low `
+  --upscale uhd `
+  --accept-nvidia-terms
+```
+
+To use both cleanup effects:
+
+```powershell
+.\framemend-cli.bat process input.mp4 `
+  --no-watermark `
+  --denoise low `
+  --deblur low `
+  --upscale uhd `
+  --accept-nvidia-terms
+```
+
+FrameMend performs the selected NVIDIA stages in memory and makes one final
+encode; it does not create a hidden lossy cleanup intermediate.
+
+### Watermark removal followed by one NVIDIA stage
+
+Watermark removal plus Deblur:
+
+```powershell
+.\framemend-cli.bat process input.mp4 `
+  --watermark `
+  --deblur low `
+  --accept-unresolved-licenses `
+  --accept-nvidia-terms
+```
+
+Watermark removal plus upscaling:
+
+```powershell
+.\framemend-cli.bat process input.mp4 `
+  --watermark `
+  --upscale uhd `
+  --accept-unresolved-licenses `
+  --accept-nvidia-terms
+```
+
+The native `*_clean` master is published and retained before any NVIDIA
+derivative.
+
+### All stages
+
+```powershell
+.\framemend-cli.bat process input.mp4 `
+  --watermark `
+  --cleaner propainter `
+  --denoise low `
+  --deblur low `
+  --upscale uhd `
+  --upscale-model standard-high `
+  --codec auto `
+  --accept-noncommercial-terms `
+  --accept-unresolved-licenses `
+  --accept-nvidia-terms
+```
+
+The order is:
+
+```text
+watermark removal → Denoise → Deblur → Upscale
+```
+
+FrameMend cleans every batch item sequentially and publishes its native master,
+unloads the watermark models, and then starts one isolated NVIDIA worker.
+Videos are never processed in parallel on the GPU.
+
+## Files, directories, and output destinations
+
+Multiple files and directories can be mixed. Directories are non-recursive by
+default, duplicates are removed, and resolved inputs are sorted
+deterministically:
+
+```powershell
+.\framemend-cli.bat process .\clips first.mp4 second.mp4 `
+  --output-dir D:\FrameMend-Outputs `
+  --accept-unresolved-licenses
+```
+
+Add `--recursive` to include videos in subdirectories.
+
+`--output FILE` requires exactly one resolved input and names the final selected
+stage:
+
+```powershell
+.\framemend-cli.bat process input.mp4 `
+  --output D:\FrameMend-Outputs\finished.mp4 `
+  --upscale qhd `
+  --accept-unresolved-licenses `
+  --accept-nvidia-terms
+```
+
+When watermark removal and an NVIDIA stage are both enabled, the explicit file
+is the NVIDIA derivative and the collision-safe native `*_clean` master remains
+beside it. FrameMend never overwrites a source or existing output. If a
+requested name already exists, it uses `_2`, `_3`, and so on.
+
+Without `--output` or `--output-dir`, the CLI creates:
+
+```text
+user_data\cli_outputs\processed_<timestamp>_<id>\
+```
+
+Each completed output is printed as soon as it validates. A later item failure
+does not remove earlier outputs.
+
+When you choose `--output-dir` or `--output`, media is still written directly
+where requested, while each batch gets an isolated recovery record at
+`.framemend-batches\<batch-id>\batch_state.json`. This prevents a later run
+that reuses the same destination from overwriting an earlier recovery record.
+
+## Recovery
+
+List recoverable CLI batches:
+
+```powershell
+.\framemend-cli.bat recover
+```
+
+To search a destination supplied through `--output-dir`, name that root:
+
+```powershell
+.\framemend-cli.bat recover --root D:\FrameMend-Outputs
+```
+
+Resume one manifest manually:
+
+```powershell
+.\framemend-cli.bat recover `
+  D:\FrameMend-Outputs\.framemend-batches\20260803_120000_ab12cd\batch_state.json
+```
+
+Dismiss it without deleting inputs or outputs:
+
+```powershell
+.\framemend-cli.bat recover `
+  D:\FrameMend-Outputs\.framemend-batches\20260803_120000_ab12cd\batch_state.json `
+  --dismiss
+```
+
+Recovery restores the exact saved settings, strongly revalidates completed
+files, and retries only pending, interrupted, or invalidated stages.
+
+## Diagnostics and model preparation
+
+Inspect Python, FFmpeg, the NVIDIA driver, and installed PyTorch metadata
+without initializing CUDA or loading a model:
+
+```powershell
+.\framemend-cli.bat doctor
+```
+
+Inspect optional model packs:
+
+```powershell
+.\framemend-cli.bat models status
+.\framemend-cli.bat models status propainter diffueraser
+```
+
+Install ProPainter:
+
+```powershell
+.\framemend-cli.bat models install propainter `
+  --accept-noncommercial-terms
+```
+
+Install DiffuEraser:
+
+```powershell
+.\framemend-cli.bat models install diffueraser `
+  --accept-noncommercial-terms `
+  --accept-unresolved-licenses
+```
+
+## Web UI from the CLI
+
+The CLI-oriented command prints the local address and does not open a browser
+unless requested:
+
+```powershell
+.\framemend-cli.bat web
+.\framemend-cli.bat web --open-browser
+```
+
+`run.bat` remains the browser-oriented portable launcher.
+
+## Exit codes
+
+| Code | Meaning |
+| ---: | --- |
+| `0` | Every requested item completed |
+| `1` | One or more items failed; earlier validated outputs were retained |
+| `2` | Usage, setup, terms, model, or preflight failure |
+| `130` | User cancellation |

@@ -57,25 +57,25 @@ class SceneCutConfig:
     def from_environment(cls) -> "SceneCutConfig":
         return cls(
             mean_delta_threshold=_env_float(
-                "SORAWM_SCENE_MEAN_DELTA",
+                "FRAMEMEND_SCENE_MEAN_DELTA",
                 0.28,
                 0.05,
                 1.0,
             ),
             paired_delta_threshold=_env_float(
-                "SORAWM_SCENE_PAIRED_DELTA",
+                "FRAMEMEND_SCENE_PAIRED_DELTA",
                 0.12,
                 0.02,
                 1.0,
             ),
             histogram_distance_threshold=_env_float(
-                "SORAWM_SCENE_HISTOGRAM_DISTANCE",
+                "FRAMEMEND_SCENE_HISTOGRAM_DISTANCE",
                 0.45,
                 0.05,
                 1.0,
             ),
             minimum_scene_frames=_env_int(
-                "SORAWM_SCENE_MIN_FRAMES",
+                "FRAMEMEND_SCENE_MIN_FRAMES",
                 4,
                 1,
             ),
