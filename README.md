@@ -104,7 +104,7 @@ an older Torch build that would remove the proven RTX 50-series path.
 
 ### Start it
 
-1. [Download the lean Windows CUDA starter ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.5/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.5.zip).
+1. [Download the lean Windows CUDA starter ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.6/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.6.zip).
 2. Extract the complete ZIP to a normal writable folder.
 3. Double-click **`run.bat`**.
 4. Leave the first-launch window open while the private runtime is prepared.
@@ -135,6 +135,22 @@ ffmpeg/       private FFmpeg and ffprobe
 If an old or incomplete private `python/` folder is detected, the bootstrap
 preserves it as `python.previous.<timestamp>` before installing the verified
 runtime.
+
+### Crash diagnostics
+
+After bootstrap and preflight finish, each app-server start writes a local run
+folder under `user_data/logs/runs/<run-id>/`. It contains `console.log`
+(mirrored console output), `gpu.csv` (periodic GPU telemetry), `faults.log`
+(Python fault diagnostics), and `activity.json` (batch/model/video phase
+markers). `status.running.json` exists while the run is active and is normally
+replaced by `status.completed.json` or `status.failed.json` when it ends.
+
+These files stay local and are not uploaded. Run folders remain until you
+delete them, so remove unneeded folders manually from time to time. Logs can
+contain video filenames and full filesystem paths; review them before sharing.
+A forced reboot, driver reset, or system crash can leave `status.running.json`
+behind. That means only that the app did not record a graceful finish, not that
+it caused the crash.
 
 ### Build starter or full/offline ZIPs
 

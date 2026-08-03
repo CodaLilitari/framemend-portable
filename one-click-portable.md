@@ -14,9 +14,9 @@ by Lilitari.
 
 ## Download | 下载
 
-[Download the lean Windows CUDA rc.5 starter ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.5/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.5.zip)
+[Download the lean Windows CUDA rc.6 starter ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.6/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.6.zip)
 
-[下载精简版 Windows CUDA rc.5 启动 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.5/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.5.zip)
+[下载精简版 Windows CUDA rc.6 启动 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.6/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.6.zip)
 
 The recommended **starter ZIP** contains only the application and its verified
 bootstrap metadata. On first launch, `run.bat` downloads and installs the

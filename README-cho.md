@@ -111,7 +111,7 @@ install, ki̱ma `PATH` inlʋchi a̱ poiyulla kiyo. DiffuEraser upstream
 
 ### Ishtia — Start
 
-1. [Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.5/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.5.zip).
+1. [Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.6/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.6.zip).
 2. ZIP moma a̱ normal writable folder anu̱ka extract.
 3. **`run.bat`** a̱ double-click.
 4. Ʋmmona launch window a̱ ik akʋmmo; private runtime yʋt atahli achi̱.
@@ -141,6 +141,22 @@ ffmpeg/       private FFmpeg micha ffprobe
 Private `python/` folder sipokni ki̱ma ik lushomo yʋt haiyaka ma̱, bootstrap
 yʋt `python.previous.<timestamp>` hochefo hosh ilatoba, mihmak verified
 runtime a̱ install.
+
+### Crash diagnostics
+
+Bootstrap micha preflight taha tuk, app-server start achʋffa moma yʋt local run
+folder `user_data/logs/runs/<run-id>/` anu̱ka holisso a̱ ikbi. Ilʋppa yʋt
+`console.log` (console output), `gpu.csv` (GPU telemetry), `faults.log` (Python
+fault diagnostics), micha `activity.json` (batch, model, micha video phase
+markers) a̱ ishi. Run yʋt active ma̱ `status.running.json` a̱sha; normal finish
+ma̱ `status.completed.json` ki̱ma `status.failed.json` yʋt a̱ isht taloa.
+
+File ilʋppa moma yʋt local folder anu̱ka bano a̱sha; upload kiyo. User yʋt run
+folder a̱ delete tuk oklah bano a̱sha, yohmi hosh folder ik bʋnna kiyo a̱ manual
+cleanup aiimpa. Logs yʋt video hochefo micha full filesystem path a̱ ishi hinla,
+yohmi hosh share bʋnna ma̱ pisa. Forced reboot, driver reset, ki̱ma system crash
+yʋt `status.running.json` a̱ ilappʋt hinla. Yʋmmak app yʋt graceful finish a̱ ik
+holisso kiyo hʋshi̱ himona; app yʋt crash a̱ ikbi hʋshi̱ proof kiyo.
 
 ### Starter ki̱ma full/offline portable ZIP ikbi
 

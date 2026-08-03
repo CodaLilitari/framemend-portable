@@ -21,6 +21,9 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn("YOLO_CONFIG_DIR", powershell_launcher)
         self.assertIn("CUDA_CACHE_PATH", powershell_launcher)
         self.assertIn("127.0.0.1", powershell_launcher)
+        self.assertIn("app_entry.py", powershell_launcher)
+        self.assertIn("-u -X faulthandler", powershell_launcher)
+        self.assertIn("exit $LASTEXITCODE", powershell_launcher)
 
     def test_portable_builder_includes_every_localized_readme(self):
         repository_root = Path(__file__).resolve().parent.parent

@@ -1590,7 +1590,13 @@ def _run_nvidia_vsr_batch_impl(
                 if log_line is None:
                     log_stream_ended = True
                     break
-                output_tail.append(log_line.rstrip())
+                retained_log_line = log_line.rstrip()
+                output_tail.append(retained_log_line)
+                if retained_log_line:
+                    logger.debug(
+                        "[NVIDIA VSR worker] {}",
+                        retained_log_line,
+                    )
             if cancel_event is not None and cancel_event.is_set():
                 raise NvidiaVSRError("NVIDIA VSR post-process was stopped")
             try:
@@ -1711,7 +1717,13 @@ def _run_nvidia_vsr_batch_impl(
             except queue.Empty:
                 break
             if log_line is not None:
-                output_tail.append(log_line.rstrip())
+                retained_log_line = log_line.rstrip()
+                output_tail.append(retained_log_line)
+                if retained_log_line:
+                    logger.debug(
+                        "[NVIDIA VSR worker] {}",
+                        retained_log_line,
+                    )
         if return_code != 0 and fatal_error is None:
             fatal_error = f"NVIDIA VSR worker exited with code {return_code}"
         if fatal_error is not None and output_tail:

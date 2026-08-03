@@ -813,6 +813,102 @@ class GradioAppTests(unittest.TestCase):
             )
             self.assertTrue(progress.calls)
 
+    def test_successful_batch_records_ordered_diagnostic_phases(self):
+        class PhaseCleaner(_SuccessfulCleaner):
+            def run(self, input_path, output_path, progress_callback=None, **kwargs):
+                output_path.write_bytes(b"clean video")
+                for percent in (10, 20, 50, 75, 95, 100):
+                    progress_callback(percent)
+
+        record_event = Mock()
+        set_activity = Mock()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "phase-test.mp4"
+            input_path.write_bytes(b"benign-placeholder")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                    return_value=PhaseCleaner(),
+                ),
+                patch.object(gradio_app, "record_run_event", record_event),
+                patch.object(gradio_app, "set_run_activity", set_activity),
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        postprocess=PostProcess.NONE.value,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+        self.assertEqual(Path(updates[-1][0][0]).name, "phase-test_clean.mp4")
+        event_calls = record_event.call_args_list
+        self.assertEqual(
+            [call.args[0] for call in event_calls],
+            [
+                "batch_start",
+                "model_prepare_start",
+                "model_prepare_complete",
+                "item_start",
+                "item_phase",
+                "item_phase",
+                "item_phase",
+                "item_complete",
+                "batch_complete",
+            ],
+        )
+        batch_id = event_calls[0].kwargs["batch_id"]
+        self.assertTrue(
+            all(call.kwargs["batch_id"] == batch_id for call in event_calls)
+        )
+        self.assertEqual(
+            [call.kwargs["phase"] for call in event_calls[4:7]],
+            [
+                "detect_watermark",
+                "remove_watermark",
+                "preserve_audio_metadata",
+            ],
+        )
+        self.assertEqual(
+            [call.kwargs["percent"] for call in event_calls[4:7]],
+            [10, 50, 95],
+        )
+        for call in (event_calls[3], *event_calls[4:8]):
+            self.assertEqual(call.kwargs["item_index"], 1)
+            self.assertEqual(call.kwargs["item_total"], 1)
+            self.assertEqual(call.kwargs["item_name"], "phase-test.mp4")
+        self.assertEqual(event_calls[-1].kwargs["completed"], 1)
+        self.assertEqual(event_calls[-1].kwargs["failed"], 0)
+        self.assertEqual(event_calls[-1].kwargs["item_total"], 1)
+        self.assertEqual(event_calls[-1].kwargs["postprocess"], "none")
+
+        self.assertEqual(
+            [call.args[0] for call in set_activity.call_args_list],
+            [
+                "batch_start",
+                "model_prepare",
+                "item_start",
+                "detect_watermark",
+                "detect_watermark",
+                "remove_watermark",
+                "remove_watermark",
+                "preserve_audio_metadata",
+                "preserve_audio_metadata",
+                "item_complete",
+                "batch_complete",
+            ],
+        )
+        self.assertEqual(
+            [
+                call.kwargs["percent"]
+                for call in set_activity.call_args_list[3:9]
+            ],
+            [10, 20, 50, 75, 95, 100],
+        )
+
     def test_default_none_batch_does_not_release_or_start_nvidia_vsr(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -847,6 +943,8 @@ class GradioAppTests(unittest.TestCase):
 
     def test_nvidia_vsr_batch_is_two_phase_and_streams_separate_derivatives(self):
         events = []
+        record_event = Mock()
+        set_activity = Mock()
 
         class RecordingCleaner(_SuccessfulCleaner):
             def run(self, input_path, output_path, **kwargs):
@@ -870,6 +968,15 @@ class GradioAppTests(unittest.TestCase):
                             "index": index,
                             "total": len(jobs),
                             "token": job.token,
+                        }
+                    )
+                    event_callback(
+                        {
+                            "event": "heartbeat",
+                            "index": index,
+                            "total": len(jobs),
+                            "token": job.token,
+                            "elapsed_seconds": index * 60,
                         }
                     )
                 job.output_path.write_bytes(b"benign-upscaled-placeholder")
@@ -914,6 +1021,8 @@ class GradioAppTests(unittest.TestCase):
                     "sorawm.nvidia_vsr.run_nvidia_vsr_batch",
                     side_effect=fake_upscale,
                 ),
+                patch.object(gradio_app, "record_run_event", record_event),
+                patch.object(gradio_app, "set_run_activity", set_activity),
             ):
                 updates = list(
                     gradio_app.process_batch_videos(
@@ -951,6 +1060,32 @@ class GradioAppTests(unittest.TestCase):
             )
             release.assert_called_once_with()
             prepare.assert_called_once()
+            upscale_starts = [
+                call
+                for call in record_event.call_args_list
+                if call.args[0] == "upscale_item_start"
+            ]
+            self.assertEqual(
+                [call.kwargs["item_index"] for call in upscale_starts],
+                [1, 2],
+            )
+            heartbeat_activity = [
+                call
+                for call in set_activity.call_args_list
+                if call.args[0] == "upscale_item"
+                and call.kwargs.get("elapsed_seconds", 0) > 0
+            ]
+            self.assertEqual(
+                [
+                    (
+                        call.kwargs["item_index"],
+                        call.kwargs["item_total"],
+                        call.kwargs["elapsed_seconds"],
+                    )
+                    for call in heartbeat_activity
+                ],
+                [(1, 2, 60), (2, 2, 120)],
+            )
 
     def test_nvidia_console_failures_and_malformed_events_do_not_break_batch(
         self,
@@ -1049,6 +1184,117 @@ class GradioAppTests(unittest.TestCase):
             )
             self.assertTrue(all(path.is_file() for path in published))
             self.assertTrue(all(value <= 1.0 for value, _ in progress.calls))
+
+    def test_nvidia_cancellation_records_cancelled_terminal_event(self):
+        record_event = Mock()
+
+        def cancel_upscale(
+            jobs,
+            *,
+            event_callback=None,
+            cancel_event=None,
+        ):
+            self.assertIs(cancel_event, gradio_app._BATCH_CANCEL_EVENT)
+            cancel_event.set()
+            for job in jobs:
+                yield NvidiaVSROutcome(job=job, error="post-process stopped")
+
+        self.addCleanup(gradio_app._BATCH_CANCEL_EVENT.clear)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "cancel-upscale.mp4"
+            input_path.write_bytes(b"benign-placeholder")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                    return_value=_SuccessfulCleaner(),
+                ),
+                patch.object(gradio_app.processor, "release"),
+                patch.object(gradio_app, "_prepare_postprocess_runtime"),
+                patch(
+                    "sorawm.nvidia_vsr.nvidia_vsr_candidate",
+                    return_value=(True, SimpleNamespace(short_edge=704)),
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.run_nvidia_vsr_batch",
+                    side_effect=cancel_upscale,
+                ),
+                patch.object(gradio_app, "record_run_event", record_event),
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        postprocess=PostProcess.NVIDIA_VSR.value,
+                        accept_nvidia_terms=True,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+        terminal_events = [
+            call.args[0]
+            for call in record_event.call_args_list
+            if call.args[0] in {"batch_complete", "batch_cancelled"}
+        ]
+        self.assertEqual(terminal_events, ["batch_cancelled"])
+        self.assertIn("stopped", updates[-1][2].casefold())
+        self.assertEqual(Path(updates[-1][0][0]).name, "cancel-upscale_clean.mp4")
+
+    def test_nvidia_candidate_failure_is_recorded_and_keeps_clean_master(self):
+        record_event = Mock()
+        set_activity = Mock()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "candidate-failure.mp4"
+            input_path.write_bytes(b"benign-placeholder")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                    return_value=_SuccessfulCleaner(),
+                ),
+                patch.object(gradio_app.processor, "release"),
+                patch.object(gradio_app, "_prepare_postprocess_runtime") as prepare,
+                patch(
+                    "sorawm.nvidia_vsr.nvidia_vsr_candidate",
+                    side_effect=RuntimeError("probe failed"),
+                ),
+                patch.object(gradio_app, "record_run_event", record_event),
+                patch.object(gradio_app, "set_run_activity", set_activity),
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        postprocess=PostProcess.NVIDIA_VSR.value,
+                        accept_nvidia_terms=True,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+        candidate_event = next(
+            call
+            for call in record_event.call_args_list
+            if call.args[0] == "upscale_candidate_failed"
+        )
+        self.assertEqual(
+            candidate_event.kwargs["item_name"],
+            "candidate-failure_clean.mp4",
+        )
+        self.assertEqual(candidate_event.kwargs["error_type"], "RuntimeError")
+        self.assertEqual(candidate_event.kwargs["error"], "probe failed")
+        self.assertTrue(
+            any(
+                call.args[0] == "upscale_candidate_failed"
+                for call in set_activity.call_args_list
+            )
+        )
+        prepare.assert_not_called()
+        self.assertEqual(
+            Path(updates[-1][0][0]).name,
+            "candidate-failure_clean.mp4",
+        )
 
     def test_nvidia_vsr_setup_failure_preserves_every_native_clean_output(self):
         with tempfile.TemporaryDirectory() as temp_dir:

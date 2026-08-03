@@ -9,6 +9,7 @@ $python = Join-Path $root "python\python.exe"
 $runtimeMarker = Join-Path $root "python\.sorawm-portable-runtime.json"
 $bootstrap = Join-Path $root "scripts\portable\bootstrap_windows.ps1"
 $preflight = Join-Path $root "scripts\portable\preflight.py"
+$appEntry = Join-Path $root "scripts\portable\app_entry.py"
 
 if (-not (Test-Path -LiteralPath (Join-Path $root "gradio_app.py"))) {
     throw "Portable root is incomplete: gradio_app.py was not found at $root"
@@ -95,5 +96,6 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host ""
 Write-Host "Starting Sora Watermark Cleaner..." -ForegroundColor Green
 Write-Host "Closing this window stops the local app."
-& $python (Join-Path $root "gradio_app.py")
+Write-Host "Persistent diagnostics: user_data\logs\runs" -ForegroundColor DarkGray
+& $python -u -X faulthandler $appEntry
 exit $LASTEXITCODE

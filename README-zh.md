@@ -54,7 +54,7 @@
 要求：64 位 Windows 10 22H2 或 Windows 11、首次启动可联网、可写入的解压目录。
 E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 
-1. [下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.5/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.5.zip)。
+1. [下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.6/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.6.zip)。
 2. 完整解压到普通文件夹。
 3. 双击 **`run.bat`**。
 4. 首次启动时保持窗口打开，等待私有运行时准备完成。
@@ -76,6 +76,20 @@ user_data/    输出、缓存、日志、临时文件与上传文件
 python/       私有 Python 和 CUDA 运行时
 ffmpeg/       私有 FFmpeg 和 ffprobe
 ```
+
+### 崩溃诊断
+
+引导安装和启动前检查完成后，每次应用服务器启动都会在
+`user_data/logs/runs/<run-id>/` 下创建一个本地运行目录。其中包含
+`console.log`（控制台输出副本）、`gpu.csv`（定期 GPU 遥测）、
+`faults.log`（Python 故障诊断）和 `activity.json`（批处理、模型和视频阶段标记）。
+运行期间会有 `status.running.json`；正常结束时，它通常会被
+`status.completed.json` 或 `status.failed.json` 替换。
+
+这些文件仅保存在本机，不会上传。运行目录会一直保留到您手动删除，因此请定期清理
+不再需要的目录。日志可能包含视频文件名和完整文件路径，请在分享前先检查内容。
+强制重启、驱动重置或系统崩溃可能会留下 `status.running.json`；这只说明程序没有
+记录正常结束，并不能证明是程序导致了崩溃。
 
 维护者直接运行构建器时，默认生成小型启动包：
 

@@ -109,7 +109,7 @@ fixiert ein älteres Torch und würde den geprüften RTX-50-Pfad beschädigen.
 
 ### Start
 
-1. [Laden Sie das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.5/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.5.zip).
+1. [Laden Sie das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.6/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.6.zip).
 2. Entpacken Sie das vollständige ZIP in einen normalen, beschreibbaren Ordner.
 3. Doppelklicken Sie auf **`run.bat`**.
 4. Lassen Sie das Fenster beim ersten Start geöffnet, während die private
@@ -141,6 +141,24 @@ ffmpeg/       private Programme FFmpeg und ffprobe
 Wird ein alter oder unvollständiger privater Ordner `python/` erkannt, bewahrt
 der Bootstrap ihn als `python.previous.<timestamp>` auf, bevor die geprüfte
 Laufzeit installiert wird.
+
+### Absturzdiagnose
+
+Nach Bootstrap und Vorabprüfung legt jeder Start des App-Servers einen lokalen
+Laufordner unter `user_data/logs/runs/<run-id>/` an. Er enthält `console.log`
+(gespiegelte Konsolenausgabe), `gpu.csv` (regelmäßige GPU-Telemetrie),
+`faults.log` (Python-Fehlerdiagnose) und `activity.json` (Phasenmarken für
+Stapel, Modell und Video). Während des Laufs ist `status.running.json`
+vorhanden; bei einem normalen Abschluss wird es durch `status.completed.json`
+oder `status.failed.json` ersetzt.
+
+Diese Dateien bleiben lokal und werden nicht hochgeladen. Laufordner bleiben
+erhalten, bis Sie sie löschen; entfernen Sie nicht mehr benötigte Ordner daher
+regelmäßig von Hand. Protokolle können Videodateinamen und vollständige
+Dateipfade enthalten; prüfen Sie sie vor dem Teilen. Nach einem erzwungenen
+Neustart, Treiber-Reset oder Systemabsturz kann `status.running.json`
+zurückbleiben. Das belegt nur, dass die Anwendung keinen ordnungsgemäßen
+Abschluss aufgezeichnet hat, nicht dass sie den Absturz verursacht hat.
 
 ### Starter- oder vollständiges Offline-ZIP erstellen
 

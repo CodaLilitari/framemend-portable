@@ -31,6 +31,14 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
   Compressed (`HIGH`) for artifact suppression.
 - Added periodic elapsed-time status updates so long-running items remain
   visibly active between progress events.
+- Added durable, local-only per-run diagnostics under
+  `user_data/logs/runs/<run-id>/`: mirrored console output in `console.log`,
+  periodic NVIDIA GPU telemetry in `gpu.csv`, Python fault output in
+  `faults.log`, batch/model/video phase markers in `activity.json`, and one of
+  `status.running.json`, `status.completed.json`, or `status.failed.json` for
+  the run lifecycle. A forced reboot or system/driver failure can leave
+  `status.running.json` behind; that shows only that a graceful shutdown was
+  not recorded and is not proof that the application caused the crash.
 - Added a localized **Stop current batch** action with an out-of-band
   cancellation signal. The NVIDIA VFX supervisor polls it about every 0.25
   seconds and terminates the worker process tree while retaining completed
@@ -99,6 +107,13 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
   `item_complete` event is treated only as provisional metadata; `DONE` is
   emitted only after the controller validates the derivative and completes
   stream restoration.
+- NVIDIA VFX worker stderr is now mirrored into the persistent application log
+  instead of existing only as a short in-memory error tail, retaining native
+  worker diagnostics when a post-process or GPU driver fails.
+- Long-running cleaner and NVIDIA post-process activity markers now refresh
+  periodically without per-frame disk writes. Candidate-inspection failures
+  retain their filename and traceback, and a stop request during upscaling is
+  recorded as cancellation rather than a completed batch.
 - DiffuEraser's VAE, BrushNet, temporal UNet, and pipeline now load directly
   in FP16 through the supported Diffusers loader path before the device-only
   CUDA move. This removes the misleading empty `float32: []` cast warnings,
@@ -161,10 +176,11 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 
 - The pinned NVIDIA VFX wheel is size- and SHA-256-verified after explicit
   terms acceptance. User-side RTX 5070 Ti testing confirmed NVIDIA upscaling
-  and ProPainter output quality on the processed files. The rc.5 console
-  lifecycle has automated coverage, but the exact starter archive still
-  requires a clean, fresh-extraction validation; no upscale result should
-  replace the accepted `*_clean` master.
+  and ProPainter output quality on the processed files. The rc.6 diagnostic
+  lifecycle, crash-marker survival, GPU sampler, and console lifecycle have
+  automated coverage, but the exact starter archive still requires a clean,
+  fresh-extraction validation; no upscale result should replace the accepted
+  `*_clean` master.
 - The adaptive DiffuEraser path completed the exact 430-frame RTX 5070 Ti input
   that previously failed on a 704x824 combined moving ROI. It retained the
   native 704x1280 geometry, 30 fps, all 430 frames, and the copied 96 kHz AAC

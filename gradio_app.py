@@ -24,6 +24,7 @@ from loguru import logger
 
 from sorawm.configs import GRADIO_OUTPUT_DIR
 from sorawm.core import AudioMergeError, SoraWM
+from sorawm.diagnostics import record_run_event, set_run_activity
 from sorawm.schemas import (
     CleanerType,
     MaskCoverage,
@@ -1179,6 +1180,32 @@ def process_batch_videos(
     batch_dir = GRADIO_OUTPUT_DIR / f"cleaned_{batch_id}"
     batch_dir.mkdir(parents=True, exist_ok=False)
     folder_text = str(batch_dir.resolve())
+    record_run_event(
+        "batch_start",
+        batch_id=batch_id,
+        item_total=total_videos,
+        cleaner=cleaner_type,
+        output_quality=selected_quality.value,
+        mask_coverage=selected_mask_coverage.value,
+        postprocess=selected_postprocess.value,
+    )
+    set_run_activity(
+        "batch_start",
+        batch_id=batch_id,
+        item_total=total_videos,
+        cleaner=cleaner_type,
+        postprocess=selected_postprocess.value,
+    )
+    logger.info(
+        "[BATCH {}] START | items={} | cleaner={} | output={} | "
+        "mask={} | postprocess={}",
+        batch_id,
+        total_videos,
+        cleaner_type,
+        selected_quality.value,
+        selected_mask_coverage.value,
+        selected_postprocess.value,
+    )
 
     yield (
         [],
@@ -1193,6 +1220,18 @@ def process_batch_videos(
 
     try:
         selected_cleaner = CleanerType(cleaner_type)
+        record_run_event(
+            "model_prepare_start",
+            batch_id=batch_id,
+            cleaner=selected_cleaner.value,
+        )
+        set_run_activity(
+            "model_prepare",
+            batch_id=batch_id,
+            cleaner=selected_cleaner.value,
+            item_total=total_videos,
+            postprocess=selected_postprocess.value,
+        )
         _prepare_optional_model_pack(
             selected_cleaner,
             accept_noncommercial=bool(accept_noncommercial),
@@ -1200,13 +1239,36 @@ def process_batch_videos(
             progress=progress,
         )
         sora_wm = processor.get_sora_wm(selected_cleaner, language)
+        record_run_event(
+            "model_prepare_complete",
+            batch_id=batch_id,
+            cleaner=selected_cleaner.value,
+        )
     except Exception as exc:
         error_message = tr(
             language,
             "queue_start_failed",
             error=str(exc),
         )
-        print(error_message)
+        record_run_event(
+            "batch_setup_failed",
+            batch_id=batch_id,
+            cleaner=cleaner_type,
+            error_type=type(exc).__name__,
+            error=str(exc),
+        )
+        set_run_activity(
+            "batch_setup_failed",
+            batch_id=batch_id,
+            cleaner=cleaner_type,
+            error_type=type(exc).__name__,
+        )
+        logger.opt(exception=exc).error(
+            "[BATCH {}] SETUP FAIL | cleaner={} | {}",
+            batch_id,
+            cleaner_type,
+            exc,
+        )
         yield [], folder_text, error_message
         return
 
@@ -1227,13 +1289,81 @@ def process_batch_videos(
             reserved_names,
             output_quality=selected_quality,
         )
+        diagnostic_phase: str | None = None
+        diagnostic_activity_at = 0.0
+        diagnostic_activity_bucket = -1
+        record_run_event(
+            "item_start",
+            batch_id=batch_id,
+            cleaner=selected_cleaner.value,
+            item_name=input_path.name,
+            item_index=video_index,
+            item_total=total_videos,
+        )
+        set_run_activity(
+            "item_start",
+            batch_id=batch_id,
+            cleaner=selected_cleaner.value,
+            item_name=input_path.name,
+            item_index=video_index,
+            item_total=total_videos,
+            postprocess=selected_postprocess.value,
+        )
+        logger.info(
+            "[BATCH {}] ITEM START [{}/{}] | {}",
+            batch_id,
+            video_index,
+            total_videos,
+            input_path.name,
+        )
 
         def update_progress(
             pct: int,
             current_index: int = video_index,
             current_name: str = input_path.name,
         ):
+            nonlocal diagnostic_activity_at, diagnostic_activity_bucket
+            nonlocal diagnostic_phase
             pct = max(0, min(int(pct), 100))
+            phase = (
+                "detect_watermark"
+                if pct < 50
+                else "remove_watermark"
+                if pct < 95
+                else "preserve_audio_metadata"
+            )
+            phase_changed = phase != diagnostic_phase
+            if phase_changed:
+                diagnostic_phase = phase
+                record_run_event(
+                    "item_phase",
+                    batch_id=batch_id,
+                    phase=phase,
+                    cleaner=selected_cleaner.value,
+                    item_name=current_name,
+                    item_index=current_index,
+                    item_total=total_videos,
+                    percent=pct,
+                )
+            activity_now = monotonic()
+            activity_bucket = pct // 5
+            if (
+                phase_changed
+                or activity_bucket != diagnostic_activity_bucket
+                or activity_now - diagnostic_activity_at >= 30.0
+            ):
+                diagnostic_activity_at = activity_now
+                diagnostic_activity_bucket = activity_bucket
+                set_run_activity(
+                    phase,
+                    batch_id=batch_id,
+                    cleaner=selected_cleaner.value,
+                    item_name=current_name,
+                    item_index=current_index,
+                    item_total=total_videos,
+                    percent=pct,
+                    postprocess=selected_postprocess.value,
+                )
             overall_progress = cleaning_progress_weight * (
                 ((current_index - 1) + pct / 100) / total_videos
             )
@@ -1267,6 +1397,31 @@ def process_batch_videos(
             )
             completed_paths.append(output_path)
             published_paths.append(output_path)
+            record_run_event(
+                "item_complete",
+                batch_id=batch_id,
+                cleaner=selected_cleaner.value,
+                item_name=input_path.name,
+                output_name=output_path.name,
+                item_index=video_index,
+                item_total=total_videos,
+            )
+            set_run_activity(
+                "item_complete",
+                batch_id=batch_id,
+                cleaner=selected_cleaner.value,
+                item_name=input_path.name,
+                output_name=output_path.name,
+                item_index=video_index,
+                item_total=total_videos,
+            )
+            logger.info(
+                "[BATCH {}] ITEM DONE [{}/{}] | {}",
+                batch_id,
+                video_index,
+                total_videos,
+                output_path.name,
+            )
             item_status = tr(
                 language,
                 "item_complete",
@@ -1283,6 +1438,38 @@ def process_batch_videos(
             )
             completed_paths.append(recovered_path)
             published_paths.append(recovered_path)
+            record_run_event(
+                "item_audio_recovery",
+                batch_id=batch_id,
+                cleaner=selected_cleaner.value,
+                item_name=input_path.name,
+                output_name=recovered_path.name,
+                item_index=video_index,
+                item_total=total_videos,
+                error_type=(
+                    type(exc.__cause__).__name__
+                    if exc.__cause__ is not None
+                    else type(exc).__name__
+                ),
+                error=str(exc.__cause__ or exc),
+            )
+            set_run_activity(
+                "item_audio_recovery",
+                batch_id=batch_id,
+                cleaner=selected_cleaner.value,
+                item_name=input_path.name,
+                output_name=recovered_path.name,
+                item_index=video_index,
+                item_total=total_videos,
+            )
+            logger.warning(
+                "[BATCH {}] ITEM AUDIO WARNING [{}/{}] | {} | {}",
+                batch_id,
+                video_index,
+                total_videos,
+                recovered_path.name,
+                exc,
+            )
             warnings.append(
                 tr(
                     language,
@@ -1304,7 +1491,33 @@ def process_batch_videos(
                 output_path.unlink()
             failure = f"{input_path.name}: {exc}"
             failures.append(failure)
-            print(f"Batch item failed: {failure}")
+            record_run_event(
+                "item_failed",
+                batch_id=batch_id,
+                cleaner=selected_cleaner.value,
+                item_name=input_path.name,
+                item_index=video_index,
+                item_total=total_videos,
+                error_type=type(exc).__name__,
+                error=str(exc),
+            )
+            set_run_activity(
+                "item_failed",
+                batch_id=batch_id,
+                cleaner=selected_cleaner.value,
+                item_name=input_path.name,
+                item_index=video_index,
+                item_total=total_videos,
+                error_type=type(exc).__name__,
+            )
+            logger.opt(exception=exc).error(
+                "[BATCH {}] ITEM FAIL [{}/{}] | {} | {}",
+                batch_id,
+                video_index,
+                total_videos,
+                input_path.name,
+                exc,
+            )
             item_status = tr(
                 language,
                 "item_failed",
@@ -1323,6 +1536,27 @@ def process_batch_videos(
         )
 
     if _BATCH_CANCEL_EVENT.is_set():
+        record_run_event(
+            "batch_cancelled",
+            batch_id=batch_id,
+            completed=len(completed_paths),
+            failed=len(failures),
+            item_total=total_videos,
+        )
+        set_run_activity(
+            "batch_cancelled",
+            batch_id=batch_id,
+            completed=len(completed_paths),
+            failed=len(failures),
+            item_total=total_videos,
+        )
+        logger.warning(
+            "[BATCH {}] CANCELLED | completed={} | failed={} | total={}",
+            batch_id,
+            len(completed_paths),
+            len(failures),
+            total_videos,
+        )
         progress(1.0, desc=tr(language, "batch_cancelled"))
         yield (
             [str(path) for path in published_paths],
@@ -1338,6 +1572,28 @@ def process_batch_videos(
         return
 
     if selected_postprocess == PostProcess.NONE:
+        record_run_event(
+            "batch_complete",
+            batch_id=batch_id,
+            completed=len(completed_paths),
+            failed=len(failures),
+            item_total=total_videos,
+            postprocess=selected_postprocess.value,
+        )
+        set_run_activity(
+            "batch_complete",
+            batch_id=batch_id,
+            completed=len(completed_paths),
+            failed=len(failures),
+            item_total=total_videos,
+        )
+        logger.info(
+            "[BATCH {}] COMPLETE | completed={} | failed={} | total={}",
+            batch_id,
+            len(completed_paths),
+            len(failures),
+            total_videos,
+        )
         progress(1.0, desc=tr(language, "progress_complete"))
         yield (
             [str(path) for path in published_paths],
@@ -1355,8 +1611,24 @@ def process_batch_videos(
     # The native files are now durable. Remove every cleaner/model reference
     # before the isolated NVIDIA VFX worker creates its own CUDA context.
     progress(0.56, desc=tr(language, "phase_release_cleaner"))
+    record_run_event(
+        "cleaner_release_start",
+        batch_id=batch_id,
+        cleaner=selected_cleaner.value,
+    )
+    set_run_activity(
+        "cleaner_release",
+        batch_id=batch_id,
+        cleaner=selected_cleaner.value,
+        postprocess=selected_postprocess.value,
+    )
     sora_wm = None
     processor.release()
+    record_run_event(
+        "cleaner_release_complete",
+        batch_id=batch_id,
+        cleaner=selected_cleaner.value,
+    )
 
     from sorawm.nvidia_vsr import NvidiaVSRJob, nvidia_vsr_candidate
 
@@ -1415,6 +1687,33 @@ def process_batch_videos(
             )
         except Exception as exc:
             upscale_failures.append(f"{clean_path.name}: {exc}")
+            record_run_event(
+                "upscale_candidate_failed",
+                batch_id=batch_id,
+                postprocess=selected_postprocess.value,
+                item_name=clean_path.name,
+                item_index=candidate_index,
+                item_total=len(completed_paths),
+                error_type=type(exc).__name__,
+                error=str(exc),
+            )
+            set_run_activity(
+                "upscale_candidate_failed",
+                batch_id=batch_id,
+                postprocess=selected_postprocess.value,
+                item_name=clean_path.name,
+                item_index=candidate_index,
+                item_total=len(completed_paths),
+                error_type=type(exc).__name__,
+            )
+            logger.opt(exception=exc).error(
+                "[BATCH {}] UPSCALE CANDIDATE FAIL [{}/{}] | {} | {}",
+                batch_id,
+                candidate_index,
+                len(completed_paths),
+                clean_path.name,
+                exc,
+            )
             continue
 
     upscale_total = len(upscale_jobs)
@@ -1434,12 +1733,30 @@ def process_batch_videos(
 
     if upscale_jobs:
         try:
+            record_run_event(
+                "upscaler_prepare_start",
+                batch_id=batch_id,
+                postprocess=selected_postprocess.value,
+                item_total=upscale_total,
+            )
+            set_run_activity(
+                "upscaler_prepare",
+                batch_id=batch_id,
+                postprocess=selected_postprocess.value,
+                item_total=upscale_total,
+            )
             progress(0.58, desc=tr(language, "phase_prepare_upscaler"))
             _prepare_postprocess_runtime(
                 selected_postprocess,
                 accept_nvidia_terms=bool(accept_nvidia_terms),
                 language=language,
                 progress=progress,
+            )
+            record_run_event(
+                "upscaler_prepare_complete",
+                batch_id=batch_id,
+                postprocess=selected_postprocess.value,
+                item_total=upscale_total,
             )
         except Exception as exc:
             upscale_failures.append(str(exc))
@@ -1448,6 +1765,24 @@ def process_batch_videos(
                 exc,
             )
             _call_nvidia_console_reporter(upscale_console.finish)
+            record_run_event(
+                "upscaler_setup_failed",
+                batch_id=batch_id,
+                postprocess=selected_postprocess.value,
+                error_type=type(exc).__name__,
+                error=str(exc),
+            )
+            set_run_activity(
+                "upscaler_setup_failed",
+                batch_id=batch_id,
+                postprocess=selected_postprocess.value,
+                error_type=type(exc).__name__,
+            )
+            logger.opt(exception=exc).error(
+                "[BATCH {}] UPSCALER SETUP FAIL | {}",
+                batch_id,
+                exc,
+            )
             setup_error = tr(
                 language,
                 "upscale_setup_failed",
@@ -1491,7 +1826,13 @@ def process_batch_videos(
                 minimum=1,
             )
             index = min(index, total)
+            active_job = (
+                upscale_jobs[index - 1]
+                if 0 < index <= len(upscale_jobs)
+                else None
+            )
             elapsed_suffix = ""
+            elapsed = 0
             if event_name == "heartbeat":
                 elapsed = _nvidia_event_int(
                     event,
@@ -1500,6 +1841,32 @@ def process_batch_videos(
                     minimum=0,
                 )
                 elapsed_suffix = f" ({elapsed // 60:02d}:{elapsed % 60:02d})"
+            if event_name == "item_start":
+                record_run_event(
+                    "upscale_item_start",
+                    batch_id=batch_id,
+                    postprocess=selected_postprocess.value,
+                    item_name=(
+                        active_job.input_path.name
+                        if active_job is not None
+                        else None
+                    ),
+                    item_index=index,
+                    item_total=total,
+                )
+            set_run_activity(
+                "upscale_item",
+                batch_id=batch_id,
+                postprocess=selected_postprocess.value,
+                item_name=(
+                    active_job.input_path.name
+                    if active_job is not None
+                    else None
+                ),
+                item_index=index,
+                item_total=total,
+                elapsed_seconds=elapsed,
+            )
             progress(
                 0.70 + 0.30 * ((index - 1) / total),
                 desc=(
@@ -1516,6 +1883,14 @@ def process_batch_videos(
             ),
             start=1,
         ):
+            set_run_activity(
+                "upscale_item",
+                batch_id=batch_id,
+                postprocess=selected_postprocess.value,
+                item_name=outcome.job.input_path.name,
+                item_index=outcome_index,
+                item_total=upscale_total,
+            )
             _call_nvidia_console_reporter(
                 upscale_console.report_outcome,
                 outcome,
@@ -1530,6 +1905,15 @@ def process_batch_videos(
                 assert outcome.output_path is not None
                 upscaled_paths.append(outcome.output_path)
                 published_paths.append(outcome.output_path)
+                record_run_event(
+                    "upscale_item_complete",
+                    batch_id=batch_id,
+                    postprocess=selected_postprocess.value,
+                    item_name=outcome.job.input_path.name,
+                    output_name=outcome.output_path.name,
+                    item_index=outcome_index,
+                    item_total=upscale_total,
+                )
                 if outcome.warning:
                     warnings.append(
                         tr(
@@ -1552,6 +1936,15 @@ def process_batch_videos(
                     f"{outcome.error or 'unknown NVIDIA VSR error'}"
                 )
                 upscale_failures.append(failure)
+                record_run_event(
+                    "upscale_item_failed",
+                    batch_id=batch_id,
+                    postprocess=selected_postprocess.value,
+                    item_name=outcome.job.input_path.name,
+                    item_index=outcome_index,
+                    item_total=upscale_total,
+                    error=outcome.error or "unknown NVIDIA VSR error",
+                )
                 item_status = tr(
                     language,
                     "item_upscale_failed",
@@ -1568,6 +1961,49 @@ def process_batch_videos(
 
     if upscale_jobs:
         _call_nvidia_console_reporter(upscale_console.finish)
+    postprocess_cancelled = _BATCH_CANCEL_EVENT.is_set()
+    if postprocess_cancelled:
+        cancelled_warning = tr(language, "batch_cancelled")
+        if cancelled_warning not in warnings:
+            warnings.append(cancelled_warning)
+    terminal_event = (
+        "batch_cancelled" if postprocess_cancelled else "batch_complete"
+    )
+    record_run_event(
+        terminal_event,
+        batch_id=batch_id,
+        completed=len(completed_paths),
+        failed=len(failures),
+        item_total=total_videos,
+        postprocess=selected_postprocess.value,
+        upscale_completed=len(upscaled_paths),
+        upscale_failed=len(upscale_failures),
+        upscale_total=upscale_total,
+    )
+    set_run_activity(
+        terminal_event,
+        batch_id=batch_id,
+        completed=len(completed_paths),
+        failed=len(failures),
+        item_total=total_videos,
+        postprocess=selected_postprocess.value,
+        upscale_completed=len(upscaled_paths),
+        upscale_failed=len(upscale_failures),
+        upscale_total=upscale_total,
+    )
+    terminal_log = logger.warning if postprocess_cancelled else logger.info
+    terminal_log(
+        "[BATCH {}] {} | clean={}/{} | upscale={}/{} | "
+        "clean_failures={} | upscale_failures={}",
+        batch_id,
+        "CANCELLED" if postprocess_cancelled else "COMPLETE",
+        len(completed_paths),
+        total_videos,
+        len(upscaled_paths),
+        upscale_total,
+        len(failures),
+        len(upscale_failures),
+    )
     progress(1.0, desc=tr(language, "progress_complete"))
     yield (
         [str(path) for path in published_paths],
@@ -1921,7 +2357,8 @@ with gr.Blocks(
 demo.queue(max_size=4, default_concurrency_limit=1)
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Launch the local-only Gradio interface."""
     configured_port = os.environ.get("SORAWM_GRADIO_PORT")
     demo.launch(
         server_name=os.environ.get("SORAWM_GRADIO_HOST", "127.0.0.1"),
@@ -1932,3 +2369,7 @@ if __name__ == "__main__":
         inbrowser=True,
         allowed_paths=[str(GRADIO_OUTPUT_DIR.resolve())],
     )
+
+
+if __name__ == "__main__":
+    main()
