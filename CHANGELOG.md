@@ -1,11 +1,90 @@
-# Changelog
+# FrameMend Portable changelog
 
-All notable fork-specific changes are documented here. The original
+All notable fork-specific changes are documented here for
+[FrameMend Portable](https://github.com/andreipemberton/framemend-portable).
+The original
 [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 history remains available in Git. This changelog tracks work after the
-upstream `portable-fix` baseline at commit `0bc38b9`.
+upstream `portable-fix` baseline at commit `0bc38b9`. Historical release tags,
+archive names, and entries below remain unchanged.
 
-## Unreleased
+## v0.1.0-rc.8 — Unreleased / validated candidate
+
+> rc.8 has not been tagged or published. Its archive, checksum, and clean
+> fresh-extraction release test remain pending. The bounded RTX 5070 Ti
+> processing and interrupted-batch recovery gates passed on 2026-08-03; this
+> validation does not make the candidate a public release.
+
+### RC.8 processing and recovery
+
+- Replaced the combined NVIDIA post-process selector with independent controls:
+  same-resolution Cleanup (Off, Denoise, or Deblur), cleanup Strength (Low,
+  Medium, High, or Ultra), Upscale (Off/On), target, upscale model, and output
+  Codec (Auto, H.264, or HEVC). Cleanup and upscaling both default Off;
+  Standard High is the default upscale model and Auto is the default codec.
+- Added true Standard Ultra alongside Standard High and separate Clean-source
+  High/Ultra modes. Standard modes are intended for typical compressed video;
+  clean-source modes are intended for already-clean, high-bitrate sources.
+- Added cleanup-only, upscale-only, and sequential cleanup-plus-upscale
+  operation with or without watermark removal. A batch is rejected only when
+  watermark removal, NVIDIA cleanup, and NVIDIA upscaling are all disabled.
+- Added exact stage-aware names:
+  `*_denoised`, `*_deblurred`, `*_upscaled`,
+  `*_denoised_upscaled`, `*_deblurred_upscaled`,
+  `*_clean_denoised`, `*_clean_deblurred`, `*_clean_upscaled`,
+  `*_clean_denoised_upscaled`, and `*_clean_deblurred_upscaled`.
+- Preserved batch-level GPU ordering: all native `*_clean` masters are
+  validated and published first, watermark models are unloaded, and one
+  isolated NVIDIA worker then performs per-frame
+  `decode → optional cleanup → optional upscale → one final encode`. No
+  cleanup intermediate is saved when upscaling follows it.
+- Advanced the worker manifest to schema 2 while retaining schema-1
+  compatibility. Every blocking NVIDIA call uses the current CUDA stream, and
+  each DLPack result is cloned before another effect call or teardown. Effects
+  close in reverse order without moving them to CPU.
+- Added conservative codec envelopes: Auto selects H.264 when both dimensions
+  are at most 4096 and HEVC when either exceeds 4096; explicit H.264 above
+  4096 fails preflight with guidance, and any dimension above 8192 is rejected.
+  Matching NVENC encoders, HEVC `hvc1` MP4 tagging, and visibly reported
+  x264/x265 fallbacks are used.
+- Added combined-effect preflight with at least 1 GiB of driver-reported VRAM
+  headroom, fatal CUDA/OOM worker cleanup, reverse teardown, structured
+  per-stage timings, actual codec reporting, and driver/PyTorch VRAM metrics.
+  Existing `gpu.csv` temperature and utilization monitoring is retained.
+- Added atomic `batch_state.json` manifests containing exact settings, source
+  fingerprints, intended outputs, completed validations, failures,
+  cancellation, and pending work. A localized manual recovery panel restores
+  exact settings, revalidates outputs, and retries only pending/interrupted
+  work; dismissing marks the batch abandoned without deleting anything.
+- Disabled Process while a batch is active; Stop is enabled only during work
+  and changes to “Stopping…” after the first click.
+- Renamed the independent fork to **FrameMend Portable** in maintained
+  documentation while retaining the prominent description **Sora watermark
+  remover**, the original Apache-2.0 license and BibTeX citation, linkedlist771
+  attribution, and Lilitari enhancement credit. The project remains
+  independent and is not endorsed by linkedlist771, OpenAI, or NVIDIA.
+
+### Changed
+
+- Adopted the public name **FrameMend Portable** for this independent Windows
+  portable fork. Current documentation describes it as a Sora watermark
+  remover optimized for NVIDIA GeForce RTX GPUs with CUDA acceleration and
+  expanded temporal cleanup.
+- Updated fork-owned repository links to
+  `andreipemberton/framemend-portable` while retaining historical rc.1–rc.7
+  tags and archive filenames. No rc.8 release link has been published.
+- Clarified throughout the maintained documentation that FrameMend Portable is
+  an Apache-2.0 fork of SoraWatermarkCleaner by linkedlist771; it is not
+  affiliated with or endorsed by linkedlist771, OpenAI, or NVIDIA. Original
+  attribution, the original BibTeX citation, and full Lilitari enhancement
+  credit remain intact.
+- Standardized current feature wording on **expanded** or **advanced temporal
+  cleanup** without making an unbenchmarked “best” or “better” claim.
+- Added explicit modification notices to upstream-derived files changed by
+  this fork, as required by Apache-2.0 section 4(b), and retained the original
+  license, attribution, citation, and third-party acknowledgments.
+- Added a portable-packaging regression check that the root `LICENSE` and
+  `THIRD_PARTY_NOTICES.md` remain in every staged release.
 
 ### Added
 
@@ -16,25 +95,23 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 - Added robust temporal detection-box stabilization, deterministic
   watermark-location boundaries, confidence and geometry validation, bounded
   short-gap interpolation, and resolution-aware mask expansion.
-- Added an optional standalone **NVIDIA VFX Video Super Resolution**
-  post-process. After explicit NVIDIA-terms acceptance, the app downloads and
-  verifies the pinned official `nvidia-vfx` 0.1.0.1 wheel (about 468 MiB
-  downloaded and 793 MiB installed) under `user_data`.
-- Added a default-on **Remove watermarks** toggle. With it enabled, a batch
-  creates native `*_clean` outputs and can optionally add
-  `*_clean_upscaled` derivatives. With it disabled, NVIDIA Video Super
-  Resolution is selected automatically, the detector and cleaner are skipped,
-  and the untouched source videos produce only `*_upscaled` derivatives.
-- Added a two-phase clean-and-upscale path: all native `*_clean` masters stream
+- Added optional NVIDIA VFX same-resolution cleanup and Video Super Resolution.
+  After explicit NVIDIA-terms acceptance, the app downloads and verifies the
+  pinned official `nvidia-vfx` 0.1.0.1 wheel (about 468 MiB downloaded and
+  793 MiB installed) under `user_data`.
+- Added a **Remove watermarks** toggle. With it enabled, a batch creates and
+  retains native `*_clean` masters before any selected NVIDIA derivative.
+  With it disabled, the detector and cleaner are skipped and the untouched
+  sources can run through cleanup-only, upscale-only, or chained NVIDIA work.
+- Added a two-phase watermark-plus-NVIDIA path: native `*_clean` masters stream
   first, then a single isolated NVIDIA VFX worker processes successful items
-  and streams separate `*_clean_upscaled` derivatives one by one. The
-  upscale-only path sends the original inputs directly to the same isolated
-  worker without creating intermediate `*_clean` copies.
+  and streams exact stage-named derivatives one by one. Direct NVIDIA paths
+  send original inputs to the worker without creating `*_clean` copies.
 - Added aspect-preserving FHD, QHD, and UHD target envelopes plus 1.5x, 2x,
   3x, and 4x scale choices. UHD is the default and 4x is the maximum.
-- Added selectable NVIDIA quality modes: Clean High
-  (`HIGHBITRATE_HIGH`, default), Clean Ultra (`HIGHBITRATE_ULTRA`), and
-  Compressed (`HIGH`) for artifact suppression.
+- Added selectable NVIDIA upscale models: Standard High (`HIGH`, default),
+  Standard Ultra (`ULTRA`), Clean-source High (`HIGHBITRATE_HIGH`), and
+  Clean-source Ultra (`HIGHBITRATE_ULTRA`).
 - Added periodic elapsed-time status updates so long-running items remain
   visibly active between progress events.
 - Added durable, local-only per-run diagnostics under
@@ -86,8 +163,8 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
   subprocess, reuses one filter load for the phase, and releases its CUDA
   context on exit; a later cleaning batch lazily reloads its cleaner.
 - Documented that Video Super Resolution may reconstruct plausible rather than
-  source-authentic detail and always produces a high-quality lossy H.264
-  derivative, including inside MKV. The original source—and, when cleaning is
+  source-authentic detail and produces a lossy H.264 or HEVC derivative,
+  including inside MKV. The original source—and, when watermark removal is
   enabled, the native clean output—remains the archival/editing master. The
   current path is per-frame, constant-frame-rate SDR 8-bit. HDR/10-bit,
   rotated, anamorphic, and variable-frame-rate input is skipped rather than
@@ -100,8 +177,8 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
   TorchVision 0.27.1+cu132 instead of accepting DiffuEraser's older upstream
   Torch pins, preserving RTX 50-series `sm_120` support.
 - Extended Lilitari's fork credit to the four-engine integration, on-demand
-  verified packs, scene/track temporal-safety rework, and two-phase NVIDIA VFX
-  post-processing.
+  verified packs, scene/track temporal-safety rework, sequential NVIDIA VFX
+  cleanup/upscaling, and interrupted-batch recovery.
 
 ### Fixed
 
@@ -185,13 +262,36 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 
 ### Validation note
 
+- On 2026-08-03 the bounded hardware matrix passed on an RTX 5070 Ti with
+  NVIDIA driver 610.62, PyTorch 2.12.1+cu132, CUDA 13.2, and `sm_120`:
+  Standard High upscale-only; Denoise Low and Deblur Low both cleanup-only and
+  chained; and Auto HEVC at 4128x1024 using `hevc_nvenc` with final `hvc1`
+  tagging.
+- Three consecutive combined cleanup-plus-upscale invocations completed
+  without OOM or driver reset. Driver-reported free VRAM after both effects
+  loaded was 14.62 GiB, comfortably above the 1 GiB release threshold, so the
+  combined path passed its rc.8 hardware gate.
+- A three-video Gradio watermark-removal, Denoise Low, and upscale batch
+  retained all three native `*_clean` masters and published all three NVIDIA
+  derivatives without cleanup intermediates. Cancellation left no
+  output or staging residue, the worker exited, and VRAM returned near its
+  pre-run baseline.
+- Exact CFR, frame count, duration, aspect ratio, color/chroma signaling,
+  format metadata, stream language, and bit-identical copied audio were
+  verified across the bounded outputs. After forced termination immediately
+  after the first clean manifest, manual recovery preserved the first output's
+  SHA-256 and retried only pending work.
+- Visual review of the benign geometric-pattern fixtures found no obvious
+  ringing, tearing, or warping. Denoise Low visibly softened a
+  high-frequency checker texture, so Cleanup remains Off by default and Low
+  strength plus output inspection remains the conservative recommendation.
 - The pinned NVIDIA VFX wheel is size- and SHA-256-verified after explicit
   terms acceptance. User-side RTX 5070 Ti testing confirmed NVIDIA upscaling
   and ProPainter output quality on the processed files. The rc.6 diagnostic
   lifecycle, crash-marker survival, GPU sampler, and console lifecycle have
-  automated coverage, but the exact starter archive still requires a clean,
-  fresh-extraction validation; no upscale result should replace the accepted
-  `*_clean` master.
+  automated coverage. The exact rc.8 starter archive, checksum, and clean
+  fresh-extraction release test are still pending; no NVIDIA derivative should
+  replace an accepted native `*_clean` master.
 - The rc.7 toggle and direct source-to-NVIDIA path passed all 176 automated
   tests, including default-on behavior, skipped cleaner/model setup,
   collision-safe `*_upscaled` naming, incremental publication, untouched
@@ -220,9 +320,9 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 - A self-contained Windows launcher with embedded Python, FFmpeg,
   CUDA-enabled PyTorch, app-local Microsoft runtime libraries, models, caches,
   logs, temporary files, and outputs.
-- Reproducible portable-build tooling with a complete hash lock, SHA-256
-  verification, atomic installation, preflight checks, ZIP64 packaging,
-  release checksum, and build manifest.
+- Provenance-recorded portable-build tooling with a complete dependency hash
+  lock, SHA-256 download verification, atomic installation, preflight checks,
+  ZIP64 packaging, a release checksum, and a build manifest.
 - Localized documentation, third-party notices, and regression coverage for
   cleaning, batching, recovery, output fidelity, and portable startup.
 

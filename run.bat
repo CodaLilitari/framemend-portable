@@ -1,4 +1,5 @@
 @echo off
+REM Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
 setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" >nul
 
@@ -7,7 +8,7 @@ set "SORAWM_EXIT_CODE=%ERRORLEVEL%"
 
 if not "%SORAWM_EXIT_CODE%"=="0" (
     echo.
-    echo Sora Watermark Cleaner stopped with error %SORAWM_EXIT_CODE%.
+    echo FrameMend Portable stopped with error %SORAWM_EXIT_CODE%.
     echo See the message above for the failing portability check.
     pause
 )

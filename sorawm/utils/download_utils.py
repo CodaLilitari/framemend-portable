@@ -1,3 +1,4 @@
+# Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
 import hashlib
 import json
 import os
@@ -72,7 +73,7 @@ def ensure_model_downloaded(
             url,
             stream=True,
             timeout=(15, 300),
-            headers={"User-Agent": "SoraWatermarkCleaner-portable"},
+            headers={"User-Agent": "FrameMend-Portable"},
         )
         response.raise_for_status()
         total_size = int(response.headers.get("content-length", 0))
@@ -133,7 +134,7 @@ def download_detector_weights(force_download: bool = False) -> Path:
             response = requests.get(
                 REMOTE_MODEL_VERSION_URL,
                 timeout=(5, 10),
-                headers={"User-Agent": "SoraWatermarkCleaner-portable"},
+                headers={"User-Agent": "FrameMend-Portable"},
             )
             response.raise_for_status()
             remote_hash = str(response.json().get("sha256", "")).lower()

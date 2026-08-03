@@ -1,9 +1,14 @@
-# Third-party notices
+# FrameMend Portable third-party notices
 
-The main SoraWatermarkCleaner source is distributed under Apache-2.0. The
-portable bootstrap downloads independent runtime components that retain their
-own licenses. This notice is a convenience summary, not legal advice or a
-replacement for the corresponding license texts.
+FrameMend Portable is an independent Windows portable fork of
+[SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
+by linkedlist771. Its main source is distributed under Apache-2.0. FrameMend
+Portable is not affiliated with or endorsed by linkedlist771, OpenAI, or
+NVIDIA.
+
+The portable bootstrap downloads independent runtime components that retain
+their own licenses. This notice is a convenience summary, not legal advice or
+a replacement for the corresponding license texts.
 
 Any release archive that contains third-party source or model files must also
 carry the corresponding complete license texts. The links below identify the
@@ -20,11 +25,13 @@ copies placed in that pack's own `licenses/` directory.
 - Project: [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 - Original author: linkedlist771
 - License: Apache License 2.0
+- Independent fork: [andreipemberton/framemend-portable](https://github.com/andreipemberton/framemend-portable)
 
-This fork preserves the original attribution. Portable Windows, RTX 50-series
-CUDA, batch, four-engine integration, scene/track temporal safety, verified
-on-demand packs, two-phase NVIDIA VFX post-processing, NVENC, and recovery
-enhancements are credited to Lilitari.
+This fork preserves the original attribution and license. Its portable Windows
+runtime, RTX 50-series CUDA optimization, batch processing, four-engine
+integration, advanced scene/track-safe temporal cleanup, verified on-demand
+packs, sequential NVIDIA VFX cleanup/upscaling, NVENC, and interrupted-batch
+recovery enhancements are credited to Lilitari.
 
 ## E2FGVI-HQ
 
@@ -36,6 +43,10 @@ the E2FGVI-HQ architecture:
   (CVPR 2022)
 - Authors: Zhen Li, Cheng-Ze Lu, Jianhua Qin, Chun-Le Guo, and Ming-Ming Cheng
 - License: [Creative Commons Attribution-NonCommercial 4.0 International](https://creativecommons.org/licenses/by-nc/4.0/)
+- Complete license text:
+  [`licenses/E2FGVI-CC-BY-NC-4.0.md`](licenses/E2FGVI-CC-BY-NC-4.0.md)
+- Pinned upstream license:
+  [MCG-NKU/E2FGVI `LICENSE` at commit `709cbe3`](https://github.com/MCG-NKU/E2FGVI/blob/709cbe319edc21b8a365a28e14cba595a93d62cf/LICENSE)
 
 The E2FGVI-HQ checkpoint is treated as subject to the upstream non-commercial
 license. Commercial use requires separate permission from the relevant rights
@@ -87,13 +98,14 @@ DiffuEraser uses ProPainter as its temporal prior, so the ProPainter
 non-commercial restriction applies to the combined path even though the
 DiffuEraser components themselves use other licenses. Model files are omitted
 from the starter ZIP, downloaded only after explicit acceptance, and verified
-by exact size and SHA-256. An actual DiffuEraser CUDA output render has not been
-validated on this machine; inclusion of notices is not a quality certification.
+by exact size and SHA-256. The adapter remains experimental and requires
+broader content validation; inclusion of notices is not a quality
+certification.
 
-## NVIDIA Video Effects and Video Super Resolution
+## NVIDIA Video Effects cleanup and Video Super Resolution
 
-The optional post-process uses NVIDIA Video Super Resolution from the
-proprietary `nvidia-vfx` package:
+The optional processing path uses same-resolution Denoise/Deblur and Video
+Super Resolution effects from the proprietary `nvidia-vfx` package:
 
 - Package: [`nvidia-vfx` 0.1.0.1](https://pypi.org/project/nvidia-vfx/)
 - API:
@@ -123,13 +135,29 @@ and preserves the package's embedded `.dist-info/licenses` files. Distributors
 must not add those NVIDIA artifacts to a release without independently
 satisfying NVIDIA's redistribution requirements.
 
-The optional worker runs after watermark removal and creates a separate lossy
-`*_clean_upscaled.mp4` derivative; it does not replace the native clean master.
-When the clean master is MKV, the derivative is named
-`*_clean_upscaled.mkv`, but its video remains lossy H.264. The current
-integration supports SDR 8-bit input and rejects HDR/10-bit sources. The
-underlying Python API is invoked per frame, so this project does not represent
-the integration as temporally aware.
+Cleanup and upscaling are independent, optional controls. NVIDIA cleanup is
+same-resolution and executes before optional upscaling. When both are selected,
+the worker performs one final lossy encode and does not save a cleanup-only
+intermediate. When watermark removal is enabled, the native `*_clean` master
+is always published and retained before NVIDIA processing; NVIDIA derivatives
+never replace it.
+
+| Processing | Output |
+| --- | --- |
+| Direct cleanup | `*_denoised` / `*_deblurred` |
+| Direct upscale | `*_upscaled` |
+| Direct cleanup + upscale | `*_denoised_upscaled` / `*_deblurred_upscaled` |
+| Watermark + cleanup | `*_clean_denoised` / `*_clean_deblurred` |
+| Watermark + upscale | `*_clean_upscaled` |
+| All three | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
+
+These derivatives remain lossy H.264 or HEVC even when their container is MKV.
+Auto codec selection uses H.264 when both dimensions are at most 4096 and HEVC
+when either dimension exceeds 4096; any dimension above 8192 is rejected. A
+matching x264/x265 software fallback is reported visibly if NVENC preflight
+fails. The current integration supports SDR 8-bit input and rejects HDR/10-bit
+sources. The underlying Python API is invoked per frame, so this project does
+not represent the integration as temporally aware.
 
 NVIDIA does not sponsor, endorse, or maintain this project. NVIDIA and related
 marks are trademarks of NVIDIA Corporation and are used only to identify the

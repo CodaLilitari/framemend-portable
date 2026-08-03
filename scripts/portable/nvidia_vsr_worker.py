@@ -10,6 +10,7 @@ audio, metadata, and compatible ancillary streams afterward.
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import os
 import subprocess
@@ -27,10 +28,27 @@ _EMIT_LOCK = threading.Lock()
 _PROTOCOL_STREAM: TextIO | None = None
 _REDIRECTED_STDOUT_OWNER: TextIO | None = None
 _PROGRESS_INTERVAL_SECONDS = 0.5
+_MIN_DRIVER_HEADROOM_BYTES = 1024**3
+_H264_MAX_DIMENSION = 4096
+_HEVC_MAX_DIMENSION = 8192
+_UPSCALE_QUALITIES = frozenset(
+    {"high", "ultra", "high_bitrate_high", "high_bitrate_ultra"}
+)
+_CLEANUP_MODES = frozenset({"off", "denoise", "deblur"})
+_CLEANUP_STRENGTHS = frozenset({"low", "medium", "high", "ultra"})
+_CODECS = frozenset({"auto", "h264", "hevc"})
 
 
 class _EncoderError(RuntimeError):
     """Raised when FFmpeg's selected video encoder cannot complete an item."""
+
+
+class _VramHeadroomError(RuntimeError):
+    """Raised when loaded effects leave too little driver-reported VRAM."""
+
+
+class _NativeEffectCloseError(RuntimeError):
+    """Raised when an NVIDIA native effect cannot be released safely."""
 
 
 def _configure_protocol() -> None:
@@ -82,14 +100,16 @@ def _emit(event: str, **values: object) -> None:
 
 def _read_jobs(manifest: Path) -> list[dict[str, object]]:
     data = json.loads(manifest.read_text(encoding="utf-8"))
-    if data.get("schema") != 1:
+    schema = data.get("schema")
+    if schema not in {1, 2}:
         raise RuntimeError("NVIDIA VSR worker manifest has unsupported schema")
     jobs = data.get("jobs")
     if not isinstance(jobs, list) or not jobs:
         raise RuntimeError("NVIDIA VSR worker manifest has no jobs")
     seen_tokens: set[str] = set()
     validated: list[dict[str, object]] = []
-    for raw_job in jobs:
+    for untrusted_job in jobs:
+        raw_job = dict(untrusted_job) if isinstance(untrusted_job, dict) else None
         if not isinstance(raw_job, dict):
             raise TypeError(
                 "NVIDIA VSR worker manifest contains an invalid job"
@@ -149,8 +169,92 @@ def _read_jobs(manifest: Path) -> list[dict[str, object]]:
             raise RuntimeError(
                 "NVIDIA VSR worker job has invalid conversion range"
             )
+        quality = str(raw_job["quality"]).strip().casefold()
+        if quality not in _UPSCALE_QUALITIES:
+            raise RuntimeError(
+                f"NVIDIA VSR worker job has invalid quality {quality!r}"
+            )
+        raw_job["quality"] = quality
+        if schema == 1:
+            raw_job.setdefault("cleanup_mode", "off")
+            raw_job.setdefault("cleanup_strength", "low")
+            raw_job.setdefault("upscale_enabled", True)
+            raw_job.setdefault("codec", "h264")
+        cleanup_mode = str(raw_job.get("cleanup_mode") or "").strip().casefold()
+        cleanup_strength = (
+            str(raw_job.get("cleanup_strength") or "").strip().casefold()
+        )
+        upscale_enabled = raw_job.get("upscale_enabled")
+        codec = str(raw_job.get("codec") or "").strip().casefold()
+        if cleanup_mode not in _CLEANUP_MODES:
+            raise RuntimeError(
+                "NVIDIA VSR worker job has invalid cleanup mode"
+            )
+        if cleanup_strength not in _CLEANUP_STRENGTHS:
+            raise RuntimeError(
+                "NVIDIA VSR worker job has invalid cleanup strength"
+            )
+        if not isinstance(upscale_enabled, bool):
+            raise TypeError(
+                "NVIDIA VSR worker job has invalid upscale_enabled"
+            )
+        if codec not in _CODECS:
+            raise RuntimeError("NVIDIA VSR worker job has invalid codec")
+        if cleanup_mode == "off" and not upscale_enabled:
+            raise RuntimeError(
+                "NVIDIA VSR worker job has no enabled operation"
+            )
+        input_geometry = (int(raw_job["width"]), int(raw_job["height"]))
+        output_geometry = (
+            int(raw_job["output_width"]),
+            int(raw_job["output_height"]),
+        )
+        if not upscale_enabled and output_geometry != input_geometry:
+            raise RuntimeError(
+                "Cleanup-only NVIDIA job must preserve source resolution"
+            )
+        if upscale_enabled and (
+            output_geometry[0] < input_geometry[0]
+            or output_geometry[1] < input_geometry[1]
+            or output_geometry == input_geometry
+        ):
+            raise RuntimeError(
+                "NVIDIA upscale job must enlarge at least one dimension"
+            )
+        raw_job["cleanup_mode"] = cleanup_mode
+        raw_job["cleanup_strength"] = cleanup_strength
+        raw_job["upscale_enabled"] = upscale_enabled
+        raw_job["codec"] = _resolve_codec(
+            codec,
+            output_geometry[0],
+            output_geometry[1],
+        )
         validated.append(raw_job)
     return validated
+
+
+def _resolve_codec(codec: str, width: int, height: int) -> str:
+    """Apply the conservative codec envelopes used by the controller."""
+    normalized = str(codec).strip().casefold()
+    if normalized not in _CODECS:
+        raise RuntimeError(f"Unsupported NVIDIA output codec {codec!r}")
+    largest_dimension = max(int(width), int(height))
+    if largest_dimension > _HEVC_MAX_DIMENSION:
+        raise RuntimeError(
+            "NVIDIA output dimensions exceed the 8192-pixel HEVC envelope"
+        )
+    if normalized == "auto":
+        normalized = (
+            "hevc"
+            if largest_dimension > _H264_MAX_DIMENSION
+            else "h264"
+        )
+    if normalized == "h264" and largest_dimension > _H264_MAX_DIMENSION:
+        raise RuntimeError(
+            "H.264 output is limited to 4096 pixels per side; "
+            "choose Auto or HEVC"
+        )
+    return normalized
 
 
 def _add_private_runtime(runtime_root: Path) -> list[object]:
@@ -197,6 +301,15 @@ def _load_runtime(runtime_root: Path):
         )
     quality_levels = {
         "high": VideoSuperRes.QualityLevel.HIGH,
+        "ultra": VideoSuperRes.QualityLevel.ULTRA,
+        "denoise_low": VideoSuperRes.QualityLevel.DENOISE_LOW,
+        "denoise_medium": VideoSuperRes.QualityLevel.DENOISE_MEDIUM,
+        "denoise_high": VideoSuperRes.QualityLevel.DENOISE_HIGH,
+        "denoise_ultra": VideoSuperRes.QualityLevel.DENOISE_ULTRA,
+        "deblur_low": VideoSuperRes.QualityLevel.DEBLUR_LOW,
+        "deblur_medium": VideoSuperRes.QualityLevel.DEBLUR_MEDIUM,
+        "deblur_high": VideoSuperRes.QualityLevel.DEBLUR_HIGH,
+        "deblur_ultra": VideoSuperRes.QualityLevel.DEBLUR_ULTRA,
         "high_bitrate_high": (
             VideoSuperRes.QualityLevel.HIGHBITRATE_HIGH
         ),
@@ -212,8 +325,28 @@ def _fps_expression(fps: float) -> str:
     return f"{fraction.numerator}/{fraction.denominator}"
 
 
-def _nvenc_is_usable(ffmpeg: Path, width: int, height: int) -> bool:
+def _encoder_name(codec: str, use_nvenc: bool) -> str:
+    names = {
+        ("h264", True): "h264_nvenc",
+        ("h264", False): "libx264",
+        ("hevc", True): "hevc_nvenc",
+        ("hevc", False): "libx265",
+    }
+    try:
+        return names[(codec, use_nvenc)]
+    except KeyError as exc:
+        raise RuntimeError(f"Unsupported encoder codec {codec!r}") from exc
+
+
+def _nvenc_is_usable(
+    ffmpeg: Path,
+    width: int,
+    height: int,
+    codec: str = "h264",
+) -> bool:
     """Exercise the actual encoder/profile at the requested geometry."""
+    codec = _resolve_codec(codec, width, height)
+    encoder = _encoder_name(codec, True)
     command = [
         str(ffmpeg),
         "-hide_banner",
@@ -228,7 +361,7 @@ def _nvenc_is_usable(ffmpeg: Path, width: int, height: int) -> bool:
         "1",
         "-an",
         "-c:v",
-        "h264_nvenc",
+        encoder,
         "-preset",
         "p7",
         "-tune",
@@ -240,7 +373,7 @@ def _nvenc_is_usable(ffmpeg: Path, width: int, height: int) -> bool:
         "-b:v",
         "0",
         "-profile:v",
-        "high",
+        "high" if codec == "h264" else "main",
         "-pix_fmt",
         "yuv420p",
         "-f",
@@ -259,6 +392,32 @@ def _nvenc_is_usable(ffmpeg: Path, width: int, height: int) -> bool:
     except (OSError, subprocess.TimeoutExpired):
         return False
     return result.returncode == 0
+
+
+def _probe_nvenc_profiles(
+    ffmpeg: Path,
+    jobs: list[dict[str, object]],
+) -> dict[tuple[str, int, int], bool]:
+    """Probe each distinct codec/geometry profile exactly once per worker."""
+    profiles = sorted(
+        {
+            (
+                str(job["codec"]),
+                int(job["output_width"]),
+                int(job["output_height"]),
+            )
+            for job in jobs
+        }
+    )
+    return {
+        profile: _nvenc_is_usable(
+            ffmpeg,
+            profile[1],
+            profile[2],
+            profile[0],
+        )
+        for profile in profiles
+    }
 
 
 def _decoder_command(ffmpeg: Path, job: dict[str, object]) -> list[str]:
@@ -319,6 +478,16 @@ def _color_arguments(job: dict[str, object]) -> list[str]:
         value = str(job.get(key) or "").casefold()
         if value in valid_values:
             arguments.extend([option, value])
+    chroma_location = str(job.get("chroma_location") or "").casefold()
+    if chroma_location in {
+        "left",
+        "center",
+        "topleft",
+        "top",
+        "bottomleft",
+        "bottom",
+    }:
+        arguments.extend(["-chroma_sample_location", chroma_location])
     return arguments
 
 
@@ -329,6 +498,12 @@ def _encoder_command(
     use_nvenc: bool,
 ) -> list[str]:
     fps = _fps_expression(float(job["fps"]))
+    codec = _resolve_codec(
+        str(job.get("codec") or "h264"),
+        int(job["output_width"]),
+        int(job["output_height"]),
+    )
+    encoder = _encoder_name(codec, use_nvenc)
     command = [
         str(ffmpeg),
         "-hide_banner",
@@ -362,7 +537,7 @@ def _encoder_command(
         command.extend(
             [
                 "-c:v",
-                "h264_nvenc",
+                encoder,
                 "-preset",
                 "p7",
                 "-tune",
@@ -374,24 +549,26 @@ def _encoder_command(
                 "-b:v",
                 "0",
                 "-profile:v",
-                "high",
+                "high" if codec == "h264" else "main",
             ]
         )
     else:
-        # Visually transparent fallback.  It is intentionally not the default
-        # because CPU x264 can be slow for UHD derivatives.
+        # Visually transparent software fallback. It is intentionally not the
+        # default because CPU encoding can be slow for UHD derivatives.
         command.extend(
             [
                 "-c:v",
-                "libx264",
+                encoder,
                 "-preset",
                 "medium",
                 "-crf",
                 "12",
                 "-profile:v",
-                "high",
+                "high" if codec == "h264" else "main",
             ]
         )
+    if codec == "hevc":
+        command.extend(["-tag:v", "hvc1"])
     command.extend(
         [
             "-pix_fmt",
@@ -420,8 +597,9 @@ def _read_exact(stream: BinaryIO, size: int) -> bytes:
 def _is_fatal_runtime_error(exc: Exception) -> bool:
     error_type = type(exc).__name__.casefold()
     message = str(exc).casefold()
-    return (
-        "outofmemory" in error_type
+    if (
+        isinstance(exc, (_VramHeadroomError, _NativeEffectCloseError))
+        or "outofmemory" in error_type
         or "cuda out of memory" in message
         or "cuda error" in message
         or "cudnn_status" in message
@@ -432,6 +610,23 @@ def _is_fatal_runtime_error(exc: Exception) -> bool:
         or "launch timeout" in message
         or "cublas_status" in message
         or "nvvfx" in error_type
+        or "nvvfx" in message
+        or "nvcv" in error_type
+        or "nvcv" in message
+        or "driver shutting down" in message
+    ):
+        return True
+    if isinstance(exc, BaseExceptionGroup):
+        return any(
+            _is_fatal_runtime_error(nested)
+            for nested in exc.exceptions
+            if isinstance(nested, Exception)
+        )
+    linked = exc.__cause__ or exc.__context__
+    return (
+        isinstance(linked, Exception)
+        and linked is not exc
+        and _is_fatal_runtime_error(linked)
     )
 
 
@@ -444,6 +639,22 @@ class _ActiveVSR:
         self._manager = None
         self._effect = None
         self._profile: tuple[int, int, int, int, str] | None = None
+
+    def matches(
+        self,
+        input_width: int,
+        input_height: int,
+        output_width: int,
+        output_height: int,
+        quality: str,
+    ) -> bool:
+        return self._effect is not None and self._profile == (
+            input_width,
+            input_height,
+            output_width,
+            output_height,
+            quality,
+        )
 
     def get(
         self,
@@ -479,8 +690,21 @@ class _ActiveVSR:
             entered.output_width = output_width
             entered.output_height = output_height
             entered.load()
-        except Exception:
-            manager.__exit__(*sys.exc_info())
+        except Exception as load_error:
+            try:
+                manager.__exit__(
+                    type(load_error),
+                    load_error,
+                    load_error.__traceback__,
+                )
+            except Exception as close_error:  # noqa: BLE001 - native boundary
+                raise _NativeEffectCloseError(
+                    "NVIDIA effect teardown failed after effect loading "
+                    "did not complete"
+                ) from ExceptionGroup(
+                    "NVIDIA effect loading and teardown both failed",
+                    [load_error, close_error],
+                )
             raise
         self._manager = manager
         self._effect = entered
@@ -494,8 +718,230 @@ class _ActiveVSR:
         self._effect = None
         self._profile = None
         if manager is not None:
-            with suppress(Exception):
+            try:
                 manager.__exit__(None, None, None)
+            except Exception as exc:
+                raise _NativeEffectCloseError(
+                    "NVIDIA effect teardown failed during a profile "
+                    "transition"
+                ) from exc
+
+
+def _driver_memory_stats(torch) -> dict[str, int]:
+    """Return driver and allocator counters without making them mandatory."""
+    stats: dict[str, int] = {}
+    with suppress(Exception):
+        free_bytes, total_bytes = torch.cuda.mem_get_info()
+        stats["driver_free_bytes"] = int(free_bytes)
+        stats["driver_total_bytes"] = int(total_bytes)
+        stats["driver_used_bytes"] = int(total_bytes) - int(free_bytes)
+    with suppress(Exception):
+        stats["torch_allocated_bytes"] = int(torch.cuda.memory_allocated())
+    with suppress(Exception):
+        stats["torch_reserved_bytes"] = int(torch.cuda.memory_reserved())
+    with suppress(Exception):
+        stats["torch_peak_allocated_bytes"] = int(
+            torch.cuda.max_memory_allocated()
+        )
+    with suppress(Exception):
+        stats["torch_peak_reserved_bytes"] = int(
+            torch.cuda.max_memory_reserved()
+        )
+    return stats
+
+
+def _cleanup_quality(job: dict[str, object]) -> str | None:
+    mode = str(job["cleanup_mode"])
+    if mode == "off":
+        return None
+    return f"{mode}_{job['cleanup_strength']}"
+
+
+class _ActiveNvidiaPipeline:
+    """Keep at most one cleanup and one upscale effect loaded."""
+
+    def __init__(self, video_super_res, quality_levels):
+        self._cleanup = _ActiveVSR(video_super_res, quality_levels)
+        self._upscale = _ActiveVSR(video_super_res, quality_levels)
+
+    def prepare(
+        self,
+        job: dict[str, object],
+        torch,
+    ) -> tuple[object | None, object | None, dict[str, int]]:
+        """Load every selected effect before FFmpeg starts streaming frames."""
+        input_width = int(job["width"])
+        input_height = int(job["height"])
+        output_width = int(job["output_width"])
+        output_height = int(job["output_height"])
+        cleanup_quality = _cleanup_quality(job)
+        upscale_enabled = bool(job["upscale_enabled"])
+        upscale_quality = str(job["quality"])
+
+        cleanup_effect = None
+        upscale_effect = None
+        try:
+            # Drop mismatched effects in reverse execution order before
+            # allocating their replacements. This prevents a transient third
+            # native effect. Close failures are fatal: silently reusing a
+            # partially released native CUDA graph is unsafe.
+            if not upscale_enabled or not self._upscale.matches(
+                input_width,
+                input_height,
+                output_width,
+                output_height,
+                upscale_quality,
+            ):
+                self._upscale.close()
+            if cleanup_quality is None or not self._cleanup.matches(
+                input_width,
+                input_height,
+                input_width,
+                input_height,
+                cleanup_quality or "",
+            ):
+                self._cleanup.close()
+            if cleanup_quality is not None:
+                cleanup_effect = self._cleanup.get(
+                    input_width,
+                    input_height,
+                    input_width,
+                    input_height,
+                    cleanup_quality,
+                )
+            if upscale_enabled:
+                upscale_effect = self._upscale.get(
+                    input_width,
+                    input_height,
+                    output_width,
+                    output_height,
+                    upscale_quality,
+                )
+            # Effect loading may enqueue CUDA work. Synchronize before reading
+            # headroom so asynchronous launch failures are reported here,
+            # while the worker still knows which transition caused them.
+            torch.cuda.synchronize()
+            stats = _driver_memory_stats(torch)
+            free_bytes = stats.get("driver_free_bytes")
+            if (
+                cleanup_effect is not None
+                and upscale_effect is not None
+            ):
+                if free_bytes is None:
+                    raise _VramHeadroomError(
+                        "Could not read driver VRAM headroom after loading "
+                        "the combined NVIDIA cleanup and upscale effects"
+                    )
+                if free_bytes < _MIN_DRIVER_HEADROOM_BYTES:
+                    raise _VramHeadroomError(
+                        "Combined NVIDIA cleanup and upscaling left only "
+                        f"{free_bytes / (1024**3):.2f} GiB of "
+                        "driver-reported VRAM free; at least 1.00 GiB "
+                        "headroom is required"
+                    )
+            return cleanup_effect, upscale_effect, stats
+        except Exception as prepare_error:
+            cleanup_errors: list[Exception] = []
+            try:
+                self.close()
+            except Exception as close_error:  # noqa: BLE001 - native boundary
+                cleanup_errors.append(close_error)
+            gc.collect()
+            try:
+                torch.cuda.empty_cache()
+            except Exception as cache_error:  # noqa: BLE001 - CUDA boundary
+                cleanup_errors.append(cache_error)
+            if cleanup_errors:
+                cleanup_error: Exception
+                if len(cleanup_errors) == 1:
+                    cleanup_error = cleanup_errors[0]
+                else:
+                    cleanup_error = ExceptionGroup(
+                        "NVIDIA prepare cleanup failed",
+                        cleanup_errors,
+                    )
+                prepare_error.add_note(
+                    "Additional NVIDIA cleanup failure: "
+                    f"{cleanup_error}"
+                )
+                raise prepare_error from cleanup_error
+            raise
+
+    def close(self, *, best_effort: bool = False) -> None:
+        """Release native effects in the reverse of execution order."""
+        close_errors: list[Exception] = []
+        for active_effect in (self._upscale, self._cleanup):
+            try:
+                active_effect.close()
+            except Exception as exc:  # noqa: BLE001 - native boundary
+                close_errors.append(exc)
+        if close_errors and not best_effort:
+            if len(close_errors) == 1:
+                raise close_errors[0]
+            raise _NativeEffectCloseError(
+                "Multiple NVIDIA effects failed to close"
+            ) from ExceptionGroup(
+                "NVIDIA effect teardown failures",
+                close_errors,
+            )
+
+
+def _run_effect(
+    effect,
+    input_tensor,
+    *,
+    torch,
+    stream_ptr: int,
+):
+    """Run one blocking effect and immediately take ownership of its output."""
+    result = effect.run(
+        input_tensor,
+        non_blocking=False,
+        stream_ptr=stream_ptr,
+    )
+    # NVIDIA's capsule aliases native storage that may be reused by the next
+    # call or teardown. Clone before any other effect operation.
+    output_tensor = torch.from_dlpack(result.image).clone()
+    del result
+    return output_tensor
+
+
+def _apply_effects(
+    input_tensor,
+    *,
+    cleanup_effect,
+    upscale_effect,
+    torch,
+    stream_ptr: int,
+    timings: dict[str, float],
+):
+    """Execute cleanup then upscale on one shared CUDA stream."""
+    output_tensor = input_tensor
+    if cleanup_effect is not None:
+        started = time.monotonic()
+        cleaned = _run_effect(
+            cleanup_effect,
+            output_tensor,
+            torch=torch,
+            stream_ptr=stream_ptr,
+        )
+        timings["cleanup_seconds"] += time.monotonic() - started
+        if output_tensor is not input_tensor:
+            del output_tensor
+        output_tensor = cleaned
+    if upscale_effect is not None:
+        started = time.monotonic()
+        upscaled = _run_effect(
+            upscale_effect,
+            output_tensor,
+            torch=torch,
+            stream_ptr=stream_ptr,
+        )
+        timings["upscale_seconds"] += time.monotonic() - started
+        if output_tensor is not input_tensor:
+            del output_tensor
+        output_tensor = upscaled
+    return output_tensor
 
 
 def _cleanup_child(process: subprocess.Popen[bytes] | None) -> None:
@@ -519,9 +965,10 @@ def _process_item(
     use_nvenc: bool,
     numpy,
     torch,
-    active_vsr: _ActiveVSR,
+    active_vsr: _ActiveNvidiaPipeline,
     item_index: int,
     item_total: int,
+    metrics: dict[str, object] | None = None,
 ) -> int:
     input_width = int(job["width"])
     input_height = int(job["height"])
@@ -533,7 +980,31 @@ def _process_item(
     decoder: subprocess.Popen[bytes] | None = None
     encoder: subprocess.Popen[bytes] | None = None
     frames = 0
+    item_started = time.monotonic()
+    timings = {
+        "effect_preflight_seconds": 0.0,
+        "decode_wait_seconds": 0.0,
+        "upload_preparation_seconds": 0.0,
+        "cleanup_seconds": 0.0,
+        "upscale_seconds": 0.0,
+        "download_seconds": 0.0,
+        "encoder_backpressure_flush_seconds": 0.0,
+        "total_seconds": 0.0,
+    }
+    if metrics is not None:
+        metrics.clear()
+    with suppress(Exception):
+        torch.cuda.reset_peak_memory_stats()
+    gpu_before = _driver_memory_stats(torch)
     try:
+        preflight_started = time.monotonic()
+        cleanup_effect, upscale_effect, gpu_after_load = active_vsr.prepare(
+            job,
+            torch,
+        )
+        timings["effect_preflight_seconds"] = (
+            time.monotonic() - preflight_started
+        )
         decoder = subprocess.Popen(
             _decoder_command(ffmpeg, job),
             stdin=subprocess.DEVNULL,
@@ -550,22 +1021,20 @@ def _process_item(
         )
         assert decoder.stdout is not None
         assert encoder.stdin is not None
-        effect = active_vsr.get(
-            input_width,
-            input_height,
-            output_width,
-            output_height,
-            str(job["quality"]),
-        )
         last_progress = 0.0
         while True:
+            decode_started = time.monotonic()
             raw = _read_exact(decoder.stdout, frame_bytes)
+            timings["decode_wait_seconds"] += (
+                time.monotonic() - decode_started
+            )
             if not raw:
                 break
             if len(raw) != frame_bytes:
                 raise RuntimeError(
                     "FFmpeg decoder returned an incomplete RGB frame"
                 )
+            preparation_started = time.monotonic()
             # frombuffer is read-only, so copy before creating the tensor.
             frame = numpy.frombuffer(raw, dtype=numpy.uint8).reshape(
                 input_height,
@@ -579,11 +1048,19 @@ def _process_item(
                 .to(device="cuda", dtype=torch.float32)
                 .div_(255.0)
             )
-            result = effect.run(input_tensor)
-            # NVIDIA owns the DLPack result storage and may reuse it on the next
-            # run.  Clone immediately before doing any other effect operation.
-            output_tensor = torch.from_dlpack(result.image).clone()
-            del result, input_tensor
+            stream_ptr = int(torch.cuda.current_stream().cuda_stream)
+            timings["upload_preparation_seconds"] += (
+                time.monotonic() - preparation_started
+            )
+            output_tensor = _apply_effects(
+                input_tensor,
+                cleanup_effect=cleanup_effect,
+                upscale_effect=upscale_effect,
+                torch=torch,
+                stream_ptr=stream_ptr,
+                timings=timings,
+            )
+            del input_tensor
             if tuple(output_tensor.shape) == (
                 1,
                 3,
@@ -606,6 +1083,7 @@ def _process_item(
                     "NVIDIA VSR returned an unexpected tensor shape "
                     f"{tuple(output_tensor.shape)!r}"
                 )
+            download_started = time.monotonic()
             output_frame = (
                 output_tensor.clamp_(0.0, 1.0)
                 .mul_(255.0)
@@ -616,8 +1094,15 @@ def _process_item(
                 .numpy()
             )
             del output_tensor
+            timings["download_seconds"] += (
+                time.monotonic() - download_started
+            )
             try:
+                encode_started = time.monotonic()
                 encoder.stdin.write(output_frame.tobytes())
+                timings["encoder_backpressure_flush_seconds"] += (
+                    time.monotonic() - encode_started
+                )
             except BrokenPipeError as exc:
                 raise _EncoderError(
                     "FFmpeg encoder stopped before the NVIDIA VSR item ended"
@@ -634,23 +1119,37 @@ def _process_item(
                     frames=expected_frames,
                 )
                 last_progress = now
+            del frame, output_frame, raw
 
         decoder.stdout.close()
+        decode_flush_started = time.monotonic()
         decoder_return = decoder.wait(timeout=60)
-        encoder.stdin.close()
+        timings["decode_wait_seconds"] += (
+            time.monotonic() - decode_flush_started
+        )
+        encode_flush_started = time.monotonic()
+        try:
+            encoder.stdin.close()
+        except BrokenPipeError as exc:
+            raise _EncoderError(
+                "FFmpeg encoder closed while flushing the NVIDIA item"
+            ) from exc
         try:
             encoder_return = encoder.wait(timeout=300)
         except subprocess.TimeoutExpired as exc:
-            encoder_name = "h264_nvenc" if use_nvenc else "libx264"
+            encoder_name = _encoder_name(str(job["codec"]), use_nvenc)
             raise _EncoderError(
                 f"FFmpeg {encoder_name} encoder timed out"
             ) from exc
+        timings["encoder_backpressure_flush_seconds"] += (
+            time.monotonic() - encode_flush_started
+        )
         if decoder_return != 0:
             raise RuntimeError(
                 f"FFmpeg decoder exited with code {decoder_return}"
             )
         if encoder_return != 0:
-            encoder_name = "h264_nvenc" if use_nvenc else "libx264"
+            encoder_name = _encoder_name(str(job["codec"]), use_nvenc)
             raise _EncoderError(
                 f"FFmpeg {encoder_name} encoder exited with code "
                 f"{encoder_return}"
@@ -662,6 +1161,17 @@ def _process_item(
             )
         if output_path.stat().st_size <= 0:
             raise RuntimeError("NVIDIA VSR created an empty staging video")
+        timings["total_seconds"] = time.monotonic() - item_started
+        if metrics is not None:
+            metrics["timings"] = {
+                key: round(value, 6)
+                for key, value in timings.items()
+            }
+            metrics["gpu"] = {
+                "before": gpu_before,
+                "after_effect_load": gpu_after_load,
+                "after_item": _driver_memory_stats(torch),
+            }
         return frames
     finally:
         if decoder is not None and decoder.stdout is not None:
@@ -681,11 +1191,12 @@ def _process_item_with_encoder_fallback(
     use_nvenc: bool,
     numpy,
     torch,
-    active_vsr: _ActiveVSR,
+    active_vsr: _ActiveNvidiaPipeline,
     item_index: int,
     item_total: int,
+    metrics: dict[str, object] | None = None,
 ) -> tuple[int, bool]:
-    """Run an item and retry once with x264 if NVENC itself fails."""
+    """Run an item and retry once with the matching software encoder."""
     try:
         frames = _process_item(
             job,
@@ -696,6 +1207,7 @@ def _process_item_with_encoder_fallback(
             active_vsr=active_vsr,
             item_index=item_index,
             item_total=item_total,
+            metrics=metrics,
         )
         return frames, use_nvenc
     except _EncoderError as exc:
@@ -703,9 +1215,13 @@ def _process_item_with_encoder_fallback(
             raise
         with suppress(OSError):
             Path(str(job["output"])).unlink()
+        fallback_encoder = _encoder_name(
+            str(job.get("codec") or "h264"),
+            False,
+        )
         print(
-            "NVIDIA VSR NVENC encode failed; retrying this item once with "
-            f"libx264: {exc}",
+            "NVIDIA VFX NVENC encode failed; retrying this item once with "
+            f"{fallback_encoder}: {exc}",
             file=sys.stderr,
             flush=True,
         )
@@ -718,6 +1234,7 @@ def _process_item_with_encoder_fallback(
             active_vsr=active_vsr,
             item_index=item_index,
             item_total=item_total,
+            metrics=metrics,
         )
         return frames, False
 
@@ -742,21 +1259,19 @@ def main() -> int:
     )
     # Retain the add_dll_directory handles for the entire native runtime life.
     _ = dll_handles
-    nvenc_profiles = {
-        (int(job["output_width"]), int(job["output_height"])): _nvenc_is_usable(
-            ffmpeg,
-            int(job["output_width"]),
-            int(job["output_height"]),
-        )
+    nvenc_profiles = _probe_nvenc_profiles(ffmpeg, jobs)
+    selected_encoders = {
+        _encoder_name(str(job["codec"]), nvenc_profiles[
+            (
+                str(job["codec"]),
+                int(job["output_width"]),
+                int(job["output_height"]),
+            )
+        ])
         for job in jobs
     }
-    if all(nvenc_profiles.values()):
-        encoder_summary = "h264_nvenc"
-    elif any(nvenc_profiles.values()):
-        encoder_summary = "mixed h264_nvenc/libx264"
-    else:
-        encoder_summary = "libx264"
-    active_vsr = _ActiveVSR(video_super_res, quality_levels)
+    encoder_summary = "/".join(sorted(selected_encoders))
+    active_vsr = _ActiveNvidiaPipeline(video_super_res, quality_levels)
 
     _emit(
         "ready",
@@ -777,36 +1292,27 @@ def main() -> int:
                 output_width=job["output_width"],
                 output_height=job["output_height"],
                 quality=job["quality"],
+                cleanup_mode=job["cleanup_mode"],
+                cleanup_strength=job["cleanup_strength"],
+                upscale_enabled=job["upscale_enabled"],
+                codec=job["codec"],
             )
-            heartbeat_stop = threading.Event()
-            item_started = time.monotonic()
-
-            def emit_heartbeat(
-                stop: threading.Event = heartbeat_stop,
-                current_token: str = token,
-                current_index: int = index,
-                started: float = item_started,
-            ) -> None:
-                while not stop.wait(15):
-                    _emit(
-                        "heartbeat",
-                        token=current_token,
-                        index=current_index,
-                        total=len(jobs),
-                        elapsed_seconds=int(
-                            time.monotonic() - started
-                        ),
-                    )
-
-            heartbeat = threading.Thread(
-                target=emit_heartbeat,
-                name=f"nvidia-vsr-heartbeat-{index}",
-                daemon=True,
+            profile = (
+                str(job["codec"]),
+                int(job["output_width"]),
+                int(job["output_height"]),
             )
-            heartbeat.start()
-            use_nvenc = nvenc_profiles[
-                (int(job["output_width"]), int(job["output_height"]))
-            ]
+            use_nvenc = nvenc_profiles[profile]
+            if not use_nvenc:
+                print(
+                    "NVIDIA VFX NVENC preflight failed for "
+                    f"{job['output_width']}x{job['output_height']} "
+                    f"{job['codec']}; using "
+                    f"{_encoder_name(str(job['codec']), False)}.",
+                    file=sys.stderr,
+                    flush=True,
+                )
+            metrics: dict[str, object] = {}
             try:
                 frames, used_nvenc = _process_item_with_encoder_fallback(
                     job,
@@ -817,6 +1323,11 @@ def main() -> int:
                     active_vsr=active_vsr,
                     item_index=index,
                     item_total=len(jobs),
+                    metrics=metrics,
+                )
+                actual_encoder = _encoder_name(
+                    str(job["codec"]),
+                    used_nvenc,
                 )
                 _emit(
                     "item_complete",
@@ -824,9 +1335,10 @@ def main() -> int:
                     index=index,
                     total=len(jobs),
                     frames=frames,
-                    encoder=(
-                        "h264_nvenc" if used_nvenc else "libx264"
-                    ),
+                    encoder=actual_encoder,
+                    codec=job["codec"],
+                    timings=metrics.get("timings", {}),
+                    gpu=metrics.get("gpu", {}),
                     derivative="lossy",
                 )
             except Exception as exc:  # noqa: BLE001 - isolate per-item failure
@@ -841,7 +1353,14 @@ def main() -> int:
                     error=detail,
                     traceback=traceback.format_exc(limit=8),
                 )
-                active_vsr.close()
+                try:
+                    active_vsr.close()
+                except Exception as close_error:
+                    exc.add_note(
+                        "NVIDIA effect teardown also failed: "
+                        f"{close_error}"
+                    )
+                    raise exc from close_error
                 if _is_fatal_runtime_error(exc):
                     _emit(
                         "fatal",
@@ -852,11 +1371,12 @@ def main() -> int:
                         ),
                     )
                     return 2
-            finally:
-                heartbeat_stop.set()
-                heartbeat.join(timeout=1)
     finally:
-        active_vsr.close()
+        # Process exit is the only place teardown is best-effort. Transition
+        # closes above remain strict so errors cannot be hidden and followed by
+        # unsafe effect reuse.
+        active_vsr.close(best_effort=True)
+        gc.collect()
         with suppress(Exception):
             torch.cuda.empty_cache()
     _emit("finished", total=len(jobs))

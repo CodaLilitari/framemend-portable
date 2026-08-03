@@ -1,29 +1,53 @@
-# SoraWatermarkCleaner — Portable CUDA + Streaming Batch Fork
+# FrameMend Portable
 
+> **Modification notice:** This README was modified from
+> [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
+> by the FrameMend Portable fork; see [CHANGELOG.md](CHANGELOG.md).
+
+**Sora watermark remover for Windows — an independent portable fork optimized
+for NVIDIA GeForce RTX GPUs with CUDA acceleration and expanded temporal
+cleanup.**
+
+> **Candidate status:** v0.1.0-rc.8 is validated but not yet published. Its
+> bounded RTX 5070 Ti processing and recovery gates passed on 2026-08-03; the
+> exact release archive, checksum, and clean fresh-extraction test remain
+> pending. The rc.7 link below remains the latest published portable build
+> until verified rc.8 assets exist.
+>
 **English** | [Русский](README-ru.md) | [Українська](README-uk.md) |
 [Deutsch](README-de.md) | [Chahta Anumpa](README-cho.md) |
 [中文](README-zh.md)
 
-> The original [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
-> was created by **linkedlist771**. This fork's Windows portability, RTX
-> 50-series CUDA profile, batch queue, four-engine cleaning path, scene/track
-> temporal safety, optional NVIDIA VFX Video Super Resolution post-process,
-> NVENC path, and
-> source-preservation/recovery hardening were designed and implemented by
-> **Lilitari**.
+**Documentation:** [Visual Windows quick start](docs/windows-quick-start.md) ·
+[Detailed one-click portable guide](one-click-portable.md) ·
+[Source Gradio and Python API](docs/developer-guide.md)
 
-SoraWatermarkCleaner detects the moving Sora watermark with a YOLO model and
+> **Independent-fork notice:** FrameMend Portable is an independent fork of
+> [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner),
+> created by **linkedlist771** and distributed under Apache-2.0. It is not
+> affiliated with or endorsed by linkedlist771, OpenAI, or NVIDIA.
+>
+> This fork's Windows portability, RTX 50-series CUDA profile, batch queue,
+> four-engine cleaning path, advanced scene/track-safe temporal cleanup,
+> optional NVIDIA VFX cleanup and Video Super Resolution processing, NVENC
+> path, interrupted-batch recovery, and source-preservation hardening were
+> designed and implemented by **Lilitari**.
+
+FrameMend Portable detects the moving Sora watermark with a YOLO model and
 inpaints the detected region. Use it only on videos you own or are authorized
 to modify.
 
 Fork development history is tracked in [CHANGELOG.md](CHANGELOG.md).
 
-**Project description:** Windows-portable Sora watermark remover with
+**Project description:** FrameMend Portable is an independent,
+Windows-portable Sora watermark remover with
 multi-file batch processing, individual clean outputs, LaMa, E2FGVI-HQ,
 ProPainter, experimental DiffuEraser, source-faithful NVENC and lossless-master
-output profiles, optional NVIDIA VFX upscaling, RTX 50-series CUDA tuning,
-and five selectable Web UI locales. CUDA is required for all temporal engines
-and NVIDIA upscaling; LaMa has a slower CPU fallback. Enhanced by Lilitari.
+output profiles, optional same-resolution NVIDIA VFX cleanup and upscaling,
+RTX 50-series CUDA tuning, expanded temporal cleanup, manual interrupted-batch
+recovery, and five selectable Web UI locales. CUDA is required for all temporal
+engines and NVIDIA VFX processing; LaMa has a slower CPU fallback. Enhanced by
+Lilitari.
 
 <table>
   <tr>
@@ -45,16 +69,17 @@ and NVIDIA upscaling; LaMa has a slower CPU fallback. Enhanced by Lilitari.
 - Stable CUDA 13.2 PyTorch with native RTX 50-series (`sm_120`) support
 - Click-to-browse multi-video selection, repeated add-more selection, and
   drag-and-drop
-- A default-on **Remove watermarks** toggle: keep it enabled for individual
-  `*_clean` outputs, or disable it to send the selected source videos directly
-  to NVIDIA Video Super Resolution as an upscale-only batch
+- An independent **Remove watermarks** toggle plus optional NVIDIA
+  same-resolution Denoise/Deblur and optional upscaling controls. Cleanup-only,
+  upscale-only, and cleanup-plus-upscale batches can run without watermark
+  removal; only a batch with every processing stage disabled is rejected
 - Selectable English, Russian, Ukrainian, German, and modern Choctaw web UI;
   English is always the default
 - Four cleaning engines: fast frame-batched LaMa, E2FGVI-HQ, optional
   ProPainter, and experimental DiffuEraser
-- Optional NVIDIA VFX Video Super Resolution either after cleaning or directly
-  from the untouched source, with separate `*_clean_upscaled` or `*_upscaled`
-  derivatives and a verified, terms-gated first-use runtime download
+- Optional NVIDIA VFX Denoise or Deblur at the source resolution, followed
+  sequentially by optional Video Super Resolution with one final encode.
+  Native `*_clean` masters are always retained when watermark removal is used
 - Hard scene cuts and watermark-track jumps split temporal inference, so
   unrelated shots or watermark positions are not mixed in one model window
 - Selectable Conservative, Standard, and Wider mask coverage with validated
@@ -73,6 +98,9 @@ and NVIDIA upscaling; LaMa has a slower CPU fallback. Enhanced by Lilitari.
 - Local caches, models, temporary files, logs, and outputs — no dependency on a
   developer's AppData or Torch cache
 - Audio-merge recovery that preserves a successfully cleaned video
+- Atomic `batch_state.json` manifests and a localized, manual **Recover
+  interrupted batch** panel that revalidates finished files and retries only
+  pending or interrupted work
 - Local-only Gradio binding on `127.0.0.1` by default
 
 ## CUDA requirement — read this first
@@ -83,7 +111,7 @@ and NVIDIA upscaling; LaMa has a slower CPU fallback. Enhanced by Lilitari.
 | **E2FGVI-HQ (Temporal Quality)** | **NVIDIA GPU with working CUDA driver required** | Established temporal option; model downloads on demand |
 | **ProPainter (High Quality)** | **NVIDIA CUDA required** | Optional ~0.19 GiB non-commercial model pack |
 | **DiffuEraser (Experimental)** | **NVIDIA CUDA required** | Adds ~8.86 GiB after ProPainter; extremely slow and not GPU-output validated on this machine |
-| **NVIDIA Video Super Resolution (optional post-process)** | **NVIDIA CUDA required** | Pinned NVIDIA VFX 0.1.0.1; first use requires NVIDIA-terms acceptance and downloads about 468 MiB |
+| **NVIDIA Denoise/Deblur and Video Super Resolution (optional)** | **NVIDIA CUDA required** | Pinned NVIDIA VFX 0.1.0.1; first use requires NVIDIA-terms acceptance and downloads about 468 MiB |
 | **High-quality output** | Compatible NVIDIA driver/GPU recommended | NVENC P7/CQ16; automatically falls back to x264 |
 | **Lossless master** | CPU FFV1 encoder included | Very large MKV; intended for archival/editing |
 
@@ -105,12 +133,18 @@ an older Torch build that would remove the proven RTX 50-series path.
 
 ### Start it
 
-1. [Download the lean Windows CUDA starter ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip).
+1. [Download the lean Windows CUDA starter ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip).
 2. Extract the complete ZIP to a normal writable folder.
 3. Double-click **`run.bat`**.
 4. Leave the first-launch window open while the private runtime is prepared.
 5. The app opens in your browser; select one video or a whole batch in the
    same queue.
+
+For the shortest and most predictable Windows paths, fully extract to a
+drive-root folder such as `C:\FrameMend-Portable\` or
+`D:\FrameMend-Portable\`. Do not run the app from inside the ZIP. The
+application also uses short, collision-safe staging names, so enabling the
+system-wide Windows long-path policy is not required.
 
 The small starter ZIP intentionally omits the multi-gigabyte runtime and model
 weights. Its first launch downloads a verified CPython embedded runtime, the
@@ -254,27 +288,35 @@ stops at hard scene cuts and watermark-location jumps, and refuses to fill
 long unsupported gaps. Wider does not improve YOLO recall; it changes bounded
 temporal recovery and expands the masks around retained detections.
 
-## Optional NVIDIA Video Super Resolution post-process
+## Optional NVIDIA cleanup and upscaling (rc.8 validated candidate)
 
-NVIDIA Video Super Resolution is an upscaler, not a watermark-removal engine.
-It can run after cleaning or directly from the selected source videos when the
-default-on **Remove watermarks** toggle is disabled. It runs directly in this
-PyTorch/Gradio portable app; **ComfyUI is not required**. Both NVIDIA modes
-require 64-bit Windows, the bundled CPython 3.12 runtime, an NVIDIA CUDA GPU,
-and a compatible current driver.
+The rc.8 candidate separates NVIDIA processing into independent controls. It
+runs inside this PyTorch/Gradio portable app; **ComfyUI is not required**.
+Every NVIDIA stage requires 64-bit Windows, the bundled CPython 3.12 runtime,
+an NVIDIA GeForce RTX GPU with working CUDA support, and a compatible current
+NVIDIA driver. Either Studio or Game Ready drivers can work; Studio is the
+conservative recommendation for long creator workloads, but driver branch
+alone is not a guarantee of stability.
 
-| Remove watermarks | NVIDIA Video Super Resolution | Files created |
-| --- | --- | --- |
-| On (default) | None | `*_clean` |
-| On (default) | Enabled | `*_clean` plus `*_clean_upscaled` |
-| Off | Automatically enabled | `*_upscaled` only, from the untouched source |
+- **Cleanup:** Off by default; choose same-resolution **Denoise** or
+  **Deblur**.
+- **Strength:** Low by default, with Medium, High, and Ultra choices. It is
+  used only when cleanup is enabled.
+- **Upscale:** Off by default.
+- **Target:** UHD by default, with aspect-preserving FHD, QHD, UHD, and
+  1.5x/2x/3x/4x choices. The source is never warped or downscaled to satisfy a
+  target.
+- **Upscale model:** **Standard High** by default; Standard Ultra,
+  Clean-source High, and Clean-source Ultra are also available. Standard modes
+  suit typical compressed video; clean-source modes are intended for
+  already-clean, high-bitrate input.
+- **Codec:** Auto by default. Auto selects H.264 when both output dimensions
+  are at most 4096 pixels and HEVC when either dimension is above 4096.
+  Explicit H.264 above that envelope is rejected with guidance; any dimension
+  above 8192 is rejected.
 
-Turning removal off never creates an intermediate `*_clean` copy and never
-runs the detector or a cleaning model. The original selected videos are never
-modified. NVIDIA eligibility checks and first-use license acceptance still
-apply.
-
-The first selection requires explicit acceptance of the
+The NVIDIA terms control appears whenever cleanup or upscaling is selected.
+First use requires explicit acceptance of the
 [NVIDIA Software License Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/),
 [AI Product Terms](https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/),
 and [Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/).
@@ -283,53 +325,53 @@ The app then downloads and verifies the pinned official
 468 MiB download expands to about 793 MiB under `user_data`; neither portable
 ZIP redistributes NVIDIA's wheel, DLLs, or models.
 
-Choose an aspect-preserving **FHD (1920×1080), QHD (2560×1440), or UHD
-(3840×2160)** envelope, or an explicit **1.5x, 2x, 3x, or 4x** scale. UHD is
-the default and 4x is the NVIDIA VFX maximum. The app never warps the source;
-if an envelope would require downscaling, it leaves the input untouched and
-skips that derivative. The default quality is **Clean High**
-(`HIGHBITRATE_HIGH`). **Clean Ultra** favors maximum detail, while
-**Compressed** (`HIGH`) enables artifact suppression for visibly compressed
-sources.
+The processing choices and output names are:
 
-With watermark removal enabled, batch execution deliberately has two GPU
-phases:
+| Processing | Output |
+| --- | --- |
+| Watermark removal only | `*_clean` |
+| Direct Denoise / Deblur | `*_denoised` / `*_deblurred` |
+| Direct upscale | `*_upscaled` |
+| Direct cleanup + upscale | `*_denoised_upscaled` / `*_deblurred_upscaled` |
+| Watermark + cleanup | `*_clean_denoised` / `*_clean_deblurred` |
+| Watermark + upscale | `*_clean_upscaled` |
+| Watermark + cleanup + upscale | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
 
-1. All selected videos are cleaned sequentially, and each `*_clean` master is
-   published as soon as it finishes.
-2. The detector and cleaner are fully released. One isolated NVIDIA VFX
-   subprocess then loads Video Super Resolution once and processes the clean
-   outputs, publishing separate `*_clean_upscaled.mp4` derivatives one by one;
-   an MKV clean master instead produces `*_clean_upscaled.mkv`.
-3. The subprocess exits and releases its CUDA context. A later batch lazily
-   reloads the selected watermark-removal model.
+Watermark removal may be turned off for cleanup-only, upscale-only, or chained
+cleanup-plus-upscale work. The app rejects only a batch in which watermark
+removal, NVIDIA cleanup, and NVIDIA upscaling are all disabled. Originals are
+never modified.
 
-With watermark removal disabled, the detector and cleaner are skipped
-entirely. The app clears any model cached by an earlier batch, then sends the
-original inputs to the isolated NVIDIA worker and publishes only
-`*_upscaled.mp4` derivatives, or `*_upscaled.mkv` for MKV inputs.
+When watermark removal is enabled, all videos are cleaned sequentially and
+each native `*_clean` master is published first. The detector and cleaner are
+then fully released before one isolated NVIDIA worker starts. For each frame,
+the worker executes strictly:
 
-During a long item, the page posts periodic elapsed-time updates so the job
-does not appear frozen between frame-level progress updates.
+```text
+decode → optional same-resolution cleanup → optional upscale → one download/final encode
+```
 
-Neither the native clean masters nor the original source files are overwritten.
-They remain available if the upscale is skipped, cancelled, or fails. The
-derivative makes a best-effort attempt to remux compatible audio,
-subtitle/data streams, chapters, and container metadata from its input where
-the output container permits; unsupported streams can be omitted with a
-warning.
+Cleanup therefore precedes upscaling, but no cleanup intermediate is saved
+when upscaling follows it. The native `*_clean` master is always retained and
+published when watermark removal is enabled, even if later NVIDIA processing
+is skipped, cancelled, or fails. With watermark removal disabled, the worker
+receives the untouched source directly and creates only the selected NVIDIA
+derivative.
 
-Video Super Resolution may reconstruct plausible fine detail; it cannot recover
-information that was never present in the source. The current NVIDIA Python API
-is applied per frame, so this integration does not claim temporal awareness.
-Its derivative uses a high-quality **lossy H.264** video encode. This remains
-true for both `*_clean_upscaled.mkv` and `*_upscaled.mkv`: MKV is only the
-container and does **not** make that upscaled derivative lossless. Keep the
-original source, and when removal is enabled also keep `*_clean`—preferably a
-lossless master when storage allows—as the archival/editing source. Inspect the
-upscaled derivative for faces, text, thin lines, and fast motion before
-delivery.
-Upscaling improves presentation, not watermark-removal accuracy.
+H.264 output uses NVENC when its preflight succeeds; HEVC uses the matching
+HEVC NVENC encoder and `hvc1` tagging for MP4 compatibility. If NVENC
+preflight fails, the console and logs visibly report the matching x264 or x265
+software fallback. NVIDIA derivatives are still **lossy** even when the
+container is MKV. Compatible audio, metadata, chapters, and ancillary streams
+are preserved where the output container permits.
+
+Video Super Resolution may reconstruct plausible fine detail; it cannot
+recover information that was never present in the source. The NVIDIA Python
+API is applied per frame, so this integration does not claim temporal
+awareness. Keep the original and, when watermark removal is enabled, the
+native `*_clean` master as archival/editing sources. Inspect derivatives for
+faces, text, thin lines, fast motion, oversmoothing, and ringing. Upscaling
+improves presentation, not watermark-removal accuracy.
 
 The initial NVIDIA path supports constant-frame-rate, unrotated, square-pixel
 SDR 8-bit input. HDR/10-bit, variable-frame-rate, rotated, and anamorphic
@@ -340,14 +382,27 @@ matrix instead of FFmpeg's implicit defaults. See NVIDIA's
 [Video Super Resolution documentation](https://docs.nvidia.com/maxine/vfx/latest/Filters/VideoSuperResolution.html)
 for the underlying API and filter constraints.
 
+The combined cleanup-plus-upscale rc.8 gate passed on 2026-08-03 on an RTX
+5070 Ti (driver 610.62, PyTorch 2.12.1+cu132, CUDA 13.2/`sm_120`). Three
+consecutive combined runs completed without OOM or driver reset and reported
+14.62 GiB free VRAM after both effects loaded. The bounded matrix also passed
+upscale-only, Denoise Low and Deblur Low alone and chained, Auto HEVC above
+4096, a three-video chained Gradio batch, cancellation, manual recovery, audio
+and signaling preservation, worker exit, and VRAM release checks. Geometric
+fixture review found no obvious ringing, tearing, or warping; Denoise Low did
+soften a high-frequency checker texture, so Cleanup remains Off by default and
+you should inspect cleanup derivatives. See [CHANGELOG.md](CHANGELOG.md) for
+the complete validation record.
+
 ## Output quality and source preservation
 
 The web UI defaults to **High quality — recommended**. On CUDA systems this
 uses NVENC P7, CQ16, full-resolution multipass analysis, and no
 source-bitrate-derived ceiling. It is still H.264 and therefore still lossy,
-but no resizing or upscaling is applied during the cleaning encode. The
-optional NVIDIA VFX derivative is a separate post-process. The balanced profile
-retains the smaller/faster P6/CQ18 behavior.
+but no resizing or upscaling is applied during the watermark-removal encode.
+Optional NVIDIA cleanup/upscaling uses its own single final encode. The
+balanced watermark-removal profile retains the smaller/faster P6/CQ18
+behavior.
 
 **Lossless master** stores the cleaned BGR frames as FFV1 level 3 in MKV. It
 does not introduce another lossy video generation, but files are very large
@@ -367,35 +422,63 @@ audio codec.
 Use **Browse and add videos** to open the Windows multi-file picker. Hold
 Ctrl or Shift to select several files, click the button again to add another
 selection, or drag multiple MP4, MOV, AVI, or MKV files into the list. Leave
-**Remove watermarks** enabled to clean the batch, or turn it off for an
-upscale-only NVIDIA batch. Then click **Process selected videos** once.
+**Remove watermarks** enabled to clean the batch, or turn it off for direct
+NVIDIA cleanup, upscaling, or both. Then click **Process selected videos**
+once.
+
+The permanent folder is shown in the Web UI. Portable batches are stored under:
+
+```text
+<portable-folder>\user_data\gradio_outputs\
+    cleaned_YYYYMMDD_HHMMSS_xxxxxx\
+```
+
+A source-run Web UI defaults to
+`<repository>\gradio_outputs\cleaned_YYYYMMDD_HHMMSS_xxxxxx\`, or to the same
+path beneath `SORAWM_DATA_DIR` when that variable is set. Python API callers
+choose their own `output_path`; this project does not currently present the
+Python example as a finished end-user command-line interface.
 
 When removal is enabled, videos run sequentially to keep GPU memory stable
 while the detector and selected cleaner remain loaded for the cleaning phase.
-In upscale-only mode, neither is loaded: the original inputs are handed to an
-isolated NVIDIA worker, which loads VSR once for the queue and exits afterward.
+In direct NVIDIA mode, neither is loaded: the original inputs are handed to an
+isolated NVIDIA worker, which loads the selected effect or effects once for
+the queue and exits afterward.
 As soon as a video finishes, it appears in the completed-files list and remains
 in the displayed output folder. Normal clean outputs retain the source
 container suffix, such as `name_clean.mp4` or `name_clean.mov`; lossless
 masters use `name_clean.mkv`. Numeric suffixes are added only for collisions.
 The web UI no longer waits for or creates a combined results ZIP.
 
-When removal and NVIDIA Video Super Resolution are both enabled, the app first
-creates the normal clean outputs, unloads the remover, and then runs one
-upscaling phase for all successful items. Upscaled files appear individually
-as `name_clean_upscaled.mp4`; an MKV clean master produces the lossy H.264
-derivative `name_clean_upscaled.mkv`.
+When watermark removal and either NVIDIA stage are enabled, the app creates
+and retains the native clean outputs, unloads the remover, and then processes
+all successful items in one NVIDIA phase. The exact suffix follows the table
+above. If NVIDIA cleanup and upscaling are both selected, only the final
+NVIDIA derivative is encoded; no cleanup-only intermediate is saved.
 
-When removal is disabled, NVIDIA Video Super Resolution is forced on and the
-original inputs go directly to that phase. Only `name_upscaled.mp4` is created,
-or `name_upscaled.mkv` for an MKV source. No `name_clean.*` intermediate is
-made, and every original remains untouched.
+When watermark removal is disabled, the original inputs go directly to the
+selected NVIDIA stage or stages. There is no `name_clean.*` intermediate, and
+every original remains untouched.
 
 Use **Stop current batch** to request cancellation without waiting behind the
-GPU queue. During NVIDIA upscaling, the supervisor checks that signal about every
-0.25 seconds and terminates the worker process tree; all completed outputs and
-all original inputs remain available. If a cleaner or verified download is
-currently running, it stops cooperatively at the next safe point.
+GPU queue. During NVIDIA processing, the supervisor checks that signal and
+terminates the worker process tree safely; all completed outputs, native clean
+masters, and original inputs remain available. If a cleaner or verified
+download is currently running, it stops cooperatively at the next safe point.
+
+### Interrupted-batch recovery
+
+The Web UI writes `batch_state.json` atomically after setup and after every
+validated item or stage. It records exact settings, source fingerprints,
+intended outputs, completed validations, failures, cancellation, and pending
+work. On a later launch, a localized **Recover interrupted batch** panel is
+shown only when a recoverable manifest exists.
+
+Recovery is always manual. **Resume** restores the exact saved settings,
+revalidates existing outputs, retains valid completed files, and retries only
+pending or interrupted work. **Dismiss** marks the batch abandoned without
+deleting sources, outputs, logs, or the manifest. A failed later item never
+removes an earlier validated result.
 
 ## Web UI languages
 
@@ -489,13 +572,16 @@ The original author published the labelled detector dataset on
 
 ## License and notices
 
-The main SoraWatermarkCleaner source remains Apache-2.0. Optional/runtime
-components retain their own licenses, including E2FGVI-HQ's CC BY-NC terms,
-ProPainter's S-Lab 1.0 non-commercial terms, Stable Diffusion's OpenRAIL terms,
-the separately licensed proprietary NVIDIA VFX package, Ultralytics'
-AGPL-3.0 package, and the GPL FFmpeg build used by the portable bootstrap. Review
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before redistribution or
-commercial use.
+FrameMend Portable remains an Apache-2.0 fork of SoraWatermarkCleaner by
+linkedlist771. The root [LICENSE](LICENSE) is preserved. FrameMend Portable is
+independent and is not affiliated with or endorsed by linkedlist771, OpenAI,
+or NVIDIA.
+Optional/runtime components retain their own licenses, including E2FGVI-HQ's
+CC BY-NC terms, ProPainter's S-Lab 1.0 non-commercial terms, Stable Diffusion's
+OpenRAIL terms, the separately licensed proprietary NVIDIA VFX package,
+Ultralytics' AGPL-3.0 package, and the GPL FFmpeg build used by the portable
+bootstrap. Review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before
+redistribution or commercial use.
 
 ## Citation
 
@@ -516,8 +602,8 @@ Please preserve the original project's citation:
 - **Lilitari** for this fork's portable Windows runtime, CUDA/RTX 50-series
   optimization, streaming batch queue, five selectable Web UI locales, four-engine
   integration, scene/track temporal safety, optional verified model packs,
-  two-phase NVIDIA VFX post-processing, source-preserving output profiles,
-  NVENC path, and reliability improvements
+  sequential NVIDIA VFX cleanup/upscaling, interrupted-batch recovery,
+  source-preserving output profiles, NVENC path, and reliability improvements
 - [IOPaint](https://github.com/Sanster/IOPaint) for the LaMa integration on
   which the focused runtime path is based
 - [E2FGVI](https://github.com/MCG-NKU/E2FGVI) for the temporal inpainting

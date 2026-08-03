@@ -1,7 +1,36 @@
-# Stable-release documentation gate
+# FrameMend Portable stable-release documentation gate
 
 Complete this documentation pass after the feature set and Web UI layout are
 frozen, before promoting the Windows CUDA build from a prerelease.
+
+> **Current state:** rc.8 is a validated but unpublished candidate. The bounded
+> RTX 5070 Ti processing and interrupted-batch recovery gates passed on
+> 2026-08-03. The exact release archive/checksum, clean fresh-extraction run,
+> final screenshots, tag, and public release remain separate pending gates.
+
+## Naming, fork status, and attribution
+
+- Use **FrameMend Portable** as the current public project name.
+- The main English subtitle must include the exact phrase
+  **Sora watermark remover**.
+- Describe the project as an independent Windows portable fork optimized for
+  NVIDIA GeForce RTX GPUs with CUDA acceleration and expanded or advanced
+  temporal cleanup. Do not claim it is “best” or “better” without a documented
+  comparative benchmark.
+- State clearly that it is an independent fork of
+  [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
+  by linkedlist771 and is not affiliated with or endorsed by linkedlist771,
+  OpenAI, or NVIDIA.
+- Preserve the original author attribution, Apache-2.0 license, original
+  BibTeX citation, acknowledgments, and full Lilitari enhancement credit.
+- Verify every modified upstream-derived file carries a prominent
+  FrameMend-fork modification notice, as required by Apache-2.0 section 4(b).
+- Audit the staged portable folder and final ZIP for the root `LICENSE`,
+  `THIRD_PARTY_NOTICES.md`, and applicable complete third-party license texts.
+- Use `https://github.com/andreipemberton/framemend-portable` for current
+  fork-owned repository links. Keep upstream and model URLs unchanged.
+- Preserve historical rc.1–rc.7 tag names and archive filenames. Add an rc.8
+  download link only after the matching release asset exists and is verified.
 
 ## Audience and supported entry points
 
@@ -27,8 +56,8 @@ Recommend fully extracting the ZIP directly beneath a local drive letter, for
 example:
 
 ```text
-C:\SoraWatermarkCleaner-Windows-CUDA\
-D:\SoraWatermarkCleaner-Windows-CUDA\
+C:\FrameMend-Portable\
+D:\FrameMend-Portable\
 ```
 
 Explain that users must not run the application from inside the ZIP. A short,
@@ -52,20 +81,25 @@ order:
 5. The local browser page and confirmation that it binds to `127.0.0.1`.
 6. Selecting multiple videos with **Browse and add videos**, including
    Ctrl/Shift multi-select and adding another selection.
-7. Choosing a cleaning engine, output profile, language, and optional
-   post-process.
-8. Any first-use model download and license-acceptance prompt. For NVIDIA
-   Video Super Resolution, capture the unchecked-by-default acceptance control,
-   links to all three NVIDIA terms, download progress, and ready state.
+7. Choosing a cleaning engine, output profile, language, independent NVIDIA
+   Cleanup and Upscale controls, cleanup strength, target, upscale model, and
+   output codec.
+8. Any first-use model download and license-acceptance prompt. For either
+   NVIDIA cleanup or upscaling, capture the unchecked-by-default acceptance
+   control, links to all three NVIDIA terms, download progress, and ready
+   state.
 9. Starting and stopping a batch, including what completed files are retained.
 10. Individual results appearing as each video completes.
 11. The displayed output-folder field and the same folder opened in Explorer.
-12. Native `*_clean` masters and optional `*_clean_upscaled` derivatives.
-13. The most common recovery messages and where to find logs.
+12. Native `*_clean` masters and representative direct/chained NVIDIA
+    derivatives using the naming matrix below.
+13. The manual **Recover interrupted batch** panel, Resume, Dismiss, and the
+    most common recovery/log messages.
 
-Use safe, non-personal Sora 2 demonstration clips. Redact usernames, unrelated
-files, browser accounts, access tokens, and machine-specific private details.
-Add concise alt text and a caption to every screenshot.
+Use only short, verified-benign, user-owned demonstration clips; do not fetch
+random public videos for documentation. Redact usernames, unrelated files,
+browser accounts, access tokens, and machine-specific private details. Add
+concise alt text and a caption to every screenshot.
 
 ## Output locations and naming
 
@@ -95,14 +129,39 @@ reference:
 
 - Normal completed masters retain the source container where possible and use
   `<original-name>_clean.<source-extension>`. Lossless masters use MKV.
-- NVIDIA VFX outputs are separate lossy derivatives named
-  `<original-name>_clean_upscaled.mp4`, or MKV when derived from an MKV master.
-  They never replace the native clean master.
+- NVIDIA VFX outputs are separate lossy derivatives. Document the exact matrix:
+
+  | Processing | Output |
+  | --- | --- |
+  | Watermark only | `*_clean` |
+  | Direct Denoise / Deblur | `*_denoised` / `*_deblurred` |
+  | Direct upscale | `*_upscaled` |
+  | Direct cleanup + upscale | `*_denoised_upscaled` / `*_deblurred_upscaled` |
+  | Watermark + cleanup | `*_clean_denoised` / `*_clean_deblurred` |
+  | Watermark + upscale | `*_clean_upscaled` |
+  | All three | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
+
+  When watermark removal is enabled, NVIDIA outputs never replace the native
+  clean master. When cleanup is followed by upscaling, no cleanup-only
+  intermediate is saved.
 - Document the aspect-preserving FHD/QHD/UHD and 1.5x/2x/3x/4x target choices,
-  UHD default, 4x maximum, and the Clean High, Clean Ultra, and Compressed
-  quality choices.
+  UHD default, 4x maximum, and Standard High (default), Standard Ultra,
+  Clean-source High, and Clean-source Ultra model choices.
+- Document Cleanup Off (default), Denoise, and Deblur; Strength Low (default),
+  Medium, High, and Ultra; Upscale Off by default; and Codec Auto (default),
+  H.264, and HEVC.
+- Document that Auto uses H.264 only when both dimensions are at most 4096 and
+  HEVC when either dimension is above 4096; explicit H.264 above 4096 fails
+  preflight, and any dimension above 8192 is rejected. Document visible
+  x264/x265 fallback reporting and HEVC `hvc1` tagging.
+- State the per-frame order as `decode → optional cleanup → optional upscale →
+  one final encode`, and state clearly that NVIDIA cleanup is
+  same-resolution.
 - State that the initial NVIDIA path supports SDR 8-bit sources and rejects
   HDR/10-bit input. Do not describe the per-frame API integration as temporal.
+- Explain atomic `batch_state.json`, exact-setting restoration, output
+  revalidation, pending-only retry, and Dismiss marking a batch abandoned
+  without deleting anything.
 - Python API callers choose the destination by passing `output_path`; the API
   does not silently select the Gradio batch folder.
 - If a real CLI is added, document and test its default output directory,
@@ -119,9 +178,21 @@ reference:
   advertised output path and filename.
 - Exercise no-watermark passthrough, one actual watermark removal, Stop current
   batch, and one optional-model first-use path.
-- Validate one short NVIDIA VFX CUDA derivative from a clean first-use install
-  and verify that the native `*_clean` file, audio sync, aspect ratio, frame
-  rate, and selected output target remain correct.
+- **Completed 2026-08-03:** the bounded RTX 5070 Ti matrix passed Standard High
+  upscale-only; Denoise Low cleanup-only and chained; Deblur Low cleanup-only
+  and chained; Auto HEVC at 4128x1024; a three-video chained Gradio batch;
+  cancellation; exact CFR/frame/duration/aspect, color/chroma and metadata
+  signaling, bit-identical copied audio, visual inspection, worker exit, and
+  VRAM-release checks.
+- **Completed 2026-08-03:** three consecutive combined cleanup-plus-upscale
+  invocations avoided OOM and driver reset and retained 14.62 GiB of
+  driver-reported free VRAM after both effects loaded, exceeding the 1 GiB
+  gate. Chaining is therefore eligible for the rc.8 candidate.
+- **Completed 2026-08-03:** after forced termination immediately after the
+  first clean manifest, manual resume retained the first validated output with
+  the same SHA-256 and retried only pending work. Cancellation left no output
+  or staging residue and the worker exited. Dismiss must continue to delete
+  nothing.
 - Inspect both portable archives and confirm that neither redistributes the
   NVIDIA wheel, DLLs, or models. Confirm the installed package preserves its
   embedded license files under `user_data`.

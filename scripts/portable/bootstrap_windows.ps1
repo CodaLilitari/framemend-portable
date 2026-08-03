@@ -1,3 +1,4 @@
+# Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
 [CmdletBinding()]
 param(
     [Parameter()]
@@ -103,7 +104,7 @@ function Get-VerifiedDownload {
     Write-Host "Downloading $([IO.Path]::GetFileName($destinationPath))..." -ForegroundColor Cyan
     try {
         Invoke-WebRequest -UseBasicParsing -Uri $Uri -OutFile $partialPath -Headers @{
-            "User-Agent" = "SoraWatermarkCleaner-portable"
+            "User-Agent" = "FrameMend-Portable"
         }
         $download = Get-Item -LiteralPath $partialPath
         $downloadHash = (Get-FileHash -LiteralPath $partialPath -Algorithm SHA256).Hash.ToLowerInvariant()

@@ -1,3 +1,4 @@
+# Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
 """Optional NVIDIA VFX Video Super Resolution post-processing.
 
 The proprietary NVIDIA runtime is deliberately kept out of the portable
@@ -84,14 +85,22 @@ _CACHE_ROOT = _USER_DATA_ROOT / "cache" / "nvidia-vfx"
 _ACCEPTANCE_FILENAME = ".sorawm-nvidia-terms.json"
 _EVENT_PREFIX = "SORAWM_EVENT "
 _WORKER_SILENCE_TIMEOUT_SECONDS = 600
+_WORKER_NO_PROGRESS_TIMEOUT_SECONDS = 600
 _RECOVERY_REMUX_TIMEOUT_SECONDS = 300
 _INSTALL_TIMEOUT_SECONDS = 1_800
 _VALID_TARGETS = frozenset(
     {"fhd", "qhd", "uhd", "1.5x", "2x", "3x", "4x"}
 )
 _VALID_QUALITIES = frozenset(
-    {"high", "high_bitrate_high", "high_bitrate_ultra"}
+    {"high", "ultra", "high_bitrate_high", "high_bitrate_ultra"}
 )
+_VALID_CLEANUP_MODES = frozenset({"off", "denoise", "deblur"})
+_VALID_CLEANUP_STRENGTHS = frozenset(
+    {"low", "medium", "high", "ultra"}
+)
+_VALID_CODECS = frozenset({"auto", "h264", "hevc"})
+_H264_MAX_DIMENSION = 4096
+_HEVC_MAX_DIMENSION = 8192
 _TARGET_ENVELOPES = {
     "fhd": (1080, 1920),
     "qhd": (1440, 2560),
@@ -113,7 +122,6 @@ _TARGET_ALIASES = {
 _QUALITY_ALIASES = {
     "clean_high": "high_bitrate_high",
     "clean_ultra": "high_bitrate_ultra",
-    "ultra": "high_bitrate_ultra",
 }
 
 
@@ -140,6 +148,8 @@ class VideoProbe:
     color_range: str = ""
     sample_aspect_ratio: str = "1:1"
     rotation_degrees: float = 0.0
+    chroma_location: str = ""
+    codec_name: str = ""
 
     @property
     def short_edge(self) -> int:
@@ -241,7 +251,11 @@ class NvidiaVSRJob:
     input_path: Path
     output_path: Path
     target: str = "uhd"
-    quality: str = "high_bitrate_high"
+    quality: str = "high"
+    cleanup_mode: str = "off"
+    cleanup_strength: str = "low"
+    upscale_enabled: bool = True
+    codec: str = "auto"
 
 
 @dataclass(frozen=True, slots=True)
@@ -254,6 +268,21 @@ class NvidiaVSROutcome:
     @property
     def success(self) -> bool:
         return self.output_path is not None and self.error is None
+
+
+@dataclass(frozen=True, slots=True)
+class _PreparedNvidiaJob:
+    job: NvidiaVSRJob
+    source: VideoProbe
+    stage_path: Path
+    output_width: int
+    output_height: int
+    quality: str
+    cleanup_mode: str
+    cleanup_strength: str
+    upscale_enabled: bool
+    codec: str
+    warning: str | None = None
 
 
 NvidiaVSREventCallback = Callable[[dict[str, object]], None]
@@ -278,6 +307,66 @@ def _normalize_quality(quality: str) -> str:
         choices = ", ".join(sorted(_VALID_QUALITIES))
         raise NvidiaVSRError(
             f"Unknown NVIDIA VSR quality {quality!r}; choose one of {choices}"
+        )
+    return normalized
+
+
+def _normalize_cleanup_mode(mode: str) -> str:
+    normalized = str(mode).strip().casefold().replace("-", "_")
+    if normalized not in _VALID_CLEANUP_MODES:
+        choices = ", ".join(sorted(_VALID_CLEANUP_MODES))
+        raise NvidiaVSRError(
+            f"Unknown NVIDIA cleanup mode {mode!r}; choose one of {choices}"
+        )
+    return normalized
+
+
+def _normalize_cleanup_strength(strength: str) -> str:
+    normalized = str(strength).strip().casefold().replace("-", "_")
+    if normalized not in _VALID_CLEANUP_STRENGTHS:
+        choices = ", ".join(sorted(_VALID_CLEANUP_STRENGTHS))
+        raise NvidiaVSRError(
+            "Unknown NVIDIA cleanup strength "
+            f"{strength!r}; choose one of {choices}"
+        )
+    return normalized
+
+
+def _normalize_codec(codec: str) -> str:
+    normalized = str(codec).strip().casefold().replace(".", "")
+    aliases = {
+        "avc": "h264",
+        "h_264": "h264",
+        "h265": "hevc",
+        "h_265": "hevc",
+    }
+    normalized = aliases.get(normalized, normalized)
+    if normalized not in _VALID_CODECS:
+        choices = ", ".join(sorted(_VALID_CODECS))
+        raise NvidiaVSRError(
+            f"Unknown NVIDIA output codec {codec!r}; choose one of {choices}"
+        )
+    return normalized
+
+
+def _resolve_codec(codec: str, width: int, height: int) -> str:
+    normalized = _normalize_codec(codec)
+    largest_dimension = max(width, height)
+    if largest_dimension > _HEVC_MAX_DIMENSION:
+        raise NvidiaVSRError(
+            "NVIDIA output dimensions exceed the supported 8192-pixel "
+            f"codec envelope ({width}x{height})"
+        )
+    if normalized == "auto":
+        return (
+            "hevc"
+            if largest_dimension > _H264_MAX_DIMENSION
+            else "h264"
+        )
+    if normalized == "h264" and largest_dimension > _H264_MAX_DIMENSION:
+        raise NvidiaVSRError(
+            "H.264 output is limited to 4096 pixels per side in this "
+            f"portable workflow; choose Auto or HEVC for {width}x{height}"
         )
     return normalized
 
@@ -446,6 +535,8 @@ def probe_video(
         color_range=str(video.get("color_range") or ""),
         sample_aspect_ratio=str(video.get("sample_aspect_ratio") or "1:1"),
         rotation_degrees=_parse_rotation(video),
+        chroma_location=str(video.get("chroma_location") or ""),
+        codec_name=str(video.get("codec_name") or ""),
     )
 
 
@@ -491,17 +582,27 @@ def nvidia_vsr_candidate(
     path: Path,
     target: str = "uhd",
     *,
+    upscale_enabled: bool = True,
+    cleanup_mode: str = "off",
     cancel_event: threading.Event | None = None,
 ) -> tuple[bool, VideoProbe]:
-    """Return whether this SDR/CFR input can be enlarged by the target."""
+    """Return whether this input can run the selected NVIDIA operation(s)."""
     details = probe_video(path, cancel_event=cancel_event)
-    output_width, output_height, _ = target_dimensions(details, target)
+    normalized_cleanup = _normalize_cleanup_mode(cleanup_mode)
+    if upscale_enabled:
+        output_width, output_height, _ = target_dimensions(details, target)
+        upscale_is_useful = (
+            output_width > details.width or output_height > details.height
+        )
+    else:
+        upscale_is_useful = False
+    useful_operation = upscale_is_useful or normalized_cleanup != "off"
     return (
         details.is_sdr_8bit
         and not details.probable_vfr
         and details.has_square_pixels
         and not details.has_rotation
-        and (output_width > details.width or output_height > details.height)
+        and useful_operation
     ), details
 
 
@@ -674,7 +775,7 @@ def _download_wheel(
     request = urllib.request.Request(
         NVIDIA_VFX_WHEEL_URL,
         headers={
-            "User-Agent": "SoraWatermarkCleaner-NvidiaVFX/1",
+            "User-Agent": "FrameMend-Portable-NvidiaVFX/1",
             **({"Range": f"bytes={existing}-"} if existing else {}),
         },
     )
@@ -948,11 +1049,17 @@ def _verify_runtime_import(
         "handles=[os.add_dll_directory(str(p)) for p in dirs "
         "if hasattr(os,'add_dll_directory') and p.is_dir()];"
         "from nvvfx import VideoSuperRes;"
+        "required=('HIGH','ULTRA','DENOISE_LOW','DENOISE_MEDIUM',"
+        "'DENOISE_HIGH','DENOISE_ULTRA','DEBLUR_LOW','DEBLUR_MEDIUM',"
+        "'DEBLUR_HIGH','DEBLUR_ULTRA','HIGHBITRATE_HIGH',"
+        "'HIGHBITRATE_ULTRA');"
+        "qualities={name:int(getattr(VideoSuperRes.QualityLevel,name)) "
+        "for name in required};"
         "version=next((d.version for d in m.distributions(path=[root]) "
         "if (d.metadata.get('Name') or '').lower().replace('_','-')"
         "=='nvidia-vfx'),None);"
         "print('SORAWM_RUNTIME '+json.dumps({'version':version,"
-        "'api':VideoSuperRes.__name__}))"
+        "'api':VideoSuperRes.__name__,'qualities':qualities}))"
     )
     result = _run_cancelable(
         [sys.executable, "-I", "-c", script],
@@ -1098,7 +1205,10 @@ def prepare_nvidia_vfx_runtime(
     return inspect_nvidia_vfx_runtime()
 
 
-def _validate_source(source: VideoProbe, job: NvidiaVSRJob) -> tuple[int, int]:
+def _validate_source(
+    source: VideoProbe,
+    job: NvidiaVSRJob,
+) -> tuple[int, int, bool, str | None]:
     if source.probable_vfr:
         raise NvidiaVSRError(
             f"{job.input_path.name} appears to use variable frame rate; "
@@ -1120,22 +1230,47 @@ def _validate_source(source: VideoProbe, job: NvidiaVSRJob) -> tuple[int, int]:
             f"({source.sample_aspect_ratio}). This first NVIDIA VSR "
             "integration accepts square-pixel video only."
         )
-    output_width, output_height, _ = target_dimensions(source, job.target)
-    if output_width <= source.width and output_height <= source.height:
+    cleanup_mode = _normalize_cleanup_mode(job.cleanup_mode)
+    _normalize_cleanup_strength(job.cleanup_strength)
+    if not isinstance(job.upscale_enabled, bool):
+        raise NvidiaVSRError("NVIDIA upscale_enabled must be true or false")
+    if cleanup_mode == "off" and not job.upscale_enabled:
         raise NvidiaVSRError(
-            f"{job.input_path.name} is already {source.width}x{source.height}; "
-            f"target {job.target!r} will not downscale or rewrite it"
+            "Enable NVIDIA cleanup, upscaling, or both before processing"
         )
-    return output_width, output_height
+    effective_upscale = job.upscale_enabled
+    warning: str | None = None
+    if effective_upscale:
+        output_width, output_height, _ = target_dimensions(source, job.target)
+        if output_width <= source.width and output_height <= source.height:
+            if cleanup_mode == "off":
+                raise NvidiaVSRError(
+                    f"{job.input_path.name} is already "
+                    f"{source.width}x{source.height}; target {job.target!r} "
+                    "will not downscale or rewrite it"
+                )
+            effective_upscale = False
+            output_width, output_height = source.width, source.height
+            warning = (
+                f"{job.input_path.name} is already {source.width}x"
+                f"{source.height}; target {job.target!r} does not enlarge it, "
+                "so NVIDIA cleanup will run at native resolution without "
+                "upscaling"
+            )
+    else:
+        output_width, output_height = source.width, source.height
+    _resolve_codec(job.codec, output_width, output_height)
+    return output_width, output_height, effective_upscale, warning
 
 
-def _validate_upscaled_video(
+def _validate_processed_video(
     source: VideoProbe,
     stage_path: Path,
     worker_frames: int,
     expected_width: int,
     expected_height: int,
     *,
+    expected_codec: str | None = None,
     cancel_event: threading.Event | None = None,
 ) -> VideoProbe:
     stage = probe_video(
@@ -1145,34 +1280,49 @@ def _validate_upscaled_video(
     )
     if stage.audio_streams:
         raise NvidiaVSRError(
-            "The NVIDIA VSR staging video unexpectedly contains audio"
+            "The NVIDIA staging video unexpectedly contains audio"
         )
     if stage.probable_vfr:
-        raise NvidiaVSRError("NVIDIA VSR produced variable-rate timing")
+        raise NvidiaVSRError("NVIDIA processing produced variable-rate timing")
     if stage.has_rotation or not stage.has_square_pixels:
         raise NvidiaVSRError(
-            "NVIDIA VSR produced unexpected display geometry metadata"
+            "NVIDIA processing produced unexpected display geometry metadata"
         )
     if (stage.width, stage.height) != (expected_width, expected_height):
         raise NvidiaVSRError(
-            "NVIDIA VSR returned unexpected dimensions "
+            "NVIDIA processing returned unexpected dimensions "
             f"{stage.width}x{stage.height}; expected "
             f"{expected_width}x{expected_height}"
         )
+    normalized_stage_codec = stage.codec_name.strip().casefold()
+    if expected_codec == "h264" and normalized_stage_codec not in {
+        "h264",
+        "avc",
+    }:
+        raise NvidiaVSRError(
+            "NVIDIA processing did not produce the requested H.264 stream"
+        )
+    if expected_codec == "hevc" and normalized_stage_codec not in {
+        "hevc",
+        "h265",
+    }:
+        raise NvidiaVSRError(
+            "NVIDIA processing did not produce the requested HEVC stream"
+        )
     if stage.frames is not None and stage.frames != worker_frames:
         raise NvidiaVSRError(
-            f"NVIDIA VSR reported {worker_frames} frames but FFprobe found "
+            f"NVIDIA processing reported {worker_frames} frames but FFprobe found "
             f"{stage.frames}"
         )
     if source.frames is not None and worker_frames != source.frames:
         raise NvidiaVSRError(
-            f"NVIDIA VSR returned {worker_frames} frames; "
+            f"NVIDIA processing returned {worker_frames} frames; "
             f"expected {source.frames}"
         )
     fps_tolerance = max(0.001, source.fps * 0.00001)
     if abs(stage.fps - source.fps) > fps_tolerance:
         raise NvidiaVSRError(
-            f"NVIDIA VSR changed frame rate from {source.fps:.6f} to "
+            f"NVIDIA processing changed frame rate from {source.fps:.6f} to "
             f"{stage.fps:.6f}"
         )
     source_duration = (
@@ -1188,20 +1338,30 @@ def _validate_upscaled_video(
     duration_tolerance = max(0.05, 1.5 / source.fps)
     if abs(stage_duration - source_duration) > duration_tolerance:
         raise NvidiaVSRError(
-            "NVIDIA VSR changed duration by more than "
+            "NVIDIA processing changed duration by more than "
             f"{duration_tolerance:.3f}s"
         )
     source_aspect = source.width / source.height
     stage_aspect = stage.width / stage.height
     if abs(stage_aspect - source_aspect) / source_aspect > 0.005:
-        raise NvidiaVSRError("NVIDIA VSR changed display aspect ratio")
+        raise NvidiaVSRError("NVIDIA processing changed display aspect ratio")
     if stage.width / source.width > 4.01 or stage.height / source.height > 4.01:
-        raise NvidiaVSRError("NVIDIA VSR exceeded the supported 4x scale")
+        raise NvidiaVSRError("NVIDIA processing exceeded the supported 4x scale")
     if _effective_color_range(stage) != _effective_color_range(source):
-        raise NvidiaVSRError("NVIDIA VSR changed the source color range")
+        raise NvidiaVSRError("NVIDIA processing changed the source color range")
     if _effective_color_matrix(stage) != _effective_color_matrix(source):
-        raise NvidiaVSRError("NVIDIA VSR changed the source color matrix")
+        raise NvidiaVSRError("NVIDIA processing changed the source color matrix")
+    source_chroma = source.chroma_location.strip().casefold()
+    stage_chroma = stage.chroma_location.strip().casefold()
+    if source_chroma and stage_chroma != source_chroma:
+        raise NvidiaVSRError(
+            "NVIDIA processing changed the source chroma location"
+        )
     return stage
+
+
+# Backward-compatible private alias used by existing downstream tests/tools.
+_validate_upscaled_video = _validate_processed_video
 
 
 def _promote_video_only(
@@ -1301,20 +1461,34 @@ def _validate_final_video(
     )
     fps_tolerance = max(0.001, stage.fps * 0.00001)
     if (final.width, final.height) != (stage.width, stage.height):
-        raise NvidiaVSRError("Final mux changed the upscaled dimensions")
+        raise NvidiaVSRError("Final mux changed the processed dimensions")
     if abs(final.fps - stage.fps) > fps_tolerance:
-        raise NvidiaVSRError("Final mux changed the upscaled frame rate")
+        raise NvidiaVSRError("Final mux changed the processed frame rate")
     if (
         _effective_color_range(final) != _effective_color_range(stage)
         or _effective_color_matrix(final) != _effective_color_matrix(stage)
     ):
-        raise NvidiaVSRError("Final mux changed the upscaled color signaling")
+        raise NvidiaVSRError("Final mux changed the processed color signaling")
+    if (
+        stage.codec_name
+        and final.codec_name
+        and stage.codec_name.casefold() != final.codec_name.casefold()
+    ):
+        raise NvidiaVSRError("Final mux changed the processed video codec")
+    source_chroma = source.chroma_location.strip().casefold()
+    stage_chroma = stage.chroma_location.strip().casefold()
+    final_chroma = final.chroma_location.strip().casefold()
+    expected_chroma = stage_chroma or source_chroma
+    if expected_chroma and final_chroma != expected_chroma:
+        raise NvidiaVSRError(
+            "Final mux changed the processed video chroma location"
+        )
     if (
         stage.frames is not None
         and final.frames is not None
         and final.frames != stage.frames
     ):
-        raise NvidiaVSRError("Final mux changed the upscaled frame count")
+        raise NvidiaVSRError("Final mux changed the processed frame count")
     stage_duration = (
         stage.frames / stage.fps
         if stage.frames is not None
@@ -1327,7 +1501,7 @@ def _validate_final_video(
     )
     duration_tolerance = max(0.05, 1.5 / stage.fps)
     if abs(final_duration - stage_duration) > duration_tolerance:
-        raise NvidiaVSRError("Final mux changed the upscaled video duration")
+        raise NvidiaVSRError("Final mux changed the processed video duration")
 
     warnings: list[str] = []
     if final.audio_streams < source.audio_streams:
@@ -1376,9 +1550,7 @@ def _run_nvidia_vsr_batch_impl(
     if not worker_script.is_file():
         raise NvidiaVSRError(f"NVIDIA VSR worker is missing: {worker_script}")
 
-    prepared: list[
-        tuple[NvidiaVSRJob, VideoProbe, Path, int, int, str]
-    ] = []
+    prepared: list[_PreparedNvidiaJob] = []
     preparation_failures: list[NvidiaVSROutcome] = []
     for job in jobs:
         try:
@@ -1387,25 +1559,44 @@ def _run_nvidia_vsr_batch_impl(
                     "NVIDIA VSR output must be separate from the cleaned input"
                 )
             quality = _normalize_quality(job.quality)
+            cleanup_mode = _normalize_cleanup_mode(job.cleanup_mode)
+            cleanup_strength = _normalize_cleanup_strength(
+                job.cleanup_strength
+            )
             source = probe_video(
                 job.input_path,
                 count_frames=True,
                 cancel_event=cancel_event,
             )
-            output_width, output_height = _validate_source(source, job)
+            (
+                output_width,
+                output_height,
+                effective_upscale,
+                preparation_warning,
+            ) = _validate_source(source, job)
+            codec = _resolve_codec(
+                job.codec,
+                output_width,
+                output_height,
+            )
             stage_path = _reserve_staging_path(
                 job.output_path,
                 "nvidia-vsr",
                 ".mp4",
             )
             prepared.append(
-                (
-                    job,
-                    source,
-                    stage_path,
-                    output_width,
-                    output_height,
-                    quality,
+                _PreparedNvidiaJob(
+                    job=job,
+                    source=source,
+                    stage_path=stage_path,
+                    output_width=output_width,
+                    output_height=output_height,
+                    quality=quality,
+                    cleanup_mode=cleanup_mode,
+                    cleanup_strength=cleanup_strength,
+                    upscale_enabled=effective_upscale,
+                    codec=codec,
+                    warning=preparation_warning,
                 )
             )
         except Exception as exc:  # noqa: BLE001 - one bad item must not stop batch
@@ -1416,40 +1607,38 @@ def _run_nvidia_vsr_batch_impl(
         yield from preparation_failures
         return
 
-    manifest_path = prepared[0][0].output_path.parent / (
+    manifest_path = prepared[0].job.output_path.parent / (
         f".nvidia-vsr-jobs-{uuid4().hex[:10]}.json"
     )
     manifest_temp = manifest_path.with_suffix(".json.tmp")
     try:
         manifest = {
-            "schema": 1,
+            "schema": 2,
             "jobs": [
                 {
-                    "token": job.token,
-                    "input": str(job.input_path.resolve()),
-                    "output": str(stage_path.resolve()),
-                    "width": source.width,
-                    "height": source.height,
-                    "output_width": output_width,
-                    "output_height": output_height,
-                    "fps": source.fps,
-                    "frames": source.frames,
-                    "quality": quality,
-                    "color_transfer": source.color_transfer,
-                    "color_primaries": source.color_primaries,
-                    "color_space": source.color_space,
-                    "color_range": source.color_range,
-                    "conversion_matrix": _effective_color_matrix(source),
-                    "conversion_range": _effective_color_range(source),
+                    "token": item.job.token,
+                    "input": str(item.job.input_path.resolve()),
+                    "output": str(item.stage_path.resolve()),
+                    "width": item.source.width,
+                    "height": item.source.height,
+                    "output_width": item.output_width,
+                    "output_height": item.output_height,
+                    "fps": item.source.fps,
+                    "frames": item.source.frames,
+                    "quality": item.quality,
+                    "cleanup_mode": item.cleanup_mode,
+                    "cleanup_strength": item.cleanup_strength,
+                    "upscale_enabled": item.upscale_enabled,
+                    "codec": item.codec,
+                    "color_transfer": item.source.color_transfer,
+                    "color_primaries": item.source.color_primaries,
+                    "color_space": item.source.color_space,
+                    "color_range": item.source.color_range,
+                    "chroma_location": item.source.chroma_location,
+                    "conversion_matrix": _effective_color_matrix(item.source),
+                    "conversion_range": _effective_color_range(item.source),
                 }
-                for (
-                    job,
-                    source,
-                    stage_path,
-                    output_width,
-                    output_height,
-                    quality,
-                ) in prepared
+                for item in prepared
             ],
         }
         manifest_temp.write_text(
@@ -1462,9 +1651,9 @@ def _run_nvidia_vsr_batch_impl(
             manifest_temp.unlink(missing_ok=True)
         with suppress(OSError):
             manifest_path.unlink(missing_ok=True)
-        for _, _, stage_path, _, _, _ in prepared:
+        for item in prepared:
             with suppress(OSError):
-                stage_path.unlink()
+                item.stage_path.unlink()
         raise
 
     command = [
@@ -1487,21 +1676,8 @@ def _run_nvidia_vsr_batch_impl(
     process: subprocess.Popen[str] | None = None
     job_object: _WindowsKillJob | None = None
     stages = {
-        job.token: (
-            job,
-            source,
-            stage_path,
-            output_width,
-            output_height,
-        )
-        for (
-            job,
-            source,
-            stage_path,
-            output_width,
-            output_height,
-            _,
-        ) in prepared
+        item.job.token: item
+        for item in prepared
     }
     handled: set[str] = set()
     output_tail: deque[str] = deque(maxlen=40)
@@ -1569,7 +1745,12 @@ def _run_nvidia_vsr_batch_impl(
         stream_ended = False
         log_stream_ended = False
         fatal_error: str | None = None
-        last_worker_activity = time.monotonic()
+        worker_started = time.monotonic()
+        last_worker_liveness = worker_started
+        last_worker_progress = worker_started
+        progress_frames: dict[str, int] = {}
+        started_tokens: set[str] = set()
+        worker_ready = False
         allowed_events = {
             "ready",
             "item_start",
@@ -1582,6 +1763,23 @@ def _run_nvidia_vsr_batch_impl(
             "cancelled",
         }
         while not stream_ended:
+            now = time.monotonic()
+            if (
+                now - last_worker_liveness
+                > _WORKER_SILENCE_TIMEOUT_SECONDS
+            ):
+                raise NvidiaVSRError(
+                    "NVIDIA VSR worker produced no event or heartbeat "
+                    f"for {_WORKER_SILENCE_TIMEOUT_SECONDS // 60} minutes"
+                )
+            if (
+                now - last_worker_progress
+                > _WORKER_NO_PROGRESS_TIMEOUT_SECONDS
+            ):
+                raise NvidiaVSRError(
+                    "NVIDIA VSR worker made no processing progress "
+                    f"for {_WORKER_NO_PROGRESS_TIMEOUT_SECONDS // 60} minutes"
+                )
             while not log_stream_ended:
                 try:
                     log_line = log_queue.get_nowait()
@@ -1604,19 +1802,10 @@ def _run_nvidia_vsr_batch_impl(
             except queue.Empty:
                 if process.poll() is not None and not event_reader.is_alive():
                     break
-                if (
-                    time.monotonic() - last_worker_activity
-                    > _WORKER_SILENCE_TIMEOUT_SECONDS
-                ):
-                    raise NvidiaVSRError(
-                        "NVIDIA VSR worker produced no progress or heartbeat "
-                        f"for {_WORKER_SILENCE_TIMEOUT_SECONDS // 60} minutes"
-                    )
                 continue
             if line is None:
                 stream_ended = True
                 continue
-            last_worker_activity = time.monotonic()
             if not line.startswith(_EVENT_PREFIX):
                 raise NvidiaVSRError(
                     "NVIDIA VSR worker sent an invalid event record"
@@ -1635,10 +1824,41 @@ def _run_nvidia_vsr_batch_impl(
                 raise NvidiaVSRError(
                     "NVIDIA VSR worker sent an invalid event payload"
                 )
+            event_received_at = time.monotonic()
+            last_worker_liveness = event_received_at
             if event_callback is not None:
                 event_callback(event)
             event_name = event["event"]
             token = str(event.get("token", ""))
+            if event_name == "ready" and not worker_ready:
+                worker_ready = True
+                last_worker_progress = event_received_at
+            elif (
+                token in stages
+                and token not in handled
+                and event_name == "item_start"
+                and token not in started_tokens
+            ):
+                started_tokens.add(token)
+                last_worker_progress = event_received_at
+            elif (
+                token in stages
+                and token not in handled
+                and event_name in {"item_complete", "item_failed"}
+            ):
+                last_worker_progress = event_received_at
+            elif (
+                token in stages
+                and token not in handled
+                and event_name == "progress"
+            ):
+                try:
+                    frame = int(event.get("frame", -1))
+                except (TypeError, ValueError):
+                    frame = -1
+                if frame > progress_frames.get(token, -1):
+                    progress_frames[token] = frame
+                    last_worker_progress = event_received_at
             if event_name == "fatal":
                 fatal_error = str(
                     event.get("error") or "NVIDIA VSR worker failed"
@@ -1646,13 +1866,10 @@ def _run_nvidia_vsr_batch_impl(
                 continue
             if token not in stages or token in handled:
                 continue
-            (
-                job,
-                source,
-                stage_path,
-                output_width,
-                output_height,
-            ) = stages[token]
+            item = stages[token]
+            job = item.job
+            source = item.source
+            stage_path = item.stage_path
             if event_name == "item_failed":
                 handled.add(token)
                 with suppress(OSError):
@@ -1670,31 +1887,93 @@ def _run_nvidia_vsr_batch_impl(
             handled.add(token)
             try:
                 worker_frames = int(event["frames"])
-                stage = _validate_upscaled_video(
+                validation_started = time.monotonic()
+                stage = _validate_processed_video(
                     source,
                     stage_path,
                     worker_frames,
-                    output_width,
-                    output_height,
+                    item.output_width,
+                    item.output_height,
+                    expected_codec=item.codec,
                     cancel_event=cancel_event,
                 )
-                warning = _promote_with_source_streams(
+                validation_seconds = time.monotonic() - validation_started
+                remux_started = time.monotonic()
+                remux_warning = _promote_with_source_streams(
                     job.input_path,
                     stage_path,
                     job.output_path,
                     cancel_event=cancel_event,
                 )
+                remux_seconds = time.monotonic() - remux_started
+                final_validation_started = time.monotonic()
                 validation_warning = _validate_final_video(
                     source,
                     stage,
                     job.output_path,
                     cancel_event=cancel_event,
                 )
-                if validation_warning:
-                    warning = "; ".join(
-                        item
-                        for item in (warning, validation_warning)
-                        if item
+                final_validation_seconds = (
+                    time.monotonic() - final_validation_started
+                )
+                warning = "; ".join(
+                    message
+                    for message in (
+                        item.warning,
+                        remux_warning,
+                        validation_warning,
+                    )
+                    if message
+                ) or None
+                worker_timings = event.get("timings", {})
+                if not isinstance(worker_timings, dict):
+                    worker_timings = {}
+                finalized_timings = {
+                    **worker_timings,
+                    "validation_seconds": round(
+                        validation_seconds + final_validation_seconds,
+                        6,
+                    ),
+                    "remux_seconds": round(remux_seconds, 6),
+                }
+                try:
+                    worker_total = float(
+                        worker_timings.get("total_seconds", 0.0)
+                    )
+                except (TypeError, ValueError):
+                    worker_total = 0.0
+                finalized_timings["total_seconds"] = round(
+                    worker_total
+                    + validation_seconds
+                    + remux_seconds
+                    + final_validation_seconds,
+                    6,
+                )
+                logger.info(
+                    "NVIDIA processing metrics: input={} codec={} "
+                    "encoder={} timings={} gpu={}",
+                    job.input_path.name,
+                    event.get("codec", item.codec),
+                    event.get("encoder", "unknown"),
+                    finalized_timings,
+                    event.get("gpu", {}),
+                )
+                if event_callback is not None:
+                    event_callback(
+                        {
+                            "event": "item_finalized",
+                            "token": token,
+                            "codec": event.get("codec", item.codec),
+                            "validation_seconds": round(
+                                validation_seconds
+                                + final_validation_seconds,
+                                4,
+                            ),
+                            "remux_seconds": round(remux_seconds, 4),
+                            "worker_timings": worker_timings,
+                            "timings": finalized_timings,
+                            "gpu": event.get("gpu", {}),
+                        }
                     )
                 yield NvidiaVSROutcome(
                     job=job,
@@ -1728,13 +2007,13 @@ def _run_nvidia_vsr_batch_impl(
             fatal_error = f"NVIDIA VSR worker exited with code {return_code}"
         if fatal_error is not None and output_tail:
             fatal_error += f" (last output: {output_tail[-1]})"
-        for token, (job, _, stage_path, _, _) in stages.items():
+        for token, item in stages.items():
             if token in handled:
                 continue
             with suppress(OSError):
-                stage_path.unlink()
+                item.stage_path.unlink()
             yield NvidiaVSROutcome(
-                job=job,
+                job=item.job,
                 error=(
                     fatal_error
                     or "NVIDIA VSR worker ended before this item"
@@ -1747,9 +2026,9 @@ def _run_nvidia_vsr_batch_impl(
             manifest_path.unlink(missing_ok=True)
         with suppress(OSError):
             manifest_temp.unlink(missing_ok=True)
-        for _, _, stage_path, _, _, _ in prepared:
+        for item in prepared:
             with suppress(OSError):
-                stage_path.unlink()
+                item.stage_path.unlink()
 
 
 def run_nvidia_vsr_batch(

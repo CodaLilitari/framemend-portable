@@ -1,3 +1,4 @@
+# Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
 """Verified, opt-in model packs for heavyweight optional cleaners.
 
 The core portable application deliberately does not install or replace
@@ -960,7 +961,7 @@ def _download_verified(
         partial.unlink()
         offset = 0
 
-    headers = {"User-Agent": "SoraWatermarkCleaner-portable"}
+    headers = {"User-Agent": "FrameMend-Portable"}
     if offset:
         headers["Range"] = f"bytes={offset}-"
 

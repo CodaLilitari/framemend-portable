@@ -20,8 +20,12 @@ from sorawm.nvidia_vsr import NvidiaVSRJob, NvidiaVSROutcome  # noqa: E402
 from sorawm.schemas import (  # noqa: E402
     CleanerType,
     MaskCoverage,
+    NvidiaCleanupMode,
+    NvidiaCleanupStrength,
+    NvidiaCodec,
     NvidiaVSRQuality,
     NvidiaVSRTarget,
+    OutputQuality,
     PostProcess,
 )
 from sorawm.web_i18n import tr, validate_translations  # noqa: E402
@@ -51,6 +55,7 @@ class _SuccessfulCleaner:
         progress_callback=None,
         output_quality=None,
         mask_coverage=None,
+        cancel_event=None,
     ):
         output_path.write_bytes(f"clean:{input_path.name}".encode())
         if progress_callback:
@@ -65,6 +70,7 @@ class _MixedCleaner:
         progress_callback=None,
         output_quality=None,
         mask_coverage=None,
+        cancel_event=None,
     ):
         if input_path.stem == "fails":
             raise RuntimeError("simulated failure")
@@ -445,9 +451,24 @@ class GradioAppTests(unittest.TestCase):
         )
         self.assertFalse(disabled[4]["interactive"])
         self.assertTrue(all(update["visible"] for update in disabled[5:8]))
-        self.assertIn("Upscale-only mode", disabled[8])
+        self.assertIn("NVIDIA-only processing", disabled[8])
 
-    def test_nvidia_vsr_postprocess_is_opt_in_and_all_locales_keep_stable_values(self):
+        modern_disabled = gradio_app._processing_mode_controls(
+            False,
+            PostProcess.NONE.value,
+            "en",
+            OutputQuality.SOURCE_FAITHFUL.value,
+            CleanerType.LAMA.value,
+            NvidiaCleanupMode.OFF.value,
+            False,
+        )
+        self.assertEqual(len(modern_disabled), 5)
+        self.assertTrue(
+            all(not update["interactive"] for update in modern_disabled[:4])
+        )
+        self.assertIn("at least one action", modern_disabled[-1])
+
+    def test_nvidia_controls_are_opt_in_and_locales_keep_stable_values(self):
         components = gradio_app.demo.get_config_file()["components"]
         postprocess_radios = [
             component
@@ -455,11 +476,52 @@ class GradioAppTests(unittest.TestCase):
             if component["type"] == "radio"
             and component["props"].get("label") == "Optional post-process"
         ]
-        self.assertEqual(len(postprocess_radios), 1)
-        self.assertEqual(
-            postprocess_radios[0]["props"]["value"],
-            PostProcess.NONE.value,
+        self.assertEqual(postprocess_radios, [])
+
+        def component_with_label(component_type, label):
+            matches = [
+                component
+                for component in components
+                if component["type"] == component_type
+                and component["props"].get("label") == label
+            ]
+            self.assertEqual(len(matches), 1)
+            return matches[0]["props"]
+
+        cleanup = component_with_label(
+            "radio",
+            tr("en", "nvidia_cleanup_label"),
         )
+        strength = component_with_label(
+            "dropdown",
+            tr("en", "nvidia_strength_label"),
+        )
+        upscale = component_with_label(
+            "checkbox",
+            tr("en", "nvidia_upscale_label"),
+        )
+        target = component_with_label(
+            "dropdown",
+            tr("en", "nvidia_target_label"),
+        )
+        quality = component_with_label(
+            "dropdown",
+            tr("en", "nvidia_quality_label"),
+        )
+        codec = component_with_label(
+            "dropdown",
+            tr("en", "nvidia_codec_label"),
+        )
+        self.assertEqual(cleanup["value"], NvidiaCleanupMode.OFF.value)
+        self.assertEqual(strength["value"], NvidiaCleanupStrength.LOW.value)
+        self.assertFalse(strength["visible"])
+        self.assertFalse(upscale["value"])
+        self.assertEqual(target["value"], NvidiaVSRTarget.UHD.value)
+        self.assertFalse(target["visible"])
+        self.assertEqual(quality["value"], NvidiaVSRQuality.HIGH.value)
+        self.assertFalse(quality["visible"])
+        self.assertEqual(codec["value"], NvidiaCodec.AUTO.value)
+        self.assertFalse(codec["visible"])
 
         for language in ("en", "ru", "uk", "de", "cho"):
             with self.subTest(language=language):
@@ -498,11 +560,7 @@ class GradioAppTests(unittest.TestCase):
                 )
                 self.assertEqual(
                     [value for _, value in gradio_app._nvidia_quality_choices(language)],
-                    [
-                        NvidiaVSRQuality.HIGH_BITRATE_HIGH.value,
-                        NvidiaVSRQuality.HIGH_BITRATE_ULTRA.value,
-                        NvidiaVSRQuality.HIGH.value,
-                    ],
+                    [quality.value for quality in NvidiaVSRQuality],
                 )
                 self.assertEqual(
                     updates[6]["value"],
@@ -510,12 +568,36 @@ class GradioAppTests(unittest.TestCase):
                 )
                 self.assertEqual(
                     updates[7]["value"],
-                    NvidiaVSRQuality.HIGH_BITRATE_HIGH.value,
+                    NvidiaVSRQuality.HIGH.value,
                 )
                 self.assertEqual(
                     updates[14]["value"],
                     tr(language, "stop_button"),
                 )
+                modern_updates = gradio_app.update_ui_language(
+                    language,
+                    current_nvidia_cleanup=NvidiaCleanupMode.DEBLUR.value,
+                    current_nvidia_cleanup_strength=(
+                        NvidiaCleanupStrength.HIGH.value
+                    ),
+                    current_nvidia_upscale_enabled=True,
+                    current_nvidia_codec=NvidiaCodec.HEVC.value,
+                )
+                cleanup_update, strength_update, upscale_update, codec_update = (
+                    modern_updates[-4:]
+                )
+                self.assertEqual(
+                    cleanup_update["value"],
+                    NvidiaCleanupMode.DEBLUR.value,
+                )
+                self.assertEqual(
+                    strength_update["value"],
+                    NvidiaCleanupStrength.HIGH.value,
+                )
+                self.assertTrue(strength_update["visible"])
+                self.assertTrue(upscale_update["value"])
+                self.assertEqual(codec_update["value"], NvidiaCodec.HEVC.value)
+                self.assertTrue(codec_update["visible"])
 
         stop_buttons = [
             component
@@ -529,13 +611,46 @@ class GradioAppTests(unittest.TestCase):
             tr("en", "stop_button"),
         )
         hidden_updates = gradio_app._nvidia_control_visibility(
-            PostProcess.NONE.value
+            NvidiaCleanupMode.OFF.value,
+            False,
         )
         visible_updates = gradio_app._nvidia_control_visibility(
-            PostProcess.NVIDIA_VSR.value
+            NvidiaCleanupMode.DENOISE.value,
+            True,
         )
         self.assertTrue(all(update["visible"] is False for update in hidden_updates))
         self.assertTrue(all(update["visible"] is True for update in visible_updates))
+
+    def test_nvidia_rc8_choices_are_localized_and_keep_stable_values(self):
+        for language in ("en", "ru", "uk", "de", "cho"):
+            with self.subTest(language=language):
+                quality_choices = gradio_app._nvidia_quality_choices(language)
+                self.assertEqual(
+                    [value for _, value in quality_choices],
+                    [quality.value for quality in NvidiaVSRQuality],
+                )
+                cleanup_choices = gradio_app._nvidia_cleanup_choices(language)
+                self.assertEqual(
+                    [value for _, value in cleanup_choices],
+                    [mode.value for mode in NvidiaCleanupMode],
+                )
+                strength_choices = gradio_app._nvidia_strength_choices(language)
+                self.assertEqual(
+                    [value for _, value in strength_choices],
+                    [strength.value for strength in NvidiaCleanupStrength],
+                )
+                codec_choices = gradio_app._nvidia_codec_choices(language)
+                self.assertEqual(
+                    [value for _, value in codec_choices],
+                    [codec.value for codec in NvidiaCodec],
+                )
+                for label, _ in (
+                    quality_choices
+                    + cleanup_choices
+                    + strength_choices
+                    + codec_choices
+                ):
+                    self.assertTrue(label.strip())
 
     def test_stop_request_sets_out_of_band_event_and_returns_localized_status(self):
         gradio_app._BATCH_CANCEL_EVENT.clear()
@@ -545,6 +660,131 @@ class GradioAppTests(unittest.TestCase):
             self.assertEqual(status, tr("de", "cancel_requested"))
         finally:
             gradio_app._BATCH_CANCEL_EVENT.clear()
+
+    def test_stop_clicked_after_ui_start_is_not_erased_by_queued_batch(self):
+        gradio_app._BATCH_CANCEL_EVENT.set()
+        self.addCleanup(gradio_app._BATCH_CANCEL_EVENT.clear)
+        process_update, stop_update = gradio_app._processing_started("en")
+        self.assertFalse(gradio_app._BATCH_CANCEL_EVENT.is_set())
+        self.assertFalse(process_update["interactive"])
+        self.assertTrue(stop_update["interactive"])
+        gradio_app.request_batch_cancel("en")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            source = root / "queued.mp4"
+            source.write_bytes(b"source")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                ) as get_cleaner,
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(source)],
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+            get_cleaner.assert_not_called()
+            manifest = next(
+                (root / "outputs").glob("processed_*/batch_state.json")
+            )
+            self.assertEqual(
+                gradio_app.load_batch_state(manifest)["status"],
+                "cancelled",
+            )
+            self.assertEqual(updates[-1][0], [])
+            self.assertIn(tr("en", "batch_cancelled"), updates[-1][2])
+
+    def test_stop_interrupts_active_clean_item_and_removes_partial_output(self):
+        class CancellingCleaner:
+            def run(
+                self,
+                input_path,
+                output_path,
+                progress_callback=None,
+                cancel_event=None,
+                **kwargs,
+            ):
+                self.cancel_event = cancel_event
+                Path(output_path).write_bytes(b"partial output")
+                cancel_event.set()
+                progress_callback(25)
+
+        gradio_app._BATCH_CANCEL_EVENT.clear()
+        self.addCleanup(gradio_app._BATCH_CANCEL_EVENT.clear)
+        cleaner = CancellingCleaner()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            source = root / "active.mp4"
+            source.write_bytes(b"source")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                    return_value=cleaner,
+                ),
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(source)],
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+            self.assertIs(
+                cleaner.cancel_event,
+                gradio_app._BATCH_CANCEL_EVENT,
+            )
+            manifest_path = next(
+                (root / "outputs").glob("processed_*/batch_state.json")
+            )
+            manifest = gradio_app.load_batch_state(manifest_path)
+            item = manifest["items"][0]
+            self.assertEqual(manifest["status"], "cancelled")
+            self.assertEqual(item["clean_state"], "interrupted")
+            self.assertFalse(Path(item["intended_outputs"]["clean"]).exists())
+            self.assertEqual(manifest["failures"], [])
+            self.assertEqual(updates[-1][0], [])
+
+    def test_model_pack_download_progress_observes_stop_request(self):
+        gradio_app._BATCH_CANCEL_EVENT.clear()
+        self.addCleanup(gradio_app._BATCH_CANCEL_EVENT.clear)
+
+        def cancel_during_download(
+            pack,
+            *,
+            accept_noncommercial,
+            progress_callback,
+        ):
+            gradio_app._BATCH_CANCEL_EVENT.set()
+            progress_callback(SimpleNamespace(name="weights"), 8, 16)
+
+        with (
+            patch(
+                "sorawm.model_packs.get_model_pack",
+                return_value=object(),
+            ),
+            patch(
+                "sorawm.model_packs.inspect_model_pack",
+                return_value=SimpleNamespace(ready=False),
+            ),
+            patch(
+                "sorawm.model_packs.install_model_pack",
+                side_effect=cancel_during_download,
+            ),
+            self.assertRaisesRegex(RuntimeError, "stopped|cancelled"),
+        ):
+            gradio_app._prepare_optional_model_pack(
+                CleanerType.PROPAINTER,
+                accept_noncommercial=True,
+                language="en",
+                progress=_ProgressRecorder(),
+            )
 
     def test_ui_exposes_every_cleaner_and_keeps_lama_as_default(self):
         choices = gradio_app._cleaner_choices("en")
@@ -611,9 +851,9 @@ class GradioAppTests(unittest.TestCase):
 
     def test_windows_upload_names_stay_below_legacy_path_limit(self):
         cache_root = (
-            Path("C:/SoraWatermarkCleaner")
+            Path("C:/FrameMend-Portable")
             / "dist"
-            / "SoraWatermarkCleaner-Windows-CUDA"
+            / "FrameMend-Portable-Windows-CUDA"
             / "user_data"
             / "cache"
             / "gradio"
@@ -844,6 +1084,47 @@ class GradioAppTests(unittest.TestCase):
             self.assertEqual(duplicate.name, "movie_2_upscaled.mp4")
             self.assertEqual(mkv.name, "archive_upscaled.mkv")
 
+    def test_rc8_nvidia_output_names_describe_the_stages_that_ran(self):
+        cases = (
+            ("source.mp4", "denoise", False, "source_denoised.mp4"),
+            ("source.mp4", "deblur", False, "source_deblurred.mp4"),
+            ("source.mp4", "off", True, "source_upscaled.mp4"),
+            (
+                "source.mp4",
+                "denoise",
+                True,
+                "source_denoised_upscaled.mp4",
+            ),
+            ("source_clean.mp4", "denoise", False, "source_clean_denoised.mp4"),
+            ("source_clean.mp4", "deblur", False, "source_clean_deblurred.mp4"),
+            ("source_clean.mp4", "off", True, "source_clean_upscaled.mp4"),
+            (
+                "source_clean.mp4",
+                "deblur",
+                True,
+                "source_clean_deblurred_upscaled.mp4",
+            ),
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir)
+            for index, (name, cleanup, upscale, expected) in enumerate(
+                cases,
+                start=1,
+            ):
+                with self.subTest(
+                    cleanup=cleanup,
+                    upscale=upscale,
+                    clean=name.endswith("_clean.mp4"),
+                ):
+                    actual = gradio_app._next_nvidia_output_path(
+                        output_dir,
+                        output_dir / name,
+                        index,
+                        cleanup_mode=cleanup,
+                        upscale_enabled=upscale,
+                    )
+                    self.assertEqual(actual.name, expected)
+
     def test_upscale_only_requires_nvidia_without_creating_a_batch(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -934,6 +1215,152 @@ class GradioAppTests(unittest.TestCase):
             self.assertEqual(input_path.read_bytes(), b"original")
             self.assertEqual(updates[-1][0], [])
             self.assertIn("created 0 of 0 eligible", updates[-1][2])
+
+    def test_cleanup_only_streams_a_truthfully_named_output_and_exact_job(self):
+        captured_jobs = []
+
+        def fake_nvidia(jobs, *, event_callback=None, cancel_event=None):
+            captured_jobs.extend(jobs)
+            for job in jobs:
+                job.output_path.write_bytes(b"denoised")
+                yield NvidiaVSROutcome(
+                    job=job,
+                    output_path=job.output_path,
+                )
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "source.mp4"
+            input_path.write_bytes(b"original")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch(
+                    "gradio_app.torch.cuda.is_available",
+                    return_value=True,
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.inspect_nvidia_vfx_runtime",
+                    return_value=SimpleNamespace(ready=True),
+                ),
+                patch.object(gradio_app.processor, "release"),
+                patch.object(gradio_app, "_prepare_postprocess_runtime"),
+                patch(
+                    "sorawm.nvidia_vsr.nvidia_vsr_candidate",
+                    return_value=(True, SimpleNamespace()),
+                ) as candidate,
+                patch(
+                    "sorawm.nvidia_vsr.run_nvidia_vsr_batch",
+                    side_effect=fake_nvidia,
+                ),
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        watermark_removal=False,
+                        nvidia_cleanup=NvidiaCleanupMode.DENOISE.value,
+                        nvidia_cleanup_strength=(
+                            NvidiaCleanupStrength.HIGH.value
+                        ),
+                        nvidia_upscale_enabled=False,
+                        nvidia_codec=NvidiaCodec.HEVC.value,
+                        accept_nvidia_terms=True,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+        self.assertEqual(
+            [Path(path).name for path in updates[-1][0]],
+            ["source_denoised.mp4"],
+        )
+        self.assertEqual(len(captured_jobs), 1)
+        job = captured_jobs[0]
+        self.assertEqual(job.cleanup_mode, NvidiaCleanupMode.DENOISE.value)
+        self.assertEqual(
+            job.cleanup_strength,
+            NvidiaCleanupStrength.HIGH.value,
+        )
+        self.assertFalse(job.upscale_enabled)
+        self.assertEqual(job.codec, NvidiaCodec.HEVC.value)
+        self.assertEqual(
+            candidate.call_args.kwargs,
+            {
+                "target": NvidiaVSRTarget.UHD.value,
+                "upscale_enabled": False,
+                "cleanup_mode": NvidiaCleanupMode.DENOISE.value,
+                "cancel_event": gradio_app._BATCH_CANCEL_EVENT,
+            },
+        )
+
+    def test_cleanup_continues_at_native_size_when_target_will_not_enlarge(self):
+        captured_jobs = []
+        details = SimpleNamespace(
+            width=3840,
+            height=2160,
+            short_edge=2160,
+            long_edge=3840,
+        )
+
+        def fake_nvidia(jobs, *, event_callback=None, cancel_event=None):
+            captured_jobs.extend(jobs)
+            for job in jobs:
+                job.output_path.write_bytes(b"deblurred")
+                yield NvidiaVSROutcome(
+                    job=job,
+                    output_path=job.output_path,
+                )
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "already-uhd.mp4"
+            input_path.write_bytes(b"original")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch(
+                    "gradio_app.torch.cuda.is_available",
+                    return_value=True,
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.inspect_nvidia_vfx_runtime",
+                    return_value=SimpleNamespace(ready=True),
+                ),
+                patch.object(gradio_app.processor, "release"),
+                patch.object(gradio_app, "_prepare_postprocess_runtime"),
+                patch(
+                    "sorawm.nvidia_vsr.nvidia_vsr_candidate",
+                    return_value=(True, details),
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.run_nvidia_vsr_batch",
+                    side_effect=fake_nvidia,
+                ),
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        watermark_removal=False,
+                        nvidia_cleanup=NvidiaCleanupMode.DEBLUR.value,
+                        nvidia_upscale_enabled=True,
+                        accept_nvidia_terms=True,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+        self.assertEqual(
+            [Path(path).name for path in updates[-1][0]],
+            ["already-uhd_deblurred.mp4"],
+        )
+        self.assertEqual(len(captured_jobs), 1)
+        self.assertFalse(captured_jobs[0].upscale_enabled)
+        self.assertIn(
+            tr(
+                "en",
+                "nvidia_upscale_omitted_native",
+                name=input_path.name,
+                width=3840,
+                height=2160,
+            ),
+            updates[-1][2],
+        )
 
     def test_upscale_only_skips_cleaner_and_streams_source_derivatives(self):
         record_event = Mock()
@@ -1336,7 +1763,7 @@ class GradioAppTests(unittest.TestCase):
             input_path = root / "native.mp4"
             input_path.write_bytes(b"benign-placeholder")
             self.addCleanup(gradio_app._BATCH_CANCEL_EVENT.clear)
-            gradio_app._BATCH_CANCEL_EVENT.set()
+            gradio_app._BATCH_CANCEL_EVENT.clear()
             with (
                 patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
                 patch.object(
@@ -1507,6 +1934,94 @@ class GradioAppTests(unittest.TestCase):
                 ],
                 [(1, 2, 60), (2, 2, 120)],
             )
+
+    def test_watermark_cleanup_and_upscale_keep_master_without_cleanup_intermediate(
+        self,
+    ):
+        captured_jobs = []
+        details = SimpleNamespace(
+            width=1280,
+            height=704,
+            short_edge=704,
+            long_edge=1280,
+        )
+
+        def fake_nvidia(jobs, *, event_callback=None, cancel_event=None):
+            captured_jobs.extend(jobs)
+            for job in jobs:
+                job.output_path.write_bytes(b"chained-result")
+                yield NvidiaVSROutcome(
+                    job=job,
+                    output_path=job.output_path,
+                )
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "shot.mp4"
+            input_path.write_bytes(b"source")
+            output_root = root / "outputs"
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", output_root),
+                patch(
+                    "gradio_app.torch.cuda.is_available",
+                    return_value=True,
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.inspect_nvidia_vfx_runtime",
+                    return_value=SimpleNamespace(ready=True),
+                ),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                    return_value=_SuccessfulCleaner(),
+                ),
+                patch.object(gradio_app.processor, "release"),
+                patch.object(gradio_app, "_prepare_postprocess_runtime"),
+                patch(
+                    "sorawm.nvidia_vsr.nvidia_vsr_candidate",
+                    return_value=(True, details),
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.run_nvidia_vsr_batch",
+                    side_effect=fake_nvidia,
+                ),
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        watermark_removal=True,
+                        nvidia_cleanup=NvidiaCleanupMode.DENOISE.value,
+                        nvidia_cleanup_strength=(
+                            NvidiaCleanupStrength.MEDIUM.value
+                        ),
+                        nvidia_upscale_enabled=True,
+                        nvidia_codec=NvidiaCodec.AUTO.value,
+                        accept_nvidia_terms=True,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+            published = [Path(path) for path in updates[-1][0]]
+            self.assertEqual(
+                [path.name for path in published],
+                [
+                    "shot_clean.mp4",
+                    "shot_clean_denoised_upscaled.mp4",
+                ],
+            )
+            self.assertTrue(all(path.is_file() for path in published))
+            self.assertFalse(
+                any(
+                    path.name == "shot_clean_denoised.mp4"
+                    for path in output_root.rglob("*")
+                )
+            )
+            self.assertEqual(len(captured_jobs), 1)
+            job = captured_jobs[0]
+            self.assertEqual(job.cleanup_mode, "denoise")
+            self.assertEqual(job.cleanup_strength, "medium")
+            self.assertTrue(job.upscale_enabled)
+            self.assertEqual(job.codec, "auto")
 
     def test_nvidia_console_failures_and_malformed_events_do_not_break_batch(
         self,
@@ -2072,7 +2587,7 @@ class GradioAppTests(unittest.TestCase):
 
         detector_batch.assert_not_called()
         self.assertIn("Watermark removal: off", status)
-        self.assertIn("Upscale-only mode", status)
+        self.assertIn("NVIDIA-only processing", status)
         self.assertNotIn("YOLO", status)
         self.assertNotIn("DiffuEraser", status)
 
@@ -2097,6 +2612,7 @@ class GradioAppTests(unittest.TestCase):
                 progress_callback=None,
                 output_quality=None,
                 mask_coverage=None,
+                cancel_event=None,
             ):
                 self.output_qualities.append(output_quality)
                 super().run(
@@ -2105,6 +2621,7 @@ class GradioAppTests(unittest.TestCase):
                     progress_callback,
                     output_quality,
                     mask_coverage,
+                    cancel_event,
                 )
 
         cleaner = RecordingCleaner()
@@ -2221,6 +2738,28 @@ class GradioAppTests(unittest.TestCase):
 
     def test_all_locales_have_the_same_keys(self):
         self.assertEqual(validate_translations(), {})
+
+    def test_framemend_branding_retains_sora_function_and_fork_credit(self):
+        canonical_url = (
+            "https://github.com/andreipemberton/framemend-portable"
+        )
+        for language in ("en", "ru", "uk", "de", "cho"):
+            with self.subTest(language=language):
+                header = tr(language, "header")
+                footer = tr(language, "footer")
+                self.assertIn("FrameMend Portable", header)
+                self.assertIn("Sora", header)
+                self.assertIn("linkedlist771", footer)
+                self.assertIn("SoraWatermarkCleaner", footer)
+                self.assertIn(canonical_url, footer)
+                self.assertIn("OpenAI", footer)
+                self.assertIn("NVIDIA", footer)
+
+        self.assertIn("Sora watermark remover", tr("en", "header"))
+        self.assertEqual(
+            gradio_app.demo.title,
+            "FrameMend Portable — Sora Watermark Remover",
+        )
 
 
 if __name__ == "__main__":

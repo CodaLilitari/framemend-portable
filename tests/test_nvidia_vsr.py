@@ -5,6 +5,7 @@ import json
 import sys
 import tempfile
 import threading
+import types
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -40,6 +41,9 @@ def make_probe(
     color_range: str = "tv",
     sample_aspect_ratio: str = "1:1",
     rotation_degrees: float = 0.0,
+    chroma_location: str = "left",
+    codec_name: str = "h264",
+    audio_streams: int = 1,
 ) -> VideoProbe:
     return VideoProbe(
         path=path,
@@ -49,7 +53,7 @@ def make_probe(
         nominal_fps=fps if nominal_fps is None else nominal_fps,
         duration=(frames / fps if frames is not None else 10.0),
         frames=frames,
-        audio_streams=1,
+        audio_streams=audio_streams,
         ancillary_streams=0,
         pixel_format=pixel_format,
         bits_per_raw_sample=bits_per_raw_sample,
@@ -59,6 +63,8 @@ def make_probe(
         color_range=color_range,
         sample_aspect_ratio=sample_aspect_ratio,
         rotation_degrees=rotation_degrees,
+        chroma_location=chroma_location,
+        codec_name=codec_name,
     )
 
 
@@ -194,6 +200,182 @@ class NvidiaVSRGeometryTests(unittest.TestCase):
         with self.assertRaisesRegex(NvidiaVSRError, "Unknown NVIDIA VSR target"):
             target_dimensions(make_probe(Path("video.mp4")), "8x")
 
+    def test_quality_and_codec_mappings_include_standard_ultra(self):
+        self.assertEqual(nvidia_vsr._normalize_quality("Ultra"), "ultra")
+        self.assertEqual(
+            nvidia_vsr._normalize_quality("clean_ultra"),
+            "high_bitrate_ultra",
+        )
+        self.assertEqual(
+            nvidia_vsr._resolve_codec("auto", 4096, 4096),
+            "h264",
+        )
+        self.assertEqual(
+            nvidia_vsr._resolve_codec("auto", 4098, 2160),
+            "hevc",
+        )
+        with self.assertRaisesRegex(NvidiaVSRError, "H.264 output is limited"):
+            nvidia_vsr._resolve_codec("h264", 4098, 2160)
+        with self.assertRaisesRegex(NvidiaVSRError, "exceed.*8192"):
+            nvidia_vsr._resolve_codec("hevc", 8194, 2160)
+
+    def test_cleanup_only_is_a_candidate_and_no_op_is_not(self):
+        details = make_probe(
+            Path("already-uhd.mp4"),
+            width=3840,
+            height=2160,
+        )
+        with patch.object(nvidia_vsr, "probe_video", return_value=details):
+            cleanup_only, _ = nvidia_vsr_candidate(
+                details.path,
+                "uhd",
+                upscale_enabled=False,
+                cleanup_mode="denoise",
+            )
+            no_operation, _ = nvidia_vsr_candidate(
+                details.path,
+                "uhd",
+                upscale_enabled=False,
+                cleanup_mode="off",
+            )
+            cleanup_with_no_growth, _ = nvidia_vsr_candidate(
+                details.path,
+                "uhd",
+                upscale_enabled=True,
+                cleanup_mode="denoise",
+            )
+        self.assertTrue(cleanup_only)
+        self.assertFalse(no_operation)
+        self.assertTrue(cleanup_with_no_growth)
+
+        output_width, output_height, effective_upscale, warning = (
+            nvidia_vsr._validate_source(
+                details,
+                NvidiaVSRJob(
+                    token="cleanup-native",
+                    input_path=details.path,
+                    output_path=Path("already-uhd_denoised.mp4"),
+                    target="uhd",
+                    cleanup_mode="denoise",
+                    upscale_enabled=True,
+                ),
+            )
+        )
+        self.assertEqual((output_width, output_height), (3840, 2160))
+        self.assertFalse(effective_upscale)
+        self.assertIn("without upscaling", warning)
+
+    def test_source_validation_rejects_no_op_and_oversized_h264(self):
+        details = make_probe(Path("video.mp4"), width=2048, height=1080)
+        with self.assertRaisesRegex(NvidiaVSRError, "Enable NVIDIA cleanup"):
+            nvidia_vsr._validate_source(
+                details,
+                NvidiaVSRJob(
+                    token="noop",
+                    input_path=details.path,
+                    output_path=Path("noop.mp4"),
+                    cleanup_mode="off",
+                    upscale_enabled=False,
+                ),
+            )
+        with self.assertRaisesRegex(NvidiaVSRError, "H.264 output is limited"):
+            nvidia_vsr._validate_source(
+                details,
+                NvidiaVSRJob(
+                    token="h264-too-large",
+                    input_path=details.path,
+                    output_path=Path("large.mp4"),
+                    target="3x",
+                    codec="h264",
+                ),
+            )
+
+    def test_processed_video_validation_checks_actual_codec(self):
+        source = make_probe(Path("source.mp4"), codec_name="h264")
+        stage = make_probe(
+            Path("stage.mp4"),
+            width=2560,
+            height=1440,
+            codec_name="hevc",
+            audio_streams=0,
+        )
+        with (
+            patch.object(nvidia_vsr, "probe_video", return_value=stage),
+            self.assertRaisesRegex(NvidiaVSRError, "requested H.264"),
+        ):
+            nvidia_vsr._validate_processed_video(
+                source,
+                stage.path,
+                worker_frames=300,
+                expected_width=2560,
+                expected_height=1440,
+                expected_codec="h264",
+            )
+
+    def test_processed_video_requires_known_source_chroma_location(self):
+        source = make_probe(Path("source.mp4"), chroma_location="left")
+        for stage_chroma in ("", "center"):
+            with self.subTest(stage_chroma=stage_chroma):
+                stage = make_probe(
+                    Path("stage.mp4"),
+                    width=2560,
+                    height=1440,
+                    chroma_location=stage_chroma,
+                    audio_streams=0,
+                )
+                with (
+                    patch.object(
+                        nvidia_vsr,
+                        "probe_video",
+                        return_value=stage,
+                    ),
+                    self.assertRaisesRegex(
+                        NvidiaVSRError,
+                        "changed the source chroma location",
+                    ),
+                ):
+                    nvidia_vsr._validate_processed_video(
+                        source,
+                        stage.path,
+                        worker_frames=300,
+                        expected_width=2560,
+                        expected_height=1440,
+                    )
+
+    def test_final_video_requires_known_upstream_chroma_location(self):
+        source = make_probe(Path("source.mp4"), chroma_location="left")
+        stage = make_probe(
+            Path("stage.mp4"),
+            width=2560,
+            height=1440,
+            chroma_location="left",
+            audio_streams=0,
+        )
+        for final_chroma in ("", "center"):
+            with self.subTest(final_chroma=final_chroma):
+                final = make_probe(
+                    Path("final.mp4"),
+                    width=2560,
+                    height=1440,
+                    chroma_location=final_chroma,
+                )
+                with (
+                    patch.object(
+                        nvidia_vsr,
+                        "probe_video",
+                        return_value=final,
+                    ),
+                    self.assertRaisesRegex(
+                        NvidiaVSRError,
+                        "changed the processed video chroma location",
+                    ),
+                ):
+                    nvidia_vsr._validate_final_video(
+                        source,
+                        stage,
+                        final.path,
+                    )
+
     def test_color_conversion_defaults_are_explicit_and_source_aware(self):
         untagged_hd = make_probe(
             Path("hd.mp4"),
@@ -322,6 +504,42 @@ class NvidiaVFXRuntimeTests(unittest.TestCase):
                 cancellation_message="NVIDIA VSR post-process was stopped",
             )
         popen.assert_not_called()
+
+    def test_runtime_import_probe_requires_rc8_quality_levels(self):
+        captured = {}
+
+        def fake_run(command, **_kwargs):
+            script = command[-1]
+            compile(script, "<nvidia-runtime-probe>", "exec")
+            captured["script"] = script
+            return types.SimpleNamespace(
+                returncode=0,
+                stdout=(
+                    "SORAWM_RUNTIME "
+                    + json.dumps(
+                        {
+                            "version": NVIDIA_VFX_VERSION,
+                            "api": "VideoSuperRes",
+                            "qualities": {},
+                        }
+                    )
+                ),
+                stderr="",
+            )
+
+        with patch.object(
+            nvidia_vsr,
+            "_run_cancelable",
+            side_effect=fake_run,
+        ):
+            nvidia_vsr._verify_runtime_import(
+                Path("private-runtime"),
+                cancel_event=None,
+            )
+
+        self.assertIn("DENOISE_ULTRA", captured["script"])
+        self.assertIn("DEBLUR_ULTRA", captured["script"])
+        self.assertIn("HIGHBITRATE_ULTRA", captured["script"])
 
 
 class NvidiaVFXDownloadTests(unittest.TestCase):
@@ -590,6 +808,121 @@ class NvidiaVSRBatchTests(unittest.TestCase):
                 [],
             )
 
+    def test_heartbeats_do_not_mask_worker_no_progress_timeout(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            source_path = root / "clean.mp4"
+            source_path.write_bytes(b"source")
+            output_path = root / "clean_upscaled.mp4"
+            stage_path = root / ".stage.mp4"
+            job = NvidiaVSRJob(
+                token="stalled",
+                input_path=source_path,
+                output_path=output_path,
+            )
+            source = make_probe(source_path)
+            runtime = NvidiaVFXRuntimeStatus(
+                ready=True,
+                reason="ready",
+                runtime_root=root / "runtime",
+                installed_version=NVIDIA_VFX_VERSION,
+                terms_current=True,
+            )
+
+            def event(name: str, **payload: object) -> str:
+                return (
+                    nvidia_vsr._EVENT_PREFIX
+                    + json.dumps({"event": name, **payload})
+                    + "\n"
+                )
+
+            stdout = "".join(
+                [
+                    event("ready", total=1),
+                    event("item_start", token=job.token),
+                    event("progress", token=job.token, frame=1, frames=300),
+                    *(
+                        line
+                        for index in range(1, 10)
+                        for line in (
+                            event(
+                                "heartbeat",
+                                token=job.token,
+                                elapsed_seconds=index * 15,
+                            ),
+                            event(
+                                "progress",
+                                token=job.token,
+                                frame=1,
+                                frames=300,
+                            ),
+                        )
+                    ),
+                ]
+            )
+            process = _FakeWorkerProcess(stdout)
+            clock = [0.0]
+
+            def monotonic() -> float:
+                now = clock[0]
+                clock[0] += 0.02
+                return now
+
+            with (
+                patch.object(
+                    nvidia_vsr,
+                    "inspect_nvidia_vfx_runtime",
+                    return_value=runtime,
+                ),
+                patch.object(
+                    nvidia_vsr,
+                    "probe_video",
+                    return_value=source,
+                ),
+                patch.object(
+                    nvidia_vsr,
+                    "_reserve_staging_path",
+                    return_value=stage_path,
+                ),
+                patch.object(
+                    nvidia_vsr.subprocess,
+                    "Popen",
+                    return_value=process,
+                ),
+                patch.object(
+                    nvidia_vsr,
+                    "_terminate_process_tree",
+                ) as terminate,
+                patch.object(
+                    nvidia_vsr,
+                    "_WindowsKillJob",
+                    side_effect=OSError("disabled in test"),
+                ),
+                patch.object(
+                    nvidia_vsr,
+                    "_WORKER_SILENCE_TIMEOUT_SECONDS",
+                    60.0,
+                ),
+                patch.object(
+                    nvidia_vsr,
+                    "_WORKER_NO_PROGRESS_TIMEOUT_SECONDS",
+                    0.05,
+                ),
+                patch.object(
+                    nvidia_vsr.time,
+                    "monotonic",
+                    side_effect=monotonic,
+                ),
+            ):
+                outcomes = list(run_nvidia_vsr_batch([job]))
+
+            self.assertEqual(len(outcomes), 1)
+            self.assertIn("no processing progress", outcomes[0].error)
+            terminate.assert_called_once()
+            self.assertIs(terminate.call_args.args[0], process)
+            self.assertFalse(stage_path.exists())
+            self.assertFalse(output_path.exists())
+
 
 class NvidiaVSRWorkerTests(unittest.TestCase):
     @classmethod
@@ -610,6 +943,7 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
             "quality": "high_bitrate_high",
             "conversion_matrix": "bt709",
             "conversion_range": "tv",
+            "chroma_location": "left",
         }
         with tempfile.TemporaryDirectory() as temp_dir:
             manifest = Path(temp_dir) / "jobs.json"
@@ -620,6 +954,9 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
             jobs = self.worker._read_jobs(manifest)
             self.assertEqual(jobs[0]["fps"], 30.0)
             self.assertEqual(jobs[0]["frames"], 90)
+            self.assertEqual(jobs[0]["cleanup_mode"], "off")
+            self.assertTrue(jobs[0]["upscale_enabled"])
+            self.assertEqual(jobs[0]["codec"], "h264")
 
             manifest.write_text(
                 json.dumps({"schema": 1, "jobs": [valid_job, valid_job.copy()]}),
@@ -627,6 +964,143 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
             )
             with self.assertRaisesRegex(RuntimeError, "repeats token"):
                 self.worker._read_jobs(manifest)
+
+    def test_schema_two_accepts_chained_cleanup_and_resolves_auto_codec(self):
+        chained_job = {
+            "token": "chain",
+            "input": "input.mp4",
+            "output": "output.mp4",
+            "width": 1920,
+            "height": 1080,
+            "output_width": 5120,
+            "output_height": 2880,
+            "fps": 30,
+            "frames": 90,
+            "quality": "ultra",
+            "cleanup_mode": "denoise",
+            "cleanup_strength": "medium",
+            "upscale_enabled": True,
+            "codec": "auto",
+            "conversion_matrix": "bt709",
+            "conversion_range": "tv",
+        }
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manifest = Path(temp_dir) / "jobs.json"
+            manifest.write_text(
+                json.dumps({"schema": 2, "jobs": [chained_job]}),
+                encoding="utf-8",
+            )
+            [job] = self.worker._read_jobs(manifest)
+        self.assertEqual(job["quality"], "ultra")
+        self.assertEqual(job["cleanup_mode"], "denoise")
+        self.assertEqual(job["cleanup_strength"], "medium")
+        self.assertEqual(job["codec"], "hevc")
+
+    def test_schema_two_rejects_no_op_and_cleanup_resize(self):
+        base_job = {
+            "token": "bad",
+            "input": "input.mp4",
+            "output": "output.mp4",
+            "width": 1280,
+            "height": 720,
+            "output_width": 1280,
+            "output_height": 720,
+            "fps": 30,
+            "frames": 90,
+            "quality": "high",
+            "cleanup_mode": "off",
+            "cleanup_strength": "low",
+            "upscale_enabled": False,
+            "codec": "auto",
+            "conversion_matrix": "bt709",
+            "conversion_range": "tv",
+        }
+        with tempfile.TemporaryDirectory() as temp_dir:
+            manifest = Path(temp_dir) / "jobs.json"
+            manifest.write_text(
+                json.dumps({"schema": 2, "jobs": [base_job]}),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(RuntimeError, "no enabled operation"):
+                self.worker._read_jobs(manifest)
+
+            cleanup_resize = {
+                **base_job,
+                "cleanup_mode": "deblur",
+                "output_width": 1920,
+                "output_height": 1080,
+            }
+            manifest.write_text(
+                json.dumps({"schema": 2, "jobs": [cleanup_resize]}),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(RuntimeError, "preserve source"):
+                self.worker._read_jobs(manifest)
+
+    def test_runtime_maps_standard_ultra_and_all_cleanup_strengths(self):
+        class QualityLevel:
+            HIGH = 3
+            ULTRA = 4
+            DENOISE_LOW = 8
+            DENOISE_MEDIUM = 9
+            DENOISE_HIGH = 10
+            DENOISE_ULTRA = 11
+            DEBLUR_LOW = 12
+            DEBLUR_MEDIUM = 13
+            DEBLUR_HIGH = 14
+            DEBLUR_ULTRA = 15
+            HIGHBITRATE_HIGH = 18
+            HIGHBITRATE_ULTRA = 19
+
+        VideoSuperRes = type(
+            "VideoSuperRes",
+            (),
+            {"QualityLevel": QualityLevel},
+        )
+
+        fake_nvvfx = types.ModuleType("nvvfx")
+        fake_nvvfx.VideoSuperRes = VideoSuperRes
+        fake_numpy = types.ModuleType("numpy")
+        fake_torch = types.ModuleType("torch")
+        fake_torch.cuda = type(
+            "FakeCuda",
+            (),
+            {"is_available": staticmethod(lambda: True)},
+        )
+        with (
+            patch.object(
+                self.worker,
+                "_add_private_runtime",
+                return_value=[],
+            ),
+            patch.dict(
+                sys.modules,
+                {
+                    "numpy": fake_numpy,
+                    "torch": fake_torch,
+                    "nvvfx": fake_nvvfx,
+                },
+            ),
+        ):
+            _, _, _, quality_levels, _ = self.worker._load_runtime(Path("."))
+
+        self.assertEqual(
+            quality_levels,
+            {
+                "high": 3,
+                "ultra": 4,
+                "denoise_low": 8,
+                "denoise_medium": 9,
+                "denoise_high": 10,
+                "denoise_ultra": 11,
+                "deblur_low": 12,
+                "deblur_medium": 13,
+                "deblur_high": 14,
+                "deblur_ultra": 15,
+                "high_bitrate_high": 18,
+                "high_bitrate_ultra": 19,
+            },
+        )
 
     def test_encoder_profiles_are_high_quality_cfr_video_only(self):
         job = {
@@ -640,6 +1114,8 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
             "color_space": "bt709",
             "conversion_matrix": "bt709",
             "conversion_range": "tv",
+            "chroma_location": "left",
+            "codec": "h264",
         }
 
         nvenc = self.worker._encoder_command(
@@ -668,6 +1144,10 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
         )
         self.assertEqual(nvenc[nvenc.index("-color_range") + 1], "tv")
         self.assertEqual(nvenc[nvenc.index("-colorspace") + 1], "bt709")
+        self.assertEqual(
+            nvenc[nvenc.index("-chroma_sample_location") + 1],
+            "left",
+        )
         self.assertIn(
             "scale=in_range=tv:out_range=pc:"
             "in_color_matrix=bt709:out_color_matrix=bt709,format=rgb24",
@@ -681,6 +1161,40 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
         self.assertEqual(x264[x264.index("-crf") + 1], "12")
         self.assertEqual(nvenc[-1], "output.mp4")
         self.assertEqual(x264[-1], "output.mp4")
+
+    def test_hevc_profiles_use_hvc1_and_matching_software_fallback(self):
+        job = {
+            "input": "input.mp4",
+            "output": "output.mp4",
+            "output_width": 5120,
+            "output_height": 2880,
+            "fps": 30,
+            "conversion_matrix": "bt709",
+            "conversion_range": "tv",
+            "codec": "hevc",
+        }
+        nvenc = self.worker._encoder_command(
+            Path("ffmpeg.exe"),
+            job,
+            use_nvenc=True,
+        )
+        software = self.worker._encoder_command(
+            Path("ffmpeg.exe"),
+            job,
+            use_nvenc=False,
+        )
+        self.assertIn("hevc_nvenc", nvenc)
+        self.assertIn("libx265", software)
+        self.assertEqual(nvenc[nvenc.index("-tag:v") + 1], "hvc1")
+        self.assertEqual(software[software.index("-tag:v") + 1], "hvc1")
+        self.assertEqual(
+            self.worker._resolve_codec("auto", 4096, 4096),
+            "h264",
+        )
+        self.assertEqual(
+            self.worker._resolve_codec("auto", 4098, 2160),
+            "hevc",
+        )
 
     def test_active_profile_reuses_exact_match_and_reloads_on_geometry_or_quality(self):
         managers = []
@@ -736,6 +1250,490 @@ class NvidiaVSRWorkerTests(unittest.TestCase):
         )
         self.assertEqual(managers[-1].quality, 18)
         self.assertEqual(managers[-1].device, 0)
+
+    def test_combined_effects_use_one_stream_and_clone_before_next_call(self):
+        events = []
+
+        class FakeTensor:
+            def __init__(self, name):
+                self.name = name
+
+            def clone(self):
+                events.append((self.name, "clone"))
+                return FakeTensor(f"{self.name}-owned")
+
+        class FakeTorch:
+            @staticmethod
+            def from_dlpack(image):
+                events.append((image, "from_dlpack"))
+                return FakeTensor(image)
+
+        class FakeEffect:
+            def __init__(self, name):
+                self.name = name
+
+            def run(self, tensor, *, non_blocking, stream_ptr):
+                events.append(
+                    (
+                        self.name,
+                        "run",
+                        tensor.name,
+                        non_blocking,
+                        stream_ptr,
+                    )
+                )
+                return type("Result", (), {"image": f"{self.name}-capsule"})()
+
+        timings = {"cleanup_seconds": 0.0, "upscale_seconds": 0.0}
+        result = self.worker._apply_effects(
+            FakeTensor("input"),
+            cleanup_effect=FakeEffect("cleanup"),
+            upscale_effect=FakeEffect("upscale"),
+            torch=FakeTorch,
+            stream_ptr=8675309,
+            timings=timings,
+        )
+
+        self.assertEqual(result.name, "upscale-capsule-owned")
+        self.assertEqual(
+            events,
+            [
+                ("cleanup", "run", "input", False, 8675309),
+                ("cleanup-capsule", "from_dlpack"),
+                ("cleanup-capsule", "clone"),
+                (
+                    "upscale",
+                    "run",
+                    "cleanup-capsule-owned",
+                    False,
+                    8675309,
+                ),
+                ("upscale-capsule", "from_dlpack"),
+                ("upscale-capsule", "clone"),
+            ],
+        )
+        self.assertGreaterEqual(timings["cleanup_seconds"], 0.0)
+        self.assertGreaterEqual(timings["upscale_seconds"], 0.0)
+
+    def test_combined_pipeline_preflights_and_tears_down_in_reverse(self):
+        lifecycle = []
+
+        class FakeManager:
+            def __init__(self, quality, device):
+                self.quality = quality
+                self.device = device
+                self.output_width = None
+                self.output_height = None
+                lifecycle.append(("create", quality))
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, traceback):
+                lifecycle.append(("exit", self.quality))
+
+            def load(self):
+                lifecycle.append(("load", self.quality))
+
+        class FakeCuda:
+            @staticmethod
+            def synchronize():
+                lifecycle.append(("synchronize", None))
+
+            @staticmethod
+            def mem_get_info():
+                return 2 * 1024**3, 16 * 1024**3
+
+            @staticmethod
+            def memory_allocated():
+                return 100
+
+            @staticmethod
+            def memory_reserved():
+                return 200
+
+            @staticmethod
+            def max_memory_allocated():
+                return 300
+
+            @staticmethod
+            def max_memory_reserved():
+                return 400
+
+        fake_torch = type("FakeTorch", (), {"cuda": FakeCuda})()
+        pipeline = self.worker._ActiveNvidiaPipeline(
+            FakeManager,
+            {"denoise_low": 8, "high": 3},
+        )
+        cleanup, upscale, stats = pipeline.prepare(
+            {
+                "width": 1280,
+                "height": 720,
+                "output_width": 2560,
+                "output_height": 1440,
+                "cleanup_mode": "denoise",
+                "cleanup_strength": "low",
+                "upscale_enabled": True,
+                "quality": "high",
+            },
+            fake_torch,
+        )
+        self.assertIsNotNone(cleanup)
+        self.assertIsNotNone(upscale)
+        self.assertEqual(stats["driver_free_bytes"], 2 * 1024**3)
+        pipeline.close()
+        self.assertLess(
+            lifecycle.index(("load", 8)),
+            lifecycle.index(("load", 3)),
+        )
+        self.assertLess(
+            lifecycle.index(("exit", 3)),
+            lifecycle.index(("exit", 8)),
+        )
+
+    def test_combined_pipeline_rejects_less_than_one_gib_headroom(self):
+        exited = []
+
+        class FakeManager:
+            def __init__(self, quality, device):
+                self.quality = quality
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, traceback):
+                exited.append(self.quality)
+
+            def load(self):
+                return None
+
+        class FakeCuda:
+            @staticmethod
+            def synchronize():
+                return None
+
+            @staticmethod
+            def mem_get_info():
+                return 1024**3 - 1, 16 * 1024**3
+
+            @staticmethod
+            def empty_cache():
+                return None
+
+        fake_torch = type("FakeTorch", (), {"cuda": FakeCuda})()
+        pipeline = self.worker._ActiveNvidiaPipeline(
+            FakeManager,
+            {"deblur_low": 12, "ultra": 4},
+        )
+        with self.assertRaisesRegex(
+            self.worker._VramHeadroomError,
+            "at least 1.00 GiB",
+        ) as raised:
+            pipeline.prepare(
+                {
+                    "width": 1280,
+                    "height": 720,
+                    "output_width": 2560,
+                    "output_height": 1440,
+                    "cleanup_mode": "deblur",
+                    "cleanup_strength": "low",
+                    "upscale_enabled": True,
+                    "quality": "ultra",
+                },
+                fake_torch,
+            )
+        self.assertEqual(exited, [4, 12])
+        self.assertTrue(
+            self.worker._is_fatal_runtime_error(raised.exception)
+        )
+
+    def test_prepare_surfaces_async_cuda_error_and_closes_in_reverse(self):
+        lifecycle = []
+
+        class FakeManager:
+            def __init__(self, quality, device):
+                self.quality = quality
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, traceback):
+                lifecycle.append(("exit", self.quality))
+
+            def load(self):
+                lifecycle.append(("load", self.quality))
+
+        class FakeCuda:
+            @staticmethod
+            def synchronize():
+                lifecycle.append(("synchronize", None))
+                raise RuntimeError("CUDA error: unspecified launch failure")
+
+            @staticmethod
+            def empty_cache():
+                lifecycle.append(("empty_cache", None))
+
+        fake_torch = type("FakeTorch", (), {"cuda": FakeCuda})()
+        pipeline = self.worker._ActiveNvidiaPipeline(
+            FakeManager,
+            {"denoise_low": 8, "high": 3},
+        )
+
+        with self.assertRaisesRegex(
+            RuntimeError,
+            "CUDA error: unspecified launch failure",
+        ) as raised:
+            pipeline.prepare(
+                {
+                    "width": 1280,
+                    "height": 720,
+                    "output_width": 2560,
+                    "output_height": 1440,
+                    "cleanup_mode": "denoise",
+                    "cleanup_strength": "low",
+                    "upscale_enabled": True,
+                    "quality": "high",
+                },
+                fake_torch,
+            )
+
+        self.assertEqual(
+            lifecycle,
+            [
+                ("load", 8),
+                ("load", 3),
+                ("synchronize", None),
+                ("exit", 3),
+                ("exit", 8),
+                ("empty_cache", None),
+            ],
+        )
+        self.assertTrue(
+            self.worker._is_fatal_runtime_error(raised.exception)
+        )
+
+    def test_profile_transition_surfaces_native_effect_close_failure(self):
+        managers = []
+
+        class FakeManager:
+            def __init__(self, quality, device):
+                self.quality = quality
+                managers.append(self)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, traceback):
+                raise RuntimeError(f"close failed for quality {self.quality}")
+
+            def load(self):
+                return None
+
+        active = self.worker._ActiveVSR(
+            FakeManager,
+            {"high": 3, "ultra": 4},
+        )
+        active.get(1280, 720, 2560, 1440, "high")
+
+        with self.assertRaisesRegex(
+            self.worker._NativeEffectCloseError,
+            "profile transition",
+        ) as raised:
+            active.get(1280, 720, 3840, 2160, "ultra")
+
+        self.assertEqual(len(managers), 1)
+        self.assertIsNone(active._effect)
+        self.assertTrue(
+            self.worker._is_fatal_runtime_error(raised.exception)
+        )
+
+    def test_prepare_keeps_cuda_error_primary_when_close_also_fails(self):
+        class FakeManager:
+            def __init__(self, quality, device):
+                self.quality = quality
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, traceback):
+                raise RuntimeError(f"close failed for quality {self.quality}")
+
+            def load(self):
+                return None
+
+        class FakeCuda:
+            @staticmethod
+            def synchronize():
+                raise RuntimeError("CUDA error: illegal memory access")
+
+            @staticmethod
+            def empty_cache():
+                return None
+
+        fake_torch = type("FakeTorch", (), {"cuda": FakeCuda})()
+        pipeline = self.worker._ActiveNvidiaPipeline(
+            FakeManager,
+            {"deblur_low": 12, "ultra": 4},
+        )
+
+        with self.assertRaisesRegex(
+            RuntimeError,
+            "CUDA error: illegal memory access",
+        ) as raised:
+            pipeline.prepare(
+                {
+                    "width": 1280,
+                    "height": 720,
+                    "output_width": 3840,
+                    "output_height": 2160,
+                    "cleanup_mode": "deblur",
+                    "cleanup_strength": "low",
+                    "upscale_enabled": True,
+                    "quality": "ultra",
+                },
+                fake_torch,
+            )
+
+        self.assertIsInstance(
+            raised.exception.__cause__,
+            self.worker._NativeEffectCloseError,
+        )
+        self.assertTrue(
+            self.worker._is_fatal_runtime_error(raised.exception)
+        )
+
+    def test_main_does_not_mask_a_hung_call_with_daemon_heartbeats(self):
+        job = {
+            "token": "one",
+            "input": "input.mp4",
+            "output": "output.mp4",
+            "width": 1280,
+            "height": 720,
+            "output_width": 2560,
+            "output_height": 1440,
+            "quality": "high",
+            "cleanup_mode": "off",
+            "cleanup_strength": "low",
+            "upscale_enabled": True,
+            "codec": "h264",
+        }
+        events = []
+
+        def capture_event(event, **values):
+            events.append({"event": event, **values})
+
+        fake_cuda = type(
+            "FakeCuda",
+            (),
+            {"empty_cache": staticmethod(lambda: None)},
+        )
+        fake_torch = type("FakeTorch", (), {"cuda": fake_cuda})()
+        final_pipeline = Mock()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            ffmpeg = root / "ffmpeg.exe"
+            ffmpeg.touch()
+            options = types.SimpleNamespace(
+                runtime_root=root,
+                manifest=root / "jobs.json",
+                ffmpeg=ffmpeg,
+            )
+            with (
+                patch.object(
+                    self.worker,
+                    "_parse_arguments",
+                    return_value=options,
+                ),
+                patch.object(self.worker, "_configure_protocol"),
+                patch.object(
+                    self.worker,
+                    "_read_jobs",
+                    return_value=[job],
+                ),
+                patch.object(
+                    self.worker,
+                    "_load_runtime",
+                    return_value=(
+                        object(),
+                        fake_torch,
+                        object(),
+                        {},
+                        [],
+                    ),
+                ),
+                patch.object(
+                    self.worker,
+                    "_nvenc_is_usable",
+                    return_value=True,
+                ),
+                patch.object(
+                    self.worker,
+                    "_process_item_with_encoder_fallback",
+                    return_value=(5, True),
+                ),
+                patch.object(
+                    self.worker,
+                    "_ActiveNvidiaPipeline",
+                    return_value=final_pipeline,
+                ),
+                patch.object(self.worker, "_emit", side_effect=capture_event),
+                patch.object(
+                    self.worker.threading,
+                    "Thread",
+                    side_effect=AssertionError(
+                        "worker must not start an independent heartbeat thread"
+                    ),
+                ),
+            ):
+                result = self.worker.main()
+
+        self.assertEqual(result, 0)
+        self.assertEqual(
+            [event["event"] for event in events],
+            ["ready", "item_start", "item_complete", "finished"],
+        )
+        final_pipeline.close.assert_called_once_with(best_effort=True)
+
+    def test_nvenc_preflight_probes_each_distinct_profile_once(self):
+        jobs = [
+            {
+                "codec": "h264",
+                "output_width": 1920,
+                "output_height": 1080,
+            },
+            {
+                "codec": "h264",
+                "output_width": 1920,
+                "output_height": 1080,
+            },
+            {
+                "codec": "hevc",
+                "output_width": 5120,
+                "output_height": 2880,
+            },
+        ]
+        ffmpeg = Path("ffmpeg.exe")
+        with patch.object(
+            self.worker,
+            "_nvenc_is_usable",
+            side_effect=[True, False],
+        ) as probe:
+            profiles = self.worker._probe_nvenc_profiles(ffmpeg, jobs)
+
+        self.assertEqual(
+            profiles,
+            {
+                ("h264", 1920, 1080): True,
+                ("hevc", 5120, 2880): False,
+            },
+        )
+        self.assertEqual(
+            probe.call_args_list,
+            [
+                unittest.mock.call(ffmpeg, 1920, 1080, "h264"),
+                unittest.mock.call(ffmpeg, 5120, 2880, "hevc"),
+            ],
+        )
 
     def test_nvenc_encoder_failure_retries_item_once_with_x264(self):
         job = {"output": "upscaled.mp4"}

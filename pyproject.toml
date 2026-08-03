@@ -1,7 +1,8 @@
+# Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
 [project]
-name = "sorawatermarkcleaner"
+name = "framemend-portable"
 version = "0.1.0"
-description = "Windows-portable Sora video processor with optional watermark removal, batch-only NVIDIA VFX upscaling, four cleaning engines, scene-safe masks, on-demand model packs, RTX 50 CUDA, and five UI locales by Lilitari"
+description = "FrameMend Portable is an independent Sora watermark remover for Windows, optimized for NVIDIA GeForce RTX GPUs and CUDA, with expanded temporal cleanup; enhanced by Lilitari"
 readme = "README.md"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "licenses/**"]
 requires-python = ">=3.12,<3.14"
@@ -46,6 +47,10 @@ dependencies = [
 
 [tool.setuptools.packages.find]
 include = ["sorawm*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["python", "user_data"]
 
 [tool.uv.sources]
 torch = [

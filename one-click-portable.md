@@ -1,11 +1,38 @@
-# One-Click Portable Windows Version | Windows 一键便携版
+# FrameMend Portable — One-Click Windows | Windows 一键便携版
+
+> **Candidate status / 候选版本状态:** v0.1.0-rc.8 is validated but not yet
+> published. Its bounded RTX 5070 Ti processing and recovery gates passed on
+> 2026-08-03; the exact ZIP, SHA-256 file, and clean fresh-extraction release
+> test remain pending. Until verified rc.8 assets exist, rc.7 remains the
+> latest published build. v0.1.0-rc.8 已完成有界 RTX 5070 Ti 处理与恢复验证，
+> 但尚未发布；精确 ZIP、SHA-256 文件和全新解压发布测试仍待完成。
+>
+> **Modification notice:** This guide was modified from
+> [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
+> by the FrameMend Portable fork; see [CHANGELOG.md](CHANGELOG.md).
+
+FrameMend Portable is an independent Windows-portable Sora watermark remover
+fork of
+[SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
+by linkedlist771. It is optimized for NVIDIA GeForce RTX GPUs with CUDA
+acceleration and expanded temporal cleanup. It is not affiliated with or
+endorsed by linkedlist771, OpenAI, or NVIDIA. The original project attribution
+and Apache-2.0 license are preserved, and this fork's enhancements are credited
+to Lilitari.
 
 This fork has its own self-bootstrapping Windows launcher. The old upstream
 Google Drive and Baidu packages are historical and do not contain this fork's
 streaming batch queue, five selectable Web UI locales, four cleaning engines,
-scene/track-safe temporal processing, optional NVIDIA VFX post-processing, RTX
-50-series runtime, source-preserving output profiles, or portability hardening
-by Lilitari.
+scene/track-safe temporal processing, optional NVIDIA VFX same-resolution
+cleanup and upscaling, interrupted-batch recovery, RTX 50-series runtime,
+source-preserving output profiles, or portability hardening by Lilitari.
+
+FrameMend Portable 是 linkedlist771 创建的
+[SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
+的独立 Windows 便携 Sora 水印移除分支，针对 NVIDIA GeForce RTX GPU 与 CUDA
+加速进行了优化，并提供扩展的时序清理功能。本项目与 linkedlist771、OpenAI 或
+NVIDIA 均无隶属关系，也未获得其认可或背书。项目保留原作者署名和 Apache-2.0
+许可证，分支增强功能归功于 Lilitari。
 
 本分支提供独立的 Windows 自举启动器。旧版 Google Drive 和百度网盘压缩包不包含本分支的
 流式批处理、五种可选网页界面语言、四种修复引擎、场景/轨迹安全时序处理、可选 NVIDIA VFX
@@ -14,9 +41,9 @@ by Lilitari.
 
 ## Download | 下载
 
-[Download the lean Windows CUDA rc.7 starter ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip)
+[Download the lean Windows CUDA rc.7 starter ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip)
 
-[下载精简版 Windows CUDA rc.7 启动 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip)
+[下载精简版 Windows CUDA rc.7 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip)
 
 The recommended **starter ZIP** contains only the application and its verified
 bootstrap metadata. On first launch, `run.bat` downloads and installs the
@@ -40,19 +67,25 @@ Windows PowerShell 5.1 即可使用。
 - A current NVIDIA driver for all temporal modes, CUDA-accelerated LaMa, and NVENC
 
 LaMa has a slower CPU fallback. E2FGVI-HQ, ProPainter, and DiffuEraser require
-a working NVIDIA CUDA GPU. NVIDIA Video Super Resolution also requires CUDA and
-Windows x64 with the bundled CPython 3.12 runtime. It is configured for
-the fixed RTX 50-series portable runtime. The CUDA Toolkit is not required.
-Do not install DiffuEraser's upstream requirements over that runtime.
+a working NVIDIA CUDA GPU. Every NVIDIA VFX stage—same-resolution cleanup and
+Video Super Resolution—also requires CUDA and Windows x64 with the bundled
+CPython 3.12 runtime. It is configured for the fixed RTX 50-series portable
+runtime. The CUDA Toolkit is not required. Do not install DiffuEraser's
+upstream requirements over that runtime.
 
 LaMa 可以使用较慢的 CPU 回退模式；三种时序引擎必须使用可用的 NVIDIA CUDA GPU。
-NVIDIA Video Super Resolution 同样必须使用 CUDA、64 位 Windows 和内置 CPython 3.12。
+所有 NVIDIA VFX 步骤（同分辨率清理与 Video Super Resolution）同样必须使用
+CUDA、64 位 Windows 和内置 CPython 3.12。
 私有运行时已经包含支持 CUDA 的 PyTorch，无需另行安装 CUDA Toolkit，也不要覆盖安装
 DiffuEraser 上游固定的旧版 Torch。
 
 ## Usage | 使用方法
 
-1. Download and fully extract the release starter ZIP.
+1. Download and fully extract the release starter ZIP. For the shortest paths,
+   use a drive-root folder such as `C:\FrameMend-Portable\` or
+   `D:\FrameMend-Portable\`. Do not run it inside the ZIP; a short local path
+   avoids third-party cache/path problems without requiring the system-wide
+   Windows long-path policy.
 2. Double-click `run.bat`.
 3. Leave the first-launch window open while the verified private runtime,
    and FFmpeg are prepared. The selected detector and cleaning model are
@@ -60,25 +93,36 @@ DiffuEraser 上游固定的旧版 Torch。
 4. Select one or many videos in the local browser page. The **Browse and add
    videos** button supports Windows multi-select with Ctrl/Shift, repeated
    add-more selections, and drag-and-drop.
-5. Leave **Remove watermarks** on (the default) to choose a cleaner, mask
-   coverage, and output profile. Turn it off to skip detection and cleaning and
-   send the selected source videos directly to NVIDIA Video Super Resolution.
-   Choose the NVIDIA target and quality, and accept NVIDIA's terms when first
-   required.
-6. With removal on and NVIDIA off, each result is
-   `<original-name>_clean.<source-format>` (or `.mkv` for a lossless master).
-   With both on, the app also creates `*_clean_upscaled`. With removal off,
-   NVIDIA is forced on and only `<original-name>_upscaled.mp4` is created, or
-   `<original-name>_upscaled.mkv` for an MKV source. All original inputs remain
-   untouched. The page lists the permanent output folder; no combined results
-   ZIP is created.
+5. Leave **Remove watermarks** on to choose a cleaner, mask coverage, and
+   output profile. Independently choose optional NVIDIA same-resolution
+   **Denoise** or **Deblur**, and independently enable upscaling. Watermark
+   removal may be off for cleanup-only, upscale-only, or chained processing.
+   A batch is rejected only when all processing is disabled.
+6. If an NVIDIA stage is selected, choose cleanup strength, upscale target and
+   model where applicable, and output codec. Accept NVIDIA's separate terms
+   before the first use.
+7. Results appear one by one in the listed permanent output folder. Native
+   `*_clean` masters are always published and retained when watermark removal
+   is enabled. No combined results ZIP is created, and originals are never
+   modified.
+
+Portable Web UI batches are stored under:
+
+```text
+<portable-folder>\user_data\gradio_outputs\
+    cleaned_YYYYMMDD_HHMMSS_xxxxxx\
+```
+
+The exact folder for the current batch is displayed in the page. 源码运行的
+Web UI 默认使用 `<repository>\gradio_outputs\cleaned_...\`，便携版则使用
+`<portable-folder>\user_data\gradio_outputs\cleaned_...\`。
 
 首次准备完成后，Python、CUDA 库、FFmpeg、模型、缓存和输出都保存在解压目录内。
 整个文件夹可以移动到其他目录或磁盘，无需安装系统 Python、Git、FFmpeg 或 CUDA Toolkit。
 
 ## Cleaning modes
 
-- **Fast — LaMa** is the default and is best for throughput.
+- **Fast — LaMa** is the default and is intended for throughput.
 - **Temporal Quality — E2FGVI-HQ** uses neighboring frames to reduce flicker
   and requires CUDA.
 - **High Quality — ProPainter** is an optional on-demand ~0.19 GiB
@@ -89,8 +133,8 @@ DiffuEraser 上游固定的旧版 Torch。
 
 The selected model is reused while videos run sequentially through the batch
 queue. Hard scene cuts and watermark-track jumps split temporal windows to
-avoid cross-shot tearing. Actual DiffuEraser CUDA output has **not** been
-validated on this machine; the adapter remains experimental.
+avoid cross-shot tearing. The DiffuEraser adapter remains experimental and
+requires broader content validation.
 
 **Mask coverage** is independent of the cleaning engine. Standard is
 recommended. Conservative reconstructs less source area but can leave faint
@@ -113,121 +157,120 @@ non-commercial terms:
 - **实验性 — DiffuEraser：**在 ProPainter 之外增加约 8.86 GiB；16 GB GPU
   使用 CPU 分块卸载，速度极慢。本机尚未验证实际 CUDA 输出。
 
-## Optional NVIDIA Video Super Resolution | 可选 NVIDIA 视频超分辨率
+## Optional NVIDIA cleanup and upscaling | 可选 NVIDIA 清理与放大
 
-NVIDIA Video Super Resolution is an upscaler, not a watermark-removal engine.
-It can run after cleaning or directly from the selected source videos when the
-default-on **Remove watermarks** toggle is disabled. It runs inside this
-portable PyTorch/Gradio app; **ComfyUI is not required**. Both modes require
-NVIDIA CUDA and pass through the same first-use terms gate. The initial
-integration supports
-constant-frame-rate, unrotated, square-pixel SDR 8-bit input. HDR/10-bit, VFR,
-rotated, and anamorphic sources are skipped rather than silently converted or
-warped. Accepted inputs use an explicit source-aware color range and conversion
-matrix through the RGB pipeline.
+The rc.8 candidate has independent NVIDIA controls. **Cleanup** is Off by
+default and offers same-resolution Denoise or Deblur; **Strength** defaults to
+Low and also offers Medium, High, and Ultra. **Upscale** is independently Off
+by default. Its target defaults to UHD and also offers FHD, QHD, UHD, and
+1.5x/2x/3x/4x without warping the aspect ratio. The upscale model defaults to
+**Standard High**, with Standard Ultra, Clean-source High, and Clean-source
+Ultra choices.
 
-Before first use, the user must explicitly accept the
+**Codec** defaults to Auto: H.264 when both output dimensions are at most
+4096, and HEVC when either dimension is above 4096. Explicit H.264 above 4096
+is rejected with guidance, and any dimension above 8192 is rejected. A
+successful NVENC preflight uses the matching H.264/HEVC encoder; otherwise the
+console and log visibly report the matching x264/x265 fallback.
+
+Every NVIDIA stage requires a working CUDA-capable NVIDIA GeForce RTX GPU and
+compatible current driver. It runs inside this portable PyTorch/Gradio app;
+**ComfyUI is not required**. Selecting cleanup or upscaling shows the
+first-use terms gate. The user must explicitly accept the
 [NVIDIA Software License Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/),
 [AI Product Terms](https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/),
 and [Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/).
 The app then downloads and verifies the pinned official
-[`nvidia-vfx` 0.1.0.1](https://pypi.org/project/nvidia-vfx/) wheel: about
-468 MiB downloaded and 793 MiB installed under `user_data`. Neither portable
-ZIP redistributes NVIDIA's wheel, DLLs, or models.
+[`nvidia-vfx` 0.1.0.1](https://pypi.org/project/nvidia-vfx/) wheel under
+`user_data`. Neither portable ZIP redistributes NVIDIA's wheel, DLLs, or
+models.
 
-Choose an aspect-preserving FHD, QHD, or UHD envelope, or 1.5x, 2x, 3x, or 4x.
-UHD is the default; 4x is the maximum. Clean High is the recommended default
-for clean video, Clean Ultra favors detail, and Compressed enables artifact
-suppression. If a target envelope would downscale, the input is left untouched
-and the derivative is skipped.
+| Processing | Output |
+| --- | --- |
+| Watermark only | `*_clean` |
+| Direct Denoise / Deblur | `*_denoised` / `*_deblurred` |
+| Direct upscale | `*_upscaled` |
+| Direct cleanup + upscale | `*_denoised_upscaled` / `*_deblurred_upscaled` |
+| Watermark + cleanup | `*_clean_denoised` / `*_clean_deblurred` |
+| Watermark + upscale | `*_clean_upscaled` |
+| All three | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
 
-The mode matrix is:
+With watermark removal on, native `*_clean` masters are published first and
+always retained. The remover is then unloaded before one isolated NVIDIA
+worker starts. Each frame follows:
 
-| Remove watermarks | NVIDIA VSR | Files created |
-| --- | --- | --- |
-| On (default) | None | `*_clean` |
-| On (default) | Enabled | `*_clean` plus `*_clean_upscaled` |
-| Off | Automatically enabled | `*_upscaled` only, from the untouched source |
+```text
+decode → optional same-resolution cleanup → optional upscale → one download/final encode
+```
 
-With removal on, the batch runs in two phases: every video is cleaned
-sequentially and each `*_clean` master appears immediately; then the detector
-and cleaner are fully unloaded and one isolated NVIDIA VFX subprocess produces
-the `*_clean_upscaled` derivatives. With removal off, detection and cleaning
-are skipped entirely, any model cached by a prior batch is released, and the
-same isolated worker receives the original inputs and produces only
-`*_upscaled` derivatives. Periodic elapsed-time updates keep long items visibly
-active between progress events. Process exit releases the NVIDIA CUDA context.
+No cleanup intermediate is saved when upscaling follows it. With watermark
+removal off, the unchanged source goes directly to the selected NVIDIA stage
+or stages. Only a batch with every processing stage disabled is rejected.
+Completed outputs and native masters remain if later work is cancelled or
+fails. NVIDIA derivatives are **lossy** even in MKV; compatible audio,
+metadata, chapters, and ancillary streams are preserved where possible.
 
-Neither clean masters nor original sources are replaced. They remain available
-if the upscale is skipped, cancelled, or fails. The app makes a best-effort
-attempt to remux compatible audio, subtitle/data streams, chapters, and
-metadata where the output container permits; unsupported streams can be
-omitted with a warning.
+The initial integration supports constant-frame-rate, unrotated, square-pixel
+SDR 8-bit input. HDR/10-bit, VFR, rotated, and anamorphic sources are skipped
+rather than silently changed. The API is called per frame and is not described
+as temporally aware. Video Super Resolution may invent plausible detail; keep
+the original and any native `*_clean` master, and inspect faces, text, thin
+lines, fast motion, oversmoothing, and ringing.
 
-**Stop current batch** sends its cancellation signal outside the GPU queue.
-During NVIDIA upscaling, the supervisor checks it about every 0.25 seconds and
-terminates the worker process tree while retaining completed outputs and all
-original inputs. A currently running cleaner or verified download stops
-cooperatively at its next safe point.
+Combined cleanup-plus-upscale passed the bounded rc.8 hardware gate on
+2026-08-03. Three consecutive RTX 5070 Ti invocations completed without OOM or
+driver reset and reported 14.62 GiB free VRAM after both effects loaded. The
+cleanup-only, upscale-only, chained, Auto HEVC above 4096, three-video batch,
+cancellation, recovery, media-preservation, worker-exit, and VRAM-release
+checks also passed. Denoise Low softened a high-frequency checker fixture, so
+Cleanup remains Off by default and users should inspect cleanup derivatives.
 
-Video Super Resolution can invent plausible texture but cannot recover detail absent from the
-source. The derivative also uses a high-quality **lossy H.264** encode. Retain
-the original source and, when removal is enabled, `*_clean`—preferably an FFV1
-lossless master when storage allows—for archive/editing. Inspect faces, text,
-thin lines, and fast motion. This option improves presentation, not
-watermark-removal accuracy. An upscaled `.mkv` derivative still contains lossy
-H.264 video; MKV does not make it lossless.
+rc.8 将 NVIDIA 清理与放大拆分为独立控件。清理默认关闭，可选同分辨率降噪或
+去模糊；强度默认低，另有中、高、超高。放大也默认关闭，目标默认 UHD，另有
+FHD、QHD、UHD 和 1.5x/2x/3x/4x；放大模型默认 Standard High，另有 Standard
+Ultra、Clean-source High 和 Clean-source Ultra。
 
-The NVIDIA Python API is called per frame, so this integration does not claim
-temporal awareness. See the official
-[Python API](https://docs.nvidia.com/maxine/vfx-python/latest/api.html) and
-[filter documentation](https://docs.nvidia.com/maxine/vfx/latest/Filters/VideoSuperResolution.html).
+编码器默认自动：输出两边都不超过 4096 时使用 H.264，任一边超过 4096 时使用
+HEVC，任一边超过 8192 则拒绝。清理后继续放大时按“解码→同分辨率清理→放大→
+一次最终编码”执行，不保存清理中间文件。启用水印移除时始终先发布并保留原生
+`*_clean`。NVIDIA 衍生视频即使封装为 MKV 也仍为有损视频。
 
-NVIDIA Video Super Resolution 是放大器，并不是水印移除引擎。它既可在清理后
-运行，也可在关闭默认开启的 **移除水印** 开关后直接处理所选源视频。它直接在
-便携 PyTorch/Gradio 应用中运行，不需要 ComfyUI。两种模式都需要 NVIDIA CUDA，
-并使用相同的首次条款门槛；接受上述 NVIDIA 条款后，约 468 MiB 的官方固定
-wheel 会下载到 `user_data`（安装后约 793 MiB）。
+选择任一 NVIDIA 步骤都会显示首次条款接受控件；官方固定运行时只下载到
+`user_data`，不会包含在便携 ZIP 中。清理加放大组合已于 2026-08-03 通过 rc.8
+有界验证：RTX 5070 Ti 连续三次运行均无 OOM/驱动重置，双效果加载后仍有
+14.62 GiB 驱动报告可用显存。低强度降噪会柔化高频棋盘纹理，因此清理仍默认关闭，
+建议逐一检查清理后的输出。
 
-可选择保持宽高比的 FHD、QHD、UHD 或 1.5x、2x、3x、4x；默认 UHD，最高 4x。
-Clean High 为干净视频的推荐默认值；Clean Ultra 偏重细节；Compressed 抑制压缩
-伪影。移除开启而 NVIDIA 关闭时只生成 `*_clean`；两者都开启时还生成
-`*_clean_upscaled`。移除关闭时会自动启用 NVIDIA，完全跳过检测和清理，并只从
-未改动的源文件生成 `*_upscaled`。应用在 NVIDIA 阶段前会卸载之前缓存的模型，
-再由一个隔离的 NVIDIA VFX 子进程处理。页面会定期显示已用时间，避免看起来像
-卡死；子进程退出即释放其 CUDA 上下文。
+## Interrupted-batch recovery | 中断批次恢复
 
-原始文件和清理母版都不会被覆盖。放大被跳过、取消或失败时，它们仍会保留；
-在输出容器允许的范围内，应用会尽力重封装兼容的音频、字幕/数据流、章节和
-元数据，不兼容的流可能会在警告后省略。
+The Web UI writes `batch_state.json` atomically after setup and each validated
+item or stage. It records exact settings, source fingerprints, intended
+outputs, validations, failures, cancellation, and pending work. On a later
+launch, **Recover interrupted batch** appears only when a recoverable manifest
+exists. Resume is manual: it restores exact settings, revalidates outputs, and
+retries only pending/interrupted work. Dismiss marks the batch abandoned
+without deleting sources, outputs, logs, or the manifest.
 
-随界面语言本地化的 **Stop current batch** 会从 GPU 队列之外直接发送取消信号。
-NVIDIA 放大期间，监督器约每 0.25 秒检查一次并终止整个工作进程树，同时保留已经
-完成的输出和所有原始输入。当前正在运行的清理器或经过校验的下载会在下一个
-安全点协作停止。
-
-Video Super Resolution 只能推测看似合理的细节，无法找回源视频中不存在的信息；
-衍生视频也使用高质量但**有损的 H.264** 编码。请始终保留原始源文件；开启移除时
-还应保留 `*_clean`（存储允许时最好选择 FFV1 无损母版）用于归档和编辑，并检查
-人脸、文字、细线和快速运动。该选项改善观感，不会提高水印移除本身的准确度。
-`*_clean_upscaled.mkv` 和 `*_upscaled.mkv` 中的 MKV 都只是容器，并不代表放大
-衍生视频是无损的。
+网页界面会原子写入 `batch_state.json`。下次启动时仅在存在可恢复清单时显示
+**恢复中断批次**；手动继续会恢复准确设置并只重试未完成工作，忽略则只标记放弃，
+不会删除源文件、结果、日志或清单。
 
 ## Output quality | 输出质量
 
 - **High quality — recommended:** NVENC P7/CQ16 with full-resolution encoder
-  analysis and no upscale during the cleaning encode. NVIDIA VFX is a separate
-  optional post-process. H.264 remains lossy; x264 is used if NVENC is
-  unavailable.
+  analysis and no upscale during the watermark-removal encode. Optional NVIDIA
+  processing uses one separate final H.264/HEVC encode. The
+  watermark-removal H.264 profile remains lossy; x264 is used if its NVENC
+  preflight fails.
 - **Balanced:** smaller/faster P6/CQ18 output.
 - **Lossless master:** FFV1/MKV without another lossy video generation. Files
   are very large and require an FFV1-capable player or editor.
 - If no watermark is detected, the source is copied without re-encoding.
   Compatible source audio is also copied bit-for-bit; AAC is only a fallback.
 
-- **高质量（推荐）：** 使用 NVENC P7/CQ16 和全分辨率编码分析，清理编码本身不会
-  放大视频；NVIDIA VFX 是独立的可选后处理。H.264 仍为有损编码，NVENC 不可用时
-  回退到 x264。
+- **高质量（推荐）：** 使用 NVENC P7/CQ16 和全分辨率编码分析；水印移除编码
+  本身不会放大视频。可选 NVIDIA 处理使用一次独立的最终 H.264/HEVC 编码。
+  水印移除的 H.264 仍为有损编码，其 NVENC 预检失败时回退到 x264。
 - **均衡：** 使用体积更小、速度更快的 P6/CQ18。
 - **无损母版：** 使用 FFV1/MKV，不再进行一次有损视频编码；文件会非常大，
   需要支持 FFV1 的播放器或编辑器。

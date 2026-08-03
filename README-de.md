@@ -1,29 +1,46 @@
-# SoraWatermarkCleaner — portable CUDA-Version mit Streaming-Stapelverarbeitung
+# FrameMend Portable
 
+**Portabler Sora-Wasserzeichenentferner für Windows — ein unabhängiger Fork,
+optimiert für NVIDIA-GeForce-RTX-GPUs mit CUDA-Beschleunigung und erweiterter
+temporaler Bereinigung.**
+
+> **Kandidatenstatus:** v0.1.0-rc.8 ist validiert, aber noch nicht
+> veröffentlicht. Die begrenzten RTX-5070-Ti-Verarbeitungs- und
+> Wiederherstellungsprüfungen wurden am 03.08.2026 bestanden; das exakte Archiv,
+> die SHA-256-Prüfsumme und der saubere Neuinstallationstest stehen noch aus.
+> Bis geprüfte rc.8-Dateien vorliegen, bleibt rc.7 die neueste veröffentlichte
+> Version.
+>
 [English](README.md) | [Русский](README-ru.md) |
 [Українська](README-uk.md) | **Deutsch** |
 [Chahta Anumpa](README-cho.md) | [中文](README-zh.md)
 
-> Das ursprüngliche Projekt
-> [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
-> wurde von **linkedlist771** erstellt. Die portable Windows-Laufzeit, das
-> CUDA-Profil für die RTX-50-Serie, die Stapelwarteschlange, vier
-> Bereinigungs-Engines, die temporale Szenen-/Spurabsicherung, die optionale
-> NVIDIA-VFX-Nachbearbeitung, der NVENC-Pfad und die
-> Wiederherstellungsmechanismen dieses Forks wurden von **Lilitari** entworfen
-> und implementiert.
+> **Hinweis zum unabhängigen Fork:** FrameMend Portable ist ein unabhängiger
+> Fork von
+> [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner),
+> erstellt von **linkedlist771** und unter Apache-2.0 veröffentlicht. Das
+> Projekt ist weder mit linkedlist771 noch mit OpenAI oder NVIDIA verbunden
+> und wird von keiner dieser Parteien unterstützt.
+>
+> Die portable Windows-Laufzeit, das CUDA-Profil für die RTX-50-Serie, die
+> Stapelwarteschlange, vier Bereinigungs-Engines, die erweiterte temporale
+> Szenen-/Spurabsicherung, die optionale NVIDIA-VFX-Bereinigung und
+> -Hochskalierung, der NVENC-Pfad und die Wiederherstellung unterbrochener
+> Stapel dieses Forks wurden von **Lilitari** entworfen und implementiert.
 
-SoraWatermarkCleaner erkennt das bewegliche Sora-Wasserzeichen mit einem
+FrameMend Portable erkennt das bewegliche Sora-Wasserzeichen mit einem
 YOLO-Modell und rekonstruiert den erkannten Bereich. Verwenden Sie das Programm
 nur für Videos, die Ihnen gehören oder die Sie bearbeiten dürfen.
 
-**Projektbeschreibung:** Windows-portabler Sora-Wasserzeichenentferner mit
+**Projektbeschreibung:** FrameMend Portable ist ein unabhängiger,
+Windows-portabler Sora-Wasserzeichenentferner mit
 Mehrdatei-Stapelverarbeitung, einzelnen Ausgabevideos, LaMa, E2FGVI-HQ,
 ProPainter, experimentellem DiffuEraser, NVENC, quellenschonenden und
-verlustfreien Ausgabeprofilen, CUDA-Optimierung für die RTX-50-Serie und einer
-optionalen NVIDIA-VFX-Hochskalierung sowie einer Weboberfläche in fünf
-Sprachen. Temporale Engines und NVIDIA VFX erfordern CUDA; LaMa bietet einen
-langsameren CPU-Fallback. Erweitert von Lilitari.
+verlustfreien Ausgabeprofilen, CUDA-Optimierung für die RTX-50-Serie,
+optionaler gleichauflösender NVIDIA-VFX-Bereinigung und Hochskalierung,
+manueller Stapelwiederherstellung sowie einer Weboberfläche in fünf Sprachen.
+Temporale Engines und NVIDIA VFX erfordern CUDA; LaMa bietet einen langsameren
+CPU-Fallback. Erweitert von Lilitari.
 
 <table>
   <tr>
@@ -47,18 +64,17 @@ langsameren CPU-Fallback. Erweitert von Lilitari.
   (`sm_120`)
 - Mehrfachauswahl über den Dateidialog, wiederholtes Hinzufügen weiterer
   Dateigruppen und Drag-and-drop
-- Ein standardmäßig aktivierter Schalter **Wasserzeichen entfernen**: aktiviert
-  entstehen einzelne `*_clean`-Dateien, deaktiviert gehen die gewählten
-  Quelldateien direkt als reiner Hochskalierungsstapel an NVIDIA Video Super
-  Resolution
+- Unabhängige Bedienelemente für **Wasserzeichen entfernen**, optionale
+  gleichauflösende NVIDIA-Bereinigung (Entrauschen/Entschärfen) und optionale
+  Hochskalierung; nur ein Stapel ohne jeden aktivierten Verarbeitungsschritt
+  wird abgewiesen
 - Umschaltbare Weboberfläche auf Englisch, Russisch, Ukrainisch, Deutsch und
   modernem Choctaw; Englisch ist immer die Standardsprache
 - Vier Engines: schneller LaMa-Modus, E2FGVI-HQ, optionaler ProPainter und
   experimenteller DiffuEraser
-- NVIDIA Video Super Resolution kann nach der Bereinigung oder direkt auf
-  unveränderte Quellen angewendet werden; es entstehen separate
-  `*_clean_upscaled`- oder `*_upscaled`-Ableitungen, mit geprüftem und
-  lizenzgebundenem Download bei der ersten Verwendung
+- Optionale NVIDIA-VFX-Bereinigung mit Entrauschen oder Entschärfen in
+  Quellauflösung, danach bei Bedarf Video Super Resolution und nur eine
+  abschließende Kodierung; native `*_clean`-Master bleiben erhalten
 - Harte Szenenschnitte und Sprünge der Wasserzeichenspur teilen temporale
   Fenster, damit ein Modelllauf keine verschiedenen Szenen oder Ecken mischt
 - Wählbare Profile für ausgewogene oder hochwertige H.264-Ausgabe sowie
@@ -78,6 +94,8 @@ langsameren CPU-Fallback. Erweitert von Lilitari.
   Abhängigkeit von AppData oder dem Torch-Cache eines Entwicklers
 - Wiederherstellung bei Fehlern der Audiozusammenführung, die ein erfolgreich
   bereinigtes Video bewahrt
+- Atomare `batch_state.json`-Manifeste und eine manuelle, lokalisierte
+  Wiederherstellung unterbrochener Stapel
 - Gradio ist standardmäßig nur lokal an `127.0.0.1` gebunden
 
 ## CUDA-Anforderung — bitte zuerst lesen
@@ -88,7 +106,7 @@ langsameren CPU-Fallback. Erweitert von Lilitari.
 | **E2FGVI-HQ (temporale Qualität)** | **NVIDIA-GPU mit funktionierendem CUDA-Treiber erforderlich** | Bewährte temporale Option; Modell wird bei Bedarf geladen |
 | **ProPainter (hohe Qualität)** | **NVIDIA CUDA erforderlich** | Optionales, nichtkommerzielles Paket mit etwa 0,19 GiB |
 | **DiffuEraser (experimentell)** | **NVIDIA CUDA erforderlich** | Weitere etwa 8,86 GiB nach ProPainter; extrem langsam und CUDA-Ausgabe auf diesem Rechner nicht validiert |
-| **NVIDIA Video Super Resolution (optionale Nachbearbeitung)** | **NVIDIA CUDA erforderlich** | NVIDIA VFX 0.1.0.1; nach Zustimmung zu NVIDIA-Bedingungen etwa 468 MiB Download |
+| **NVIDIA Entrauschen/Entschärfen und Video Super Resolution (optional)** | **NVIDIA CUDA erforderlich** | NVIDIA VFX 0.1.0.1; nach Zustimmung zu NVIDIA-Bedingungen etwa 468 MiB Download |
 | **Hochwertige Ausgabe** | Kompatible NVIDIA-GPU und kompatibler Treiber empfohlen | NVENC P7/CQ16; fällt automatisch auf x264 zurück |
 | **Verlustfreier Master** | CPU-Encoder FFV1 ist enthalten | Sehr große MKV-Datei; für Archivierung und Weiterbearbeitung vorgesehen |
 
@@ -110,13 +128,22 @@ fixiert ein älteres Torch und würde den geprüften RTX-50-Pfad beschädigen.
 
 ### Start
 
-1. [Laden Sie das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip).
+1. [Laden Sie das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip).
 2. Entpacken Sie das vollständige ZIP in einen normalen, beschreibbaren Ordner.
 3. Doppelklicken Sie auf **`run.bat`**.
 4. Lassen Sie das Fenster beim ersten Start geöffnet, während die private
    Laufzeit vorbereitet wird.
 5. Die Anwendung öffnet sich im Browser; wählen Sie ein einzelnes Video oder
    einen vollständigen Stapel in derselben Warteschlange.
+
+Für möglichst kurze und berechenbare Windows-Pfade entpacken Sie das ZIP
+vollständig direkt unter einem lokalen Laufwerk, zum Beispiel nach
+`C:\FrameMend-Portable\` oder `D:\FrameMend-Portable\`. Starten Sie die
+Anwendung nicht innerhalb des ZIP-Archivs. Vermeiden Sie beim ersten Test tief
+verschachtelte Downloads-/Desktop-Ordner, Cloud-Synchronisierung und
+Netzlaufwerke. Die Anwendung verwendet zusätzlich kurze, kollisionssichere
+Zwischennamen; die systemweite Windows-Richtlinie für lange Pfade muss daher
+nicht aktiviert werden.
 
 Das kleine Starter-ZIP lässt die mehrere Gigabyte große Laufzeit und Gewichte
 bewusst weg. Beim ersten Start werden eine geprüfte eingebettete
@@ -261,87 +288,85 @@ keine langen unbelegten Lücken. Breiter erhöht nicht die YOLO-Erkennungsrate;
 es ändert die begrenzte zeitliche Ergänzung und erweitert die Masken um
 beibehaltene Erkennungen.
 
-## Optionale NVIDIA-Video-Super-Resolution-Nachbearbeitung
+## Optionale NVIDIA-Bereinigung und -Hochskalierung (rc.8 validierter Kandidat)
 
-Dies ist eine Hochskalierung und keine Engine zur Entfernung des
-Wasserzeichens. Sie kann nach der Bereinigung oder direkt auf den ausgewählten
-Quellen laufen, wenn der standardmäßig aktivierte Schalter **Wasserzeichen
-entfernen** ausgeschaltet wird. Alles läuft direkt in der portablen
-PyTorch-/Gradio-Anwendung; **ComfyUI ist nicht erforderlich**. Beide Modi
-erfordern 64-Bit-Windows, die gebündelte CPython-3.12-Laufzeit, eine
-NVIDIA-CUDA-GPU und einen kompatiblen aktuellen Treiber.
+Der rc.8-Kandidat trennt die NVIDIA-Schritte in unabhängige Bedienelemente.
+Alles läuft direkt in der portablen PyTorch-/Gradio-Anwendung; **ComfyUI ist
+nicht erforderlich**. Jeder NVIDIA-Schritt benötigt 64-Bit-Windows, die
+gebündelte CPython-3.12-Laufzeit, eine NVIDIA-GeForce-RTX-GPU mit funktionierender
+CUDA-Unterstützung und einen kompatiblen aktuellen NVIDIA-Treiber. Studio- und
+Game-Ready-Treiber können funktionieren; für lange Kreativaufgaben wird
+konservativ der Studio-Treiber empfohlen.
 
-| Wasserzeichen entfernen | NVIDIA Video Super Resolution | Erzeugte Dateien |
-| --- | --- | --- |
-| Ein (Standard) | Aus | `*_clean` |
-| Ein (Standard) | Ein | `*_clean` und `*_clean_upscaled` |
-| Aus | Automatisch eingeschaltet | Nur `*_upscaled` aus der unveränderten Quelle |
+- **Bereinigung:** standardmäßig Aus; **Entrauschen** oder **Entschärfen** in
+  gleicher Auflösung.
+- **Stärke:** standardmäßig Niedrig; außerdem Mittel, Hoch und Ultra.
+- **Hochskalierung:** standardmäßig Aus.
+- **Ziel:** standardmäßig UHD; außerdem FHD, QHD, UHD sowie 1,5x/2x/3x/4x,
+  stets unter Beibehaltung des Seitenverhältnisses.
+- **Hochskalierungsmodell:** standardmäßig **Standard Hoch**; außerdem
+  Standard Ultra, Saubere Quelle Hoch und Saubere Quelle Ultra.
+- **Codec:** standardmäßig Automatisch. Bis einschließlich 4096 Pixel je
+  Ausgabeseite wird H.264 gewählt; liegt eine Seite darüber, wird HEVC gewählt.
+  Explizites H.264 oberhalb 4096 wird abgewiesen, ebenso jede Seite über 8192.
 
-Bei ausgeschalteter Entfernung werden weder Detektor noch Bereinigungsmodell
-ausgeführt und es entsteht keine Zwischenkopie `*_clean`. Die ausgewählten
-Originale werden niemals verändert. Die üblichen NVIDIA-Eignungsprüfungen und
-die Lizenzannahme bei der ersten Verwendung gelten weiterhin.
-
-Vor dem ersten Download müssen die
+Sobald Bereinigung oder Hochskalierung gewählt ist, erscheint die Zustimmung
+zu den NVIDIA-Bedingungen. Vor dem ersten Download müssen die
 [NVIDIA Software License Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/),
 [AI Product Terms](https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/)
 und [Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/)
-akzeptiert werden. Danach lädt die Anwendung das offizielle
-[`nvidia-vfx` 0.1.0.1](https://pypi.org/project/nvidia-vfx/) nur nach
-`user_data`.
+ausdrücklich akzeptiert werden. Danach lädt und prüft die Anwendung das
+offizielle [`nvidia-vfx` 0.1.0.1](https://pypi.org/project/nvidia-vfx/) nur
+unter `user_data`; kein portables ZIP verteilt NVIDIA-Wheel, DLLs oder Modelle.
 
-Wählbar sind FHD, QHD oder UHD unter Beibehaltung des Seitenverhältnisses sowie
-1,5x, 2x, 3x oder 4x. UHD ist Standard; 4x ist das NVIDIA-VFX-Maximum.
-Sauber Hoch wird für sauberes Video empfohlen, Sauber Ultra bevorzugt Details,
-Komprimiert unterdrückt Artefakte.
+| Verarbeitung | Ausgabe |
+| --- | --- |
+| Nur Wasserzeichenentfernung | `*_clean` |
+| Direkte Bereinigung | `*_denoised` / `*_deblurred` |
+| Direkte Hochskalierung | `*_upscaled` |
+| Direkte Bereinigung + Hochskalierung | `*_denoised_upscaled` / `*_deblurred_upscaled` |
+| Wasserzeichen + Bereinigung | `*_clean_denoised` / `*_clean_deblurred` |
+| Wasserzeichen + Hochskalierung | `*_clean_upscaled` |
+| Alle drei Schritte | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
 
-Bei eingeschalteter Entfernung läuft ein Stapel bewusst in zwei GPU-Phasen:
+Bei Wasserzeichenentfernung werden zuerst alle Videos nacheinander bereinigt
+und ihre nativen `*_clean`-Master sofort veröffentlicht. Danach werden
+Detektor und Bereiniger vollständig entladen und ein isolierter NVIDIA-Worker
+gestartet. Pro Frame gilt strikt:
 
-1. Alle ausgewählten Videos werden nacheinander bereinigt; jeder
-   `*_clean`-Master wird sofort nach Fertigstellung veröffentlicht.
-2. Detektor und Bereinigungs-Engine werden vollständig entladen. Ein isolierter
-   NVIDIA-VFX-Unterprozess lädt Video Super Resolution und verarbeitet alle
-   erfolgreichen Ergebnisse und veröffentlicht die separaten
-   `*_clean_upscaled.mp4`-Ableitungen einzeln; aus jedem
-   MKV-Bereinigungsmaster entsteht stattdessen `*_clean_upscaled.mkv`.
-3. Beim Beenden des Unterprozesses wird sein CUDA-Kontext freigegeben. Ein
-   späterer Stapel lädt die gewählte Wasserzeichen-Engine bei Bedarf neu.
+```text
+Dekodieren → optionale gleichauflösende Bereinigung → optionale Hochskalierung → ein Download/eine Endkodierung
+```
 
-Bei ausgeschalteter Entfernung werden Detektor und Bereiniger vollständig
-übersprungen. Die Anwendung gibt ein eventuell aus einem früheren Stapel
-zwischengespeichertes Modell frei, übergibt die Originaleingaben an den
-isolierten NVIDIA-Worker und veröffentlicht nur `*_upscaled.mp4`
-beziehungsweise `*_upscaled.mkv` für eine MKV-Quelle.
+Folgt auf die NVIDIA-Bereinigung eine Hochskalierung, wird deshalb keine
+Bereinigungs-Zwischendatei gespeichert. Der native `*_clean`-Master bleibt
+immer erhalten. Ohne Wasserzeichenentfernung erhält der Worker direkt die
+unveränderte Quelle. Nur wenn alle drei Verarbeitungsarten ausgeschaltet sind,
+wird der Stapel abgewiesen.
 
-Während eines langen Elements zeigt die Seite regelmäßig die verstrichene
-Zeit an. So wirkt der Auftrag auch zwischen Fortschrittsereignissen des
-Upstream-Modells nicht eingefroren.
+NVENC wird nach erfolgreicher Vorprüfung für den passenden H.264- oder
+HEVC-Encoder verwendet; HEVC-MP4 erhält die `hvc1`-Kennzeichnung. Bei
+fehlgeschlagener NVENC-Prüfung melden Konsole und Protokoll sichtbar den
+passenden x264- oder x265-Rückfall. NVIDIA-Ableitungen bleiben auch in MKV
+**verlustbehaftet**. Kompatible Audio-, Metadaten-, Kapitel- und Nebenstreams
+werden soweit möglich übernommen.
 
-Weder die nativen Bereinigungsmaster noch die Originalquellen werden
-überschrieben. Sie bleiben verfügbar, wenn die Hochskalierung übersprungen,
-abgebrochen oder mit einem Fehler beendet wird. Soweit der Ausgabecontainer
-dies zulässt, versucht die Ableitung kompatible Audio-, Untertitel-/Daten-
-Streams, Kapitel und Container-Metadaten aus ihrer Eingabe zu übernehmen;
-inkompatible Streams können mit einer Warnung entfallen.
+Video Super Resolution kann plausible Details ergänzen, aber keine fehlenden
+Informationen zurückholen. Die API wird pro Frame aufgerufen und wird hier
+nicht als temporal beworben. Bewahren Sie Original und gegebenenfalls den
+nativen `*_clean`-Master auf und prüfen Sie Gesichter, Text, dünne Linien,
+schnelle Bewegungen, Glättung und Ringing.
 
-Video Super Resolution rekonstruiert plausible Feindetails, kann aber keine im Ausgangsmaterial
-nicht vorhandenen Informationen wiederherstellen; manche Texturen sind daher
-vom Modell erfunden. Die Ableitung wird außerdem hochwertig, aber
-**verlustbehaftet mit H.264** kodiert. Das gilt auch für
-`*_clean_upscaled.mkv` und `*_upscaled.mkv`: MKV ist hier nur der Container
-und macht die hochskalierte Ableitung **nicht** verlustfrei. Bewahren Sie immer
-die Originalquelle und bei eingeschalteter Entfernung zusätzlich `*_clean`—
-wenn der Speicherplatz reicht vorzugsweise als verlustfreien Master—als
-Archiv- und Schnittquelle auf. Prüfen Sie Gesichter, Text, dünne Linien und schnelle
-Bewegungen vor der Auslieferung. Hochskalierung verbessert die Darstellung,
-nicht die Genauigkeit der Wasserzeichenentfernung.
+Zunächst wird nur 8-Bit-SDR mit konstanter Bildrate, ohne Rotation und mit
+quadratischen Pixeln unterstützt. HDR/10-Bit-, VFR-, rotierte und
+anamorphotische Quellen werden übersprungen statt still verändert.
 
-Die API verarbeitet einzelne Frames; dieser Pfad beansprucht daher keine
-temporale Verarbeitung. Zunächst wird nur 8-Bit-SDR mit konstanter Bildrate,
-ohne Rotation und mit quadratischen Pixeln unterstützt. HDR/10-Bit-, VFR-,
-rotierte und anamorphotische Quellen werden übersprungen, statt still
-konvertiert oder verzerrt zu werden. Für akzeptierte Dateien werden Farbbereich
-und Konvertierungsmatrix ausdrücklich festgelegt.
+Die Kombination aus Bereinigung und Hochskalierung hat die begrenzte
+rc.8-Hardwareprüfung am 03.08.2026 bestanden. Drei aufeinanderfolgende Läufe
+auf der RTX 5070 Ti endeten ohne OOM oder Treiberreset; nach dem Laden beider
+Effekte waren laut Treiber noch 14,62 GiB VRAM frei. Denoise Low glättete eine
+hochfrequente Schachbrett-Testtextur sichtbar. Daher bleibt Bereinigung
+standardmäßig ausgeschaltet, und die Ausgaben sollten geprüft werden.
 
 ## Ausgabequalität und Quellenerhaltung
 
@@ -350,8 +375,9 @@ CUDA-Systemen nutzt dieses Profil NVENC P7, CQ16 und eine
 Vollauflösungs-Mehrfachanalyse ohne eine von der Quellbitrate abgeleitete
 Obergrenze. Es bleibt H.264 und ist daher weiterhin verlustbehaftet; das Video
 wird beim Bereinigungs-Encode jedoch weder skaliert noch hochskaliert. Die
-optionale NVIDIA-VFX-Ableitung ist eine separate Nachbearbeitung. Das ausgewogene
-Profil behält das kleinere und schnellere Verhalten mit P6/CQ18 bei.
+optionale NVIDIA-VFX-Verarbeitung verwendet eine separate, einmalige
+H.264-/HEVC-Endkodierung. Das ausgewogene Profil behält das kleinere und
+schnellere Verhalten mit P6/CQ18 bei.
 
 **Verlustfreier Master** speichert die bereinigten BGR-Frames als FFV1 Level 3
 in einem MKV-Container. Dadurch entsteht keine weitere verlustbehaftete
@@ -374,14 +400,27 @@ Mehrfachauswahl zu öffnen. Halten Sie Strg oder Umschalt gedrückt, um mehrere
 Dateien auszuwählen, klicken Sie erneut auf die Schaltfläche, um eine weitere
 Auswahl hinzuzufügen, oder ziehen Sie mehrere MP4-, MOV-, AVI- oder MKV-Dateien
 in die Liste. Lassen Sie **Wasserzeichen entfernen** zum Bereinigen aktiviert
-oder schalten Sie es für einen reinen NVIDIA-Hochskalierungsstapel aus. Klicken
-Sie anschließend einmal auf **Ausgewählte Videos verarbeiten**.
+oder schalten Sie es für direkte NVIDIA-Bereinigung, Hochskalierung oder beide
+aus. Klicken Sie anschließend einmal auf **Ausgewählte Videos verarbeiten**.
+
+Der dauerhafte Ordner wird in der Weboberfläche angezeigt. Portable Stapel
+liegen unter:
+
+```text
+<portabler-Ordner>\user_data\gradio_outputs\
+    cleaned_YYYYMMDD_HHMMSS_xxxxxx\
+```
+
+Eine aus dem Quellcode gestartete Weboberfläche verwendet standardmäßig
+`<Repository>\gradio_outputs\cleaned_YYYYMMDD_HHMMSS_xxxxxx\` oder denselben
+Pfad unter `SORAWM_DATA_DIR`. Python-API-Aufrufer geben `output_path` selbst an;
+das Python-Beispiel ist derzeit keine fertige Endbenutzer-CLI.
 
 Bei eingeschalteter Entfernung werden die Videos nacheinander verarbeitet, um
 die GPU-Speichernutzung stabil zu halten; Detektor und gewähltes
 Bereinigungsmodell bleiben dabei nur für die Bereinigungsphase geladen. Im
-reinen Hochskalierungsmodus wird keines von beiden geladen: Die
-Originaleingaben gehen an einen isolierten NVIDIA-Worker, der VSR einmal für
+direkten NVIDIA-Modus wird keines von beiden geladen: Die Originaleingaben
+gehen an einen isolierten NVIDIA-Worker, der die gewählten Effekte einmal für
 den Stapel lädt und danach beendet wird. Sobald ein Video fertig ist, erscheint
 es in der Liste abgeschlossener Dateien und verbleibt im angezeigten
 Ausgabeordner. Normale Bereinigungsausgaben behalten die Container-Endung der
@@ -390,25 +429,34 @@ Master verwenden `name_clean.mkv`. Numerische Zusätze werden nur bei
 Namenskollisionen angefügt. Die Weboberfläche wartet nicht mehr auf ein
 gemeinsames Ergebnis-ZIP und erstellt auch keines.
 
-Sind sowohl Entfernung als auch NVIDIA Video Super Resolution aktiviert,
-entstehen zuerst die normalen Bereinigungsausgaben. Danach wird die
-Bereinigungs-Engine entladen und alle erfolgreichen Dateien durchlaufen eine
-gemeinsame Hochskalierungsphase. Ableitungen erscheinen einzeln als
-`name_clean_upscaled.mp4`; aus `name_clean.mkv` entsteht die
-verlustbehaftete H.264-Ableitung `name_clean_upscaled.mkv`.
+Sind Entfernung und ein NVIDIA-Schritt aktiviert, entstehen zuerst die nativen
+Bereinigungsausgaben. Danach wird die Bereinigungs-Engine entladen und alle
+erfolgreichen Dateien durchlaufen eine gemeinsame NVIDIA-Phase. Der genaue
+Suffix folgt der Tabelle oben. Bei NVIDIA-Bereinigung plus Hochskalierung wird
+nur die Endableitung kodiert.
 
-Ist die Entfernung ausgeschaltet, wird NVIDIA Video Super Resolution
-automatisch aktiviert und erhält die Originaleingaben direkt. Es entsteht nur
-`name_upscaled.mp4` beziehungsweise `name_upscaled.mkv` für eine MKV-Quelle.
-Eine Zwischenkopie `name_clean.*` wird nicht erzeugt und jedes Original bleibt
-unverändert.
+Ist die Entfernung ausgeschaltet, erhalten die gewählten NVIDIA-Schritte die
+Originaleingaben direkt. Eine Zwischenkopie `name_clean.*` wird nicht erzeugt
+und jedes Original bleibt unverändert.
 
 **Aktuellen Stapel stoppen** sendet die Abbruchanforderung außerhalb der
-GPU-Warteschlange. Während der NVIDIA-Skalierung prüft die Aufsicht das Signal etwa alle
-0,25 Sekunden und beendet den gesamten Worker-Prozessbaum; alle bereits
-fertigen Ausgaben und alle Originaleingaben bleiben erhalten. Läuft gerade
-eine Bereinigung oder ein geprüfter Download, endet sie kooperativ am nächsten
-sicheren Punkt.
+GPU-Warteschlange. Während der NVIDIA-Verarbeitung beendet die Aufsicht den
+Worker-Prozessbaum sicher; fertige Ausgaben, native Master und Originale
+bleiben erhalten. Läuft gerade eine Bereinigung oder ein geprüfter Download,
+endet sie kooperativ am nächsten sicheren Punkt.
+
+### Wiederherstellung unterbrochener Stapel
+
+Die Weboberfläche schreibt `batch_state.json` atomar nach der Einrichtung und
+nach jedem geprüften Element oder Schritt. Gespeichert werden exakte
+Einstellungen, Quellfingerabdrücke, geplante Ausgaben, Prüfungen, Fehler,
+Abbruch und ausstehende Arbeit. Beim nächsten Start erscheint **Unterbrochenen
+Stapel wiederherstellen** nur, wenn ein wiederherstellbares Manifest vorliegt.
+
+Die Fortsetzung erfolgt immer manuell: **Fortsetzen** stellt die exakten
+Einstellungen wieder her, prüft vorhandene Ausgaben erneut und wiederholt nur
+ausstehende oder unterbrochene Arbeit. **Verwerfen** markiert den Stapel als
+aufgegeben, ohne Quellen, Ausgaben, Protokolle oder Manifest zu löschen.
 
 ## Sprachen der Weboberfläche
 
@@ -505,7 +553,10 @@ veröffentlicht.
 
 ## Lizenz und Hinweise
 
-Der Hauptquellcode von SoraWatermarkCleaner steht weiterhin unter Apache-2.0.
+FrameMend Portable bleibt ein Apache-2.0-Fork von SoraWatermarkCleaner von
+linkedlist771. Die Stammdatei [LICENSE](LICENSE) bleibt unverändert erhalten.
+Das Projekt ist unabhängig und weder mit linkedlist771, OpenAI oder NVIDIA
+verbunden noch von ihnen unterstützt.
 Optionale und Laufzeitkomponenten behalten ihre eigenen Lizenzen, darunter die
 nichtkommerziellen Bedingungen von E2FGVI-HQ und ProPainter, die
 OpenRAIL-Bedingungen der Stable-Diffusion-Komponenten, das separat lizenzierte
@@ -533,8 +584,8 @@ Bitte bewahren Sie das Zitat des ursprünglichen Projekts:
 - **Lilitari** für die portable Windows-Laufzeit, die CUDA-/RTX-50-Optimierung,
   die Streaming-Stapelwarteschlange, die fünfsprachige Weboberfläche, die
   Integration von vier Engines, Szenen-/Spurgrenzen, geprüfte Bedarfspakete,
-  die zweiphasige NVIDIA-VFX-Nachbearbeitung, den NVENC-Pfad und Verbesserungen
-  der Zuverlässigkeit
+  die sequenzielle NVIDIA-VFX-Bereinigung/Hochskalierung, die
+  Stapelwiederherstellung, den NVENC-Pfad und Zuverlässigkeitsverbesserungen
 - [IOPaint](https://github.com/Sanster/IOPaint) für die LaMa-Integration, auf
   der der fokussierte Laufzeitpfad basiert
 - [E2FGVI](https://github.com/MCG-NKU/E2FGVI) für die Architektur zur temporalen

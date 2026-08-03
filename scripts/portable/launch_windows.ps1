@@ -1,3 +1,4 @@
+# Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
 [CmdletBinding()]
 param()
 
@@ -94,7 +95,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host ""
-Write-Host "Starting Sora Watermark Cleaner..." -ForegroundColor Green
+Write-Host "Starting FrameMend Portable - Sora watermark remover..." -ForegroundColor Green
 Write-Host "Closing this window stops the local app."
 Write-Host "Persistent diagnostics: user_data\logs\runs" -ForegroundColor DarkGray
 & $python -u -X faulthandler $appEntry

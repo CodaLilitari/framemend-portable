@@ -1,3 +1,4 @@
+# Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
 version = 1
 revision = 3
 requires-python = ">=3.12, <3.14"
@@ -3032,7 +3033,7 @@ wheels = [
 ]
 
 [[package]]
-name = "sorawatermarkcleaner"
+name = "framemend-portable"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

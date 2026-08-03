@@ -1,13 +1,28 @@
-# SoraWatermarkCleaner — Windows 便携 CUDA + 流式批处理分支
+# FrameMend Portable
+
+**面向 Windows 的 Sora 水印移除工具——独立便携分支，针对 NVIDIA GeForce RTX
+GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
+
+> **候选版本状态：** v0.1.0-rc.8 已完成验证，但尚未发布。RTX 5070 Ti 有界
+> 处理与中断恢复验证已于 2026-08-03 通过；精确压缩包、SHA-256 文件及全新解压
+> 发布测试仍待完成。在经过验证的 rc.8 文件发布前，rc.7 仍是最新公开版本。
+>
+> **修改声明：** 本 README 由 FrameMend Portable 分支基于
+> [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
+> 修改；详细变更请参阅 [CHANGELOG.md](CHANGELOG.md)。
 
 [English](README.md) | [Русский](README-ru.md) |
 [Українська](README-uk.md) | [Deutsch](README-de.md) |
 [Chahta Anumpa](README-cho.md) | **中文**
 
-> 原项目 [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
-> 由 **linkedlist771** 创建。本分支的 Windows 便携运行时、RTX 50 系 CUDA
-> 优化、流式批处理队列、四种修复引擎、场景/轨迹边界保护、可选 NVIDIA VFX
-> 后处理、NVENC 与恢复机制由 **Lilitari** 设计并实现。
+> **独立分支声明：** FrameMend Portable 是
+> [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
+> 的独立分支。原项目由 **linkedlist771** 创建，并采用 Apache-2.0 许可证。
+> 本项目与 linkedlist771、OpenAI 或 NVIDIA 均无隶属关系，也未获得其认可或背书。
+>
+> 本分支的 Windows 便携运行时、RTX 50 系 CUDA 优化、流式批处理队列、四种
+> 修复引擎、扩展的场景/轨迹安全时序清理、可选 NVIDIA VFX 同分辨率清理与
+> 放大、NVENC 和中断批次恢复机制由 **Lilitari** 设计并实现。
 
 本项目使用 YOLO 检测移动的 Sora 水印，再对检测区域进行视频修复。请只处理你
 拥有或获准修改的视频。
@@ -18,18 +33,18 @@
 - Python、CUDA 13.2 PyTorch、FFmpeg、模型、缓存和输出都保存在解压目录中
 - 原生支持 RTX 50 系显卡的 `sm_120`
 - 支持点击浏览多选、重复追加选择和拖放多个视频
-- 默认开启 **移除水印** 开关：开启时逐个输出 `*_clean`；关闭时跳过检测和
-  清理，直接把所选源视频作为 NVIDIA 批量放大任务
+- 水印移除、NVIDIA 同分辨率降噪/去模糊和 NVIDIA 放大均为独立选项；只有所有
+  处理步骤都关闭时才会拒绝批次
 - 网页界面可选择英语、俄语、乌克兰语、德语和现代乔克托语，默认英语
 - 四种引擎：快速 LaMa、E2FGVI-HQ、可选 ProPainter 和实验性 DiffuEraser
-- NVIDIA Video Super Resolution 可在清理后运行，也可直接处理未改动的源视频；
-  分别生成独立的 `*_clean_upscaled` 或 `*_upscaled` 文件。首次使用时须接受
-  条款，并下载、校验运行环境
+- 可选 NVIDIA VFX 同分辨率降噪或去模糊，之后可继续执行 Video Super
+  Resolution，并只进行一次最终编码；启用水印移除时始终保留原生 `*_clean`
 - 在硬切镜头和水印轨迹跳变处拆分时序窗口，避免一个推理片段混入不同镜头或角落
 - 可选均衡、高质量 H.264 和 FFV1/MKV 无损母版；NVENC 不可用时回退到 x264
 - 未检测到水印时直接复制源文件，不重新编码；兼容音频也会逐比特复制
 - Python、pip、FFmpeg 及三个模型文件均执行 SHA-256 校验和原子安装
 - 音频合并失败时保留已成功清理的视频
+- 原子写入 `batch_state.json`，并提供手动、本地化的中断批次恢复面板
 - 默认只监听本机 `127.0.0.1`
 
 ## CUDA 要求
@@ -40,7 +55,7 @@
 | **E2FGVI-HQ（时序质量）** | **必须使用支持 CUDA 的 NVIDIA GPU 和驱动** | 已建立的时序方案；模型按需下载 |
 | **ProPainter（高质量）** | **必须使用 NVIDIA CUDA** | 可选非商业模型包约 0.19 GiB |
 | **DiffuEraser（实验性）** | **必须使用 NVIDIA CUDA** | 在 ProPainter 之外再增加约 8.86 GiB；极慢，尚未在本机验证 CUDA 输出 |
-| **NVIDIA Video Super Resolution（可选后处理）** | **必须使用 NVIDIA CUDA** | NVIDIA VFX 0.1.0.1；接受 NVIDIA 条款后首次下载约 468 MiB |
+| **NVIDIA 降噪/去模糊与 Video Super Resolution（可选）** | **必须使用 NVIDIA CUDA** | NVIDIA VFX 0.1.0.1；接受 NVIDIA 条款后首次下载约 468 MiB |
 | **高质量输出** | 建议支持 NVENC 的 NVIDIA GPU/驱动 | P7/CQ16；不可用时自动使用 x264 |
 | **无损母版** | 内置 CPU FFV1 编码器 | MKV 文件非常大，适合归档或后期编辑 |
 
@@ -54,11 +69,17 @@
 要求：64 位 Windows 10 22H2 或 Windows 11、首次启动可联网、可写入的解压目录。
 E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 
-1. [下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip)。
+1. [下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip)。
 2. 完整解压到普通文件夹。
 3. 双击 **`run.bat`**。
 4. 首次启动时保持窗口打开，等待私有运行时准备完成。
 5. 浏览器打开后，可在同一个队列中选择单个视频或一批视频。
+
+为了让 Windows 路径尽量短且可预测，请把 ZIP 完整解压到本地磁盘根目录下的短路径，
+例如 `C:\FrameMend-Portable\` 或 `D:\FrameMend-Portable\`。不要直接在 ZIP
+内部运行程序。首次测试时请避免层级很深的 Downloads/桌面目录、云同步目录和网络
+驱动器。程序还会使用短且不会冲突的暂存名称，因此无需启用 Windows
+全局长路径策略。
 
 小型启动 ZIP 有意不包含数 GiB 的运行时和模型。首次运行会下载并校验 CPython
 嵌入式运行时、哈希锁定的 **PyTorch 2.12.1+cu132** wheel 和固定版本 FFmpeg。
@@ -149,71 +170,74 @@ DiffuEraser 在 ProPainter 先验结果上进行扩散细化。它自身再增�
 **验证状态：**清单、可续传下载、依赖隔离、片段边界与卸载接线有自动化测试；
 本机尚未实际验证 DiffuEraser 的 CUDA 输出渲染，因此该模式仍是实验性功能。
 
-## 可选 NVIDIA Video Super Resolution 后处理
+## 可选 NVIDIA 清理与放大（rc.8 已验证候选版）
 
-这是放大器，并不是水印移除引擎。它既可在清理后运行，也可在关闭默认开启的
-**移除水印** 开关后直接处理所选源视频。它直接在本便携 PyTorch/Gradio 应用
-中运行，**不需要 ComfyUI**。两种模式都需要 64 位 Windows、内置 CPython
-3.12、NVIDIA CUDA GPU 与兼容的当前驱动。
+rc.8 候选版将 NVIDIA 处理拆分为独立控件。所有步骤均直接在便携
+PyTorch/Gradio 应用中运行，**不需要 ComfyUI**。每个 NVIDIA 步骤都需要
+64 位 Windows、内置 CPython 3.12、支持 CUDA 的 NVIDIA GeForce RTX GPU 与
+兼容的当前 NVIDIA 驱动。Studio 和 Game Ready 均可能正常工作；长时间创作
+任务更保守地建议使用 Studio 驱动。
 
-| 移除水印 | NVIDIA Video Super Resolution | 生成文件 |
-| --- | --- | --- |
-| 开启（默认） | 关闭 | `*_clean` |
-| 开启（默认） | 开启 | `*_clean` 和 `*_clean_upscaled` |
-| 关闭 | 自动开启 | 仅从未改动源视频生成 `*_upscaled` |
+- **清理：** 默认关闭；可选保持分辨率不变的降噪或去模糊。
+- **强度：** 默认低；另有中、高、超高。
+- **放大：** 默认关闭。
+- **目标：** 默认 UHD；另有保持宽高比的 FHD、QHD、UHD 与
+  1.5x/2x/3x/4x。
+- **放大模型：** 默认 **Standard High**；另有 Standard Ultra、
+  Clean-source High 与 Clean-source Ultra。
+- **编码器：** 默认自动。输出两边均不超过 4096 像素时选择 H.264；任一边
+  超过 4096 时选择 HEVC。显式 H.264 超过 4096 或任一边超过 8192 会被拒绝。
 
-关闭水印移除时，检测器和清理模型完全不会运行，也不会生成中间 `*_clean`
-副本。所有原始视频始终保持不变。NVIDIA 的输入资格检查和首次许可证接受仍然
-适用。
-
-首次下载前必须接受
+选择清理或放大后会显示 NVIDIA 条款接受控件。首次下载前必须明确接受
 [NVIDIA Software License Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)、
 [AI Product Terms](https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/)
 和 [Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/)。
 之后应用只把官方 [`nvidia-vfx` 0.1.0.1](https://pypi.org/project/nvidia-vfx/)
-下载到 `user_data`。
+下载并校验到 `user_data`；便携 ZIP 不分发 NVIDIA wheel、DLL 或模型。
 
-可选择保持宽高比的 FHD、QHD 或 UHD，或 1.5x、2x、3x、4x。默认 UHD；4x 是
-NVIDIA VFX 上限。Clean High 适合干净视频并作为默认值，Clean Ultra 偏重细节，
-Compressed 为明显压缩的源视频启用伪影抑制。
+| 处理方式 | 输出 |
+| --- | --- |
+| 仅移除水印 | `*_clean` |
+| 直接清理 | `*_denoised` / `*_deblurred` |
+| 直接放大 | `*_upscaled` |
+| 直接清理 + 放大 | `*_denoised_upscaled` / `*_deblurred_upscaled` |
+| 水印 + 清理 | `*_clean_denoised` / `*_clean_deblurred` |
+| 水印 + 放大 | `*_clean_upscaled` |
+| 三个步骤全部启用 | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
 
-开启水印移除时，批处理明确分为两个 GPU 阶段：
+启用水印移除时，先逐个处理全部视频并立即发布原生 `*_clean` 母版，然后完全
+卸载检测器和修复模型，再启动一个隔离的 NVIDIA 工作进程。每帧严格按以下顺序：
 
-1. 先逐个清理所有视频，每个 `*_clean` 母版完成后立即显示。
-2. 完全卸载检测器与清理模型，再启动一个隔离的 NVIDIA VFX 子进程。Video Super Resolution 只
-   加载一次，依次处理全部成功结果，并逐个显示独立的
-   `*_clean_upscaled.mp4`；任何 MKV 清理母版改为生成
-   `*_clean_upscaled.mkv`。
-3. 子进程退出时会释放其 CUDA 上下文；下一批任务会按需重新加载清理模型。
+```text
+解码 → 可选同分辨率清理 → 可选放大 → 一次下载/最终编码
+```
 
-关闭水印移除时会完全跳过检测器和清理器。应用先释放上一次任务可能缓存的
-模型，再把原始输入交给隔离的 NVIDIA 工作进程，并且只发布
-`*_upscaled.mp4`；如果输入是 MKV，则发布 `*_upscaled.mkv`。
+因此清理后继续放大时不会保存清理中间文件。启用水印移除时始终保留原生
+`*_clean`。关闭移除时，工作进程直接接收未改动的源视频。只有水印移除、NVIDIA
+清理和放大全部关闭时才拒绝任务。
 
-单个项目处理时间较长时，页面会定期显示已用时间；即使上游模型暂时没有新的
-帧级进度事件，任务也不会看起来像卡死。
+通过预检后会使用匹配的 H.264 或 HEVC NVENC；HEVC MP4 带 `hvc1` 标签。
+NVENC 预检失败时，控制台和日志会明确报告 x264 或 x265 回退。NVIDIA 衍生视频
+即使封装为 MKV 也仍是**有损**的；在容器允许时保留兼容音频、元数据、章节和
+附加流。
 
-无论是原生清理母版还是原始源文件都不会被覆盖。即使放大被跳过、取消或失败，
-它们仍会保留。在输出容器允许的范围内，衍生文件会尽力从输入文件重封装兼容的
-音频、字幕/数据流、章节和容器元数据；不兼容的流可能会在给出警告后省略。
+Video Super Resolution 可能生成合理但非原始的细节，无法找回源视频中不存在的
+信息。API 逐帧调用，本集成不宣称时序感知。请保留原视频以及启用移除时的原生
+`*_clean`，并检查人脸、文字、细线、快速运动、过度平滑和振铃。
 
-Video Super Resolution 会重建看似合理的细节，但无法找回源视频中从未存在的信息，因此部分纹理
-是模型推测出来的。衍生文件也会进行高质量但**有损的 H.264** 视频编码。这同样
-适用于 `*_clean_upscaled.mkv` 和 `*_upscaled.mkv`：MKV 只是容器，并**不**
-代表放大衍生视频无损。请始终保留原始源视频；开启移除时还应保留 `*_clean`
-（存储允许时最好使用无损母版）作为归档和编辑源。交付前请检查人脸、文字、
-细线和快速运动。放大可改善观感，但不会提高水印移除本身的准确度。
+当前首先支持恒定帧率、无旋转、方形像素的 8 位 SDR；HDR/10 位、VFR、带旋转及
+非方形像素源会被跳过，而不是被静默改变。
 
-该 API 逐帧处理，因此本集成不宣称时序感知。当前首先支持恒定帧率、无旋转、
-方形像素的 8 位 SDR；HDR/10 位、VFR、带旋转及非方形像素源会被跳过，而不是
-被静默转换或拉伸。对可处理的文件会明确指定色彩范围和转换矩阵。
+清理加放大链路已于 2026-08-03 通过 rc.8 有界硬件验证。RTX 5070 Ti 连续三次
+运行均无 OOM 或驱动重置；双效果加载后，驱动报告仍有 14.62 GiB 可用显存。
+Denoise Low 会明显柔化高频棋盘测试纹理，因此清理仍默认关闭，建议逐一检查输出。
 
 ## 输出质量
 
 网页界面默认使用高质量模式：在 CUDA 系统上采用 NVENC P7、CQ16 和全分辨率
 多遍分析，不设置由源码率推导的上限。清理母版编码本身不会缩放或放大画面；
-可选 NVIDIA VFX 衍生文件是独立的后处理。高质量模式仍是有损 H.264。均衡模式保留
-体积更小、速度更快的 P6/CQ18。
+可选 NVIDIA VFX 处理使用一次独立的最终 H.264/HEVC 编码。水印移除的高质量
+模式仍是有损 H.264。均衡模式保留体积更小、速度更快的 P6/CQ18。
 
 无损母版使用 FFV1 level 3 和 MKV 保存清理后的 BGR 帧，不再引入一次有损视频
 编码，但文件会非常大，建议使用 VLC、mpv、FFmpeg 或支持 FFV1 的编辑器。
@@ -225,29 +249,47 @@ MKV 时则无损重封装。已编辑视频会优先复制原音频，仅在容�
 
 点击 **Browse and add videos** 打开 Windows 多文件选择器；按住 Ctrl 或
 Shift 可选择多个文件，也可以再次点击来追加文件，或把多个 MP4、MOV、AVI、
-MKV 文件拖入列表。保留 **移除水印** 开启即可清理；关闭它则运行仅 NVIDIA
-放大的队列。然后只需点击一次 **处理所选视频**。
+MKV 文件拖入列表。保留 **移除水印** 开启即可清理；关闭后可直接执行 NVIDIA
+清理、放大或两者。然后只需点击一次 **处理所选视频**。
+
+网页界面会显示永久输出目录。便携版批次保存在：
+
+```text
+<便携版目录>\user_data\gradio_outputs\
+    cleaned_YYYYMMDD_HHMMSS_xxxxxx\
+```
+
+源码运行的网页界面默认使用
+`<仓库>\gradio_outputs\cleaned_YYYYMMDD_HHMMSS_xxxxxx\`；设置
+`SORAWM_DATA_DIR` 时使用其下方同一路径。Python API 调用者自行传入
+`output_path`；当前 Python 示例不是完整的最终用户命令行工具。
 
 开启水印移除时，视频会逐个运行以保持显存稳定；检测器和所选清理模型只在清理
-阶段保持加载。仅放大模式不会加载这两者：原始输入会交给隔离的 NVIDIA 工作
-进程，该进程为整批任务加载一次 VSR，并在完成后退出。每个视频完成后会立即出现
+阶段保持加载。直接 NVIDIA 模式不会加载这两者：原始输入会交给隔离的 NVIDIA
+工作进程，该进程为整批任务加载一次所选效果，并在完成后退出。每个视频完成后会立即出现
 在结果列表中，并保存在界面显示的输出文件夹里。普通清理输出保留源容器扩展名，
 例如 `name_clean.mp4` 或 `name_clean.mov`；无损母版使用 `name_clean.mkv`。
 重名时自动添加数字。网页界面不再为处理结果创建总 ZIP。
 
-同时开启移除和 NVIDIA Video Super Resolution 时，程序会先生成普通清理
-结果，再卸载移除模型，并对全部成功文件执行一次放大阶段。放大文件会逐个显示为
-`name_clean_upscaled.mp4`；`name_clean.mkv` 则生成包含有损 H.264 视频的
-`name_clean_upscaled.mkv`。
+同时开启移除和任一 NVIDIA 步骤时，程序先生成原生清理结果，再卸载移除模型，
+并对全部成功文件执行一次 NVIDIA 阶段。准确后缀见上表。清理后继续放大时只编码
+最终衍生文件。
 
-关闭移除时，NVIDIA Video Super Resolution 会自动开启，并直接接收原始输入。
-只生成 `name_upscaled.mp4`；如果源文件是 MKV，则生成 `name_upscaled.mkv`。
-不会创建中间 `name_clean.*`，每个原始文件都保持不变。
+关闭移除时，所选 NVIDIA 步骤直接接收原始输入。不会创建中间
+`name_clean.*`，每个原始文件都保持不变。
 
 点击随界面语言本地化的 **Stop current batch** 可直接发出取消信号，无需排在 GPU
-队列后面。NVIDIA 放大期间，监督器约每 0.25 秒检查一次信号并终止整个工作进程树；
-已经完成的输出和所有原始输入都会保留。如果当时正在运行清理器或经过校验的
-下载，则会在下一个安全点协作停止。
+队列后面。NVIDIA 处理期间，监督器会安全终止工作进程树；已经完成的输出、原生
+母版和所有原始输入都会保留。清理器或经过校验的下载会在下一个安全点协作停止。
+
+### 恢复中断批次
+
+网页界面会在初始化以及每个已验证文件或阶段后原子写入
+`batch_state.json`。其中记录准确设置、源文件指纹、预期输出、验证结果、失败、
+取消和待处理工作。下次启动时，只有发现可恢复清单才显示 **恢复中断批次**。
+
+恢复始终需要手动选择：**继续** 会还原准确设置、重新验证现有输出，只重试待处理
+或中断工作；**忽略** 只把批次标记为已放弃，不会删除源文件、输出、日志或清单。
 
 ## 网页界面语言
 
@@ -289,7 +331,10 @@ cleaner.run(Path("input.mp4"), Path("cleaned.mp4"))
 
 ## 许可证
 
-主项目源码仍为 Apache-2.0。运行时组件保留各自许可证，包括 E2FGVI-HQ 与
+FrameMend Portable 仍是 linkedlist771 的 SoraWatermarkCleaner 的 Apache-2.0
+分支，并保留根目录 [LICENSE](LICENSE)。本项目独立于 linkedlist771、OpenAI 和
+NVIDIA，也未获得其认可或背书。
+运行时组件保留各自许可证，包括 E2FGVI-HQ 与
 ProPainter 的非商业条款、Stable Diffusion 组件的 OpenRAIL 条款、
 单独许可的专有 NVIDIA VFX 包、Ultralytics 的 AGPL-3.0 以及 GPL FFmpeg
 构建。重新分发或商业使用前请阅读
@@ -313,7 +358,7 @@ ProPainter 的非商业条款、Stable Diffusion 组件的 OpenRAIL 条款、
 - **linkedlist771**：原始项目与检测器
 - **Lilitari**：Windows 便携运行时、RTX 50 系 CUDA 优化、流式批处理、
   五种可选网页界面语言、四引擎集成、场景/轨迹边界保护、按需校验模型包、
-  NVENC、两阶段 NVIDIA VFX 后处理与可靠性改进
+  顺序 NVIDIA VFX 清理/放大、中断批次恢复、NVENC 与可靠性改进
 - [IOPaint](https://github.com/Sanster/IOPaint)：LaMa 集成基础
 - [E2FGVI](https://github.com/MCG-NKU/E2FGVI)：时序视频修复架构
 - [NVIDIA Video Effects](https://docs.nvidia.com/maxine/vfx/latest/Filters/VideoSuperResolution.html)：

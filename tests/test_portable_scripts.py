@@ -1,3 +1,4 @@
+import hashlib
 import re
 import tempfile
 import unittest
@@ -6,8 +7,48 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from scripts.portable.create_archive import main as create_archive_main
 
+E2FGVI_LICENSE_SHA256 = (
+    "14a453bf4b3d9c39719c93a36e8f341e281b30660e0982cfaf4768915a0e8358"
+)
+
 
 class PortableScriptTests(unittest.TestCase):
+    def test_framemend_branding_preserves_compatibility_identifiers(self):
+        repository_root = Path(__file__).resolve().parent.parent
+        builder = (
+            repository_root
+            / "scripts"
+            / "portable"
+            / "build_windows_portable.ps1"
+        ).read_text(encoding="utf-8")
+        launcher = (
+            repository_root
+            / "scripts"
+            / "portable"
+            / "launch_windows.ps1"
+        ).read_text(encoding="utf-8")
+        project = (repository_root / "pyproject.toml").read_text(
+            encoding="utf-8"
+        )
+        model_downloads = (
+            repository_root / "sorawm" / "utils" / "download_utils.py"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn(
+            '$stageName = "FrameMend-Portable-Windows-CUDA"',
+            builder,
+        )
+        self.assertIn(
+            "Starting FrameMend Portable - Sora watermark remover",
+            launcher,
+        )
+        self.assertIn('name = "framemend-portable"', project)
+        self.assertIn("SORAWM_DATA_DIR", launcher)
+        self.assertIn(
+            "linkedlist771/SoraWatermarkCleaner",
+            model_downloads,
+        )
+
     def test_launcher_is_location_safe_and_private(self):
         repository_root = Path(__file__).resolve().parent.parent
         batch_launcher = (repository_root / "run.bat").read_text(encoding="utf-8")
@@ -46,8 +87,34 @@ class PortableScriptTests(unittest.TestCase):
 
         self.assertIn('"CHANGELOG.md"', builder)
         self.assertIn('"one-click-portable.md"', builder)
+        for documentation_file in (
+            "docs\\windows-quick-start.md",
+            "docs\\developer-guide.md",
+        ):
+            self.assertIn(f'"{documentation_file}"', builder)
+        self.assertIn(
+            '$screenshotSource = Join-Path $sourceRoot "docs\\images\\rc8"',
+            builder,
+        )
+        self.assertIn(
+            "Test-Path -LiteralPath $screenshotSource -PathType Container",
+            builder,
+        )
+        self.assertNotIn('"docs\\release-documentation-checklist.md"', builder)
+        self.assertIn('"LICENSE"', builder)
+        self.assertIn('"THIRD_PARTY_NOTICES.md"', builder)
         self.assertIn('$licenseSource = Join-Path $sourceRoot "licenses"', builder)
         self.assertIn('"licenses\\Apache-2.0.txt"', builder)
+        e2fgvi_license = (
+            repository_root / "licenses" / "E2FGVI-CC-BY-NC-4.0.md"
+        )
+        self.assertTrue(e2fgvi_license.is_file())
+        self.assertEqual(
+            hashlib.sha256(
+                e2fgvi_license.read_bytes().replace(b"\r\n", b"\n")
+            ).hexdigest(),
+            E2FGVI_LICENSE_SHA256,
+        )
         self.assertIn("Safeguarded existing portable user_data", builder)
         self.assertIn("Restored existing portable user_data", builder)
         self.assertIn("includes_models = $includesModels", builder)
@@ -114,6 +181,47 @@ class PortableScriptTests(unittest.TestCase):
                         "Portable App/scripts/check.txt",
                     ],
                 )
+
+    def test_zip_package_carries_the_complete_e2fgvi_license(self):
+        repository_root = Path(__file__).resolve().parent.parent
+        source_license = (
+            repository_root / "licenses" / "E2FGVI-CC-BY-NC-4.0.md"
+        )
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            stage = temp_path / "FrameMend-Portable-Windows-CUDA"
+            staged_licenses = stage / "licenses"
+            staged_licenses.mkdir(parents=True)
+            staged_license = staged_licenses / source_license.name
+            staged_license.write_bytes(source_license.read_bytes())
+            archive = temp_path / "framemend-portable.zip"
+
+            import sys
+            from unittest.mock import patch
+
+            with patch.object(
+                sys,
+                "argv",
+                ["create_archive.py", str(stage), str(archive)],
+            ):
+                self.assertEqual(create_archive_main(), 0)
+
+            archive_path = (
+                "FrameMend-Portable-Windows-CUDA/licenses/"
+                "E2FGVI-CC-BY-NC-4.0.md"
+            )
+            with ZipFile(archive) as zip_file:
+                self.assertIn(archive_path, zip_file.namelist())
+                license_bytes = zip_file.read(archive_path).replace(
+                    b"\r\n",
+                    b"\n",
+                )
+
+            self.assertEqual(
+                hashlib.sha256(license_bytes).hexdigest(),
+                E2FGVI_LICENSE_SHA256,
+            )
 
     def test_native_binaries_are_compressed(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -189,7 +297,13 @@ class PortableScriptTests(unittest.TestCase):
             'foreach ($applicationTree in @(',
             builder,
         )
-        for application_tree in ("licenses", "resources", "scripts", "sorawm"):
+        for application_tree in (
+            "docs",
+            "licenses",
+            "resources",
+            "scripts",
+            "sorawm",
+        ):
             with self.subTest(application_tree=application_tree):
                 self.assertRegex(
                     builder,
@@ -201,6 +315,42 @@ class PortableScriptTests(unittest.TestCase):
         )
         self.assertIn("build_schema = 4", builder)
         self.assertIn("nvidia_vfx_included = $false", builder)
+
+    def test_visual_documentation_scaffold_reserves_every_rc8_figure(self):
+        repository_root = Path(__file__).resolve().parent.parent
+        quick_start = (
+            repository_root / "docs" / "windows-quick-start.md"
+        ).read_text(encoding="utf-8")
+        developer_guide = (
+            repository_root / "docs" / "developer-guide.md"
+        ).read_text(encoding="utf-8")
+        readme = (repository_root / "README.md").read_text(encoding="utf-8")
+
+        expected_figures = (
+            "01-download-extract-launch.png",
+            "02-first-launch-local-ui.png",
+            "03-batch-selection-controls.png",
+            "04-nvidia-controls-first-use.png",
+            "05-running-stop-stream.png",
+            "06-output-folder-naming.png",
+            "07-recovery-panel.png",
+        )
+        for figure in expected_figures:
+            with self.subTest(figure=figure):
+                self.assertIn(f"images/rc8/{figure}", quick_start)
+
+        self.assertIn("no placeholder or synthetic screenshots", quick_start)
+        self.assertIn("does **not** provide a supported end-user", quick_start)
+        self.assertIn("End-user video CLI", developer_guide)
+        self.assertIn("**Not currently provided**", developer_guide)
+        self.assertIn(
+            "[Visual Windows quick start](docs/windows-quick-start.md)",
+            readme,
+        )
+        self.assertIn(
+            "[Source Gradio and Python API](docs/developer-guide.md)",
+            readme,
+        )
 
     def test_seed_only_dependencies_are_absent_from_portable_runtime(self):
         repository_root = Path(__file__).resolve().parent.parent

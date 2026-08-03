@@ -1,3 +1,4 @@
+# Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
 [CmdletBinding()]
 param(
     [Parameter()]
@@ -51,7 +52,7 @@ if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
 }
 $outputRoot = [IO.Path]::GetFullPath($OutputDirectory).TrimEnd("\")
 $outputPrefix = $outputRoot + "\"
-$stageName = "SoraWatermarkCleaner-Windows-CUDA"
+$stageName = "FrameMend-Portable-Windows-CUDA"
 $stageRoot = [IO.Path]::GetFullPath((Join-Path $outputRoot $stageName))
 $stagePrefix = $stageRoot + "\"
 $gitCommit = ""
@@ -105,6 +106,7 @@ try {
         # and model payloads. Recreate every application-owned source tree so
         # files deleted since the prior build cannot survive into the archive.
         foreach ($applicationTree in @(
+            "docs",
             "licenses",
             "resources",
             "scripts",
@@ -140,6 +142,32 @@ try {
         Copy-Item `
             -LiteralPath (Join-Path $sourceRoot $relativePath) `
             -Destination (Join-Path $stageRoot $relativePath) `
+            -Force
+    }
+    $documentationFiles = @(
+        "docs\windows-quick-start.md",
+        "docs\developer-guide.md"
+    )
+    $documentationTarget = Join-Path $stageRoot "docs"
+    New-Item -ItemType Directory -Path $documentationTarget -Force | Out-Null
+    foreach ($relativePath in $documentationFiles) {
+        Copy-Item `
+            -LiteralPath (Join-Path $sourceRoot $relativePath) `
+            -Destination (Join-Path $stageRoot $relativePath) `
+            -Force
+    }
+    $screenshotSource = Join-Path $sourceRoot "docs\images\rc8"
+    if (Test-Path -LiteralPath $screenshotSource -PathType Container) {
+        $screenshotTargetParent = Join-Path $stageRoot "docs\images"
+        New-Item `
+            -ItemType Directory `
+            -Path $screenshotTargetParent `
+            -Force |
+            Out-Null
+        Copy-Item `
+            -LiteralPath $screenshotSource `
+            -Destination $screenshotTargetParent `
+            -Recurse `
             -Force
     }
     $licenseSource = Join-Path $sourceRoot "licenses"

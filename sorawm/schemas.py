@@ -1,3 +1,4 @@
+# Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
 from enum import Enum
 
 
@@ -49,5 +50,31 @@ class NvidiaVSRQuality(str, Enum):
     """Curated NVIDIA VSR quality modes for selected video."""
 
     HIGH = "high"
+    ULTRA = "ultra"
     HIGH_BITRATE_HIGH = "high_bitrate_high"
     HIGH_BITRATE_ULTRA = "high_bitrate_ultra"
+
+
+class NvidiaCleanupMode(str, Enum):
+    """Optional same-resolution NVIDIA cleanup applied before upscaling."""
+
+    OFF = "off"
+    DENOISE = "denoise"
+    DEBLUR = "deblur"
+
+
+class NvidiaCleanupStrength(str, Enum):
+    """NVIDIA denoise/deblur strength."""
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    ULTRA = "ultra"
+
+
+class NvidiaCodec(str, Enum):
+    """Video codec selection for NVIDIA-generated derivatives."""
+
+    AUTO = "auto"
+    H264 = "h264"
+    HEVC = "hevc"

@@ -1,4 +1,5 @@
-"""Validate a SoraWatermarkCleaner private Windows runtime."""
+# Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
+"""Validate a FrameMend Portable private Windows runtime."""
 
 from __future__ import annotations
 

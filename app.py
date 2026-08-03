@@ -1,3 +1,4 @@
+# Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
 import shutil
 import tempfile
 from pathlib import Path
@@ -9,11 +10,16 @@ from sorawm.core import SoraWM
 
 def main():
     st.set_page_config(
-        page_title="Sora Watermark Cleaner", page_icon="🎬", layout="centered"
+        page_title="FrameMend Portable — Sora Watermark Remover",
+        page_icon="🎬",
+        layout="centered",
     )
 
-    st.title("🎬 Sora Watermark Cleaner")
-    st.markdown("Remove watermarks from Sora-generated videos with ease")
+    st.title("🎬 FrameMend Portable")
+    st.markdown(
+        "Independent Sora watermark remover for Windows, optimized for "
+        "NVIDIA GeForce RTX GPUs and CUDA."
+    )
 
     # Initialize SoraWM
     if "sora_wm" not in st.session_state:
@@ -95,7 +101,10 @@ def main():
         """
         <div style='text-align: center'>
             <p>Built with ❤️ using Streamlit and AI</p>
-            <p><a href='https://github.com/linkedlist771/SoraWatermarkCleaner'>GitHub Repository</a></p>
+            <p>Original <a href='https://github.com/linkedlist771/SoraWatermarkCleaner'>SoraWatermarkCleaner</a> by linkedlist771</p>
+            <p>Expanded temporal cleanup and portable GPU enhancements by Lilitari</p>
+            <p><a href='https://github.com/andreipemberton/framemend-portable'>FrameMend Portable on GitHub</a></p>
+            <p>Independent community fork; not affiliated with or endorsed by linkedlist771, OpenAI, or NVIDIA.</p>
         </div>
         """,
         unsafe_allow_html=True,

@@ -1,3 +1,4 @@
+# Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
 import gc
 import os
 import shutil
@@ -42,6 +43,38 @@ from sorawm.watermark_detector import SoraWaterMarkDetector
 init_ffmpeg()
 
 _FFMPEG_MUX_TIMEOUT_SECONDS = 300
+_CANCELABLE_COPY_CHUNK_BYTES = 8 * 1024 * 1024
+
+
+def _raise_if_cancelled(
+    cancel_event: threading.Event | None,
+    message: str = "Video processing was stopped",
+) -> None:
+    """Raise promptly at cooperative boundaries without touching final outputs."""
+    if cancel_event is not None and cancel_event.is_set():
+        raise RuntimeError(message)
+
+
+def _copy_file_cancelable(
+    source_path: Path,
+    destination_path: Path,
+    *,
+    cancel_event: threading.Event,
+) -> None:
+    """Copy one source file while retaining cancellation-safe staging semantics."""
+    with Path(source_path).open("rb") as source, Path(destination_path).open(
+        "wb"
+    ) as destination:
+        while True:
+            _raise_if_cancelled(cancel_event)
+            chunk = source.read(_CANCELABLE_COPY_CHUNK_BYTES)
+            if not chunk:
+                break
+            destination.write(chunk)
+        destination.flush()
+        os.fsync(destination.fileno())
+    _raise_if_cancelled(cancel_event)
+    shutil.copystat(source_path, destination_path)
 
 
 def _run_mux_command(
@@ -392,10 +425,13 @@ class SoraWM:
     def _preserve_unmodified_input(
         input_video_path: Path,
         output_video_path: Path,
+        *,
+        cancel_event: threading.Event | None = None,
     ) -> None:
         """Atomically preserve a video whose detector found no watermark."""
         input_video_path = Path(input_video_path)
         output_video_path = Path(output_video_path)
+        _raise_if_cancelled(cancel_event)
         if input_video_path.resolve() == output_video_path.resolve():
             logger.info("No watermark detected; the source path is already the output")
             return
@@ -409,7 +445,14 @@ class SoraWM:
         )
         try:
             if input_video_path.suffix.casefold() == output_video_path.suffix.casefold():
-                shutil.copy2(input_video_path, staging_path)
+                if cancel_event is None:
+                    shutil.copy2(input_video_path, staging_path)
+                else:
+                    _copy_file_cancelable(
+                        input_video_path,
+                        staging_path,
+                        cancel_event=cancel_event,
+                    )
             else:
                 command = [
                     get_ffmpeg_executable(),
@@ -429,11 +472,18 @@ class SoraWM:
                     "copy",
                     str(staging_path),
                 ]
-                result = subprocess.run(
-                    command,
-                    capture_output=True,
-                    check=False,
-                )
+                if cancel_event is None:
+                    result = subprocess.run(
+                        command,
+                        capture_output=True,
+                        check=False,
+                    )
+                else:
+                    result = _run_mux_command(
+                        command,
+                        timeout=_FFMPEG_MUX_TIMEOUT_SECONDS,
+                        cancel_event=cancel_event,
+                    )
                 if result.returncode != 0:
                     error = result.stderr.decode(errors="replace").strip()
                     raise RuntimeError(
@@ -441,6 +491,7 @@ class SoraWM:
                         f"losslessly remux the source: {error or 'unknown error'}"
                     )
 
+            _raise_if_cancelled(cancel_event)
             staging_path.replace(output_video_path)
         finally:
             with suppress(OSError):
@@ -458,9 +509,11 @@ class SoraWM:
         progress_callback: Callable[[int], None] | None = None,
         output_quality: OutputQuality | str | None = None,
         mask_coverage: MaskCoverage | str | None = None,
+        cancel_event: threading.Event | None = None,
     ):
         input_video_path = Path(input_video_path)
         output_video_path = Path(output_video_path)
+        _raise_if_cancelled(cancel_event)
         output_quality = _resolve_output_quality(output_quality)
         mask_coverage = _resolve_mask_coverage(mask_coverage)
         if (
@@ -497,6 +550,7 @@ class SoraWM:
             for frame_batch in _frame_batches(
                 input_video_loader, self.detector.batch_size
             ):
+                _raise_if_cancelled(cancel_event)
                 detection_batch = self.detector.detect_batch(frame_batch)
                 for frame, detection_result in zip(frame_batch, detection_batch):
                     idx = detected_frames
@@ -518,6 +572,7 @@ class SoraWM:
                 if progress_callback:
                     progress = 10 + int((detected_frames / max(total_frames, 1)) * 40)
                     progress_callback(min(progress, 50))
+                _raise_if_cancelled(cancel_event)
 
         if detected_frames != total_frames:
             logger.warning(
@@ -534,7 +589,11 @@ class SoraWM:
             self._bbox_has_area(frame_info["bbox"])
             for frame_info in frame_bboxes.values()
         ):
-            self._preserve_unmodified_input(input_video_path, output_video_path)
+            self._preserve_unmodified_input(
+                input_video_path,
+                output_video_path,
+                cancel_event=cancel_event,
+            )
             if progress_callback:
                 progress_callback(99)
             return
@@ -574,7 +633,11 @@ class SoraWM:
             logger.info(
                 "No validated watermark track remained after temporal safety"
             )
-            self._preserve_unmodified_input(input_video_path, output_video_path)
+            self._preserve_unmodified_input(
+                input_video_path,
+                output_video_path,
+                cancel_event=cancel_event,
+            )
             if progress_callback:
                 progress_callback(99)
             return
@@ -643,6 +706,7 @@ class SoraWM:
                     for frame_batch in _frame_batches(
                         input_video_loader, self.cleaner.batch_size
                     ):
+                        _raise_if_cancelled(cancel_event)
                         masks = [
                             self._mask_from_bbox(
                                 frame_bboxes[cleaned_frames + offset]["bbox"],
@@ -663,9 +727,11 @@ class SoraWM:
                                 (cleaned_frames / max(total_frames, 1)) * 45
                             )
                             progress_callback(min(progress, 95))
+                        _raise_if_cancelled(cancel_event)
                 else:
                     def frame_mask_pairs():
                         for frame_index, frame in enumerate(input_video_loader):
+                            _raise_if_cancelled(cancel_event)
                             yield frame, self._mask_from_bbox(
                                 frame_bboxes[frame_index]["bbox"],
                                 width,
@@ -677,6 +743,7 @@ class SoraWM:
                         frame_mask_pairs(),
                         segment_boundaries=segment_boundaries,
                     ):
+                        _raise_if_cancelled(cancel_event)
                         process_out.stdin.write(cleaned_frame.tobytes())
                         cleaned_frames += 1
                         progress_bar.update(1)
@@ -685,6 +752,7 @@ class SoraWM:
                                 (cleaned_frames / max(total_frames, 1)) * 45
                             )
                             progress_callback(min(progress, 95))
+                        _raise_if_cancelled(cancel_event)
 
                 if cleaned_frames != total_frames:
                     raise RuntimeError(
@@ -707,10 +775,17 @@ class SoraWM:
         if progress_callback:
             progress_callback(95)
 
-        self.merge_audio_track(input_video_path, temp_output_path, output_video_path)
+        _raise_if_cancelled(cancel_event)
+        self.merge_audio_track(
+            input_video_path,
+            temp_output_path,
+            output_video_path,
+            cancel_event=cancel_event,
+        )
 
         if progress_callback:
             progress_callback(99)
+        _raise_if_cancelled(cancel_event)
 
     @staticmethod
     def merge_audio_track(
@@ -787,6 +862,33 @@ class SoraWM:
                     "1",
                     "-map_metadata:s:v:0",
                     "1:s:v:0",
+                ]
+            )
+            mapped_metadata_streams = {"a": len(audio_streams)}
+            if include_ancillary:
+                mapped_metadata_streams.update(
+                    {
+                        stream_specifier: sum(
+                            stream.get("codec_type") == codec_type
+                            for stream in streams
+                        )
+                        for stream_specifier, codec_type in (
+                            ("s", "subtitle"),
+                            ("d", "data"),
+                            ("t", "attachment"),
+                        )
+                    }
+                )
+            for stream_specifier, stream_count in mapped_metadata_streams.items():
+                for stream_index in range(stream_count):
+                    command.extend(
+                        [
+                            f"-map_metadata:s:{stream_specifier}:{stream_index}",
+                            f"1:s:{stream_specifier}:{stream_index}",
+                        ]
+                    )
+            command.extend(
+                [
                     "-map_chapters",
                     "1",
                     "-c:v",

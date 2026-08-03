@@ -3,6 +3,7 @@ FFmpeg路径配置工具
 自动检测并配置本地ffmpeg可执行文件路径
 """
 
+# Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
 import os
 import subprocess
 import sys

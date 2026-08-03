@@ -1,5 +1,6 @@
 import os
 import subprocess
+import threading
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -15,6 +16,10 @@ os.environ.setdefault("YOLO_CONFIG_DIR", str(_YOLO_CONFIG_ROOT))
 
 from sorawm.core import AudioMergeError, SoraWM
 from sorawm.schemas import CleanerType, OutputQuality
+from sorawm.utils.ffmpeg_utils import (
+    get_ffmpeg_executable,
+    get_ffprobe_executable,
+)
 
 
 class _NoWatermarkDetector:
@@ -40,6 +45,32 @@ class _UnusedCleaner:
 
 
 class AudioRecoveryTests(unittest.TestCase):
+    def test_run_honors_a_preexisting_cancellation_before_video_open(self):
+        sora_wm = SoraWM.__new__(SoraWM)
+        cancel_event = threading.Event()
+        cancel_event.set()
+
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "input.mp4"
+            output_path = root / "input_clean.mp4"
+            input_path.write_bytes(b"source-video-bytes")
+
+            with (
+                patch(
+                    "sorawm.core.VideoLoader",
+                    side_effect=AssertionError("video must not be opened"),
+                ),
+                self.assertRaisesRegex(RuntimeError, "stopped|cancelled"),
+            ):
+                sora_wm.run(
+                    input_path,
+                    output_path,
+                    cancel_event=cancel_event,
+                )
+
+            self.assertFalse(output_path.exists())
+
     def test_fractional_bbox_is_rounded_outward_and_padded(self):
         mask = SoraWM._mask_from_bbox(
             (10.8, 11.2, 20.1, 21.1),
@@ -278,7 +309,211 @@ class AudioRecoveryTests(unittest.TestCase):
             )
             self.assertTrue(Path(commands[0][-1]).name.startswith(".swc-mux-"))
             self.assertIn("-map_metadata", commands[0])
+            self.assertEqual(
+                commands[0][commands[0].index("-map_metadata:s:a:0") + 1],
+                "1:s:a:0",
+            )
             self.assertIn("-map_chapters", commands[0])
+
+    def test_mapped_stream_metadata_is_preserved_per_stream(self):
+        sora_wm = SoraWM.__new__(SoraWM)
+        commands = []
+
+        def successful_mux(command, capture_output, check, timeout=None):
+            commands.append(command)
+            Path(command[-1]).write_bytes(b"muxed-with-stream-metadata")
+            return subprocess.CompletedProcess(command, 0, b"", b"")
+
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "input.mkv"
+            temp_output = root / "processed.mkv"
+            final_output = root / "processed_final.mkv"
+            input_path.write_bytes(b"source")
+            temp_output.write_bytes(b"processed-video")
+
+            with (
+                patch(
+                    "sorawm.core.ffmpeg.probe",
+                    return_value={
+                        "streams": [
+                            {"codec_type": "video"},
+                            {
+                                "codec_type": "audio",
+                                "channels": 2,
+                                "tags": {"language": "eng"},
+                            },
+                            {
+                                "codec_type": "audio",
+                                "channels": 2,
+                                "tags": {"language": "fra"},
+                            },
+                            {
+                                "codec_type": "subtitle",
+                                "tags": {"language": "deu"},
+                            },
+                            {
+                                "codec_type": "data",
+                                "tags": {"title": "timed metadata"},
+                            },
+                            {
+                                "codec_type": "attachment",
+                                "tags": {"filename": "font.ttf"},
+                            },
+                        ]
+                    },
+                ),
+                patch("sorawm.core.subprocess.run", side_effect=successful_mux),
+            ):
+                sora_wm.merge_audio_track(
+                    input_path,
+                    temp_output,
+                    final_output,
+                )
+
+        command = commands[0]
+        for stream_specifier in ("a:0", "a:1", "s:0", "d:0", "t:0"):
+            option = f"-map_metadata:s:{stream_specifier}"
+            with self.subTest(stream_specifier=stream_specifier):
+                self.assertEqual(
+                    command[command.index(option) + 1],
+                    f"1:s:{stream_specifier}",
+                )
+        self.assertEqual(command[command.index("-c:a") + 1], "copy")
+
+    def test_real_ffmpeg_remux_retains_audio_language_without_reencoding(self):
+        sora_wm = SoraWM.__new__(SoraWM)
+        ffmpeg_executable = get_ffmpeg_executable()
+        ffprobe_executable = get_ffprobe_executable()
+        for executable in (ffmpeg_executable, ffprobe_executable):
+            try:
+                subprocess.run(
+                    [executable, "-version"],
+                    capture_output=True,
+                    check=True,
+                    timeout=10,
+                )
+            except (OSError, subprocess.SubprocessError) as exc:
+                self.skipTest(f"FFmpeg integration tools are unavailable: {exc}")
+
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "source.mp4"
+            temp_output = root / "processed.mp4"
+            final_output = root / "processed_final.mp4"
+            source_command = [
+                ffmpeg_executable,
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=blue:s=64x64:r=24:d=0.5",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=frequency=440:sample_rate=48000:duration=0.5",
+                "-map",
+                "0:v:0",
+                "-map",
+                "1:a:0",
+                "-c:v",
+                "mpeg4",
+                "-pix_fmt",
+                "yuv420p",
+                "-c:a",
+                "aac",
+                "-metadata:s:a:0",
+                "language=eng",
+                str(input_path),
+            ]
+            processed_command = [
+                ffmpeg_executable,
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-y",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=red:s=64x64:r=24:d=0.5",
+                "-c:v",
+                "mpeg4",
+                "-pix_fmt",
+                "yuv420p",
+                "-an",
+                str(temp_output),
+            ]
+            for command in (source_command, processed_command):
+                subprocess.run(
+                    command,
+                    capture_output=True,
+                    check=True,
+                    timeout=30,
+                )
+
+            warning = sora_wm.merge_audio_track(
+                input_path,
+                temp_output,
+                final_output,
+            )
+
+            def probe_audio_value(entry: str) -> str:
+                result = subprocess.run(
+                    [
+                        ffprobe_executable,
+                        "-v",
+                        "error",
+                        "-select_streams",
+                        "a:0",
+                        "-show_entries",
+                        entry,
+                        "-of",
+                        "default=noprint_wrappers=1:nokey=1",
+                        str(final_output),
+                    ],
+                    capture_output=True,
+                    check=True,
+                    timeout=10,
+                    text=True,
+                )
+                return result.stdout.strip()
+
+            def audio_packet_hash(video_path: Path) -> str:
+                result = subprocess.run(
+                    [
+                        ffmpeg_executable,
+                        "-hide_banner",
+                        "-loglevel",
+                        "error",
+                        "-i",
+                        str(video_path),
+                        "-map",
+                        "0:a:0",
+                        "-c",
+                        "copy",
+                        "-f",
+                        "hash",
+                        "-hash",
+                        "md5",
+                        "-",
+                    ],
+                    capture_output=True,
+                    check=True,
+                    timeout=10,
+                    text=True,
+                )
+                return result.stdout.strip()
+
+            self.assertIsNone(warning)
+            self.assertEqual(probe_audio_value("stream=codec_name"), "aac")
+            self.assertEqual(probe_audio_value("stream_tags=language"), "eng")
+            self.assertEqual(
+                audio_packet_hash(final_output),
+                audio_packet_hash(input_path),
+            )
 
     def test_incompatible_audio_uses_high_quality_aac_fallback(self):
         sora_wm = SoraWM.__new__(SoraWM)
