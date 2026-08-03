@@ -3,12 +3,14 @@
 Complete this documentation pass after the feature set and Web UI layout are
 frozen, before promoting the Windows CUDA build from a prerelease.
 
-> **Current state:** RC.9 is a release target, not a completed release. The
-> planned tag is `windows-cuda-v0.1.0-rc.9`; the planned public files are
+> **Current state:** the bounded RTX 5070 Ti gate and fresh drive-root RC.9
+> documentation capture are complete. This is not a universal hardware,
+> quality, stability, or compatibility guarantee. The release tag is
+> `windows-cuda-v0.1.0-rc.9`; the public files are
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
-> `.zip.sha256`. Do not mark this checklist complete, describe RC.9 as RTX
-> validated, or add direct asset links until the exact clean tagged commit,
-> archive, tests, hardware gate, and GitHub assets are verified.
+> `.zip.sha256`. Do not mark the publication checklist complete until the
+> exact clean tagged commit, final archive, tests, attached checksum, GitHub
+> asset digest, and fork relationship are verified.
 >
 > **Technical compliance warning:** unresolved detector-weight and PCM-weight
 > entries remain. This checklist is not legal advice. Acknowledgment does not
@@ -108,8 +110,17 @@ folders, and network drives for the first test.
 
 ## Screenshot walkthrough
 
-Use current screenshots from a clean Windows test extraction and cover, in
-order:
+The current RC.9 screenshots were captured from a fresh drive-root portable
+extraction using short, locally generated, verified-benign clips. They are:
+
+1. `images/rc9/02-first-launch-local-ui.png`
+2. `images/rc9/03-batch-selection-controls.png`
+3. `images/rc9/04-nvidia-cleanup-chain.png`
+4. `images/rc9/05-nvidia-upscale-and-terms.png`
+5. `images/rc9/06-active-batch-controls.png`
+6. `images/rc9/07-completed-individual-outputs.png`
+
+The maintained walkthrough must cover, in order:
 
 1. The downloaded release assets and which ZIP a new user should choose.
 2. Extracting the complete ZIP to a short drive-root folder.
@@ -226,6 +237,11 @@ reference:
 
 ## Required validation before capturing screenshots
 
+The bounded RC.9 RTX 5070 Ti gate passed on the documented machine. The exact
+scope, measurements, visual limitations, and distribution warnings are in the
+[RC.9 validation report](validation/rc9-rtx-5070-ti.md). Passing this bounded
+gate must never be presented as a universal guarantee.
+
 - Start from the exact release-candidate starter ZIP, not the development
   checkout.
 - Test a fresh drive-root extraction as a standard Windows user.
@@ -269,9 +285,8 @@ reference:
 - Matching output-location and troubleshooting language in all maintained
   translations.
 - A final link and screenshot check against the published release assets.
-- Existing `images/rc8/` screenshots are historical references only. Capture
-  RC.9 screenshots after UI freeze from a fresh drive-root extraction using
-  short, verified-benign, user-owned clips.
+- The six current `images/rc9/` screenshots, with matching entries in
+  `ASSET_PROVENANCE.json`, retained unchanged after the UI freeze.
 - After all gates pass, verify that the exact RC.9 tag, ZIP, `.sha256`, commit,
   GitHub digest, and fork relationship match. Only then replace
   release-target wording with published-release wording and add direct asset

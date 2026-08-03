@@ -7,15 +7,16 @@ by linkedlist771. It is optimized for NVIDIA GeForce RTX GPUs with CUDA
 acceleration and expanded temporal cleanup. It is not affiliated with or
 endorsed by linkedlist771, OpenAI, or NVIDIA.
 
-> **RC.9 release target:** the planned tag is
-> `windows-cuda-v0.1.0-rc.9`, and the planned public files are
+> **RC.9 validation status:** the bounded RTX 5070 Ti release gate passed on
+> the documented test machine. This is not a universal hardware, quality,
+> stability, or compatibility guarantee. The release tag is
+> `windows-cuda-v0.1.0-rc.9`, and the public files are
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` plus its adjacent
-> `.zip.sha256`. RC.9 has not yet passed its release or RTX hardware gates.
-> The existing `images/rc8/` screenshots below were
-> captured from a fresh drive-root extraction of rc.8 and are clearly
-> historical layout references,
-> not evidence of RC.9 validation. Replace them only after the
-> RC.9 UI is frozen and a genuinely fresh drive-root test completes.
+> `.zip.sha256`. The screenshots below were captured after the RC.9 UI freeze
+> from a fresh drive-root portable extraction using short, locally generated,
+> verified-benign clips. See the
+> [bounded validation report](validation/rc9-rtx-5070-ti.md) for the tested
+> scope and limitations.
 >
 > **Technical license warning:** detector-weight and PCM-weight rights remain
 > unresolved. Ultralytics is temporarily distributed under AGPL-3.0 with its
@@ -37,12 +38,12 @@ the [source, Python, and Web guide](developer-guide.md).
 
 ## 1. Download and fully extract
 
-After RC.9 is actually published, download
+Download
 `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
 `.zip.sha256` from the
 [FrameMend Portable releases page](https://github.com/andreipemberton/framemend-portable/releases).
-Until then, the name is a release target, not a live download. Do not use
-GitHub's automatically generated **Source code** archives as the portable app.
+Use the adjacent SHA-256 file to verify the download. Do not use GitHub's
+automatically generated **Source code** archives as the portable app.
 
 Fully extract the ZIP beneath a short local drive-root path, for example:
 
@@ -74,10 +75,11 @@ installed system-wide.
 When preparation finishes, the local Web UI opens on `127.0.0.1`. A later
 launch reuses the prepared private runtime.
 
-![Historical rc.8 FrameMend Portable local Web UI](images/rc8/02-first-launch-local-ui.png)
+![FrameMend RC.9 local Web UI after first-launch preparation](images/rc9/02-first-launch-local-ui.png)
 
-*Historical Figure 1 (rc.8) — This layout reference shows the local UI at
-`127.0.0.1`; it is not an RC.9 validation screenshot.*
+*Figure 1 — The prepared RC.9 portable app serves its Web UI locally at
+`127.0.0.1`. A later launch reuses the private runtime in the extracted
+folder.*
 
 ## 3. Select the work and settings
 
@@ -94,7 +96,7 @@ videos** to open the Windows multi-file picker:
 
 The originals are never overwritten.
 
-![Three benign test videos selected in the FrameMend batch list](images/rc8/03-batch-selection-controls.png)
+![Three benign test videos selected in the FrameMend RC.9 batch list](images/rc9/03-batch-selection-controls.png)
 
 *Figure 2 — `Browse and add videos` accepts multiple files in one selection and
 can be used again to append more. This documentation run used a
@@ -138,10 +140,16 @@ Agreement, AI Product Terms, and Open Model License. Only then does FrameMend
 download and verify the pinned NVIDIA VFX runtime beneath `user_data`; the
 portable ZIP does not redistribute it.
 
-![Historical rc.8 NVIDIA controls](images/rc8/04-nvidia-controls-and-terms.png)
+![Independent Denoise and Deblur controls in FrameMend RC.9](images/rc9/04-nvidia-cleanup-chain.png)
 
-*Historical Figure 3 (rc.8) — The RC.9 UI adds independent Denoise and Deblur
-strengths. This older image is not proof that RC.9 passed validation.*
+*Figure 3 — Denoise and Deblur are independent. Enabling both reveals the
+advanced overprocessing warning and preserves the Denoise → Deblur order.*
+
+![FrameMend RC.9 NVIDIA upscale settings and explicit terms gate](images/rc9/05-nvidia-upscale-and-terms.png)
+
+*Figure 4 — Upscaling has independent target, quality, and codec controls.
+NVIDIA processing remains unavailable until the user explicitly accepts the
+linked NVIDIA terms.*
 
 ## 5. Start, monitor, or stop the batch
 
@@ -153,9 +161,9 @@ available immediately** instead of waiting for the whole queue.
 A Stop request preserves completed outputs, native clean masters, and all
 source files.
 
-![An active three-video FrameMend batch with the Stop control enabled](images/rc8/05-active-batch-streaming.png)
+![An active FrameMend RC.9 batch with Process disabled and Stop enabled](images/rc9/06-active-batch-controls.png)
 
-*Figure 4 — During an active batch, `Process selected videos` is disabled,
+*Figure 5 — During an active batch, `Process selected videos` is disabled,
 `Stop current batch` is enabled, and the status identifies the current item.
 Validated files stream into the completed-results list as each item finishes.*
 
@@ -181,9 +189,9 @@ include:
 
 See the [detailed guide](../one-click-portable.md) for the exact naming matrix.
 
-![Completed individual clean videos and their permanent output folder](images/rc8/06-output-folder-and-names.png)
+![Completed individual FrameMend RC.9 outputs and their permanent output folder](images/rc9/07-completed-individual-outputs.png)
 
-*Figure 5 — Each validated video is listed individually and remains beneath
+*Figure 6 — Each validated video is listed individually and remains beneath
 the exact `user_data\gradio_outputs\processed_…` folder shown in the UI. There
 is no combined results ZIP.*
 
@@ -205,11 +213,10 @@ CLI runs that reuse a chosen `--output-dir` keep separate manifests under
 `.framemend-batches\<batch-id>\batch_state.json`, so later runs cannot replace
 earlier recovery state.
 
-![Recover interrupted batch panel with Resume and Dismiss controls](images/rc8/07-recovery-panel.png)
-
-*Figure 6 — The recovery panel appears only when unfinished work is
-recoverable. Resume revalidates completed files and retries pending stages;
-Dismiss abandons the recovery record without deleting user files.*
+The recovery panel is intentionally absent when no recoverable manifest
+exists. When it appears, Resume revalidates completed files and retries only
+pending stages; Dismiss abandons the recovery record without deleting user
+files.
 
 ## Web UI, command line, and Python
 

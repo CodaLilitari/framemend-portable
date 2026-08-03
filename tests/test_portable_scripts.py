@@ -103,14 +103,20 @@ class PortableScriptTests(unittest.TestCase):
         for documentation_file in (
             "docs\\windows-quick-start.md",
             "docs\\cli-reference.md",
+            "docs\\validation\\rc9-rtx-5070-ti.md",
+            "docs\\release-notes\\windows-cuda-v0.1.0-rc.9.md",
         ):
             self.assertIn(f'"{documentation_file}"', builder)
         self.assertIn(
-            '$screenshotSource = Join-Path $sourceRoot "docs\\images\\rc8"',
+            '$screenshotSource = Join-Path $sourceRoot "docs\\images\\rc9"',
             builder,
         )
         self.assertIn(
             "Test-Path -LiteralPath $screenshotSource -PathType Container",
+            builder,
+        )
+        self.assertIn(
+            "$destinationParent = Split-Path -Parent $destinationPath",
             builder,
         )
         self.assertNotIn('"docs\\release-documentation-checklist.md"', builder)
@@ -171,7 +177,9 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn("if ($FullOffline) {", builder)
         self.assertIn("FULL_OFFLINE_LOCAL_ONLY.txt", builder)
         self.assertIn("No ZIP or SHA-256 release asset was created", builder)
-        self.assertIn("Compress-Archive", builder)
+        self.assertNotIn("Compress-Archive", builder)
+        self.assertIn("Get-Command python.exe", builder)
+        self.assertIn("$archiveScript", builder)
         self.assertNotIn("[Alias(\"IncludeModels\")]", builder)
         self.assertNotIn("[switch]$IncludeModels", builder)
 
@@ -384,6 +392,14 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn("load_component_manifest", preflight)
         self.assertIn("load_asset_manifest", preflight)
         self.assertIn("runtime_distribution_inventory", preflight)
+        self.assertIn(
+            'report["runtime_license_inventory_count"]',
+            preflight,
+        )
+        self.assertIn(
+            'report["runtime_license_inventory"]',
+            preflight,
+        )
 
     def test_nvidia_vsr_worker_and_module_are_included_by_the_portable_builder(self):
         repository_root = Path(__file__).resolve().parent.parent
@@ -434,7 +450,7 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn("build_schema = 5", builder)
         self.assertIn("nvidia_vfx_included = $false", builder)
 
-    def test_visual_documentation_includes_every_rc8_figure(self):
+    def test_visual_documentation_includes_every_rc9_figure(self):
         repository_root = Path(__file__).resolve().parent.parent
         quick_start = (
             repository_root / "docs" / "windows-quick-start.md"
@@ -446,20 +462,21 @@ class PortableScriptTests(unittest.TestCase):
         expected_figures = (
             "02-first-launch-local-ui.png",
             "03-batch-selection-controls.png",
-            "04-nvidia-controls-and-terms.png",
-            "05-active-batch-streaming.png",
-            "06-output-folder-and-names.png",
-            "07-recovery-panel.png",
+            "04-nvidia-cleanup-chain.png",
+            "05-nvidia-upscale-and-terms.png",
+            "06-active-batch-controls.png",
+            "07-completed-individual-outputs.png",
         )
         for figure in expected_figures:
             with self.subTest(figure=figure):
-                self.assertIn(f"images/rc8/{figure}", quick_start)
-                figure_path = repository_root / "docs" / "images" / "rc8" / figure
+                self.assertIn(f"images/rc9/{figure}", quick_start)
+                figure_path = repository_root / "docs" / "images" / "rc9" / figure
                 self.assertTrue(figure_path.is_file())
                 self.assertGreater(figure_path.stat().st_size, 10_000)
 
-        self.assertNotIn("RC8 SCREENSHOT PLACEHOLDER", quick_start)
-        self.assertIn("captured from a fresh drive-root extraction", quick_start)
+        self.assertNotIn("RC9 SCREENSHOT PLACEHOLDER", quick_start)
+        self.assertIn("captured after the RC.9 UI freeze", quick_start)
+        self.assertIn("fresh drive-root portable extraction", quick_start)
         self.assertIn("locally generated, benign test", quick_start)
         self.assertIn("shared `framemend.pipeline` service", cli_reference)
         self.assertIn("framemend-cli.bat process", cli_reference)

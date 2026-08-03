@@ -2,51 +2,51 @@
   "schema": 1,
   "assets": [
     {
-      "path": "docs/images/rc8/02-first-launch-local-ui.png",
-      "size_bytes": 101880,
-      "sha256": "b37cecbff997b1bed74b439a109898f0d8d2f64a18841a3cf03f0290f9e96633",
-      "purpose": "documentation screenshot",
-      "provenance": "FrameMend fresh drive-root validation capture using short verified-benign locally generated clips",
+      "path": "docs/images/rc9/02-first-launch-local-ui.png",
+      "size_bytes": 87014,
+      "sha256": "78a61b6cec0d005418424d28755fb039f4eeb35489ed86e94f4b6ea35d601723",
+      "purpose": "RC.9 documentation screenshot",
+      "provenance": "FrameMend RC.9 fresh drive-root portable capture using short verified-benign locally generated clips",
       "redistribution": "project-documentation"
     },
     {
-      "path": "docs/images/rc8/03-batch-selection-controls.png",
-      "size_bytes": 64910,
-      "sha256": "08f32cd1d8e6714108e2f41f212af4465d0857ae99381eb07bbe0cc728aa42dd",
-      "purpose": "documentation screenshot",
-      "provenance": "FrameMend fresh drive-root validation capture using short verified-benign locally generated clips",
+      "path": "docs/images/rc9/03-batch-selection-controls.png",
+      "size_bytes": 52300,
+      "sha256": "c438a354c2b227232ebf47a54f53ba8384248e3103dc2eb9eeb8bf226c45da77",
+      "purpose": "RC.9 documentation screenshot",
+      "provenance": "FrameMend RC.9 fresh drive-root portable capture using short verified-benign locally generated clips",
       "redistribution": "project-documentation"
     },
     {
-      "path": "docs/images/rc8/04-nvidia-controls-and-terms.png",
-      "size_bytes": 107076,
-      "sha256": "05403423164061ddaf292c1b6bf086075a6fd0597061a180a1536cee214cd775",
-      "purpose": "documentation screenshot",
-      "provenance": "FrameMend fresh drive-root validation capture using short verified-benign locally generated clips",
+      "path": "docs/images/rc9/04-nvidia-cleanup-chain.png",
+      "size_bytes": 71291,
+      "sha256": "49329b7689584db4c45f1fd5661082c747d325561c7deb7714535a3c41ad6d8e",
+      "purpose": "RC.9 documentation screenshot",
+      "provenance": "FrameMend RC.9 fresh drive-root portable capture of the independent NVIDIA Denoise and Deblur controls",
       "redistribution": "project-documentation"
     },
     {
-      "path": "docs/images/rc8/05-active-batch-streaming.png",
-      "size_bytes": 73549,
-      "sha256": "adce8510f9f7781652bf8398c33556454b21f3011c456f6ce4cfa7e498db60a4",
-      "purpose": "documentation screenshot",
-      "provenance": "FrameMend fresh drive-root validation capture using short verified-benign locally generated clips",
+      "path": "docs/images/rc9/05-nvidia-upscale-and-terms.png",
+      "size_bytes": 98456,
+      "sha256": "e36442e85ae74392c680af74a0794be43a8bd0dde7085cbe1b1ee99f4959c390",
+      "purpose": "RC.9 documentation screenshot",
+      "provenance": "FrameMend RC.9 fresh drive-root portable capture of NVIDIA upscale controls and explicit terms gates",
       "redistribution": "project-documentation"
     },
     {
-      "path": "docs/images/rc8/06-output-folder-and-names.png",
-      "size_bytes": 78137,
-      "sha256": "534db9126b4721914d0478588b31a63dd05a35a6b17e4ca1750fb63633ee1fde",
-      "purpose": "documentation screenshot",
-      "provenance": "FrameMend fresh drive-root validation capture using short verified-benign locally generated clips",
+      "path": "docs/images/rc9/06-active-batch-controls.png",
+      "size_bytes": 52355,
+      "sha256": "a90f50a1eac8b7a059b766738baff1f36bee1606e042374a3da2e3dfc78740a1",
+      "purpose": "RC.9 documentation screenshot",
+      "provenance": "FrameMend RC.9 fresh drive-root portable batch using three short verified-benign locally generated clips",
       "redistribution": "project-documentation"
     },
     {
-      "path": "docs/images/rc8/07-recovery-panel.png",
-      "size_bytes": 97122,
-      "sha256": "bb1b2757b02aa0f529830b96f839bb4226a97eaa0993954ff4f36136ca0af62f",
-      "purpose": "documentation screenshot",
-      "provenance": "FrameMend fresh drive-root validation capture using short verified-benign locally generated clips",
+      "path": "docs/images/rc9/07-completed-individual-outputs.png",
+      "size_bytes": 52370,
+      "sha256": "1e34aa0f1c74aaac665e2aa480f731f7f459f2cb3b41fc93460f5769ea2d20d0",
+      "purpose": "RC.9 documentation screenshot",
+      "provenance": "FrameMend RC.9 fresh drive-root portable batch showing individually published benign outputs",
       "redistribution": "project-documentation"
     }
   ]

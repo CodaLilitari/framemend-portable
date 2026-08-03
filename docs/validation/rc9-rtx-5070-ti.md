@@ -1,7 +1,12 @@
 # FrameMend Portable RC.9 bounded RTX validation
 
-This is a bounded technical validation of the RC.9 candidate, not a universal
-hardware, quality, or legal-clearance claim.
+**Result: passed for the bounded configuration below.** This is a technical
+validation of the RC.9 candidate on one RTX 5070 Ti system, not a universal
+hardware, quality, stability, compatibility, or legal-clearance claim.
+
+The matching [visual Windows quick start](../windows-quick-start.md) uses RC.9
+screenshots captured after the UI freeze from a fresh drive-root portable
+extraction with the same verified-benign test-media policy.
 
 ## Environment
 
@@ -10,6 +15,7 @@ hardware, quality, or legal-clearance claim.
 - Driver: 610.62
 - PyTorch: 2.12.1+cu132 with native `sm_120` support
 - NVIDIA VFX Python runtime: pinned 0.1.0.1
+- Application path: fresh drive-root RC.9 portable candidate extraction
 - Input media: short, locally generated, verified-benign SDR 8-bit test clips
   with CFR video, AAC audio, BT.709 signaling, and identifying container
   metadata. No public or randomly downloaded media was used.
@@ -57,10 +63,10 @@ three-effect chain. This is why:
 - the combined path is documented as an advanced, source-dependent option.
 
 The check does not establish that Denoise + Deblur will improve every Sora
-source. Users should compare a short representative segment before committing
-to a long batch, especially when the source contains intentional grain,
-compression blocks, bokeh, severe motion blur, or very sharp high-contrast
-edges.
+source or that every RTX model and driver combination will behave identically.
+Users should compare a short representative segment before committing to a
+long batch, especially when the source contains intentional grain, compression
+blocks, bokeh, severe motion blur, or very sharp high-contrast edges.
 
 ## Distribution boundary
 

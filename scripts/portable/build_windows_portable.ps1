@@ -146,17 +146,23 @@ try {
     $documentationFiles = @(
         "docs\windows-quick-start.md",
         "docs\cli-reference.md",
-        "docs\developer-guide.md"
+        "docs\developer-guide.md",
+        "docs\validation\rc9-rtx-5070-ti.md",
+        "docs\release-notes\windows-cuda-v0.1.0-rc.9.md"
     )
     $documentationTarget = Join-Path $stageRoot "docs"
     New-Item -ItemType Directory -Path $documentationTarget -Force | Out-Null
     foreach ($relativePath in $documentationFiles) {
+        $destinationPath = Join-Path $stageRoot $relativePath
+        $destinationParent = Split-Path -Parent $destinationPath
+        New-Item -ItemType Directory -Path $destinationParent -Force |
+            Out-Null
         Copy-Item `
             -LiteralPath (Join-Path $sourceRoot $relativePath) `
-            -Destination (Join-Path $stageRoot $relativePath) `
+            -Destination $destinationPath `
             -Force
     }
-    $screenshotSource = Join-Path $sourceRoot "docs\images\rc8"
+    $screenshotSource = Join-Path $sourceRoot "docs\images\rc9"
     if (Test-Path -LiteralPath $screenshotSource -PathType Container) {
         $screenshotTargetParent = Join-Path $stageRoot "docs\images"
         New-Item `
@@ -395,29 +401,20 @@ Do not upload or publish this folder as a release asset.
         Remove-Item -LiteralPath $archivePath -Force
     }
     $archiveScript = Join-Path $stageRoot "scripts\portable\create_archive.py"
-    $sourcePython = Join-Path $sourceRoot "python\python.exe"
-    if (Test-Path -LiteralPath $sourcePython -PathType Leaf) {
-        & $sourcePython $archiveScript $stageRoot $archivePath
-        if ($LASTEXITCODE -ne 0) {
-            throw "Starter archive creation failed with exit code $LASTEXITCODE"
+    $archivePython = Join-Path $sourceRoot "python\python.exe"
+    if (-not (Test-Path -LiteralPath $archivePython -PathType Leaf)) {
+        $systemPython = Get-Command python.exe -ErrorAction SilentlyContinue
+        if ($null -eq $systemPython) {
+            throw (
+                "Python is required to run the validated starter archive " +
+                "creator. Install Python or build from a prepared source checkout."
+            )
         }
-    } else {
-        $temporaryArchive = $archivePath + ".part.zip"
-        if (Test-Path -LiteralPath $temporaryArchive) {
-            Remove-Item -LiteralPath $temporaryArchive -Force
-        }
-        try {
-            Compress-Archive `
-                -LiteralPath $stageRoot `
-                -DestinationPath $temporaryArchive `
-                -CompressionLevel Optimal
-            Move-Item -LiteralPath $temporaryArchive -Destination $archivePath
-        } catch {
-            if (Test-Path -LiteralPath $temporaryArchive) {
-                Remove-Item -LiteralPath $temporaryArchive -Force
-            }
-            throw
-        }
+        $archivePython = $systemPython.Source
+    }
+    & $archivePython $archiveScript $stageRoot $archivePath
+    if ($LASTEXITCODE -ne 0) {
+        throw "Starter archive creation failed with exit code $LASTEXITCODE"
     }
 
     $archiveHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()

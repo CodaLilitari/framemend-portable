@@ -8,15 +8,15 @@
 for NVIDIA GeForce RTX GPUs with CUDA acceleration and expanded temporal
 cleanup.**
 
-> **RC.9 release target:** the planned tag is
+> **RC.9 prerelease:** the release tag is
 > `windows-cuda-v0.1.0-rc.9`, with
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
-> `.zip.sha256` file as the only public binary assets. Until that release and
-> its checks complete, use the [Releases page](https://github.com/andreipemberton/framemend-portable/releases)
-> to identify the latest actually published build. Do not use GitHub's
-> automatically generated source-code archives as the portable app. The
-> previous rc.8 hardware results are not an RC.9 validation or a universal
-> hardware or quality guarantee.
+> `.zip.sha256` file as the only public binary assets. Download the named files
+> from the [Releases page](https://github.com/andreipemberton/framemend-portable/releases);
+> do not use GitHub's automatically generated source-code archives as the
+> portable app. RC.9 completed its
+> [bounded RTX 5070 Ti validation](docs/validation/rc9-rtx-5070-ti.md) on
+> 2026-08-03. That result is not a universal hardware or quality guarantee.
 >
 > **Technical license warning:** RC.9's audit still contains unresolved model-
 > rights and redistribution entries, including the detector weights and PCM
@@ -152,7 +152,7 @@ an older Torch build that would remove the proven RTX 50-series path.
 
 ### Start it
 
-1. After RC.9 is published, download the release-target
+1. Download the RC.9 starter
    `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
    `.zip.sha256` file from the
    [Releases page](https://github.com/andreipemberton/framemend-portable/releases).
@@ -318,7 +318,7 @@ stops at hard scene cuts and watermark-location jumps, and refuses to fill
 long unsupported gaps. Wider does not improve YOLO recall; it changes bounded
 temporal recovery and expands the masks around retained detections.
 
-## Optional NVIDIA cleanup and upscaling (RC.9 target)
+## Optional NVIDIA cleanup and upscaling (RC.9)
 
 RC.9 separates NVIDIA Denoise, Deblur, and upscaling into independent controls. It
 runs inside this PyTorch/Gradio portable app; **ComfyUI is not required**.
@@ -425,13 +425,15 @@ matrix instead of FFmpeg's implicit defaults. See NVIDIA's
 for the underlying API and filter constraints.
 
 The earlier two-effect cleanup-plus-upscale implementation passed its bounded
-rc.8 gate on 2026-08-03 on an RTX 5070 Ti. That historical result does **not**
-validate RC.9's new three-effect Denoise → Deblur → Upscale chain. RC.9 must
-still pass its planned bounded hardware matrix before release, including three
-consecutive full-chain runs, cleanup-only, HEVC above 4096, cancellation,
-audio-sync, worker-exit, VRAM-return, and visual texture/halo/ringing review.
-Until that gate passes, do not describe the RC.9 three-effect path as RTX 5070
-Ti validated.
+rc.8 gate on 2026-08-03 on an RTX 5070 Ti. RC.9's new three-effect Denoise →
+Deblur → Upscale chain separately passed its
+[bounded RTX 5070 Ti matrix](docs/validation/rc9-rtx-5070-ti.md) on the same
+date: three consecutive full-chain runs, cleanup-only modes, HEVC above 4096,
+cancellation and recovery, audio/cadence checks, worker exit, and VRAM return
+all completed without OOM or driver reset. Synthetic visual inspection found
+visible edge smoothing and mild halo/ringing after the full chain, so the
+combined path remains an advanced, source-dependent option rather than a
+universal quality recommendation.
 
 ## Output quality and source preservation
 

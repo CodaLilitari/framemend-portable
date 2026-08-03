@@ -35,6 +35,14 @@ class ComplianceManifestTests(unittest.TestCase):
         )
         self.assertEqual(len(components["license_files"]), 8)
         self.assertEqual(len(assets["assets"]), 6)
+        self.assertEqual(
+            sum(
+                1
+                for asset in assets["assets"]
+                if asset["path"].startswith("docs/images/rc9/")
+            ),
+            6,
+        )
 
     def test_unverified_components_are_visible_and_never_claim_clearance(self):
         manifest = load_component_manifest()

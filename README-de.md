@@ -7,10 +7,10 @@ temporaler Bereinigung.**
 > **Vorabversion:** v0.1.0-rc.9 ist die aktuelle Windows-CUDA-Vorabversion von
 > FrameMend Portable. Laden Sie aus den Releases das benannte Starter-ZIP und
 > die zugehörige SHA-256-Datei herunter; verwenden Sie nicht die automatisch
-> erzeugten GitHub-Quellcodearchive. Die begrenzten Hardwaretests der
-> vorherigen rc.8 sind weder eine Validierung von rc.9 noch eine allgemeine
-> Hardware- oder Qualitätsgarantie; die Hardwarevalidierung von rc.9 steht noch
-> aus.
+> erzeugten GitHub-Quellcodearchive. Die begrenzte
+> [rc.9-Hardwarevalidierung auf einer RTX 5070 Ti](docs/validation/rc9-rtx-5070-ti.md)
+> wurde am 03.08.2026 abgeschlossen; sie ist keine allgemeine Hardware- oder
+> Qualitätsgarantie.
 >
 > **Wichtiger Lizenzhinweis:** Der technische Audit von rc.9 weist ungelöste
 > Fragen zu den Rechten einzelner Gewichte und zur Weitergabe aus. Dies ist
@@ -406,11 +406,15 @@ rc.8-Hardwareprüfung am 03.08.2026 bestanden. Drei aufeinanderfolgende Läufe
 auf der RTX 5070 Ti endeten ohne OOM oder Treiberreset; nach dem Laden beider
 Effekte waren laut Treiber noch 14,62 GiB VRAM frei. Denoise Low glättete eine
 hochfrequente Schachbrett-Testtextur sichtbar. Daher bleibt Bereinigung
-standardmäßig ausgeschaltet, und die Ausgaben sollten geprüft werden. Dies ist
-ein historisches rc.8-Ergebnis, keine Hardwarevalidierung der neuen
-Drei-Effekt-Kette von rc.9. Bis zu deren Prüfung gilt die Kombination aus
-Entrauschen, Entschärfen und Hochskalierung nicht als auf der RTX 5070 Ti
-validiert.
+standardmäßig ausgeschaltet, und die Ausgaben sollten geprüft werden. Die neue
+Drei-Effekt-Kette von rc.9 bestand außerdem eine separate
+[begrenzte RTX-5070-Ti-Prüfung](docs/validation/rc9-rtx-5070-ti.md):
+drei aufeinanderfolgende vollständige Läufe, reine Bereinigung, HEVC oberhalb
+von 4096, Abbruch und Wiederaufnahme, Audiosynchronität, Worker-Ende und
+VRAM-Rückgabe wurden ohne OOM oder Treiberreset abgeschlossen. Auf
+synthetischem Material zeigte die vollständige Kette sichtbare Kantenglättung
+und leichte Halos/Ringing; die Kombination bleibt daher eine erweiterte,
+quellenabhängige Option.
 
 ## Ausgabequalität und Quellenerhaltung
 

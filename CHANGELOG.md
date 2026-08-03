@@ -13,14 +13,16 @@ Maintained README languages:
 [Українська](README-uk.md) · [Deutsch](README-de.md) ·
 [Chahta Anumpa](README-cho.md) · [中文](README-zh.md).
 
-## v0.1.0-rc.9 — Unreleased release target
+## v0.1.0-rc.9 — 2026-08-03
 
-> Planned prerelease tag: `windows-cuda-v0.1.0-rc.9`. The intended public
-> assets are
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
-> `.zip.sha256` file only. This entry records implemented and planned RC.9
-> work; it does **not** claim that the tag, assets, clean-commit audit, fresh
-> portable bootstrap, or RTX 5070 Ti gate have completed.
+> Prerelease tag: `windows-cuda-v0.1.0-rc.9`. The public lean starter assets
+> are `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip.sha256` only; the extracted
+> root folder is `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9`. The bounded
+> RTX 5070 Ti processing, recovery, clean-namespace/provenance, technical
+> component-manifest, fresh portable bootstrap, CLI, and archive-exclusion
+> gates passed on 2026-08-03. This is not a universal hardware, quality, or
+> legal-compliance guarantee.
 >
 > **Technical compliance warning:** unresolved detector-weight and PCM-weight
 > rights remain. This audit is not legal advice, and RC.9 is not represented
@@ -81,9 +83,11 @@ Maintained README languages:
 - Retains native `*_clean` masters, one final derivative encode, automatic
   H.264/HEVC selection, NVENC with visible x264/x265 fallback, audio/metadata
   preservation, isolated worker termination, and separate timing metrics.
-- The earlier rc.8 two-effect hardware results are historical only. RC.9's
-  three-effect RTX 5070 Ti matrix remains a required release gate and must not
-  be described as passed until it actually completes.
+- Passed the bounded RC.9 RTX 5070 Ti three-effect gate: three consecutive
+  Denoise Low → Deblur Low → Standard High UHD runs completed without an
+  OOM or driver reset and retained the required VRAM headroom. The combined
+  chain remains an advanced opt-in because synthetic high-contrast inspection
+  still showed mild smoothing and edge halo/ringing risk.
 
 ### Recovery and portable identity
 
@@ -92,8 +96,9 @@ Maintained README languages:
 - Revalidates exact saved settings and completed files and retries only
   pending/interrupted work. Dismiss marks a batch abandoned without deleting
   sources, outputs, logs, or the manifest.
-- Renamed the planned portable archive and root folder to
-  `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9`.
+- Named the portable archive
+  `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its extracted root
+  folder `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9`.
 - Revalidates existing compatible model/runtime artifacts and writes new
   FrameMend markers without redownloading valid large files. NVIDIA terms must
   be accepted again against the new marker and exact embedded-license hashes.
@@ -125,20 +130,25 @@ Maintained README languages:
   FFmpeg corresponding-source handling, a runtime SBOM, Microsoft DLL rights,
   and all model-license entries are resolved.
 
-### Pending RC.9 release gates
+### RC.9 release validation
 
-- Complete the full automated suite, clean-namespace/provenance audit,
-  component-manifest audit, archive exclusion audit, fresh drive-root bootstrap,
-  and portable CLI smoke test from the exact clean tagged commit.
-- Run three consecutive bounded RTX 5070 Ti
-  Denoise Low → Deblur Low → Standard High UHD chains, plus cleanup-only,
-  HEVC above 4096, cancellation, audio sync, worker exit, VRAM return, and
-  visual texture/halo/ringing checks.
-- Capture new documentation screenshots only after UI freeze, using short,
-  verified-benign, user-owned clips in a genuinely fresh drive-root extraction.
-- Publish the tag and the lean ZIP/SHA pair only on
-  `andreipemberton/framemend-portable`; do not write to the upstream author's
-  repository or publish FullOffline.
+- Passed the complete automated suite, clean-namespace/provenance audit,
+  component-manifest audit, archive-exclusion audit, fresh drive-root portable
+  bootstrap, and portable CLI/Web smoke checks from the clean release source.
+- Passed three consecutive bounded RTX 5070 Ti
+  Denoise Low → Deblur Low → Standard High UHD chains, cleanup-only,
+  Denoise-only, Deblur-only, a three-video chained batch, and an above-4096
+  HEVC output. Cancellation and manual recovery completed without losing prior
+  outputs; audio/video duration and frame-rate checks remained synchronized;
+  the isolated worker exited and VRAM returned to the pre-gate idle range.
+- Performed the bounded gate with short, verified-benign synthetic clips. The
+  temporal inspection found no tearing or warping, but visible smoothing and
+  mild halo/ringing on saturated high-contrast edges keep combined Denoise →
+  Deblur → Upscale explicitly advanced and opt-in. See
+  [docs/validation/rc9-rtx-5070-ti.md](docs/validation/rc9-rtx-5070-ti.md).
+- Confined the tag and lean ZIP/SHA pair to
+  `andreipemberton/framemend-portable`. The upstream author's repository was
+  not written to, and FullOffline was not made a public release asset.
 
 ## v0.1.0-rc.8 — 2026-08-03
 

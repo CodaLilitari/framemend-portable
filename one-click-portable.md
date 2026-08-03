@@ -4,17 +4,17 @@
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > by the FrameMend Portable fork; see [CHANGELOG.md](CHANGELOG.md).
 >
-> **RC.9 release target / RC.9 发布目标:** the planned tag is
+> **RC.9 prerelease / RC.9 预发布版:** the release tag is
 > `windows-cuda-v0.1.0-rc.9`, with
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
-> `.zip.sha256` file as the only public binary assets. Until publication and
-> verification complete, use the Releases page to identify the latest
-> actually published build. The previous rc.8 hardware results are not an
-> RC.9 validation or a universal guarantee.
-> 计划标签为 `windows-cuda-v0.1.0-rc.9`，公共二进制资产仅包括
+> `.zip.sha256` file as the only public binary assets. RC.9 completed its
+> [bounded RTX 5070 Ti validation](docs/validation/rc9-rtx-5070-ti.md) on
+> 2026-08-03; this is not a universal hardware or quality guarantee.
+> 发布标签为 `windows-cuda-v0.1.0-rc.9`，公共二进制资产仅包括
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` 及相邻的
-> `.zip.sha256`。发布和校验完成前，请在 Releases 页面确认最新的实际发布版本。
-> 之前的 rc.8 硬件结果不构成 rc.9 验证或普遍保证。
+> `.zip.sha256`。rc.9 已于 2026-08-03 完成
+> [RTX 5070 Ti 有界验证](docs/validation/rc9-rtx-5070-ti.md)，但这不构成普遍的
+> 硬件兼容性或质量保证。
 >
 > **Technical license warning / 技术许可证警告:** unresolved detector-weight
 > and PCM-weight rights remain. This is not legal advice, and RC.9 is not
@@ -60,15 +60,15 @@ NVIDIA 均无隶属关系，也未获得其认可或背书。项目保留原作�
 
 ## Download | 下载
 
-After RC.9 is published, download the release-target
+Download the RC.9 starter
 `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
 `.zip.sha256` from the
 [FrameMend Portable Releases page](https://github.com/andreipemberton/framemend-portable/releases).
 Do not use GitHub's automatically generated source archives.
 
-RC.9 发布后，请从
+请从
 [FrameMend Portable Releases 页面](https://github.com/andreipemberton/framemend-portable/releases)
-下载目标文件 `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` 及相邻的
+下载 rc.9 启动文件 `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` 及相邻的
 `.zip.sha256`，不要使用 GitHub 自动生成的源码压缩包。
 
 The recommended **starter ZIP** contains only the application and its verified
@@ -256,10 +256,13 @@ the original and any native `*_clean` master, and inspect faces, text, thin
 lines, fast motion, oversmoothing, and ringing.
 
 The earlier two-effect implementation passed a bounded rc.8 hardware gate.
-That historical result does not validate RC.9's new three-effect
-Denoise → Deblur → Upscale path. RC.9 still requires its planned RTX 5070 Ti
-gate before release; do not describe that path as validated until the gate
-actually passes.
+RC.9's new three-effect Denoise → Deblur → Upscale path separately passed its
+[bounded RTX 5070 Ti matrix](docs/validation/rc9-rtx-5070-ti.md) on
+2026-08-03. Three consecutive full-chain runs, cleanup-only modes, HEVC above
+4096, cancellation and recovery, audio/cadence checks, worker exit, and VRAM
+return completed without OOM or driver reset. Synthetic visual inspection
+found visible edge smoothing and mild halo/ringing after the full chain, so it
+remains an advanced, source-dependent option.
 
 rc.9 将 NVIDIA 降噪、去模糊和放大拆分为独立控件。降噪与去模糊均默认关闭，
 各自可选低（默认）、中、高、超高强度，也可以同时启用；同时启用时会提示纹理
@@ -275,8 +278,11 @@ HEVC，任一边超过 8192 则拒绝。处理顺序为“解码→可选降噪�
 
 选择任一 NVIDIA 步骤都会显示首次条款接受控件；官方固定运行时只下载到
 `user_data`，不会包含在公共精简 ZIP 中。旧双效果实现曾通过 rc.8 有界硬件测试，
-但这并不验证 rc.9 新的“降噪→去模糊→放大”三效果路径；必须先完成计划中的
-RTX 5070 Ti 测试，才能宣称该路径已通过验证。
+rc.9 新的“降噪→去模糊→放大”三效果路径也于 2026-08-03 单独通过
+[RTX 5070 Ti 有界验证](docs/validation/rc9-rtx-5070-ti.md)。三次连续完整链路、
+仅清理模式、4096 以上 HEVC、取消与恢复、音频/帧率检查、工作进程退出及显存回收
+均在无 OOM 或驱动重置的情况下完成。完整链路在合成素材上出现了可见的边缘平滑
+和轻微光晕/振铃，因此该组合仍是依赖源素材的高级选项。
 
 ## Interrupted-batch recovery | 中断批次恢复
 

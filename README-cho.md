@@ -6,9 +6,9 @@ cleanup eshi.**
 
 > **Prerelease status:** v0.1.0-rc.9 yʋt current FrameMend Portable Windows CUDA
 > prerelease. Named starter ZIP micha SHA-256 file a̱ Releases ma̱ ishi; GitHub
-> im automatic source-code archive a̱ ik ishi kiyo. Rc.8 im bounded hardware
-> test yʋt rc.9 validation kiyo, micha hardware moma ki̱ma quality moma im
-> guarantee kiyo. Rc.9 hardware validation yʋt nitak himona ik taha kiyo.
+> im automatic source-code archive a̱ ik ishi kiyo. Rc.9 im
+> [bounded RTX 5070 Ti hardware validation](docs/validation/rc9-rtx-5070-ti.md)
+> yʋt 2026-08-03 taha tuk; hardware moma ki̱ma quality moma im guarantee kiyo.
 >
 > **License warning / A̱lhpisa ikbi anumpa:** Rc.9 technical audit yʋt model
 > weight rights micha redistribution condition ik lushomo kanchi. Ilʋppʋt legal
@@ -385,9 +385,13 @@ Old two-effect cleanup-plus-upscale yʋt rc.8 hardware gate 2026-08-03 pass tuk.
 5070 Ti invocation tuchina yʋt OOM ki̱ma driver reset iksho hosh taha, micha
 effect moma load tuk keyu 14.62 GiB free VRAM kanchi tuk. Denoise Low yʋt
 high-frequency checker texture a̱ soft ikbi tuk; Cleanup yʋt default Off a̱sha
-micha output pisa achukma. Ilʋppʋt rc.8 historical result bano; rc.9 im new
-three-effect chain hardware validation kiyo. Test ik taha keyu Denoise + Deblur
-micha Upscale yʋt RTX 5070 Ti validated hosh ik anumpulo kiyo.
+micha output pisa achukma. Ilʋppʋt rc.8 historical result bano. Rc.9 im new
+Denoise → Deblur → Upscale chain yʋt separate
+[bounded RTX 5070 Ti test](docs/validation/rc9-rtx-5070-ti.md) pass tuk:
+full-chain invocation tuchina, cleanup-only, HEVC above 4096, cancellation
+micha recovery, audio sync, worker exit, micha VRAM return yʋt OOM ki̱ma driver
+reset iksho hosh taha tuk. Synthetic pattern ma̱ edge smoothing micha mild
+halo/ringing pisa tuk; chain yʋt advanced source-dependent option a̱sha.
 
 ## Output quality micha source preservation
 

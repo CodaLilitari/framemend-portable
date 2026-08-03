@@ -384,8 +384,13 @@ def main() -> int:
         ),
         "failures": failures,
         "warnings": warnings,
-        "runtime_license_inventory": runtime_license_inventory,
     }
+    if args.quick:
+        report["runtime_license_inventory_count"] = len(
+            runtime_license_inventory
+        )
+    else:
+        report["runtime_license_inventory"] = runtime_license_inventory
     print(json.dumps(report, indent=2))
     for warning in warnings:
         print(f"[WARNING] {warning}")
