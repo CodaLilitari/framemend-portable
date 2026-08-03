@@ -20,10 +20,16 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
   post-process. After explicit NVIDIA-terms acceptance, the app downloads and
   verifies the pinned official `nvidia-vfx` 0.1.0.1 wheel (about 468 MiB
   downloaded and 793 MiB installed) under `user_data`.
-- Added a two-phase batch path: all native `*_clean` masters stream first, then
-  a single isolated NVIDIA VFX worker processes successful items and streams separate
-  `*_clean_upscaled.mp4` derivatives one by one. Any MKV clean master produces
-  a `*_clean_upscaled.mkv` derivative whose video is still lossy H.264.
+- Added a default-on **Remove watermarks** toggle. With it enabled, a batch
+  creates native `*_clean` outputs and can optionally add
+  `*_clean_upscaled` derivatives. With it disabled, NVIDIA Video Super
+  Resolution is selected automatically, the detector and cleaner are skipped,
+  and the untouched source videos produce only `*_upscaled` derivatives.
+- Added a two-phase clean-and-upscale path: all native `*_clean` masters stream
+  first, then a single isolated NVIDIA VFX worker processes successful items
+  and streams separate `*_clean_upscaled` derivatives one by one. The
+  upscale-only path sends the original inputs directly to the same isolated
+  worker without creating intermediate `*_clean` copies.
 - Added aspect-preserving FHD, QHD, and UHD target envelopes plus 1.5x, 2x,
   3x, and 4x scale choices. UHD is the default and 4x is the maximum.
 - Added selectable NVIDIA quality modes: Clean High
@@ -42,12 +48,14 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
 - Added a localized **Stop current batch** action with an out-of-band
   cancellation signal. The NVIDIA VFX supervisor polls it about every 0.25
   seconds and terminates the worker process tree while retaining completed
-  native clean files; active cleaners and verified downloads stop at their
-  next safe point.
-- Added post-process stream preservation and recovery: compatible audio,
-  subtitles/data, chapters, and metadata are remuxed where the derivative's
-  output container permits, while native clean masters remain available after
-  a skip, cancellation, worker failure, or mux fallback.
+  outputs and untouched source files; active cleaners and verified downloads
+  stop at their next safe point.
+- Added post-process stream preservation and recovery: the app makes a
+  best-effort attempt to remux compatible audio, subtitles/data, chapters, and
+  metadata where the derivative's output container permits. Native clean
+  masters and original source files remain untouched after a skip,
+  cancellation, worker failure, or mux fallback; unsupported streams can be
+  omitted with a warning.
 - Added selectable ProPainter and experimental DiffuEraser paths alongside
   LaMa and E2FGVI-HQ, for four Web UI cleaning-engine choices.
 - Added verified, resumable, on-demand model packs with explicit license
@@ -73,14 +81,17 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
   watermark-location boundaries as hard stops and requires a supported local
   track before any missing frame is masked.
 - The batch lifecycle now fully releases the detector and watermark-removal
-  engine before post-processing. NVIDIA VFX runs in one isolated subprocess,
-  reuses one filter load for the post-process phase, and releases its CUDA
-  context on exit; a later batch lazily reloads its cleaner.
+  engine before NVIDIA processing, including any model cached by an earlier
+  batch when upscale-only mode is selected. NVIDIA VFX runs in one isolated
+  subprocess, reuses one filter load for the phase, and releases its CUDA
+  context on exit; a later cleaning batch lazily reloads its cleaner.
 - Documented that Video Super Resolution may reconstruct plausible rather than
-  source-authentic detail and produces a high-quality lossy derivative. The
-  native clean output remains the archival/editing master. The current path is
-  per-frame, constant-frame-rate SDR 8-bit. HDR/10-bit, rotated, anamorphic,
-  and variable-frame-rate input is skipped rather than silently changed.
+  source-authentic detail and always produces a high-quality lossy H.264
+  derivative, including inside MKV. The original source—and, when cleaning is
+  enabled, the native clean output—remains the archival/editing master. The
+  current path is per-frame, constant-frame-rate SDR 8-bit. HDR/10-bit,
+  rotated, anamorphic, and variable-frame-rate input is skipped rather than
+  silently changed.
 - Made the small first-run starter ZIP the default release artifact. It
   downloads the hash-locked private runtime, pinned FFmpeg, detector, and
   selected model packs on demand; `-FullOffline` retains the preassembled core
@@ -181,6 +192,12 @@ upstream `portable-fix` baseline at commit `0bc38b9`.
   automated coverage, but the exact starter archive still requires a clean,
   fresh-extraction validation; no upscale result should replace the accepted
   `*_clean` master.
+- The rc.7 toggle and direct source-to-NVIDIA path passed all 176 automated
+  tests, including default-on behavior, skipped cleaner/model setup,
+  collision-safe `*_upscaled` naming, incremental publication, untouched
+  source bytes, localized state retention, cached-model release, and
+  cancellation during candidate probing or runtime setup. No new
+  representative GPU render was performed for this UI-routing change.
 - The adaptive DiffuEraser path completed the exact 430-frame RTX 5070 Ti input
   that previously failed on a 704x824 combined moving ROI. It retained the
   native 704x1280 geometry, 30 fps, all 430 frames, and the copied 96 kHz AAC

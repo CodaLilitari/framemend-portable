@@ -14,9 +14,9 @@ by Lilitari.
 
 ## Download | 下载
 
-[Download the lean Windows CUDA rc.6 starter ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.6/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.6.zip)
+[Download the lean Windows CUDA rc.7 starter ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip)
 
-[下载精简版 Windows CUDA rc.6 启动 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.6/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.6.zip)
+[下载精简版 Windows CUDA rc.7 启动 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip)
 
 The recommended **starter ZIP** contains only the application and its verified
 bootstrap metadata. On first launch, `run.bat` downloads and installs the
@@ -60,17 +60,18 @@ DiffuEraser 上游固定的旧版 Torch。
 4. Select one or many videos in the local browser page. The **Browse and add
    videos** button supports Windows multi-select with Ctrl/Shift, repeated
    add-more selections, and drag-and-drop.
-5. Choose Conservative, Standard (default), or Wider mask coverage; choose
-   balanced, high-quality (default), or FFV1 lossless-master output; and
-   optionally select NVIDIA Video Super Resolution, its target, quality, and
-   NVIDIA-terms acceptance.
-6. Each completed result appears immediately as an individual
-   `<original-name>_clean.<source-format>` file, or `.mkv` for a lossless
-   master. With NVIDIA upscaling selected, separate
-   `<original-name>_clean_upscaled.mp4` derivatives appear during the second
-   phase; any MKV clean master instead produces the lossy H.264 derivative
-   `<original-name>_clean_upscaled.mkv`. The page lists the
-   permanent output folder; no combined results ZIP is created.
+5. Leave **Remove watermarks** on (the default) to choose a cleaner, mask
+   coverage, and output profile. Turn it off to skip detection and cleaning and
+   send the selected source videos directly to NVIDIA Video Super Resolution.
+   Choose the NVIDIA target and quality, and accept NVIDIA's terms when first
+   required.
+6. With removal on and NVIDIA off, each result is
+   `<original-name>_clean.<source-format>` (or `.mkv` for a lossless master).
+   With both on, the app also creates `*_clean_upscaled`. With removal off,
+   NVIDIA is forced on and only `<original-name>_upscaled.mp4` is created, or
+   `<original-name>_upscaled.mkv` for an MKV source. All original inputs remain
+   untouched. The page lists the permanent output folder; no combined results
+   ZIP is created.
 
 首次准备完成后，Python、CUDA 库、FFmpeg、模型、缓存和输出都保存在解压目录内。
 整个文件夹可以移动到其他目录或磁盘，无需安装系统 Python、Git、FFmpeg 或 CUDA Toolkit。
@@ -114,9 +115,12 @@ non-commercial terms:
 
 ## Optional NVIDIA Video Super Resolution | 可选 NVIDIA 视频超分辨率
 
-NVIDIA Video Super Resolution is an optional second phase, not a
-watermark-removal engine. It runs inside this portable PyTorch/Gradio app;
-**ComfyUI is not required**. The initial integration supports
+NVIDIA Video Super Resolution is an upscaler, not a watermark-removal engine.
+It can run after cleaning or directly from the selected source videos when the
+default-on **Remove watermarks** toggle is disabled. It runs inside this
+portable PyTorch/Gradio app; **ComfyUI is not required**. Both modes require
+NVIDIA CUDA and pass through the same first-use terms gate. The initial
+integration supports
 constant-frame-rate, unrotated, square-pixel SDR 8-bit input. HDR/10-bit, VFR,
 rotated, and anamorphic sources are skipped rather than silently converted or
 warped. Accepted inputs use an explicit source-aware color range and conversion
@@ -134,62 +138,79 @@ ZIP redistributes NVIDIA's wheel, DLLs, or models.
 Choose an aspect-preserving FHD, QHD, or UHD envelope, or 1.5x, 2x, 3x, or 4x.
 UHD is the default; 4x is the maximum. Clean High is the recommended default
 for clean video, Clean Ultra favors detail, and Compressed enables artifact
-suppression. If a target envelope would downscale, the clean master is retained
+suppression. If a target envelope would downscale, the input is left untouched
 and the derivative is skipped.
 
-The batch runs in two phases. First, every video is cleaned sequentially and
-each `*_clean` master appears immediately. Then the detector and cleaner are
-fully unloaded, one isolated NVIDIA VFX subprocess loads the filter once, and
-successful items appear one by one as `*_clean_upscaled.mp4`, or
-`*_clean_upscaled.mkv` for any MKV clean master. Periodic elapsed-time
-updates keep long items visibly active between progress events.
-Process exit releases the NVIDIA CUDA context. Clean masters are never
-replaced and remain available if the upscale is skipped, cancelled, or fails.
-Compatible audio, subtitle/data streams, chapters, and metadata are remuxed
-where the output container permits.
+The mode matrix is:
+
+| Remove watermarks | NVIDIA VSR | Files created |
+| --- | --- | --- |
+| On (default) | None | `*_clean` |
+| On (default) | Enabled | `*_clean` plus `*_clean_upscaled` |
+| Off | Automatically enabled | `*_upscaled` only, from the untouched source |
+
+With removal on, the batch runs in two phases: every video is cleaned
+sequentially and each `*_clean` master appears immediately; then the detector
+and cleaner are fully unloaded and one isolated NVIDIA VFX subprocess produces
+the `*_clean_upscaled` derivatives. With removal off, detection and cleaning
+are skipped entirely, any model cached by a prior batch is released, and the
+same isolated worker receives the original inputs and produces only
+`*_upscaled` derivatives. Periodic elapsed-time updates keep long items visibly
+active between progress events. Process exit releases the NVIDIA CUDA context.
+
+Neither clean masters nor original sources are replaced. They remain available
+if the upscale is skipped, cancelled, or fails. The app makes a best-effort
+attempt to remux compatible audio, subtitle/data streams, chapters, and
+metadata where the output container permits; unsupported streams can be
+omitted with a warning.
 
 **Stop current batch** sends its cancellation signal outside the GPU queue.
 During NVIDIA upscaling, the supervisor checks it about every 0.25 seconds and
-terminates the worker process tree while retaining completed native `*_clean`
-files. A currently running cleaner or verified download stops cooperatively at
-its next safe point.
+terminates the worker process tree while retaining completed outputs and all
+original inputs. A currently running cleaner or verified download stops
+cooperatively at its next safe point.
 
 Video Super Resolution can invent plausible texture but cannot recover detail absent from the
-source. The derivative also uses a high-quality **lossy** encode. Retain
-`*_clean`—preferably an FFV1 lossless master when storage allows—for
-archive/editing, and inspect faces, text, thin lines, and fast motion. This
-option improves presentation, not watermark-removal accuracy. An upscaled
-`.mkv` derivative still contains lossy H.264 video; MKV does not make it
-lossless.
+source. The derivative also uses a high-quality **lossy H.264** encode. Retain
+the original source and, when removal is enabled, `*_clean`—preferably an FFV1
+lossless master when storage allows—for archive/editing. Inspect faces, text,
+thin lines, and fast motion. This option improves presentation, not
+watermark-removal accuracy. An upscaled `.mkv` derivative still contains lossy
+H.264 video; MKV does not make it lossless.
 
 The NVIDIA Python API is called per frame, so this integration does not claim
 temporal awareness. See the official
 [Python API](https://docs.nvidia.com/maxine/vfx-python/latest/api.html) and
 [filter documentation](https://docs.nvidia.com/maxine/vfx/latest/Filters/VideoSuperResolution.html).
 
-NVIDIA Video Super Resolution 是清理后的可选第二阶段，并不是水印移除引擎。
-它直接在便携 PyTorch/Gradio 应用中运行，不需要 ComfyUI。首次使用前必须明确
-接受上述 NVIDIA 条款，然后约 468 MiB 的官方固定 wheel 会下载到 `user_data`
-（安装后约 793 MiB）。
+NVIDIA Video Super Resolution 是放大器，并不是水印移除引擎。它既可在清理后
+运行，也可在关闭默认开启的 **移除水印** 开关后直接处理所选源视频。它直接在
+便携 PyTorch/Gradio 应用中运行，不需要 ComfyUI。两种模式都需要 NVIDIA CUDA，
+并使用相同的首次条款门槛；接受上述 NVIDIA 条款后，约 468 MiB 的官方固定
+wheel 会下载到 `user_data`（安装后约 793 MiB）。
 
 可选择保持宽高比的 FHD、QHD、UHD 或 1.5x、2x、3x、4x；默认 UHD，最高 4x。
 Clean High 为干净视频的推荐默认值；Clean Ultra 偏重细节；Compressed 抑制压缩
-伪影。批处理先逐个输出所有 `*_clean`，然后完全卸载检测器和清理模型，再由一个
-隔离的 NVIDIA VFX 子进程处理。普通结果逐个输出为 `*_clean_upscaled.mp4`；
-任何 MKV 清理母版则输出 `*_clean_upscaled.mkv`，其中视频仍是有损 H.264。
-页面会定期显示已用时间，避免看起来像卡死。子进程退出即释放其 CUDA
-上下文。放大被跳过、取消或失败时，清理母版仍会保留；在输出容器允许的范围内，
-还会重封装兼容的音频、字幕/数据流、章节和元数据。
+伪影。移除开启而 NVIDIA 关闭时只生成 `*_clean`；两者都开启时还生成
+`*_clean_upscaled`。移除关闭时会自动启用 NVIDIA，完全跳过检测和清理，并只从
+未改动的源文件生成 `*_upscaled`。应用在 NVIDIA 阶段前会卸载之前缓存的模型，
+再由一个隔离的 NVIDIA VFX 子进程处理。页面会定期显示已用时间，避免看起来像
+卡死；子进程退出即释放其 CUDA 上下文。
+
+原始文件和清理母版都不会被覆盖。放大被跳过、取消或失败时，它们仍会保留；
+在输出容器允许的范围内，应用会尽力重封装兼容的音频、字幕/数据流、章节和
+元数据，不兼容的流可能会在警告后省略。
 
 随界面语言本地化的 **Stop current batch** 会从 GPU 队列之外直接发送取消信号。
 NVIDIA 放大期间，监督器约每 0.25 秒检查一次并终止整个工作进程树，同时保留已经
-完成的原生 `*_clean` 文件。当前正在运行的清理器或经过校验的下载会在下一个安全点
-协作停止。
+完成的输出和所有原始输入。当前正在运行的清理器或经过校验的下载会在下一个
+安全点协作停止。
 
-Video Super Resolution 只能推测看似合理的细节，无法找回源视频中不存在的信息；衍生视频也使用
-高质量但**有损**的编码。请保留 `*_clean`（存储允许时最好选择 FFV1 无损母版）
-用于归档和编辑，并检查人脸、文字、细线和快速运动。该选项改善观感，不会提高
-水印移除本身的准确度。`*_clean_upscaled.mkv` 中的 MKV 只是容器，并不代表放大
+Video Super Resolution 只能推测看似合理的细节，无法找回源视频中不存在的信息；
+衍生视频也使用高质量但**有损的 H.264** 编码。请始终保留原始源文件；开启移除时
+还应保留 `*_clean`（存储允许时最好选择 FFV1 无损母版）用于归档和编辑，并检查
+人脸、文字、细线和快速运动。该选项改善观感，不会提高水印移除本身的准确度。
+`*_clean_upscaled.mkv` 和 `*_upscaled.mkv` 中的 MKV 都只是容器，并不代表放大
 衍生视频是无损的。
 
 ## Output quality | 输出质量

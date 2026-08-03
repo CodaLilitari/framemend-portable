@@ -23,11 +23,13 @@ ENGLISH = {
     "language_label": "Language",
     "header": (
         "# 🎬 Sora Watermark Cleaner\n"
-        "### Remove watermarks from one video or a whole batch\n\n"
-        "Choose one or more videos. Each finished result appears immediately "
-        "and is saved to the listed output folder as "
-        "`<original-name>_clean` with its source container, or as MKV for a "
-        "lossless master."
+        "### Remove watermarks, upscale videos, or do both — one video or a "
+        "whole batch\n\n"
+        "Watermark removal is on by default and saves "
+        "`<original-name>_clean`. Turn it off for NVIDIA upscale-only output "
+        "named `<original-name>_upscaled`. With both stages enabled, separate "
+        "`<original-name>_clean_upscaled` derivatives are also saved. Each "
+        "finished result appears immediately in the listed output folder."
     ),
     "runtime": (
         "**Acceleration:** {device} | YOLO {detector_precision} batch "
@@ -87,7 +89,7 @@ ENGLISH = {
     ),
     "browse_button": "📁 Browse and add videos",
     "selected_videos_label": "Selected videos",
-    "process_button": "🚀 Clean selected videos",
+    "process_button": "🚀 Process selected videos",
     "status_label": "Processing status",
     "output_folder_label": "Output folder",
     "completed_outputs_label": "Completed videos — available immediately",
@@ -95,11 +97,14 @@ ENGLISH = {
         "---\n"
         "### 📝 How it works\n"
         "1. Select one or many MP4, MOV, AVI, or MKV videos\n"
-        "2. Choose LaMa, E2FGVI-HQ, ProPainter, or experimental DiffuEraser\n"
-        "3. Choose balanced, high-quality, or lossless-master output\n"
-        "4. Start the queue once; videos run one at a time for stable GPU use\n"
-        "5. Each completed `*_clean` video appears immediately and remains in "
-        "the listed output folder\n\n"
+        "2. Leave **Remove watermarks** on (the default) to clean, or turn it "
+        "off for NVIDIA upscale-only processing\n"
+        "3. When cleaning, choose the engine, mask coverage, and output quality\n"
+        "4. Optionally enable NVIDIA upscaling; it is selected automatically "
+        "when watermark removal is off\n"
+        "5. Start the queue once; videos run one at a time for stable GPU use\n"
+        "6. Results appear immediately as `*_clean`, `*_clean_upscaled`, or "
+        "`*_upscaled` and remain in the listed output folder\n\n"
         "**No ZIP step:** results stay as individual video files."
     ),
     "footer": (
@@ -150,11 +155,14 @@ RUSSIAN = {
     "language_label": "Язык",
     "header": (
         "# 🎬 Sora Watermark Cleaner\n"
-        "### Удаление водяных знаков из одного видео или целой партии\n\n"
-        "Выберите одно или несколько видео. Каждый готовый результат появится "
-        "сразу и будет сохранён в указанной папке под именем "
-        "`<исходное-имя>_clean` в исходном контейнере или как MKV для "
-        "мастер-копии без потерь."
+        "### Удаляйте водяные знаки, масштабируйте видео или выполняйте оба "
+        "этапа — для одного файла или целой партии\n\n"
+        "Удаление водяных знаков включено по умолчанию и сохраняет "
+        "`<исходное-имя>_clean`. Выключите его для режима только "
+        "масштабирования NVIDIA с именем `<исходное-имя>_upscaled`. Если "
+        "включены оба этапа, также сохраняются отдельные производные "
+        "`<исходное-имя>_clean_upscaled`. Каждый готовый результат сразу "
+        "появляется в указанной папке."
     ),
     "runtime": (
         "**Ускорение:** {device} | YOLO {detector_precision}, пакет "
@@ -216,7 +224,7 @@ RUSSIAN = {
     ),
     "browse_button": "📁 Обзор и добавление видео",
     "selected_videos_label": "Выбранные видео",
-    "process_button": "🚀 Очистить выбранные видео",
+    "process_button": "🚀 Обработать выбранные видео",
     "status_label": "Состояние обработки",
     "output_folder_label": "Папка результатов",
     "completed_outputs_label": "Готовые видео — доступны сразу",
@@ -224,12 +232,15 @@ RUSSIAN = {
         "---\n"
         "### 📝 Как это работает\n"
         "1. Выберите одно или несколько видео MP4, MOV, AVI или MKV\n"
-        "2. Выберите LaMa, E2FGVI-HQ, ProPainter или экспериментальный DiffuEraser\n"
-        "3. Выберите сбалансированный, высококачественный вывод или мастер без потерь\n"
-        "4. Запустите очередь один раз; для стабильной работы GPU видео "
+        "2. Оставьте **Удалять водяные знаки** включённым (по умолчанию) для "
+        "очистки или выключите его для режима только масштабирования NVIDIA\n"
+        "3. Для очистки выберите движок, покрытие маски и качество вывода\n"
+        "4. При желании включите масштабирование NVIDIA; при выключенном "
+        "удалении оно выбирается автоматически\n"
+        "5. Запустите очередь один раз; для стабильной работы GPU видео "
         "обрабатываются по одному\n"
-        "5. Каждый готовый файл `*_clean` сразу появляется ниже и "
-        "остаётся в указанной папке\n\n"
+        "6. Результаты сразу появляются как `*_clean`, `*_clean_upscaled` или "
+        "`*_upscaled` и остаются в указанной папке\n\n"
         "**Без ZIP:** результаты сохраняются отдельными видеофайлами."
     ),
     "footer": (
@@ -280,11 +291,14 @@ UKRAINIAN = {
     "language_label": "Мова",
     "header": (
         "# 🎬 Sora Watermark Cleaner\n"
-        "### Видалення водяних знаків з одного відео або цілої добірки\n\n"
-        "Виберіть одне або кілька відео. Кожен готовий результат з’явиться "
-        "одразу та буде збережений у вказаній папці під назвою "
-        "`<початкова-назва>_clean` у початковому контейнері або як MKV для "
-        "майстер-копії без втрат."
+        "### Видаляйте водяні знаки, масштабуйте відео або виконуйте обидва "
+        "етапи — для одного файла чи цілої добірки\n\n"
+        "Видалення водяних знаків увімкнено за замовчуванням і зберігає "
+        "`<початкова-назва>_clean`. Вимкніть його для режиму лише "
+        "масштабування NVIDIA з назвою `<початкова-назва>_upscaled`. Якщо "
+        "ввімкнено обидва етапи, також зберігаються окремі похідні "
+        "`<початкова-назва>_clean_upscaled`. Кожен готовий результат одразу "
+        "з’являється у вказаній папці."
     ),
     "runtime": (
         "**Прискорення:** {device} | YOLO {detector_precision}, пакет "
@@ -346,7 +360,7 @@ UKRAINIAN = {
     ),
     "browse_button": "📁 Огляд і додавання відео",
     "selected_videos_label": "Вибрані відео",
-    "process_button": "🚀 Очистити вибрані відео",
+    "process_button": "🚀 Обробити вибрані відео",
     "status_label": "Стан обробки",
     "output_folder_label": "Папка результатів",
     "completed_outputs_label": "Готові відео — доступні одразу",
@@ -354,12 +368,15 @@ UKRAINIAN = {
         "---\n"
         "### 📝 Як це працює\n"
         "1. Виберіть одне або кілька відео MP4, MOV, AVI чи MKV\n"
-        "2. Виберіть LaMa, E2FGVI-HQ, ProPainter або експериментальний DiffuEraser\n"
-        "3. Виберіть збалансований, високоякісний вихід або майстер без втрат\n"
-        "4. Запустіть чергу один раз; для стабільної роботи GPU відео "
+        "2. Залиште **Видаляти водяні знаки** увімкненим (типово) для "
+        "очищення або вимкніть його для режиму лише масштабування NVIDIA\n"
+        "3. Для очищення виберіть рушій, покриття маски та якість виведення\n"
+        "4. За бажанням увімкніть масштабування NVIDIA; коли видалення "
+        "вимкнено, воно вибирається автоматично\n"
+        "5. Запустіть чергу один раз; для стабільної роботи GPU відео "
         "обробляються по одному\n"
-        "5. Кожен готовий файл `*_clean` одразу з’являється нижче та "
-        "залишається у вказаній папці\n\n"
+        "6. Результати одразу з’являються як `*_clean`, "
+        "`*_clean_upscaled` або `*_upscaled` і залишаються у вказаній папці\n\n"
         "**Без ZIP:** результати зберігаються окремими відеофайлами."
     ),
     "footer": (
@@ -411,11 +428,14 @@ GERMAN = {
     "language_label": "Sprache",
     "header": (
         "# 🎬 Sora Watermark Cleaner\n"
-        "### Wasserzeichen aus einem Video oder einem ganzen Stapel entfernen\n\n"
-        "Wählen Sie ein oder mehrere Videos aus. Jedes fertige Ergebnis "
-        "erscheint sofort und wird im angegebenen Ausgabeordner als "
-        "`<Originalname>_clean` im ursprünglichen Container oder als MKV-"
-        "Verlustfrei-Master gespeichert."
+        "### Wasserzeichen entfernen, Videos hochskalieren oder beides — "
+        "einzeln oder im Stapel\n\n"
+        "Die Wasserzeichenentfernung ist standardmäßig aktiviert und "
+        "speichert `<Originalname>_clean`. Schalten Sie sie für reine "
+        "NVIDIA-Hochskalierung mit dem Namen `<Originalname>_upscaled` aus. "
+        "Sind beide Schritte aktiviert, werden zusätzlich separate "
+        "`<Originalname>_clean_upscaled`-Ableitungen gespeichert. Jedes "
+        "fertige Ergebnis erscheint sofort im angegebenen Ausgabeordner."
     ),
     "runtime": (
         "**Beschleunigung:** {device} | YOLO {detector_precision}, Stapel "
@@ -480,7 +500,7 @@ GERMAN = {
     ),
     "browse_button": "📁 Videos durchsuchen und hinzufügen",
     "selected_videos_label": "Ausgewählte Videos",
-    "process_button": "🚀 Ausgewählte Videos bereinigen",
+    "process_button": "🚀 Ausgewählte Videos verarbeiten",
     "status_label": "Verarbeitungsstatus",
     "output_folder_label": "Ausgabeordner",
     "completed_outputs_label": "Fertige Videos — sofort verfügbar",
@@ -488,12 +508,17 @@ GERMAN = {
         "---\n"
         "### 📝 So funktioniert es\n"
         "1. Wählen Sie ein oder mehrere MP4-, MOV-, AVI- oder MKV-Videos\n"
-        "2. Wählen Sie LaMa, E2FGVI-HQ, ProPainter oder den experimentellen DiffuEraser\n"
-        "3. Wählen Sie ausgewogene, hohe oder verlustfreie Ausgabequalität\n"
-        "4. Starten Sie die Warteschlange einmal; für eine stabile GPU-"
+        "2. Lassen Sie **Wasserzeichen entfernen** zum Bereinigen aktiviert "
+        "(Standard) oder schalten Sie es für reine NVIDIA-Hochskalierung aus\n"
+        "3. Wählen Sie zum Bereinigen Engine, Maskenabdeckung und "
+        "Ausgabequalität\n"
+        "4. Aktivieren Sie NVIDIA-Hochskalierung bei Bedarf; bei "
+        "ausgeschalteter Entfernung wird sie automatisch ausgewählt\n"
+        "5. Starten Sie die Warteschlange einmal; für eine stabile GPU-"
         "Nutzung werden Videos nacheinander verarbeitet\n"
-        "5. Jede fertige Datei `*_clean` erscheint sofort unten und "
-        "bleibt im angegebenen Ausgabeordner\n\n"
+        "6. Ergebnisse erscheinen sofort als `*_clean`, "
+        "`*_clean_upscaled` oder `*_upscaled` und bleiben im angegebenen "
+        "Ausgabeordner\n\n"
         "**Kein ZIP-Schritt:** Ergebnisse bleiben einzelne Videodateien."
     ),
     "footer": (
@@ -550,11 +575,13 @@ CHOCTAW = {
     "language_label": "Anumpa",
     "header": (
         "# 🎬 Sora Watermark Cleaner\n"
-        "### Video achʋffa / video lawa a̱ watermark kashuffi\n\n"
-        "Video achʋffa / video lawa a̱ atokoli. Output achʋffa moma yʋt "
-        "lushoma ma̱, mihmak haiyaka micha output folder anu̱ka "
-        "`<original-name>_clean` hochefo micha source container, or lossless "
-        "master ka MKV hosh ilatoba."
+        "### Watermark a̱ kashuffi, video a̱ upscale, keyu ho̱ yʋmmak tuklo — "
+        "video achʋffa / video lawa\n\n"
+        "Watermark removal yʋt default ma̱ on micha "
+        "`<original-name>_clean` a̱ ilatoba. Off ma̱ NVIDIA upscale-only yʋt "
+        "`<original-name>_upscaled` a̱ ilatoba. Removal micha NVIDIA tuklo on "
+        "ma̱ separate `<original-name>_clean_upscaled` derivative a̱ ilatoba. "
+        "Output lushoma achʋffa moma yʋt mihmak output folder anu̱ka haiyaka."
     ),
     "runtime": (
         "**Pʋlhki:** {device} | YOLO {detector_precision} batch "
@@ -617,7 +644,7 @@ CHOCTAW = {
     ),
     "browse_button": "📁 Video yopisa micha ibani",
     "selected_videos_label": "Video atokoli",
-    "process_button": "🚀 Video atokoli a̱ kashuffi",
+    "process_button": "🚀 Video atokoli a̱ toksʋli",
     "status_label": "Toksʋli status",
     "output_folder_label": "Output folder",
     "completed_outputs_label": "Video lushoma — mihmak available",
@@ -625,12 +652,15 @@ CHOCTAW = {
         "---\n"
         "### 📝 Isht toksʋli\n"
         "1. MP4, MOV, AVI, or MKV video achʋffa / video lawa a̱ atokoli\n"
-        "2. LaMa / E2FGVI-HQ / ProPainter / experimental DiffuEraser a̱ atokoli\n"
-        "3. Balanced, high quality, or lossless master a̱ atokoli\n"
-        "4. Queue a̱ achʋffa ishtia; GPU yʋt stable toksʋli ka, video "
-        "yʋt achʋffa hosh toksʋli\n"
-        "5. File `*_clean` achʋffa moma yʋt lushoma ma̱, mihmak "
-        "haiyaka micha output folder anu̱ka ilatoba\n\n"
+        "2. Cleaning ka **Watermark a̱ kashuffi** on a̱ kanchi (default); "
+        "NVIDIA upscale-only ka off\n"
+        "3. Cleaning ka engine, mask coverage, micha output quality a̱ atokoli\n"
+        "4. NVIDIA upscale a̱ need ma̱ on; watermark removal off ma̱ yʋt "
+        "automatically atokoli\n"
+        "5. Queue a̱ achʋffa ishtia; GPU yʋt stable toksʋli ka, video yʋt "
+        "achʋffa hosh toksʋli\n"
+        "6. Output yʋt `*_clean`, `*_clean_upscaled`, keyu ho̱ `*_upscaled` "
+        "hosh mihmak haiyaka micha output folder anu̱ka ilatoba\n\n"
         "**ZIP kiyo:** output yʋt individual video file hosh ilatoba."
     ),
     "footer": (
@@ -864,17 +894,33 @@ for _language, _strings in _MASK_COVERAGE_TRANSLATIONS.items():
 
 _POSTPROCESS_TRANSLATIONS = {
     "en": {
+        "watermark_removal_label": "Remove watermarks",
+        "watermark_removal_info": (
+            "Enabled by default. Turn this off to upscale the selected source "
+            "videos directly with NVIDIA Video Super Resolution. Upscale-only "
+            "mode leaves every source unchanged and saves a separate "
+            "`<original-name>_upscaled` derivative."
+        ),
+        "processing_action_required": (
+            "Enable watermark removal or select NVIDIA Video Super Resolution."
+        ),
+        "runtime_upscale_only": (
+            "**Acceleration:** {device} | Watermark removal: off | "
+            "Upscale-only mode"
+        ),
         "postprocess_label": "Optional post-process",
         "postprocess_info": (
-            "Cleaning finishes first and every native *_clean file is kept. "
-            "NVIDIA Video Super Resolution then creates separate lossy "
-            "*_clean_upscaled derivatives while preserving aspect ratio. "
-            "First use downloads the pinned NVIDIA VFX runtime after you "
-            "accept NVIDIA's separate terms."
+            "NVIDIA Video Super Resolution creates separate lossy upscaled "
+            "derivatives while preserving aspect ratio. With watermark "
+            "removal enabled, it runs after cleaning and keeps every native "
+            "`*_clean` file. With removal disabled, it upscales the selected "
+            "source videos directly and leaves them unchanged. First use "
+            "downloads the pinned NVIDIA VFX runtime after you accept "
+            "NVIDIA's separate terms."
         ),
-        "postprocess_none": "None — keep native clean output only",
+        "postprocess_none": "None — do not upscale",
         "postprocess_nvidia": (
-            "NVIDIA Video Super Resolution — upscale after cleaning (CUDA)"
+            "NVIDIA Video Super Resolution — upscale selected videos (CUDA)"
         ),
         "nvidia_target_label": "NVIDIA upscale target",
         "nvidia_target_info": (
@@ -932,19 +978,24 @@ _POSTPROCESS_TRANSLATIONS = {
         "phase_prepare_upscaler": "Preparing NVIDIA Video Super Resolution",
         "phase_upscale": "Upscaling with NVIDIA Video Super Resolution",
         "upscale_phase_start": (
-            "Cleaning is complete. Native clean files are safe. Starting "
-            "NVIDIA Video Super Resolution for {total} eligible video(s)."
+            "Starting NVIDIA Video Super Resolution for {total} eligible "
+            "video(s). Every input file remains unchanged."
+        ),
+        "upscale_only_phase_start": (
+            "Watermark removal is off. NVIDIA Video Super Resolution is "
+            "starting for {total} eligible source video(s). Original files "
+            "remain unchanged."
         ),
         "item_upscale_complete": (
-            "Upscaled {index}/{total}: {output}. Native clean file retained."
+            "Upscaled {index}/{total}: {output}. Input file retained."
         ),
         "item_upscale_failed": (
             "Upscale failed {index}/{total}: {name}: {error}. "
-            "Native clean file retained."
+            "Input file retained."
         ),
         "upscale_setup_failed": (
             "NVIDIA Video Super Resolution could not start: {error}. "
-            "All native clean files remain."
+            "All input files remain unchanged."
         ),
         "batch_upscale_summary": (
             "NVIDIA Video Super Resolution created {completed} of {total} "
@@ -953,23 +1004,23 @@ _POSTPROCESS_TRANSLATIONS = {
         "batch_upscale_failures": "NVIDIA upscaling failed {count}: {details}",
         "upscale_skipped_resolution": (
             "{name}: skipped at {width}x{height}; the selected target would "
-            "not enlarge it without downscaling"
+            "not enlarge it without downscaling; the input file was kept"
         ),
         "upscale_skipped_vfr": (
             "{name}: skipped because its timing appears variable-frame-rate; "
-            "the native clean file was kept"
+            "the input file was kept"
         ),
         "upscale_skipped_hdr": (
             "{name}: skipped because the initial NVIDIA path accepts SDR "
-            "8-bit input only; the native clean file was kept"
+            "8-bit input only; the input file was kept"
         ),
         "upscale_skipped_rotation": (
             "{name}: skipped because it uses rotation/display-matrix metadata; "
-            "the native clean file was kept"
+            "the input file was kept"
         ),
         "upscale_skipped_sar": (
             "{name}: skipped because it uses non-square pixels ({sar}); "
-            "the native clean file was kept"
+            "the input file was kept"
         ),
         "upscale_mux_warning": (
             "{name}: upscale completed with a stream-preservation warning: "
@@ -981,21 +1032,40 @@ _POSTPROCESS_TRANSLATIONS = {
             "safe point."
         ),
         "batch_cancelled": (
-            "Batch stopped by user; completed native clean files were kept."
+            "Batch stopped by user; completed outputs and input files were kept."
         ),
     },
     "ru": {
+        "watermark_removal_label": "Удалять водяные знаки",
+        "watermark_removal_info": (
+            "Включено по умолчанию. Отключите, чтобы масштабировать выбранные "
+            "исходные видео напрямую с помощью NVIDIA Video Super Resolution. "
+            "Режим только масштабирования не изменяет исходные файлы и "
+            "сохраняет отдельные производные "
+            "`<исходное-имя>_upscaled`."
+        ),
+        "processing_action_required": (
+            "Включите удаление водяных знаков или выберите NVIDIA Video "
+            "Super Resolution."
+        ),
+        "runtime_upscale_only": (
+            "**Ускорение:** {device} | Удаление водяных знаков: выключено | "
+            "Режим только масштабирования"
+        ),
         "postprocess_label": "Дополнительная обработка",
         "postprocess_info": (
-            "Сначала завершается очистка, и каждый исходный файл *_clean "
-            "сохраняется. Затем NVIDIA Video Super Resolution создаёт отдельные "
-            "производные *_clean_upscaled с потерями, сохраняя соотношение "
-            "сторон. При первом использовании закреплённая среда NVIDIA VFX "
-            "загружается только после принятия отдельных условий NVIDIA."
+            "NVIDIA Video Super Resolution создаёт отдельные производные с "
+            "потерями, сохраняя соотношение сторон. Когда удаление водяных "
+            "знаков включено, масштабирование выполняется после очистки и "
+            "каждый исходный файл `*_clean` сохраняется. Когда удаление "
+            "выключено, выбранные исходные видео масштабируются напрямую и "
+            "остаются без изменений. При первом использовании закреплённая "
+            "среда NVIDIA VFX загружается только после принятия отдельных "
+            "условий NVIDIA."
         ),
-        "postprocess_none": "Нет — оставить только исходное очищенное видео",
+        "postprocess_none": "Нет — не масштабировать",
         "postprocess_nvidia": (
-            "NVIDIA Video Super Resolution — масштабирование после очистки (CUDA)"
+            "NVIDIA Video Super Resolution — масштабировать выбранные видео (CUDA)"
         ),
         "nvidia_target_label": "Целевой размер NVIDIA",
         "nvidia_target_info": (
@@ -1053,20 +1123,25 @@ _POSTPROCESS_TRANSLATIONS = {
         "phase_prepare_upscaler": "Подготовка NVIDIA Video Super Resolution",
         "phase_upscale": "Масштабирование с NVIDIA Video Super Resolution",
         "upscale_phase_start": (
-            "Очистка завершена. Исходные очищенные файлы сохранены. "
-            "NVIDIA Video Super Resolution запускается для {total} подходящих видео."
+            "NVIDIA Video Super Resolution запускается для {total} подходящих "
+            "видео. Все входные файлы останутся без изменений."
+        ),
+        "upscale_only_phase_start": (
+            "Удаление водяных знаков отключено. NVIDIA Video Super Resolution "
+            "запускается для {total} подходящих исходных видео. Исходные файлы "
+            "останутся без изменений."
         ),
         "item_upscale_complete": (
             "Масштабировано {index}/{total}: {output}. "
-            "Исходный очищенный файл сохранён."
+            "Входной файл сохранён."
         ),
         "item_upscale_failed": (
             "Ошибка масштабирования {index}/{total}: {name}: {error}. "
-            "Исходный очищенный файл сохранён."
+            "Входной файл сохранён."
         ),
         "upscale_setup_failed": (
             "Не удалось запустить NVIDIA Video Super Resolution: {error}. "
-            "Все исходные очищенные файлы сохранены."
+            "Все входные файлы останутся без изменений."
         ),
         "batch_upscale_summary": (
             "NVIDIA Video Super Resolution создал {completed} из {total} "
@@ -1075,23 +1150,23 @@ _POSTPROCESS_TRANSLATIONS = {
         "batch_upscale_failures": "Ошибок NVIDIA: {count}: {details}",
         "upscale_skipped_resolution": (
             "{name}: пропущено при {width}x{height}; выбранная цель не увеличит "
-            "видео без уменьшения"
+            "видео без уменьшения; входной файл сохранён"
         ),
         "upscale_skipped_vfr": (
             "{name}: пропущено из-за вероятной переменной частоты кадров; "
-            "исходный очищенный файл сохранён"
+            "входной файл сохранён"
         ),
         "upscale_skipped_hdr": (
             "{name}: пропущено, потому что первая версия пути NVIDIA принимает "
-            "только SDR 8-бит; исходный очищенный файл сохранён"
+            "только SDR 8-бит; входной файл сохранён"
         ),
         "upscale_skipped_rotation": (
             "{name}: пропущено из-за метаданных поворота/матрицы отображения; "
-            "исходный очищенный файл сохранён"
+            "входной файл сохранён"
         ),
         "upscale_skipped_sar": (
             "{name}: пропущено из-за неквадратных пикселей ({sar}); "
-            "исходный очищенный файл сохранён"
+            "входной файл сохранён"
         ),
         "upscale_mux_warning": (
             "{name}: масштабирование завершено с предупреждением о сохранении "
@@ -1103,22 +1178,41 @@ _POSTPROCESS_TRANSLATIONS = {
             "безопасной точке."
         ),
         "batch_cancelled": (
-            "Очередь остановлена пользователем; готовые исходные файлы *_clean "
-            "сохранены."
+            "Очередь остановлена пользователем; готовые результаты и входные "
+            "файлы сохранены."
         ),
     },
     "uk": {
+        "watermark_removal_label": "Видаляти водяні знаки",
+        "watermark_removal_info": (
+            "Увімкнено за замовчуванням. Вимкніть, щоб масштабувати вибрані "
+            "оригінальні відео безпосередньо за допомогою NVIDIA Video Super "
+            "Resolution. Режим лише масштабування не змінює оригінальні файли "
+            "та зберігає окремі похідні "
+            "`<початкове-ім’я>_upscaled`."
+        ),
+        "processing_action_required": (
+            "Увімкніть видалення водяних знаків або виберіть NVIDIA Video "
+            "Super Resolution."
+        ),
+        "runtime_upscale_only": (
+            "**Прискорення:** {device} | Видалення водяних знаків: вимкнено | "
+            "Режим лише масштабування"
+        ),
         "postprocess_label": "Додаткова обробка",
         "postprocess_info": (
-            "Спочатку завершується очищення, і кожен початковий файл *_clean "
-            "зберігається. Потім NVIDIA Video Super Resolution створює окремі "
-            "похідні *_clean_upscaled із втратами, зберігаючи співвідношення "
-            "сторін. Під час першого використання закріплене середовище NVIDIA "
-            "VFX завантажується лише після прийняття окремих умов NVIDIA."
+            "NVIDIA Video Super Resolution створює окремі похідні з втратами, "
+            "зберігаючи співвідношення сторін. Коли видалення водяних знаків "
+            "увімкнено, масштабування виконується після очищення й кожен "
+            "початковий файл `*_clean` зберігається. Коли видалення вимкнено, "
+            "вибрані оригінальні відео масштабуються безпосередньо та "
+            "залишаються без змін. Під час першого використання закріплене "
+            "середовище NVIDIA VFX завантажується лише після прийняття окремих "
+            "умов NVIDIA."
         ),
-        "postprocess_none": "Немає — залишити лише початкове очищене відео",
+        "postprocess_none": "Немає — не масштабувати",
         "postprocess_nvidia": (
-            "NVIDIA Video Super Resolution — масштабування після очищення (CUDA)"
+            "NVIDIA Video Super Resolution — масштабувати вибрані відео (CUDA)"
         ),
         "nvidia_target_label": "Цільовий розмір NVIDIA",
         "nvidia_target_info": (
@@ -1176,20 +1270,25 @@ _POSTPROCESS_TRANSLATIONS = {
         "phase_prepare_upscaler": "Підготовка NVIDIA Video Super Resolution",
         "phase_upscale": "Масштабування за допомогою NVIDIA Video Super Resolution",
         "upscale_phase_start": (
-            "Очищення завершено. Початкові очищені файли збережено. "
-            "NVIDIA Video Super Resolution запускається для {total} придатних відео."
+            "NVIDIA Video Super Resolution запускається для {total} придатних "
+            "відео. Усі вхідні файли залишаться без змін."
+        ),
+        "upscale_only_phase_start": (
+            "Видалення водяних знаків вимкнено. NVIDIA Video Super Resolution "
+            "запускається для {total} придатних оригінальних відео. Оригінальні "
+            "файли залишаться без змін."
         ),
         "item_upscale_complete": (
             "Масштабовано {index}/{total}: {output}. "
-            "Початковий очищений файл збережено."
+            "Вхідний файл збережено."
         ),
         "item_upscale_failed": (
             "Помилка масштабування {index}/{total}: {name}: {error}. "
-            "Початковий очищений файл збережено."
+            "Вхідний файл збережено."
         ),
         "upscale_setup_failed": (
             "Не вдалося запустити NVIDIA Video Super Resolution: {error}. "
-            "Усі початкові очищені файли збережено."
+            "Усі вхідні файли залишаться без змін."
         ),
         "batch_upscale_summary": (
             "NVIDIA Video Super Resolution створив {completed} із {total} "
@@ -1198,23 +1297,23 @@ _POSTPROCESS_TRANSLATIONS = {
         "batch_upscale_failures": "Помилок NVIDIA: {count}: {details}",
         "upscale_skipped_resolution": (
             "{name}: пропущено при {width}x{height}; обрана ціль не збільшить "
-            "відео без зменшення"
+            "відео без зменшення; вхідний файл збережено"
         ),
         "upscale_skipped_vfr": (
             "{name}: пропущено через імовірну змінну частоту кадрів; "
-            "початковий очищений файл збережено"
+            "вхідний файл збережено"
         ),
         "upscale_skipped_hdr": (
             "{name}: пропущено, бо перша версія шляху NVIDIA приймає лише "
-            "SDR 8-біт; початковий очищений файл збережено"
+            "SDR 8-біт; вхідний файл збережено"
         ),
         "upscale_skipped_rotation": (
             "{name}: пропущено через метадані обертання/матриці відображення; "
-            "початковий очищений файл збережено"
+            "вхідний файл збережено"
         ),
         "upscale_skipped_sar": (
             "{name}: пропущено через неквадратні пікселі ({sar}); "
-            "початковий очищений файл збережено"
+            "вхідний файл збережено"
         ),
         "upscale_mux_warning": (
             "{name}: масштабування завершено з попередженням про збереження "
@@ -1226,23 +1325,42 @@ _POSTPROCESS_TRANSLATIONS = {
             "безпечній точці."
         ),
         "batch_cancelled": (
-            "Чергу зупинено користувачем; готові початкові файли *_clean "
+            "Чергу зупинено користувачем; готові результати та вхідні файли "
             "збережено."
         ),
     },
     "de": {
+        "watermark_removal_label": "Wasserzeichen entfernen",
+        "watermark_removal_info": (
+            "Standardmäßig aktiviert. Deaktivieren Sie diese Option, um die "
+            "ausgewählten Originalvideos direkt mit NVIDIA Video Super "
+            "Resolution hochzuskalieren. Der reine Hochskalierungsmodus lässt "
+            "jede Quelldatei unverändert und speichert eine separate Ableitung "
+            "`<Originalname>_upscaled`."
+        ),
+        "processing_action_required": (
+            "Aktivieren Sie die Wasserzeichenentfernung oder wählen Sie NVIDIA "
+            "Video Super Resolution."
+        ),
+        "runtime_upscale_only": (
+            "**Beschleunigung:** {device} | Wasserzeichenentfernung: aus | "
+            "Reiner Hochskalierungsmodus"
+        ),
         "postprocess_label": "Optionale Nachbearbeitung",
         "postprocess_info": (
-            "Zuerst wird die Bereinigung abgeschlossen und jede native "
-            "*_clean-Datei bleibt erhalten. NVIDIA Video Super Resolution "
-            "erstellt danach separate verlustbehaftete *_clean_upscaled-"
-            "Ableitungen unter Beibehaltung des Seitenverhältnisses. Beim "
-            "ersten Einsatz wird die festgeschriebene NVIDIA-VFX-Laufzeit erst "
-            "nach Zustimmung zu den separaten NVIDIA-Bedingungen geladen."
+            "NVIDIA Video Super Resolution erstellt separate "
+            "verlustbehaftete Ableitungen unter Beibehaltung des "
+            "Seitenverhältnisses. Bei aktivierter Wasserzeichenentfernung "
+            "erfolgt die Hochskalierung nach der Bereinigung und jede native "
+            "`*_clean`-Datei bleibt erhalten. Bei deaktivierter Entfernung "
+            "werden die ausgewählten Originalvideos direkt hochskaliert und "
+            "bleiben unverändert. Beim ersten Einsatz wird die festgeschriebene "
+            "NVIDIA-VFX-Laufzeit erst nach Zustimmung zu den separaten "
+            "NVIDIA-Bedingungen geladen."
         ),
-        "postprocess_none": "Keine — nur native bereinigte Ausgabe behalten",
+        "postprocess_none": "Keine — nicht hochskalieren",
         "postprocess_nvidia": (
-            "NVIDIA Video Super Resolution — Skalierung nach der Bereinigung (CUDA)"
+            "NVIDIA Video Super Resolution — ausgewählte Videos hochskalieren (CUDA)"
         ),
         "nvidia_target_label": "NVIDIA-Zielgröße",
         "nvidia_target_info": (
@@ -1300,20 +1418,25 @@ _POSTPROCESS_TRANSLATIONS = {
         "phase_prepare_upscaler": "NVIDIA Video Super Resolution vorbereiten",
         "phase_upscale": "Mit NVIDIA Video Super Resolution skalieren",
         "upscale_phase_start": (
-            "Bereinigung abgeschlossen. Native bereinigte Dateien sind sicher. "
-            "NVIDIA Video Super Resolution startet für {total} geeignete Video(s)."
+            "NVIDIA Video Super Resolution startet für {total} geeignete "
+            "Videos. Alle Eingabedateien bleiben unverändert."
+        ),
+        "upscale_only_phase_start": (
+            "Die Wasserzeichenentfernung ist ausgeschaltet. NVIDIA Video Super "
+            "Resolution startet für {total} geeignete Originalvideos. Die "
+            "Quelldateien bleiben unverändert."
         ),
         "item_upscale_complete": (
             "Skaliert {index}/{total}: {output}. "
-            "Native bereinigte Datei bleibt erhalten."
+            "Die Eingabedatei bleibt erhalten."
         ),
         "item_upscale_failed": (
             "Skalierung fehlgeschlagen {index}/{total}: {name}: {error}. "
-            "Native bereinigte Datei bleibt erhalten."
+            "Die Eingabedatei bleibt erhalten."
         ),
         "upscale_setup_failed": (
             "NVIDIA Video Super Resolution konnte nicht gestartet werden: {error}. "
-            "Alle nativen bereinigten Dateien bleiben erhalten."
+            "Alle Eingabedateien bleiben unverändert."
         ),
         "batch_upscale_summary": (
             "NVIDIA Video Super Resolution erstellte {completed} von {total} "
@@ -1322,23 +1445,24 @@ _POSTPROCESS_TRANSLATIONS = {
         "batch_upscale_failures": "NVIDIA-Fehler {count}: {details}",
         "upscale_skipped_resolution": (
             "{name}: bei {width}x{height} übersprungen; das gewählte Ziel würde "
-            "es nicht ohne Verkleinerung vergrößern"
+            "es nicht ohne Verkleinerung vergrößern; die Eingabedatei bleibt "
+            "erhalten"
         ),
         "upscale_skipped_vfr": (
             "{name}: wegen vermutlich variabler Bildrate übersprungen; "
-            "die native bereinigte Datei wurde behalten"
+            "die Eingabedatei wurde behalten"
         ),
         "upscale_skipped_hdr": (
             "{name}: übersprungen, weil der erste NVIDIA-Pfad nur SDR mit "
-            "8 Bit akzeptiert; die native bereinigte Datei wurde behalten"
+            "8 Bit akzeptiert; die Eingabedatei wurde behalten"
         ),
         "upscale_skipped_rotation": (
             "{name}: wegen Rotations-/Display-Matrix-Metadaten übersprungen; "
-            "die native bereinigte Datei wurde behalten"
+            "die Eingabedatei wurde behalten"
         ),
         "upscale_skipped_sar": (
             "{name}: wegen nichtquadratischer Pixel ({sar}) übersprungen; "
-            "die native bereinigte Datei wurde behalten"
+            "die Eingabedatei wurde behalten"
         ),
         "upscale_mux_warning": (
             "{name}: Skalierung mit Warnung zur Stream-Erhaltung "
@@ -1350,21 +1474,37 @@ _POSTPROCESS_TRANSLATIONS = {
             "sicheren Punkt."
         ),
         "batch_cancelled": (
-            "Stapel vom Benutzer gestoppt; fertige native *_clean-Dateien "
+            "Stapel vom Benutzer gestoppt; fertige Ausgaben und Eingabedateien "
             "wurden behalten."
         ),
     },
     "cho": {
+        "watermark_removal_label": "Watermark a̱ kashuffi",
+        "watermark_removal_info": (
+            "Default ma̱ on. Ilʋppa a̱ off chi̱ ka, source video atokoli yʋt "
+            "NVIDIA Video Super Resolution isht direct upscale. Upscale-only "
+            "mode yʋt source file a̱ ik hilachi kiyo, micha separate "
+            "`<original-name>_upscaled` derivative a̱ ilatoba."
+        ),
+        "processing_action_required": (
+            "Watermark removal a̱ on chi̱, keyu ho̱ NVIDIA Video Super "
+            "Resolution a̱ atokoli."
+        ),
+        "runtime_upscale_only": (
+            "**Pʋlhki:** {device} | Watermark removal: off | Upscale-only mode"
+        ),
         "postprocess_label": "Optional post-process",
         "postprocess_info": (
-            "Cleaning a̱ isht taloa moma, native *_clean file moma a̱ kanchi. "
             "NVIDIA Video Super Resolution yʋt aspect ratio a̱ kanchi micha "
-            "separate lossy *_clean_upscaled derivative pisa. First use ma̱ "
-            "NVIDIA terms a̱ accept tukosh pinned NVIDIA VFX runtime download."
+            "separate lossy upscaled derivative pisa. Watermark removal yʋt "
+            "on ka, cleaning ʋno upscale micha native `*_clean` file moma a̱ "
+            "kanchi. Removal yʋt off ka, source video atokoli a̱ direct "
+            "upscale micha ik hilachi kiyo. First use ma̱ NVIDIA terms a̱ "
+            "accept tukosh pinned NVIDIA VFX runtime download."
         ),
-        "postprocess_none": "Kiyo — native clean output ʋlla kanchi",
+        "postprocess_none": "Kiyo — upscale kiyo",
         "postprocess_nvidia": (
-            "NVIDIA Video Super Resolution — cleaning ʋno upscale (CUDA)"
+            "NVIDIA Video Super Resolution — video atokoli a̱ upscale (CUDA)"
         ),
         "nvidia_target_label": "NVIDIA upscale target",
         "nvidia_target_info": (
@@ -1422,20 +1562,25 @@ _POSTPROCESS_TRANSLATIONS = {
         "phase_prepare_upscaler": "NVIDIA Video Super Resolution isht hoponi",
         "phase_upscale": "NVIDIA Video Super Resolution isht upscale",
         "upscale_phase_start": (
-            "Cleaning a̱ isht taloa. Native clean file moma a̱ kanchi. "
-            "NVIDIA Video Super Resolution yʋt video {total} isht ia."
+            "NVIDIA Video Super Resolution yʋt eligible video {total} isht ia. "
+            "Input file moma yʋt ik hilachi kiyo."
+        ),
+        "upscale_only_phase_start": (
+            "Watermark removal yʋt off. NVIDIA Video Super Resolution yʋt "
+            "eligible source video {total} isht ia. Original file yʋt ik "
+            "hilachi kiyo."
         ),
         "item_upscale_complete": (
             "Upscale {index}/{total} isht taloa: {output}. "
-            "Native clean file a̱ kanchi."
+            "Input file a̱ kanchi."
         ),
         "item_upscale_failed": (
             "Upscale {index}/{total} ik asha: {name}: {error}. "
-            "Native clean file a̱ kanchi."
+            "Input file a̱ kanchi."
         ),
         "upscale_setup_failed": (
             "NVIDIA Video Super Resolution ik ia: {error}. "
-            "Native clean file moma a̱ kanchi."
+            "Input file moma yʋt ik hilachi kiyo."
         ),
         "batch_upscale_summary": (
             "NVIDIA Video Super Resolution yʋt eligible derivative "
@@ -1444,23 +1589,21 @@ _POSTPROCESS_TRANSLATIONS = {
         "batch_upscale_failures": "NVIDIA ik asha {count}: {details}",
         "upscale_skipped_resolution": (
             "{name}: {width}x{height} ʋba, yʋt skip; selected target yʋt "
-            "downscale keyu ka ik upscali hinla"
+            "downscale keyu ka ik upscali hinla; input file a̱ kanchi"
         ),
         "upscale_skipped_vfr": (
-            "{name}: variable frame rate achi ka skip; native *_clean yʋt "
-            "kanchi"
+            "{name}: variable frame rate achi ka skip; input file a̱ kanchi"
         ),
         "upscale_skipped_hdr": (
-            "{name}: NVIDIA path yʋt SDR 8-bit ʋlla accept ka skip; native "
-            "*_clean yʋt kanchi"
+            "{name}: NVIDIA path yʋt SDR 8-bit ʋlla accept ka skip; input "
+            "file a̱ kanchi"
         ),
         "upscale_skipped_rotation": (
-            "{name}: rotation/display-matrix metadata hosh skip; native "
-            "*_clean yʋt kanchi"
+            "{name}: rotation/display-matrix metadata hosh skip; input file "
+            "a̱ kanchi"
         ),
         "upscale_skipped_sar": (
-            "{name}: pixel square iksho ({sar}) ka skip; native *_clean yʋt "
-            "kanchi"
+            "{name}: pixel square iksho ({sar}) ka skip; input file a̱ kanchi"
         ),
         "upscale_mux_warning": (
             "{name}: upscale isht taloa, stream kanchi warning: {details}"
@@ -1470,7 +1613,8 @@ _POSTPROCESS_TRANSLATIONS = {
             "Kobafa a̱ bínni. Current work yʋt safe point ma̱ kobafa."
         ),
         "batch_cancelled": (
-            "User yʋt batch kobafa; completed native *_clean file yʋt kanchi."
+            "User yʋt batch kobafa; completed output micha input file yʋt "
+            "kanchi."
         ),
     },
 }

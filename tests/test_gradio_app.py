@@ -406,6 +406,47 @@ class GradioAppTests(unittest.TestCase):
                     tr(language, "mask_coverage_label"),
                 )
 
+    def test_watermark_removal_defaults_on_and_localizes_without_resetting(self):
+        components = gradio_app.demo.get_config_file()["components"]
+        removal_checkboxes = [
+            component
+            for component in components
+            if component["type"] == "checkbox"
+            and component["props"].get("label") == "Remove watermarks"
+        ]
+        self.assertEqual(len(removal_checkboxes), 1)
+        self.assertTrue(removal_checkboxes[0]["props"]["value"])
+
+        for language in ("en", "ru", "uk", "de", "cho"):
+            with self.subTest(language=language):
+                updates = gradio_app.update_ui_language(
+                    language,
+                    current_watermark_removal=False,
+                )
+                removal_update = updates[-2]
+                self.assertFalse(removal_update["value"])
+                self.assertEqual(
+                    removal_update["label"],
+                    tr(language, "watermark_removal_label"),
+                )
+                self.assertEqual(
+                    removal_update["info"],
+                    tr(language, "watermark_removal_info"),
+                )
+
+        disabled = gradio_app._processing_mode_controls(
+            False,
+            PostProcess.NONE.value,
+        )
+        self.assertTrue(all(not update["interactive"] for update in disabled[:4]))
+        self.assertEqual(
+            disabled[4]["value"],
+            PostProcess.NVIDIA_VSR.value,
+        )
+        self.assertFalse(disabled[4]["interactive"])
+        self.assertTrue(all(update["visible"] for update in disabled[5:8]))
+        self.assertIn("Upscale-only mode", disabled[8])
+
     def test_nvidia_vsr_postprocess_is_opt_in_and_all_locales_keep_stable_values(self):
         components = gradio_app.demo.get_config_file()["components"]
         postprocess_radios = [
@@ -772,6 +813,386 @@ class GradioAppTests(unittest.TestCase):
                     gradio_app._utf16_code_units(str(path.resolve())),
                     gradio_app._WINDOWS_OUTPUT_PATH_BUDGET,
                 )
+
+    def test_upscaled_names_use_source_suffix_without_claiming_cleaning(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir)
+            reserved = set()
+            source_mov = output_dir / "movie.mov"
+            source_mkv = output_dir / "archive.mkv"
+
+            first = gradio_app._next_upscaled_output_path(
+                output_dir,
+                source_mov,
+                1,
+                reserved,
+            )
+            duplicate = gradio_app._next_upscaled_output_path(
+                output_dir,
+                source_mov,
+                1,
+                reserved,
+            )
+            mkv = gradio_app._next_upscaled_output_path(
+                output_dir,
+                source_mkv,
+                2,
+                reserved,
+            )
+
+            self.assertEqual(first.name, "movie_upscaled.mp4")
+            self.assertEqual(duplicate.name, "movie_2_upscaled.mp4")
+            self.assertEqual(mkv.name, "archive_upscaled.mkv")
+
+    def test_upscale_only_requires_nvidia_without_creating_a_batch(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "source.mp4"
+            input_path.write_bytes(b"original")
+            output_root = root / "outputs"
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", output_root),
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                ) as get_sora_wm,
+                patch.object(gradio_app.processor, "release") as release,
+                patch.object(
+                    gradio_app,
+                    "_prepare_optional_model_pack",
+                ) as prepare_cleaner,
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        language="de",
+                        postprocess=PostProcess.NONE.value,
+                        watermark_removal=False,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+                self.assertFalse(output_root.exists())
+
+        self.assertEqual(len(updates), 1)
+        self.assertEqual(updates[0][0], [])
+        self.assertIn(
+            tr("de", "processing_action_required"),
+            updates[0][2],
+        )
+        get_sora_wm.assert_not_called()
+        prepare_cleaner.assert_not_called()
+        release.assert_not_called()
+
+    def test_upscale_only_ignores_an_irrelevant_cleaner_value(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "source.mp4"
+            input_path.write_bytes(b"original")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch(
+                    "gradio_app.torch.cuda.is_available",
+                    return_value=True,
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.inspect_nvidia_vfx_runtime",
+                    return_value=SimpleNamespace(ready=True),
+                ),
+                patch.object(gradio_app.processor, "sora_wm", None),
+                patch.object(gradio_app.processor, "cleaner_type", None),
+                patch.object(gradio_app.processor, "release"),
+                patch(
+                    "sorawm.nvidia_vsr.nvidia_vsr_candidate",
+                    return_value=(
+                        False,
+                        SimpleNamespace(
+                            probable_vfr=False,
+                            is_sdr_8bit=True,
+                            has_rotation=False,
+                            has_square_pixels=True,
+                            width=3840,
+                            height=2160,
+                        ),
+                    ),
+                ),
+                patch.object(
+                    gradio_app,
+                    "_prepare_optional_model_pack",
+                ) as prepare_cleaner,
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        cleaner_type="irrelevant-in-upscale-only-mode",
+                        postprocess=PostProcess.NVIDIA_VSR.value,
+                        watermark_removal=False,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+            prepare_cleaner.assert_not_called()
+            self.assertEqual(input_path.read_bytes(), b"original")
+            self.assertEqual(updates[-1][0], [])
+            self.assertIn("created 0 of 0 eligible", updates[-1][2])
+
+    def test_upscale_only_skips_cleaner_and_streams_source_derivatives(self):
+        record_event = Mock()
+        candidate_inputs = []
+
+        def inspect_candidate(path, **kwargs):
+            candidate_inputs.append(Path(path))
+            return True, SimpleNamespace(short_edge=704)
+
+        def fake_upscale(jobs, *, event_callback=None, cancel_event=None):
+            self.assertIs(cancel_event, gradio_app._BATCH_CANCEL_EVENT)
+            self.assertEqual(
+                [job.input_path.name for job in jobs],
+                ["one.mp4", "two.mkv"],
+            )
+            for index, job in enumerate(jobs, start=1):
+                if event_callback is not None:
+                    event_callback(
+                        {
+                            "event": "item_start",
+                            "index": index,
+                            "total": len(jobs),
+                            "token": job.token,
+                        }
+                    )
+                job.output_path.write_bytes(
+                    f"upscaled:{job.input_path.name}".encode()
+                )
+                yield NvidiaVSROutcome(
+                    job=job,
+                    output_path=job.output_path,
+                )
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_one = root / "one.mp4"
+            input_two = root / "two.mkv"
+            input_one.write_bytes(b"original-one")
+            input_two.write_bytes(b"original-two")
+            original_bytes = {
+                input_one: input_one.read_bytes(),
+                input_two: input_two.read_bytes(),
+            }
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch(
+                    "gradio_app.torch.cuda.is_available",
+                    return_value=True,
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.inspect_nvidia_vfx_runtime",
+                    return_value=SimpleNamespace(ready=True),
+                ),
+                patch.object(
+                    gradio_app,
+                    "_prepare_optional_model_pack",
+                ) as prepare_cleaner,
+                patch.object(
+                    gradio_app.processor,
+                    "get_sora_wm",
+                ) as get_sora_wm,
+                patch.object(gradio_app.processor, "sora_wm", None),
+                patch.object(gradio_app.processor, "cleaner_type", None),
+                patch.object(gradio_app.processor, "release") as release,
+                patch.object(
+                    gradio_app,
+                    "_prepare_postprocess_runtime",
+                ) as prepare_upscaler,
+                patch(
+                    "sorawm.nvidia_vsr.nvidia_vsr_candidate",
+                    side_effect=inspect_candidate,
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.run_nvidia_vsr_batch",
+                    side_effect=fake_upscale,
+                ),
+                patch.object(gradio_app, "record_run_event", record_event),
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_one), str(input_two)],
+                        cleaner_type=CleanerType.DIFFUERASER.value,
+                        postprocess=PostProcess.NVIDIA_VSR.value,
+                        accept_noncommercial=False,
+                        watermark_removal=False,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+            published = [Path(path) for path in updates[-1][0]]
+            self.assertEqual(
+                [path.name for path in published],
+                ["one_upscaled.mp4", "two_upscaled.mkv"],
+            )
+            self.assertTrue(all(path.is_file() for path in published))
+            self.assertTrue(
+                any(len(update[0]) == 1 for update in updates)
+            )
+            self.assertEqual(len(updates[-1][0]), 2)
+            self.assertFalse(any("_clean" in path.name for path in published))
+            self.assertEqual(
+                [path.name for path in candidate_inputs],
+                ["one.mp4", "two.mkv"],
+            )
+            for source, expected in original_bytes.items():
+                self.assertEqual(source.read_bytes(), expected)
+
+            prepare_cleaner.assert_not_called()
+            get_sora_wm.assert_not_called()
+            release.assert_called_once_with()
+            prepare_upscaler.assert_called_once()
+            self.assertEqual(
+                prepare_upscaler.call_args.kwargs["progress_start"],
+                0.05,
+            )
+            event_names = [call.args[0] for call in record_event.call_args_list]
+            self.assertIn("watermark_removal_skipped", event_names)
+            self.assertIn("pre_upscale_release_start", event_names)
+            self.assertNotIn("model_prepare_start", event_names)
+            self.assertNotIn("item_start", event_names)
+            batch_start = next(
+                call
+                for call in record_event.call_args_list
+                if call.args[0] == "batch_start"
+            )
+            self.assertFalse(batch_start.kwargs["watermark_removal"])
+            self.assertNotIn("Completed 0 of 2", updates[-1][2])
+            self.assertIn(
+                "created 2 of 2 eligible",
+                updates[-1][2],
+            )
+
+    def test_upscale_only_candidate_cancellation_is_not_reported_as_failure(self):
+        record_event = Mock()
+
+        def cancel_during_probe(*args, **kwargs):
+            gradio_app._BATCH_CANCEL_EVENT.set()
+            raise RuntimeError("probe interrupted")
+
+        self.addCleanup(gradio_app._BATCH_CANCEL_EVENT.clear)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "source.mp4"
+            input_path.write_bytes(b"original")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch(
+                    "gradio_app.torch.cuda.is_available",
+                    return_value=True,
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.inspect_nvidia_vfx_runtime",
+                    return_value=SimpleNamespace(ready=True),
+                ),
+                patch.object(gradio_app.processor, "sora_wm", None),
+                patch.object(gradio_app.processor, "cleaner_type", None),
+                patch.object(gradio_app.processor, "release"),
+                patch.object(
+                    gradio_app,
+                    "_prepare_postprocess_runtime",
+                ) as prepare_upscaler,
+                patch(
+                    "sorawm.nvidia_vsr.nvidia_vsr_candidate",
+                    side_effect=cancel_during_probe,
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.run_nvidia_vsr_batch",
+                ) as run_upscaler,
+                patch.object(gradio_app, "record_run_event", record_event),
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        postprocess=PostProcess.NVIDIA_VSR.value,
+                        watermark_removal=False,
+                        progress=_ProgressRecorder(),
+                    )
+                )
+
+            event_names = [
+                call.args[0] for call in record_event.call_args_list
+            ]
+            self.assertIn("batch_cancelled", event_names)
+            self.assertNotIn("upscale_candidate_failed", event_names)
+            self.assertNotIn("upscaler_setup_failed", event_names)
+            prepare_upscaler.assert_not_called()
+            run_upscaler.assert_not_called()
+            self.assertEqual(input_path.read_bytes(), b"original")
+            self.assertEqual(updates[-1][0], [])
+            self.assertIn(
+                tr("en", "batch_cancelled"),
+                updates[-1][2],
+            )
+
+    def test_upscale_only_setup_cancellation_is_terminal_cancellation(self):
+        record_event = Mock()
+        progress = _ProgressRecorder()
+
+        def cancel_during_setup(*args, **kwargs):
+            gradio_app._BATCH_CANCEL_EVENT.set()
+            raise RuntimeError("setup interrupted")
+
+        self.addCleanup(gradio_app._BATCH_CANCEL_EVENT.clear)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "source.mp4"
+            input_path.write_bytes(b"original")
+            with (
+                patch.object(gradio_app, "GRADIO_OUTPUT_DIR", root / "outputs"),
+                patch(
+                    "gradio_app.torch.cuda.is_available",
+                    return_value=True,
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.inspect_nvidia_vfx_runtime",
+                    return_value=SimpleNamespace(ready=True),
+                ),
+                patch.object(gradio_app.processor, "sora_wm", None),
+                patch.object(gradio_app.processor, "cleaner_type", None),
+                patch.object(gradio_app.processor, "release"),
+                patch.object(
+                    gradio_app,
+                    "_prepare_postprocess_runtime",
+                    side_effect=cancel_during_setup,
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.nvidia_vsr_candidate",
+                    return_value=(True, SimpleNamespace(short_edge=704)),
+                ),
+                patch(
+                    "sorawm.nvidia_vsr.run_nvidia_vsr_batch",
+                ) as run_upscaler,
+                patch.object(gradio_app, "record_run_event", record_event),
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [str(input_path)],
+                        postprocess=PostProcess.NVIDIA_VSR.value,
+                        watermark_removal=False,
+                        progress=progress,
+                    )
+                )
+
+            event_names = [
+                call.args[0] for call in record_event.call_args_list
+            ]
+            self.assertIn("batch_cancelled", event_names)
+            self.assertNotIn("upscaler_setup_failed", event_names)
+            run_upscaler.assert_not_called()
+            self.assertEqual(input_path.read_bytes(), b"original")
+            self.assertEqual(updates[-1][0], [])
+            self.assertIn(
+                tr("en", "batch_cancelled"),
+                updates[-1][2],
+            )
+            self.assertEqual(
+                progress.calls[-1][1],
+                tr("en", "batch_cancelled"),
+            )
 
     def test_batch_streams_each_completed_file_without_a_zip(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -1187,6 +1608,7 @@ class GradioAppTests(unittest.TestCase):
 
     def test_nvidia_cancellation_records_cancelled_terminal_event(self):
         record_event = Mock()
+        progress = _ProgressRecorder()
 
         def cancel_upscale(
             jobs,
@@ -1228,7 +1650,7 @@ class GradioAppTests(unittest.TestCase):
                         [str(input_path)],
                         postprocess=PostProcess.NVIDIA_VSR.value,
                         accept_nvidia_terms=True,
-                        progress=_ProgressRecorder(),
+                        progress=progress,
                     )
                 )
 
@@ -1240,6 +1662,10 @@ class GradioAppTests(unittest.TestCase):
         self.assertEqual(terminal_events, ["batch_cancelled"])
         self.assertIn("stopped", updates[-1][2].casefold())
         self.assertEqual(Path(updates[-1][0][0]).name, "cancel-upscale_clean.mp4")
+        self.assertEqual(
+            progress.calls[-1][1],
+            tr("en", "batch_cancelled"),
+        )
 
     def test_nvidia_candidate_failure_is_recorded_and_keeps_clean_master(self):
         record_event = Mock()
@@ -1617,6 +2043,38 @@ class GradioAppTests(unittest.TestCase):
 
         self.assertIn("ProPainter unavailable", status)
         self.assertIn("CUDA required", status)
+
+    def test_upscale_only_runtime_does_not_advertise_cleaner_or_detector(self):
+        with (
+            patch(
+                "gradio_app.get_device",
+                return_value=gradio_app.torch.device("cuda"),
+            ),
+            patch(
+                "gradio_app.get_device_summary",
+                return_value="Test CUDA GPU",
+            ),
+            patch(
+                "gradio_app.get_detection_batch_size",
+            ) as detector_batch,
+            patch(
+                "sorawm.nvidia_vsr.inspect_nvidia_vfx_runtime",
+                return_value=SimpleNamespace(ready=True),
+            ),
+        ):
+            status = gradio_app.get_runtime_status(
+                "en",
+                "lossless_master",
+                "diffueraser",
+                PostProcess.NVIDIA_VSR.value,
+                False,
+            )
+
+        detector_batch.assert_not_called()
+        self.assertIn("Watermark removal: off", status)
+        self.assertIn("Upscale-only mode", status)
+        self.assertNotIn("YOLO", status)
+        self.assertNotIn("DiffuEraser", status)
 
     def test_language_updates_preserve_output_quality_value(self):
         updates = gradio_app.update_ui_language(

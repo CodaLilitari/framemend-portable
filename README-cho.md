@@ -53,16 +53,16 @@ Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
   inla a̱ ibani, ki̱ma drag-and-drop isht ibani.
 - GPU memory yʋt stable a̱sha ka, video yʋt achʋffa hosh queue anu̱ka
   toksʋli.
-- Video lushoma achʋffa moma yʋt mihmak web UI anu̱ka haiyaka micha listed
-  output folder anu̱ka source container isht individual `*_clean`, ki̱ma
-  lossless master ka `*_clean.mkv`, hosh ilatoba.
+- **Watermark a̱ kashuffi** toggle yʋt default ma̱ on. On ma̱ individual
+  `*_clean` output a̱ ikbi; off ma̱ selected source video moma yʋt NVIDIA
+  Video Super Resolution ʋlla direct upscale-only batch isht toksʋli.
 - Web UI anumpa yʋt English, Russian, Ukrainian, German, micha Chahta
   Anumpa anu̱ka atokoli ahinla; **English yʋt default**.
 - Cleaning engine ushta: LaMa yʋt pʋlhki, E2FGVI-HQ, optional ProPainter,
   micha experimental DiffuEraser.
-- Optional NVIDIA Video Super Resolution yʋt cleaning falama isht toksʋli;
-  separate `*_clean_upscaled.mp4` derivative, ki̱ma MKV clean master ka
-  `*_clean_upscaled.mkv`, micha verified first-use download.
+- NVIDIA Video Super Resolution yʋt cleaning falama ki̱ma untouched source
+  okla̱ direct isht toksʋli; separate `*_clean_upscaled` ki̱ma `*_upscaled`
+  derivative micha verified, terms-gated first-use download.
 - Hard scene cut micha watermark track jump yʋt temporal window a̱
   ibbak foka; scene ki̱ma corner inla a̱ ik ibbak pisa kiyo.
 - Balanced H.264, high-quality H.264, micha FFV1 lossless-master profile yʋt
@@ -111,7 +111,7 @@ install, ki̱ma `PATH` inlʋchi a̱ poiyulla kiyo. DiffuEraser upstream
 
 ### Ishtia — Start
 
-1. [Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.6/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.6.zip).
+1. [Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip).
 2. ZIP moma a̱ normal writable folder anu̱ka extract.
 3. **`run.bat`** a̱ double-click.
 4. Ʋmmona launch window a̱ ik akʋmmo; private runtime yʋt atahli achi̱.
@@ -257,10 +257,23 @@ mask a̱ atokoli.
 
 ## Optional NVIDIA Video Super Resolution post-process
 
-NVIDIA Video Super Resolution yʋt optional second phase bano; watermark
-cleaning engine kiyo. Portable PyTorch/Gradio app ilʋppa anu̱ka isht toksʋli;
-**ComfyUI a̱ poiyulla kiyo**. Windows x64, bundled CPython 3.12, NVIDIA CUDA
-GPU, micha current compatible driver yʋt poiyulla.
+NVIDIA Video Super Resolution yʋt upscaler bano; watermark cleaning engine
+kiyo. Default-on **Watermark a̱ kashuffi** toggle a̱ off ma̱, yʋt selected source
+video okla̱ direct isht toksʋli; toggle on ma̱ cleaning falama isht toksʋli.
+Portable PyTorch/Gradio app ilʋppa anu̱ka isht toksʋli; **ComfyUI a̱ poiyulla
+kiyo**. Mode tuklo moma ka Windows x64, bundled CPython 3.12, NVIDIA CUDA GPU,
+micha current compatible driver yʋt poiyulla.
+
+| Watermark a̱ kashuffi | NVIDIA Video Super Resolution | File ikbi |
+| --- | --- | --- |
+| On (default) | None | `*_clean` |
+| On (default) | On | `*_clean` micha `*_clean_upscaled` |
+| Off | Automatically on | Untouched source okla̱ `*_upscaled` ʋlla bano |
+
+Removal off ma̱ detector micha cleaning model yʋt ik toksʋli kiyo;
+intermediate `*_clean` ik ikbo kiyo. Original selected video moma yʋt ik
+atobbi kiyo. NVIDIA eligibility check micha first-use terms acceptance yʋt
+a̱sha bano.
 
 Ʋmmona download tikba,
 [NVIDIA Software License Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/),
@@ -273,7 +286,7 @@ Aspect ratio a̱ kanchi FHD, QHD, UHD, ki̱ma 1.5x, 2x, 3x, 4x a̱ atokoli.
 UHD yʋt default; 4x yʋt NVIDIA VFX maximum. Clean High yʋt clean video isht
 recommended; Clean Ultra yʋt detail lawa, Compressed yʋt artifact a̱ kobafa.
 
-Batch yʋt GPU phase tuklo isht toksʋli:
+Watermark removal on ma̱ batch yʋt GPU phase tuklo isht toksʋli:
 
 1. Video moma yʋt achʋffa hosh clean; `*_clean` master lushoma ma̱ mihmak
    haiyaka.
@@ -284,20 +297,27 @@ Batch yʋt GPU phase tuklo isht toksʋli:
 3. Subprocess yʋt akʋmmichi ma̱ im CUDA context a̱ release. Batch inla yʋt
    watermark-removal model a̱ need ma̱ reload.
 
+Watermark removal off ma̱ detector micha cleaner yʋt moma skip. App yʋt prior
+batch im cached model a̱ release, original input a̱ isolated NVIDIA worker ʋlla
+direct ishi, micha `*_upscaled.mp4` bano haiyaka; MKV source ka
+`*_upscaled.mkv`.
+
 Item yʋt sʋlaha ma̱, page yʋt periodic elapsed-time update a̱ ishi; upstream
 progress event iksho ho̱kia job yʋt frozen a̱ ik pisa kiyo.
 
-Native clean master yʋt ik overwrite kiyo. Upscale a̱ skip, cancel, ki̱ma
-tibʋlli ma̱, `*_clean` yʋt a̱sha bano. Output container a̱lhpisa ma̱ derivative yʋt
-compatible audio, subtitle/data stream, chapter, micha container metadata a̱
-clean master okla̱ remux.
+Native clean master micha original source yʋt ik overwrite kiyo. Upscale a̱
+skip, cancel, ki̱ma tibʋlli ma̱, yʋt a̱sha bano. Output container a̱lhpisa ma̱
+derivative yʋt compatible audio, subtitle/data stream, chapter, micha
+container metadata a̱ best effort isht remux; incompatible stream yʋt warning
+isht omit hinla.
 
 > **Quality clarification:** Video Super Resolution reconstructs plausible detail; it cannot
 > recover detail absent from the source, so some texture is invented. The
 > derivative also uses a high-quality **lossy H.264** video encode. This is
-> also true for `*_clean_upscaled.mkv`: MKV is the container and does **not**
-> make the upscaled derivative lossless. Keep `*_clean` (preferably a lossless
-> master when storage allows) for archive/editing, and inspect faces, text,
+> also true for `*_clean_upscaled.mkv` and `*_upscaled.mkv`: MKV is the
+> container and does **not** make the upscaled derivative lossless. Original
+> source a̱ kanchi; removal on ma̱ `*_clean` (preferably a lossless master when
+> storage allows) a̱ archive/editing isht kanchi, micha inspect faces, text,
 > thin lines, and fast motion. Upscaling does not improve watermark-removal
 > accuracy. API yʋt frame achʋffa hosh atokoli; temporal claim iksho.
 > Ʋmmona yʋt constant-frame-rate, rotation iksho, square-pixel SDR 8-bit bano
@@ -330,13 +350,16 @@ AAC conversion a̱ ishtia.
 **Browse and add videos** a̱ click hosh Windows multi-file picker a̱ tiwwi.
 Ctrl ki̱ma Shift a̱ hold hosh file lawa a̱ atokoli. Button a̱ falamʋt click
 hosh selection inla a̱ ibani, ki̱ma MP4, MOV, AVI, MKV video lawa a̱ list
-anu̱ka drag-and-drop. Cleaning mode achʋffa a̱ atokoli, mihmak **Clean
-selected videos** a̱ achʋffa click.
+anu̱ka drag-and-drop. Cleaning ka **Watermark a̱ kashuffi** on a̱ kanchi;
+NVIDIA upscale-only batch ka yʋt off. Falama **Video atokoli a̱ toksʋli**
+achʋffa a̱ click.
 
-GPU memory yʋt stable a̱sha ka, video yʋt achʋffa hosh toksʋli; detector
-micha cleaner yʋt loaded hosh a̱sha. Video achʋffa yʋt lushoma ma̱, mihmak
-completed-files list anu̱ka haiyaka micha displayed output folder anu̱ka
-ilatoba.
+Removal on ma̱ GPU memory yʋt stable a̱sha ka, video yʋt achʋffa hosh
+toksʋli; detector micha cleaner yʋt cleaning phase ʋlla bano loaded hosh
+a̱sha. Upscale-only mode ma̱ yʋt ik load kiyo: original input yʋt isolated
+NVIDIA worker ʋlla ishi; worker yʋt batch ʋlla VSR achʋffa load micha falama
+exit. Video achʋffa yʋt lushoma ma̱, mihmak completed-files list anu̱ka
+haiyaka micha displayed output folder anu̱ka ilatoba.
 
 Normal output yʋt source container suffix a̱ ihollo; lossless master yʋt
 `_clean.mkv`:
@@ -352,17 +375,21 @@ example.mp4 (lossless master) -> example_clean.mkv
 Individual video lushoma achʋffa moma yʋt mihmak output folder anu̱ka
 ilatoba micha UI anu̱ka haiyaka.
 
-NVIDIA Video Super Resolution atokoli ma̱, normal cleaning phase yʋt ʋmmona taha. Mihmak remover a̱
-unload micha successful output moma yʋt post-process phase achʋffa anu̱ka
-toksʋli. Upscaled file yʋt `name_clean_upscaled.mp4` hochefo isht achʋffa
-hosh haiyaka. `name_clean.mkv` clean master moma ka, lossy H.264
-`name_clean_upscaled.mkv` a̱ ikbi; original `name_clean.*` yʋt a̱sha bano.
+Removal micha NVIDIA Video Super Resolution tuklo on ma̱, normal cleaning
+output yʋt ʋmmona ikbi. Mihmak remover a̱ unload micha successful output moma
+yʋt upscale phase achʋffa anu̱ka toksʋli. `name_clean_upscaled.mp4` a̱ haiyaka;
+`name_clean.mkv` ka lossy H.264 `name_clean_upscaled.mkv` a̱ ikbi.
+
+Removal off ma̱ NVIDIA Video Super Resolution yʋt automatically on micha
+original input a̱ direct ishi. `name_upscaled.mp4` bano ikbi, ki̱ma MKV source
+ka `name_upscaled.mkv`; intermediate `name_clean.*` iksho micha original yʋt
+untouched a̱sha.
 
 **Batch yʋt isht kobafa** a̱ click ma̱ cancel signal yʋt GPU queue okla̱
 outside hosh bínni. NVIDIA upscale toksʋli ma̱ supervisor yʋt ~0.25 second moma signal
-a̱ pisa micha worker process tree a̱ kobafa; completed native `*_clean` file
-moma yʋt kanchi. Cleaner ki̱ma verified download yʋt running ma̱, next safe
-point ma̱ cooperative stop.
+a̱ pisa micha worker process tree a̱ kobafa; completed output micha original
+input moma yʋt kanchi. Cleaner ki̱ma verified download yʋt running ma̱, next
+safe point ma̱ cooperative stop.
 
 ## Web UI anumpa
 

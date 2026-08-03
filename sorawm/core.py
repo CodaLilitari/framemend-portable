@@ -858,7 +858,7 @@ class SoraWM:
                     preservation_warnings.append(
                         "one or more ancillary source streams were omitted"
                     )
-                logger.info("Saved cleaned video at: {}", output_video_path)
+                logger.info("Saved processed video at: {}", output_video_path)
                 return (
                     "; ".join(preservation_warnings)
                     if preservation_warnings
@@ -888,7 +888,7 @@ class SoraWM:
                 last_error or RuntimeError("FFmpeg mux failed"),
             )
 
-        logger.info("Saved cleaned video at: {}", output_video_path)
+        logger.info("Saved processed video at: {}", output_video_path)
         return preservation_warning
 
     @staticmethod

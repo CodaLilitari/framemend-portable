@@ -46,7 +46,7 @@ class NvidiaVSRTarget(str, Enum):
 
 
 class NvidiaVSRQuality(str, Enum):
-    """Curated NVIDIA VSR quality modes for cleaned video."""
+    """Curated NVIDIA VSR quality modes for selected video."""
 
     HIGH = "high"
     HIGH_BITRATE_HIGH = "high_bitrate_high"

@@ -547,6 +547,8 @@ def _prepare_postprocess_runtime(
     accept_nvidia_terms: bool,
     language: str,
     progress,
+    progress_start: float = 0.58,
+    progress_span: float = 0.12,
 ) -> None:
     """Prepare a selected post-process only after the cleaner is released."""
     if postprocess == PostProcess.NONE:
@@ -582,7 +584,8 @@ def _prepare_postprocess_runtime(
         total = max(1, int(event.get("total", 1)))
         percent = int((completed / total) * 100)
         progress(
-            0.58 + 0.12 * min(max(completed / total, 0.0), 1.0),
+            progress_start
+            + progress_span * min(max(completed / total, 0.0), 1.0),
             desc=tr(
                 language,
                 "model_setup_progress",
@@ -612,6 +615,7 @@ def get_runtime_status(
     output_quality: OutputQuality | str = OutputQuality.SOURCE_FAITHFUL,
     cleaner_type: CleanerType | str = CleanerType.LAMA,
     postprocess: PostProcess | str = PostProcess.NONE,
+    watermark_removal: bool = True,
 ) -> str:
     """Describe the active acceleration path in the selected language."""
     language = normalize_language(language)
@@ -619,56 +623,63 @@ def get_runtime_status(
     cleaner_type = CleanerType(cleaner_type)
     postprocess = PostProcess(postprocess)
     device = get_device()
-    detector_precision = "FP16" if device.type == "cuda" else "FP32"
-    if cleaner_type == CleanerType.LAMA:
-        backend = tr(
-            language,
-            "backend_lama_ready",
-            batch=get_inpaint_batch_size(device),
-        )
-    elif cleaner_type == CleanerType.E2FGVI_HQ:
-        backend = (
-            tr(
+    if watermark_removal:
+        detector_precision = "FP16" if device.type == "cuda" else "FP32"
+        if cleaner_type == CleanerType.LAMA:
+            backend = tr(
                 language,
-                "backend_e2fgvi_ready",
-                precision="BF16" if is_bf16_supported() else "FP32",
+                "backend_lama_ready",
+                batch=get_inpaint_batch_size(device),
             )
-            if device.type == "cuda"
-            else tr(language, "backend_e2fgvi_unavailable")
-        )
-    elif cleaner_type == CleanerType.PROPAINTER:
-        backend = (
-            tr(language, "backend_propainter_ready")
-            if device.type == "cuda"
-            else tr(language, "backend_propainter_unavailable")
+        elif cleaner_type == CleanerType.E2FGVI_HQ:
+            backend = (
+                tr(
+                    language,
+                    "backend_e2fgvi_ready",
+                    precision="BF16" if is_bf16_supported() else "FP32",
+                )
+                if device.type == "cuda"
+                else tr(language, "backend_e2fgvi_unavailable")
+            )
+        elif cleaner_type == CleanerType.PROPAINTER:
+            backend = (
+                tr(language, "backend_propainter_ready")
+                if device.type == "cuda"
+                else tr(language, "backend_propainter_unavailable")
+            )
+        else:
+            backend = (
+                tr(language, "backend_diffueraser_ready")
+                if device.type == "cuda"
+                else tr(language, "backend_diffueraser_unavailable")
+            )
+        if output_quality == OutputQuality.LOSSLESS_MASTER:
+            encoder = tr(language, "encoder_lossless")
+        else:
+            encoder = (
+                "NVENC"
+                if (
+                    device.type == "cuda"
+                    and nvenc_requested()
+                    and is_encoder_usable("h264_nvenc")
+                )
+                else "x264"
+            )
+        runtime = tr(
+            language,
+            "runtime",
+            device=get_device_summary(device),
+            detector_precision=detector_precision,
+            detector_batch=get_detection_batch_size(device),
+            backend=backend,
+            encoder=encoder,
         )
     else:
-        backend = (
-            tr(language, "backend_diffueraser_ready")
-            if device.type == "cuda"
-            else tr(language, "backend_diffueraser_unavailable")
+        runtime = tr(
+            language,
+            "runtime_upscale_only",
+            device=get_device_summary(device),
         )
-    if output_quality == OutputQuality.LOSSLESS_MASTER:
-        encoder = tr(language, "encoder_lossless")
-    else:
-        encoder = (
-            "NVENC"
-            if (
-                device.type == "cuda"
-                and nvenc_requested()
-                and is_encoder_usable("h264_nvenc")
-            )
-            else "x264"
-        )
-    runtime = tr(
-        language,
-        "runtime",
-        device=get_device_summary(device),
-        detector_precision=detector_precision,
-        detector_batch=get_detection_batch_size(device),
-        backend=backend,
-        encoder=encoder,
-    )
     if postprocess == PostProcess.NONE:
         postprocess_status = tr(language, "postprocess_none_status")
     else:
@@ -761,6 +772,43 @@ def _nvidia_control_visibility(
     visible = PostProcess(postprocess) == PostProcess.NVIDIA_VSR
     update = gr.update(visible=visible)
     return update, update, update
+
+
+def _processing_mode_controls(
+    watermark_removal: bool,
+    current_postprocess: PostProcess | str,
+    language: str = DEFAULT_LANGUAGE,
+    current_quality: OutputQuality | str = OutputQuality.SOURCE_FAITHFUL,
+    current_cleaner: CleanerType | str = CleanerType.LAMA,
+):
+    """Keep cleaning controls honest when direct upscale-only mode is active."""
+    enabled = bool(watermark_removal)
+    selected_postprocess = (
+        PostProcess(current_postprocess)
+        if enabled
+        else PostProcess.NVIDIA_VSR
+    )
+    nvidia_visible = selected_postprocess == PostProcess.NVIDIA_VSR
+    return (
+        gr.update(interactive=enabled),
+        gr.update(interactive=enabled),
+        gr.update(interactive=enabled),
+        gr.update(interactive=enabled),
+        gr.update(
+            value=selected_postprocess.value,
+            interactive=enabled,
+        ),
+        gr.update(visible=nvidia_visible),
+        gr.update(visible=nvidia_visible),
+        gr.update(visible=nvidia_visible),
+        get_runtime_status(
+            language,
+            current_quality,
+            current_cleaner,
+            selected_postprocess,
+            enabled,
+        ),
+    )
 
 
 def _mask_coverage_choices(language: str) -> list[tuple[str, str]]:
@@ -897,7 +945,7 @@ def _next_upscaled_output_path(
     fallback_index: int,
     reserved_names: set[str] | None = None,
 ) -> Path:
-    """Return a collision-safe ``*_clean_upscaled`` derivative path."""
+    """Return a collision-safe ``*_clean_upscaled`` or ``*_upscaled`` path."""
     reserved_names = reserved_names if reserved_names is not None else set()
     clean_stem = _safe_output_stem(clean_path, fallback_index)
     if clean_stem.casefold().endswith("_clean"):
@@ -1031,19 +1079,22 @@ def _batch_status(
     failures: list[str],
     warnings: list[str],
     *,
+    include_cleaning: bool = True,
     upscale_total: int | None = None,
     upscale_completed: int = 0,
     upscale_failures: list[str] | None = None,
 ) -> str:
-    status_lines = [
-        tr(
-            language,
-            "batch_summary",
-            completed=len(completed),
-            total=total,
+    status_lines: list[str] = []
+    if include_cleaning:
+        status_lines.append(
+            tr(
+                language,
+                "batch_summary",
+                completed=len(completed),
+                total=total,
+            )
         )
-    ]
-    if failures:
+    if include_cleaning and failures:
         status_lines.append(
             tr(
                 language,
@@ -1098,9 +1149,10 @@ def process_batch_videos(
     nvidia_target: str = NvidiaVSRTarget.UHD.value,
     nvidia_quality: str = NvidiaVSRQuality.HIGH_BITRATE_HIGH.value,
     accept_nvidia_terms: bool = False,
+    watermark_removal: bool = True,
     progress=gr.Progress(),
 ):
-    """Clean a batch, then optionally stream separate NVIDIA VSR derivatives."""
+    """Clean and/or upscale a batch while streaming each completed output."""
     if not isinstance(output_quality, (str, OutputQuality)):
         # Preserve the pre-profile fourth positional progress argument.
         progress = output_quality
@@ -1127,6 +1179,9 @@ def process_batch_videos(
     if not isinstance(accept_nvidia_terms, bool):
         progress = accept_nvidia_terms
         accept_nvidia_terms = False
+    if not isinstance(watermark_removal, bool):
+        progress = watermark_removal
+        watermark_removal = True
     language = normalize_language(language)
     _BATCH_CANCEL_EVENT.clear()
     input_paths = [Path(video) for video in _coerce_file_list(input_videos)]
@@ -1144,6 +1199,17 @@ def process_batch_videos(
     selected_mask_coverage = MaskCoverage(mask_coverage)
     selected_nvidia_target = NvidiaVSRTarget(nvidia_target)
     selected_nvidia_quality = NvidiaVSRQuality(nvidia_quality)
+    if (
+        not watermark_removal
+        and selected_postprocess != PostProcess.NVIDIA_VSR
+    ):
+        error_message = tr(
+            language,
+            "queue_start_failed",
+            error=tr(language, "processing_action_required"),
+        )
+        yield [], str(GRADIO_OUTPUT_DIR.resolve()), error_message
+        return
     if (
         selected_postprocess == PostProcess.NVIDIA_VSR
         and not torch.cuda.is_available()
@@ -1171,13 +1237,17 @@ def process_batch_videos(
             )
             yield [], str(GRADIO_OUTPUT_DIR.resolve()), error_message
             return
-    cleaning_progress_weight = (
-        0.55
-        if selected_postprocess == PostProcess.NVIDIA_VSR
-        else 1.0
-    )
+    cleaning_progress_weight = 0.0
+    if watermark_removal:
+        cleaning_progress_weight = (
+            0.55
+            if selected_postprocess == PostProcess.NVIDIA_VSR
+            else 1.0
+        )
+    upscale_prepare_progress = 0.58 if watermark_removal else 0.05
+    upscale_run_progress_start = 0.70 if watermark_removal else 0.20
     batch_id = f"{datetime.now():%Y%m%d_%H%M%S}_{uuid4().hex[:6]}"
-    batch_dir = GRADIO_OUTPUT_DIR / f"cleaned_{batch_id}"
+    batch_dir = GRADIO_OUTPUT_DIR / f"processed_{batch_id}"
     batch_dir.mkdir(parents=True, exist_ok=False)
     folder_text = str(batch_dir.resolve())
     record_run_event(
@@ -1188,6 +1258,7 @@ def process_batch_videos(
         output_quality=selected_quality.value,
         mask_coverage=selected_mask_coverage.value,
         postprocess=selected_postprocess.value,
+        watermark_removal=watermark_removal,
     )
     set_run_activity(
         "batch_start",
@@ -1195,16 +1266,18 @@ def process_batch_videos(
         item_total=total_videos,
         cleaner=cleaner_type,
         postprocess=selected_postprocess.value,
+        watermark_removal=watermark_removal,
     )
     logger.info(
         "[BATCH {}] START | items={} | cleaner={} | output={} | "
-        "mask={} | postprocess={}",
+        "mask={} | postprocess={} | watermark_removal={}",
         batch_id,
         total_videos,
         cleaner_type,
         selected_quality.value,
         selected_mask_coverage.value,
         selected_postprocess.value,
+        watermark_removal,
     )
 
     yield (
@@ -1218,59 +1291,80 @@ def process_batch_videos(
         ),
     )
 
-    try:
-        selected_cleaner = CleanerType(cleaner_type)
+    selected_cleaner = CleanerType.LAMA
+    sora_wm: SoraWM | None = None
+    if watermark_removal:
+        try:
+            selected_cleaner = CleanerType(cleaner_type)
+            record_run_event(
+                "model_prepare_start",
+                batch_id=batch_id,
+                cleaner=selected_cleaner.value,
+            )
+            set_run_activity(
+                "model_prepare",
+                batch_id=batch_id,
+                cleaner=selected_cleaner.value,
+                item_total=total_videos,
+                postprocess=selected_postprocess.value,
+            )
+            _prepare_optional_model_pack(
+                selected_cleaner,
+                accept_noncommercial=bool(accept_noncommercial),
+                language=language,
+                progress=progress,
+            )
+            sora_wm = processor.get_sora_wm(selected_cleaner, language)
+            record_run_event(
+                "model_prepare_complete",
+                batch_id=batch_id,
+                cleaner=selected_cleaner.value,
+            )
+        except Exception as exc:
+            error_message = tr(
+                language,
+                "queue_start_failed",
+                error=str(exc),
+            )
+            record_run_event(
+                "batch_setup_failed",
+                batch_id=batch_id,
+                cleaner=cleaner_type,
+                error_type=type(exc).__name__,
+                error=str(exc),
+            )
+            set_run_activity(
+                "batch_setup_failed",
+                batch_id=batch_id,
+                cleaner=cleaner_type,
+                error_type=type(exc).__name__,
+            )
+            logger.opt(exception=exc).error(
+                "[BATCH {}] SETUP FAIL | cleaner={} | {}",
+                batch_id,
+                cleaner_type,
+                exc,
+            )
+            yield [], folder_text, error_message
+            return
+    else:
         record_run_event(
-            "model_prepare_start",
+            "watermark_removal_skipped",
             batch_id=batch_id,
-            cleaner=selected_cleaner.value,
-        )
-        set_run_activity(
-            "model_prepare",
-            batch_id=batch_id,
-            cleaner=selected_cleaner.value,
             item_total=total_videos,
             postprocess=selected_postprocess.value,
         )
-        _prepare_optional_model_pack(
-            selected_cleaner,
-            accept_noncommercial=bool(accept_noncommercial),
-            language=language,
-            progress=progress,
-        )
-        sora_wm = processor.get_sora_wm(selected_cleaner, language)
-        record_run_event(
-            "model_prepare_complete",
-            batch_id=batch_id,
-            cleaner=selected_cleaner.value,
-        )
-    except Exception as exc:
-        error_message = tr(
-            language,
-            "queue_start_failed",
-            error=str(exc),
-        )
-        record_run_event(
-            "batch_setup_failed",
-            batch_id=batch_id,
-            cleaner=cleaner_type,
-            error_type=type(exc).__name__,
-            error=str(exc),
-        )
         set_run_activity(
-            "batch_setup_failed",
+            "watermark_removal_skipped",
             batch_id=batch_id,
-            cleaner=cleaner_type,
-            error_type=type(exc).__name__,
+            item_total=total_videos,
+            postprocess=selected_postprocess.value,
         )
-        logger.opt(exception=exc).error(
-            "[BATCH {}] SETUP FAIL | cleaner={} | {}",
+        logger.info(
+            "[BATCH {}] WATERMARK REMOVAL SKIPPED | items={}",
             batch_id,
-            cleaner_type,
-            exc,
+            total_videos,
         )
-        yield [], folder_text, error_message
-        return
 
     completed_paths: list[Path] = []
     published_paths: list[Path] = []
@@ -1278,7 +1372,8 @@ def process_batch_videos(
     warnings: list[str] = []
     reserved_names: set[str] = set()
 
-    for video_index, input_path in enumerate(input_paths, start=1):
+    cleaning_inputs = input_paths if watermark_removal else []
+    for video_index, input_path in enumerate(cleaning_inputs, start=1):
         if _BATCH_CANCEL_EVENT.is_set():
             warnings.append(tr(language, "batch_cancelled"))
             break
@@ -1388,6 +1483,7 @@ def process_batch_videos(
         )
 
         try:
+            assert sora_wm is not None
             sora_wm.run(
                 input_path,
                 output_path,
@@ -1567,6 +1663,7 @@ def process_batch_videos(
                 total_videos,
                 failures,
                 warnings,
+                include_cleaning=watermark_removal,
             ),
         )
         return
@@ -1608,33 +1705,62 @@ def process_batch_videos(
         )
         return
 
-    # The native files are now durable. Remove every cleaner/model reference
-    # before the isolated NVIDIA VFX worker creates its own CUDA context.
-    progress(0.56, desc=tr(language, "phase_release_cleaner"))
-    record_run_event(
-        "cleaner_release_start",
-        batch_id=batch_id,
-        cleaner=selected_cleaner.value,
-    )
-    set_run_activity(
-        "cleaner_release",
-        batch_id=batch_id,
-        cleaner=selected_cleaner.value,
-        postprocess=selected_postprocess.value,
-    )
-    sora_wm = None
-    processor.release()
-    record_run_event(
-        "cleaner_release_complete",
-        batch_id=batch_id,
-        cleaner=selected_cleaner.value,
-    )
+    # Remove any active cleaner graph before the isolated NVIDIA VFX worker
+    # creates its own CUDA context. Direct-upscale mode never loads a cleaner,
+    # but it may inherit one cached by an earlier batch in this server process.
+    if watermark_removal:
+        progress(0.56, desc=tr(language, "phase_release_cleaner"))
+        record_run_event(
+            "cleaner_release_start",
+            batch_id=batch_id,
+            cleaner=selected_cleaner.value,
+        )
+        set_run_activity(
+            "cleaner_release",
+            batch_id=batch_id,
+            cleaner=selected_cleaner.value,
+            postprocess=selected_postprocess.value,
+        )
+        sora_wm = None
+        processor.release()
+        record_run_event(
+            "cleaner_release_complete",
+            batch_id=batch_id,
+            cleaner=selected_cleaner.value,
+        )
+    else:
+        progress(0.02, desc=tr(language, "phase_release_cleaner"))
+        cached_cleaner = (
+            processor.cleaner_type.value
+            if processor.cleaner_type is not None
+            else "unknown"
+        )
+        record_run_event(
+            "pre_upscale_release_start",
+            batch_id=batch_id,
+            cleaner=cached_cleaner,
+        )
+        set_run_activity(
+            "pre_upscale_release",
+            batch_id=batch_id,
+            cleaner=cached_cleaner,
+            postprocess=selected_postprocess.value,
+        )
+        processor.release()
+        record_run_event(
+            "pre_upscale_release_complete",
+            batch_id=batch_id,
+            cleaner=cached_cleaner,
+        )
 
     from sorawm.nvidia_vsr import NvidiaVSRJob, nvidia_vsr_candidate
 
     upscale_jobs: list[NvidiaVSRJob] = []
     upscale_failures: list[str] = []
-    for candidate_index, clean_path in enumerate(completed_paths, start=1):
+    upscale_inputs = completed_paths if watermark_removal else input_paths
+    for candidate_index, clean_path in enumerate(upscale_inputs, start=1):
+        if _BATCH_CANCEL_EVENT.is_set():
+            break
         try:
             eligible, details = nvidia_vsr_candidate(
                 clean_path,
@@ -1686,6 +1812,8 @@ def process_batch_videos(
                 )
             )
         except Exception as exc:
+            if _BATCH_CANCEL_EVENT.is_set():
+                break
             upscale_failures.append(f"{clean_path.name}: {exc}")
             record_run_event(
                 "upscale_candidate_failed",
@@ -1693,7 +1821,7 @@ def process_batch_videos(
                 postprocess=selected_postprocess.value,
                 item_name=clean_path.name,
                 item_index=candidate_index,
-                item_total=len(completed_paths),
+                item_total=len(upscale_inputs),
                 error_type=type(exc).__name__,
                 error=str(exc),
             )
@@ -1703,18 +1831,70 @@ def process_batch_videos(
                 postprocess=selected_postprocess.value,
                 item_name=clean_path.name,
                 item_index=candidate_index,
-                item_total=len(completed_paths),
+                item_total=len(upscale_inputs),
                 error_type=type(exc).__name__,
             )
             logger.opt(exception=exc).error(
                 "[BATCH {}] UPSCALE CANDIDATE FAIL [{}/{}] | {} | {}",
                 batch_id,
                 candidate_index,
-                len(completed_paths),
+                len(upscale_inputs),
                 clean_path.name,
                 exc,
             )
             continue
+
+    if _BATCH_CANCEL_EVENT.is_set():
+        cancelled_warning = tr(language, "batch_cancelled")
+        if cancelled_warning not in warnings:
+            warnings.append(cancelled_warning)
+        eligible_total = len(upscale_jobs)
+        record_run_event(
+            "batch_cancelled",
+            batch_id=batch_id,
+            completed=len(completed_paths),
+            failed=len(failures),
+            item_total=total_videos,
+            postprocess=selected_postprocess.value,
+            watermark_removal=watermark_removal,
+            upscale_completed=0,
+            upscale_failed=len(upscale_failures),
+            upscale_total=eligible_total,
+        )
+        set_run_activity(
+            "batch_cancelled",
+            batch_id=batch_id,
+            completed=len(completed_paths),
+            failed=len(failures),
+            item_total=total_videos,
+            postprocess=selected_postprocess.value,
+            watermark_removal=watermark_removal,
+            upscale_completed=0,
+            upscale_failed=len(upscale_failures),
+            upscale_total=eligible_total,
+        )
+        logger.warning(
+            "[BATCH {}] CANCELLED BEFORE UPSCALE | eligible={}",
+            batch_id,
+            eligible_total,
+        )
+        progress(1.0, desc=cancelled_warning)
+        yield (
+            [str(path) for path in published_paths],
+            folder_text,
+            _batch_status(
+                language,
+                completed_paths,
+                total_videos,
+                failures,
+                warnings,
+                include_cleaning=watermark_removal,
+                upscale_total=eligible_total,
+                upscale_completed=0,
+                upscale_failures=upscale_failures,
+            ),
+        )
+        return
 
     upscale_total = len(upscale_jobs)
     upscale_console = _NvidiaVSRConsoleReporter(upscale_jobs, batch_dir)
@@ -1722,7 +1902,11 @@ def process_batch_videos(
         _call_nvidia_console_reporter(upscale_console.start)
     phase_status = tr(
         language,
-        "upscale_phase_start",
+        (
+            "upscale_phase_start"
+            if watermark_removal
+            else "upscale_only_phase_start"
+        ),
         total=upscale_total,
     )
     yield (
@@ -1745,12 +1929,19 @@ def process_batch_videos(
                 postprocess=selected_postprocess.value,
                 item_total=upscale_total,
             )
-            progress(0.58, desc=tr(language, "phase_prepare_upscaler"))
+            progress(
+                upscale_prepare_progress,
+                desc=tr(language, "phase_prepare_upscaler"),
+            )
             _prepare_postprocess_runtime(
                 selected_postprocess,
                 accept_nvidia_terms=bool(accept_nvidia_terms),
                 language=language,
                 progress=progress,
+                progress_start=upscale_prepare_progress,
+                progress_span=(
+                    upscale_run_progress_start - upscale_prepare_progress
+                ),
             )
             record_run_event(
                 "upscaler_prepare_complete",
@@ -1759,6 +1950,56 @@ def process_batch_videos(
                 item_total=upscale_total,
             )
         except Exception as exc:
+            if _BATCH_CANCEL_EVENT.is_set():
+                _call_nvidia_console_reporter(upscale_console.finish)
+                cancelled_warning = tr(language, "batch_cancelled")
+                if cancelled_warning not in warnings:
+                    warnings.append(cancelled_warning)
+                record_run_event(
+                    "batch_cancelled",
+                    batch_id=batch_id,
+                    completed=len(completed_paths),
+                    failed=len(failures),
+                    item_total=total_videos,
+                    postprocess=selected_postprocess.value,
+                    watermark_removal=watermark_removal,
+                    upscale_completed=0,
+                    upscale_failed=0,
+                    upscale_total=upscale_total,
+                )
+                set_run_activity(
+                    "batch_cancelled",
+                    batch_id=batch_id,
+                    completed=len(completed_paths),
+                    failed=len(failures),
+                    item_total=total_videos,
+                    postprocess=selected_postprocess.value,
+                    watermark_removal=watermark_removal,
+                    upscale_completed=0,
+                    upscale_failed=0,
+                    upscale_total=upscale_total,
+                )
+                logger.warning(
+                    "[BATCH {}] CANCELLED DURING UPSCALER SETUP | {}",
+                    batch_id,
+                    exc,
+                )
+                progress(1.0, desc=cancelled_warning)
+                yield (
+                    [str(path) for path in published_paths],
+                    folder_text,
+                    _batch_status(
+                        language,
+                        completed_paths,
+                        total_videos,
+                        failures,
+                        warnings,
+                        include_cleaning=watermark_removal,
+                        upscale_total=upscale_total,
+                        upscale_completed=0,
+                    ),
+                )
+                return
             upscale_failures.append(str(exc))
             _call_nvidia_console_reporter(
                 upscale_console.report_setup_failure,
@@ -1799,6 +2040,7 @@ def process_batch_videos(
                     total_videos,
                     failures,
                     warnings,
+                    include_cleaning=watermark_removal,
                     upscale_total=upscale_total,
                     upscale_completed=0,
                     upscale_failures=upscale_failures,
@@ -1868,7 +2110,9 @@ def process_batch_videos(
                 elapsed_seconds=elapsed,
             )
             progress(
-                0.70 + 0.30 * ((index - 1) / total),
+                upscale_run_progress_start
+                + (1.0 - upscale_run_progress_start)
+                * ((index - 1) / total),
                 desc=(
                     f"[{index}/{total}] "
                     f"{tr(language, 'phase_upscale')}{elapsed_suffix}"
@@ -1896,8 +2140,8 @@ def process_batch_videos(
                 outcome,
             )
             progress(
-                0.70
-                + 0.30
+                upscale_run_progress_start
+                + (1.0 - upscale_run_progress_start)
                 * (min(outcome_index, upscale_total) / max(upscale_total, 1)),
                 desc=tr(language, "phase_upscale"),
             )
@@ -1976,6 +2220,7 @@ def process_batch_videos(
         failed=len(failures),
         item_total=total_videos,
         postprocess=selected_postprocess.value,
+        watermark_removal=watermark_removal,
         upscale_completed=len(upscaled_paths),
         upscale_failed=len(upscale_failures),
         upscale_total=upscale_total,
@@ -1987,24 +2232,42 @@ def process_batch_videos(
         failed=len(failures),
         item_total=total_videos,
         postprocess=selected_postprocess.value,
+        watermark_removal=watermark_removal,
         upscale_completed=len(upscaled_paths),
         upscale_failed=len(upscale_failures),
         upscale_total=upscale_total,
     )
     terminal_log = logger.warning if postprocess_cancelled else logger.info
-    terminal_log(
-        "[BATCH {}] {} | clean={}/{} | upscale={}/{} | "
-        "clean_failures={} | upscale_failures={}",
-        batch_id,
-        "CANCELLED" if postprocess_cancelled else "COMPLETE",
-        len(completed_paths),
-        total_videos,
-        len(upscaled_paths),
-        upscale_total,
-        len(failures),
-        len(upscale_failures),
+    if watermark_removal:
+        terminal_log(
+            "[BATCH {}] {} | clean={}/{} | upscale={}/{} | "
+            "clean_failures={} | upscale_failures={}",
+            batch_id,
+            "CANCELLED" if postprocess_cancelled else "COMPLETE",
+            len(completed_paths),
+            total_videos,
+            len(upscaled_paths),
+            upscale_total,
+            len(failures),
+            len(upscale_failures),
+        )
+    else:
+        terminal_log(
+            "[BATCH {}] {} | clean=skipped | upscale={}/{} | "
+            "upscale_failures={}",
+            batch_id,
+            "CANCELLED" if postprocess_cancelled else "COMPLETE",
+            len(upscaled_paths),
+            upscale_total,
+            len(upscale_failures),
+        )
+    progress(
+        1.0,
+        desc=tr(
+            language,
+            "batch_cancelled" if postprocess_cancelled else "progress_complete",
+        ),
     )
-    progress(1.0, desc=tr(language, "progress_complete"))
     yield (
         [str(path) for path in published_paths],
         folder_text,
@@ -2014,6 +2277,7 @@ def process_batch_videos(
             total_videos,
             failures,
             warnings,
+            include_cleaning=watermark_removal,
             upscale_total=upscale_total,
             upscale_completed=len(upscaled_paths),
             upscale_failures=upscale_failures,
@@ -2031,6 +2295,7 @@ def update_ui_language(
     current_nvidia_target: str = NvidiaVSRTarget.UHD.value,
     current_nvidia_quality: str = NvidiaVSRQuality.HIGH_BITRATE_HIGH.value,
     current_nvidia_terms_acceptance: bool = False,
+    current_watermark_removal: bool = True,
 ):
     """Update all visible app-authored strings without resetting file values."""
     language = normalize_language(language)
@@ -2053,6 +2318,7 @@ def update_ui_language(
             current_quality,
             current_cleaner,
             current_postprocess,
+            current_watermark_removal,
         ),
         gr.update(
             choices=cleaner_choices,
@@ -2106,6 +2372,11 @@ def update_ui_language(
         tr(language, "instructions"),
         tr(language, "footer"),
         gr.update(
+            value=bool(current_watermark_removal),
+            label=tr(language, "watermark_removal_label"),
+            info=tr(language, "watermark_removal_info"),
+        ),
+        gr.update(
             choices=_mask_coverage_choices(language),
             value=MaskCoverage(current_mask_coverage).value,
             label=tr(language, "mask_coverage_label"),
@@ -2136,6 +2407,11 @@ with gr.Blocks(
         )
     )
 
+    watermark_removal = gr.Checkbox(
+        value=True,
+        label=tr(DEFAULT_LANGUAGE, "watermark_removal_label"),
+        info=tr(DEFAULT_LANGUAGE, "watermark_removal_info"),
+    )
     cleaner_type = gr.Radio(
         choices=_cleaner_choices(DEFAULT_LANGUAGE),
         value=CleanerType.LAMA.value,
@@ -2275,6 +2551,7 @@ with gr.Blocks(
             nvidia_target,
             nvidia_quality,
             accept_nvidia_terms,
+            watermark_removal,
         ],
         outputs=[
             header,
@@ -2297,6 +2574,7 @@ with gr.Blocks(
             batch_outputs,
             instructions,
             footer,
+            watermark_removal,
             mask_coverage,
         ],
         queue=False,
@@ -2304,21 +2582,39 @@ with gr.Blocks(
 
     output_quality.change(
         fn=get_runtime_status,
-        inputs=[language, output_quality, cleaner_type, postprocess],
+        inputs=[
+            language,
+            output_quality,
+            cleaner_type,
+            postprocess,
+            watermark_removal,
+        ],
         outputs=runtime_status,
         queue=False,
     )
 
     cleaner_type.change(
         fn=get_runtime_status,
-        inputs=[language, output_quality, cleaner_type, postprocess],
+        inputs=[
+            language,
+            output_quality,
+            cleaner_type,
+            postprocess,
+            watermark_removal,
+        ],
         outputs=runtime_status,
         queue=False,
     )
 
     postprocess.change(
         fn=get_runtime_status,
-        inputs=[language, output_quality, cleaner_type, postprocess],
+        inputs=[
+            language,
+            output_quality,
+            cleaner_type,
+            postprocess,
+            watermark_removal,
+        ],
         outputs=runtime_status,
         queue=False,
     )
@@ -2326,6 +2622,28 @@ with gr.Blocks(
         fn=_nvidia_control_visibility,
         inputs=[postprocess],
         outputs=[nvidia_target, nvidia_quality, accept_nvidia_terms],
+        queue=False,
+    )
+    watermark_removal.change(
+        fn=_processing_mode_controls,
+        inputs=[
+            watermark_removal,
+            postprocess,
+            language,
+            output_quality,
+            cleaner_type,
+        ],
+        outputs=[
+            cleaner_type,
+            output_quality,
+            mask_coverage,
+            accept_noncommercial,
+            postprocess,
+            nvidia_target,
+            nvidia_quality,
+            accept_nvidia_terms,
+            runtime_status,
+        ],
         queue=False,
     )
 
@@ -2342,10 +2660,11 @@ with gr.Blocks(
             nvidia_target,
             nvidia_quality,
             accept_nvidia_terms,
+            watermark_removal,
         ],
         outputs=[batch_outputs, output_folder, batch_status],
         concurrency_limit=1,
-        concurrency_id="gpu-watermark-removal",
+        concurrency_id="gpu-video-processing",
     )
     batch_stop_btn.click(
         fn=request_batch_cancel,

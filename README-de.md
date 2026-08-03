@@ -47,17 +47,18 @@ langsameren CPU-Fallback. Erweitert von Lilitari.
   (`sm_120`)
 - Mehrfachauswahl über den Dateidialog, wiederholtes Hinzufügen weiterer
   Dateigruppen und Drag-and-drop
-- Sequenzielle GPU-Verarbeitung: Jedes fertige Video wird sofort als einzelne
-  Datei `*_clean` im Quellcontainer beziehungsweise als MKV-Master im
-  angezeigten Ausgabeordner aufgeführt
+- Ein standardmäßig aktivierter Schalter **Wasserzeichen entfernen**: aktiviert
+  entstehen einzelne `*_clean`-Dateien, deaktiviert gehen die gewählten
+  Quelldateien direkt als reiner Hochskalierungsstapel an NVIDIA Video Super
+  Resolution
 - Umschaltbare Weboberfläche auf Englisch, Russisch, Ukrainisch, Deutsch und
   modernem Choctaw; Englisch ist immer die Standardsprache
 - Vier Engines: schneller LaMa-Modus, E2FGVI-HQ, optionaler ProPainter und
   experimenteller DiffuEraser
-- Optionale NVIDIA-Video-Super-Resolution-Nachbearbeitung, mit separaten
-  `*_clean_upscaled.mp4`-Ableitungen beziehungsweise
-  `*_clean_upscaled.mkv` für alle MKV-Bereinigungsmaster und geprüftem Download
-  bei der ersten Verwendung
+- NVIDIA Video Super Resolution kann nach der Bereinigung oder direkt auf
+  unveränderte Quellen angewendet werden; es entstehen separate
+  `*_clean_upscaled`- oder `*_upscaled`-Ableitungen, mit geprüftem und
+  lizenzgebundenem Download bei der ersten Verwendung
 - Harte Szenenschnitte und Sprünge der Wasserzeichenspur teilen temporale
   Fenster, damit ein Modelllauf keine verschiedenen Szenen oder Ecken mischt
 - Wählbare Profile für ausgewogene oder hochwertige H.264-Ausgabe sowie
@@ -109,7 +110,7 @@ fixiert ein älteres Torch und würde den geprüften RTX-50-Pfad beschädigen.
 
 ### Start
 
-1. [Laden Sie das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.6/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.6.zip).
+1. [Laden Sie das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip).
 2. Entpacken Sie das vollständige ZIP in einen normalen, beschreibbaren Ordner.
 3. Doppelklicken Sie auf **`run.bat`**.
 4. Lassen Sie das Fenster beim ersten Start geöffnet, während die private
@@ -262,11 +263,24 @@ beibehaltene Erkennungen.
 
 ## Optionale NVIDIA-Video-Super-Resolution-Nachbearbeitung
 
-Dies ist eine optionale zweite Phase und keine Engine zur Entfernung des
-Wasserzeichens. Sie läuft direkt in der portablen PyTorch-/Gradio-Anwendung;
-**ComfyUI ist nicht erforderlich**. Erforderlich sind 64-Bit-Windows, die
-gebündelte CPython-3.12-Laufzeit, eine NVIDIA-CUDA-GPU und ein kompatibler
-aktueller Treiber.
+Dies ist eine Hochskalierung und keine Engine zur Entfernung des
+Wasserzeichens. Sie kann nach der Bereinigung oder direkt auf den ausgewählten
+Quellen laufen, wenn der standardmäßig aktivierte Schalter **Wasserzeichen
+entfernen** ausgeschaltet wird. Alles läuft direkt in der portablen
+PyTorch-/Gradio-Anwendung; **ComfyUI ist nicht erforderlich**. Beide Modi
+erfordern 64-Bit-Windows, die gebündelte CPython-3.12-Laufzeit, eine
+NVIDIA-CUDA-GPU und einen kompatiblen aktuellen Treiber.
+
+| Wasserzeichen entfernen | NVIDIA Video Super Resolution | Erzeugte Dateien |
+| --- | --- | --- |
+| Ein (Standard) | Aus | `*_clean` |
+| Ein (Standard) | Ein | `*_clean` und `*_clean_upscaled` |
+| Aus | Automatisch eingeschaltet | Nur `*_upscaled` aus der unveränderten Quelle |
+
+Bei ausgeschalteter Entfernung werden weder Detektor noch Bereinigungsmodell
+ausgeführt und es entsteht keine Zwischenkopie `*_clean`. Die ausgewählten
+Originale werden niemals verändert. Die üblichen NVIDIA-Eignungsprüfungen und
+die Lizenzannahme bei der ersten Verwendung gelten weiterhin.
 
 Vor dem ersten Download müssen die
 [NVIDIA Software License Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/),
@@ -281,7 +295,7 @@ Wählbar sind FHD, QHD oder UHD unter Beibehaltung des Seitenverhältnisses sowi
 Sauber Hoch wird für sauberes Video empfohlen, Sauber Ultra bevorzugt Details,
 Komprimiert unterdrückt Artefakte.
 
-Ein Stapel läuft bewusst in zwei GPU-Phasen:
+Bei eingeschalteter Entfernung läuft ein Stapel bewusst in zwei GPU-Phasen:
 
 1. Alle ausgewählten Videos werden nacheinander bereinigt; jeder
    `*_clean`-Master wird sofort nach Fertigstellung veröffentlicht.
@@ -293,24 +307,32 @@ Ein Stapel läuft bewusst in zwei GPU-Phasen:
 3. Beim Beenden des Unterprozesses wird sein CUDA-Kontext freigegeben. Ein
    späterer Stapel lädt die gewählte Wasserzeichen-Engine bei Bedarf neu.
 
+Bei ausgeschalteter Entfernung werden Detektor und Bereiniger vollständig
+übersprungen. Die Anwendung gibt ein eventuell aus einem früheren Stapel
+zwischengespeichertes Modell frei, übergibt die Originaleingaben an den
+isolierten NVIDIA-Worker und veröffentlicht nur `*_upscaled.mp4`
+beziehungsweise `*_upscaled.mkv` für eine MKV-Quelle.
+
 Während eines langen Elements zeigt die Seite regelmäßig die verstrichene
 Zeit an. So wirkt der Auftrag auch zwischen Fortschrittsereignissen des
 Upstream-Modells nicht eingefroren.
 
-Die nativen Master werden nie überschrieben. Sie bleiben verfügbar, wenn die
-Hochskalierung übersprungen, abgebrochen oder mit einem Fehler beendet wird.
-Soweit der Ausgabecontainer dies zulässt, übernimmt die Ableitung kompatible Audio-,
-Untertitel-/Daten-Streams, Kapitel und Container-Metadaten aus dem bereinigten
-Master.
+Weder die nativen Bereinigungsmaster noch die Originalquellen werden
+überschrieben. Sie bleiben verfügbar, wenn die Hochskalierung übersprungen,
+abgebrochen oder mit einem Fehler beendet wird. Soweit der Ausgabecontainer
+dies zulässt, versucht die Ableitung kompatible Audio-, Untertitel-/Daten-
+Streams, Kapitel und Container-Metadaten aus ihrer Eingabe zu übernehmen;
+inkompatible Streams können mit einer Warnung entfallen.
 
 Video Super Resolution rekonstruiert plausible Feindetails, kann aber keine im Ausgangsmaterial
 nicht vorhandenen Informationen wiederherstellen; manche Texturen sind daher
 vom Modell erfunden. Die Ableitung wird außerdem hochwertig, aber
 **verlustbehaftet mit H.264** kodiert. Das gilt auch für
-`*_clean_upscaled.mkv`: MKV ist hier nur der Container und macht die
-hochskalierte Ableitung **nicht** verlustfrei. Bewahren Sie `*_clean`—wenn der
-Speicherplatz reicht vorzugsweise als verlustfreien Master—als Archiv- und
-Schnittquelle auf. Prüfen Sie Gesichter, Text, dünne Linien und schnelle
+`*_clean_upscaled.mkv` und `*_upscaled.mkv`: MKV ist hier nur der Container
+und macht die hochskalierte Ableitung **nicht** verlustfrei. Bewahren Sie immer
+die Originalquelle und bei eingeschalteter Entfernung zusätzlich `*_clean`—
+wenn der Speicherplatz reicht vorzugsweise als verlustfreien Master—als
+Archiv- und Schnittquelle auf. Prüfen Sie Gesichter, Text, dünne Linien und schnelle
 Bewegungen vor der Auslieferung. Hochskalierung verbessert die Darstellung,
 nicht die Genauigkeit der Wasserzeichenentfernung.
 
@@ -351,31 +373,41 @@ Klicken Sie auf **Videos durchsuchen und hinzufügen**, um den Windows-Dateidial
 Mehrfachauswahl zu öffnen. Halten Sie Strg oder Umschalt gedrückt, um mehrere
 Dateien auszuwählen, klicken Sie erneut auf die Schaltfläche, um eine weitere
 Auswahl hinzuzufügen, oder ziehen Sie mehrere MP4-, MOV-, AVI- oder MKV-Dateien
-in die Liste. Wählen Sie einen Bereinigungsmodus und klicken Sie einmal auf
-**Ausgewählte Videos bereinigen**.
+in die Liste. Lassen Sie **Wasserzeichen entfernen** zum Bereinigen aktiviert
+oder schalten Sie es für einen reinen NVIDIA-Hochskalierungsstapel aus. Klicken
+Sie anschließend einmal auf **Ausgewählte Videos verarbeiten**.
 
-Die Videos werden nacheinander verarbeitet, um die GPU-Speichernutzung stabil
-zu halten, während der Detektor und das ausgewählte Bereinigungsmodell geladen
-bleiben. Sobald ein Video fertig ist, erscheint es in der Liste abgeschlossener
-Dateien und verbleibt im angezeigten Ausgabeordner. Normale Ausgaben behalten
-die Container-Endung der Quelle, beispielsweise `name_clean.mp4` oder
-`name_clean.mov`; verlustfreie Master verwenden `name_clean.mkv`. Numerische
-Zusätze werden nur bei Namenskollisionen angefügt. Die Weboberfläche wartet
-nicht mehr auf ein gemeinsames Ergebnis-ZIP und erstellt auch keines.
+Bei eingeschalteter Entfernung werden die Videos nacheinander verarbeitet, um
+die GPU-Speichernutzung stabil zu halten; Detektor und gewähltes
+Bereinigungsmodell bleiben dabei nur für die Bereinigungsphase geladen. Im
+reinen Hochskalierungsmodus wird keines von beiden geladen: Die
+Originaleingaben gehen an einen isolierten NVIDIA-Worker, der VSR einmal für
+den Stapel lädt und danach beendet wird. Sobald ein Video fertig ist, erscheint
+es in der Liste abgeschlossener Dateien und verbleibt im angezeigten
+Ausgabeordner. Normale Bereinigungsausgaben behalten die Container-Endung der
+Quelle, beispielsweise `name_clean.mp4` oder `name_clean.mov`; verlustfreie
+Master verwenden `name_clean.mkv`. Numerische Zusätze werden nur bei
+Namenskollisionen angefügt. Die Weboberfläche wartet nicht mehr auf ein
+gemeinsames Ergebnis-ZIP und erstellt auch keines.
 
-Ist NVIDIA Video Super Resolution ausgewählt, wird zunächst die normale Bereinigungsphase
-abgeschlossen. Danach wird die Bereinigungs-Engine entladen und alle
-erfolgreichen Ergebnisse durchlaufen eine gemeinsame Nachbearbeitungsphase.
-Hochskalierte Dateien erscheinen einzeln als `name_clean_upscaled.mp4`. Aus
-jedem Bereinigungsmaster `name_clean.mkv` entsteht die verlustbehaftete
-H.264-Ableitung `name_clean_upscaled.mkv`; die ursprünglichen
-`name_clean.*`-Dateien bleiben daneben erhalten.
+Sind sowohl Entfernung als auch NVIDIA Video Super Resolution aktiviert,
+entstehen zuerst die normalen Bereinigungsausgaben. Danach wird die
+Bereinigungs-Engine entladen und alle erfolgreichen Dateien durchlaufen eine
+gemeinsame Hochskalierungsphase. Ableitungen erscheinen einzeln als
+`name_clean_upscaled.mp4`; aus `name_clean.mkv` entsteht die
+verlustbehaftete H.264-Ableitung `name_clean_upscaled.mkv`.
+
+Ist die Entfernung ausgeschaltet, wird NVIDIA Video Super Resolution
+automatisch aktiviert und erhält die Originaleingaben direkt. Es entsteht nur
+`name_upscaled.mp4` beziehungsweise `name_upscaled.mkv` für eine MKV-Quelle.
+Eine Zwischenkopie `name_clean.*` wird nicht erzeugt und jedes Original bleibt
+unverändert.
 
 **Aktuellen Stapel stoppen** sendet die Abbruchanforderung außerhalb der
 GPU-Warteschlange. Während der NVIDIA-Skalierung prüft die Aufsicht das Signal etwa alle
 0,25 Sekunden und beendet den gesamten Worker-Prozessbaum; alle bereits
-fertigen nativen `*_clean`-Dateien bleiben erhalten. Läuft gerade eine
-Bereinigung oder ein geprüfter Download, endet sie kooperativ am nächsten
+fertigen Ausgaben und alle Originaleingaben bleiben erhalten. Läuft gerade
+eine Bereinigung oder ein geprüfter Download, endet sie kooperativ am nächsten
 sicheren Punkt.
 
 ## Sprachen der Weboberfläche

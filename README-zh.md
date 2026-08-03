@@ -18,13 +18,13 @@
 - Python、CUDA 13.2 PyTorch、FFmpeg、模型、缓存和输出都保存在解压目录中
 - 原生支持 RTX 50 系显卡的 `sm_120`
 - 支持点击浏览多选、重复追加选择和拖放多个视频
-- 视频逐个稳定处理；每完成一个，就立即显示独立的 `*_clean` 结果，并
-  保存在界面列出的输出文件夹中
+- 默认开启 **移除水印** 开关：开启时逐个输出 `*_clean`；关闭时跳过检测和
+  清理，直接把所选源视频作为 NVIDIA 批量放大任务
 - 网页界面可选择英语、俄语、乌克兰语、德语和现代乔克托语，默认英语
 - 四种引擎：快速 LaMa、E2FGVI-HQ、可选 ProPainter 和实验性 DiffuEraser
-- 可在清理后选择 NVIDIA Video Super Resolution 后处理；单独生成
-  `*_clean_upscaled.mp4`；任何 MKV 清理母版则生成
-  `*_clean_upscaled.mkv`。首次使用时下载并校验模型
+- NVIDIA Video Super Resolution 可在清理后运行，也可直接处理未改动的源视频；
+  分别生成独立的 `*_clean_upscaled` 或 `*_upscaled` 文件。首次使用时须接受
+  条款，并下载、校验运行环境
 - 在硬切镜头和水印轨迹跳变处拆分时序窗口，避免一个推理片段混入不同镜头或角落
 - 可选均衡、高质量 H.264 和 FFV1/MKV 无损母版；NVENC 不可用时回退到 x264
 - 未检测到水印时直接复制源文件，不重新编码；兼容音频也会逐比特复制
@@ -54,7 +54,7 @@
 要求：64 位 Windows 10 22H2 或 Windows 11、首次启动可联网、可写入的解压目录。
 E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 
-1. [下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.6/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.6.zip)。
+1. [下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/SoraWatermarkCleaner/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip)。
 2. 完整解压到普通文件夹。
 3. 双击 **`run.bat`**。
 4. 首次启动时保持窗口打开，等待私有运行时准备完成。
@@ -151,9 +151,20 @@ DiffuEraser 在 ProPainter 先验结果上进行扩散细化。它自身再增�
 
 ## 可选 NVIDIA Video Super Resolution 后处理
 
-这是清理后的第二阶段，并不是水印移除引擎。它直接在本便携
-PyTorch/Gradio 应用中运行，**不需要 ComfyUI**。需要 64 位 Windows、内置
-CPython 3.12、NVIDIA CUDA GPU 与兼容的当前驱动。
+这是放大器，并不是水印移除引擎。它既可在清理后运行，也可在关闭默认开启的
+**移除水印** 开关后直接处理所选源视频。它直接在本便携 PyTorch/Gradio 应用
+中运行，**不需要 ComfyUI**。两种模式都需要 64 位 Windows、内置 CPython
+3.12、NVIDIA CUDA GPU 与兼容的当前驱动。
+
+| 移除水印 | NVIDIA Video Super Resolution | 生成文件 |
+| --- | --- | --- |
+| 开启（默认） | 关闭 | `*_clean` |
+| 开启（默认） | 开启 | `*_clean` 和 `*_clean_upscaled` |
+| 关闭 | 自动开启 | 仅从未改动源视频生成 `*_upscaled` |
+
+关闭水印移除时，检测器和清理模型完全不会运行，也不会生成中间 `*_clean`
+副本。所有原始视频始终保持不变。NVIDIA 的输入资格检查和首次许可证接受仍然
+适用。
 
 首次下载前必须接受
 [NVIDIA Software License Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)、
@@ -166,7 +177,7 @@ CPython 3.12、NVIDIA CUDA GPU 与兼容的当前驱动。
 NVIDIA VFX 上限。Clean High 适合干净视频并作为默认值，Clean Ultra 偏重细节，
 Compressed 为明显压缩的源视频启用伪影抑制。
 
-批处理明确分为两个 GPU 阶段：
+开启水印移除时，批处理明确分为两个 GPU 阶段：
 
 1. 先逐个清理所有视频，每个 `*_clean` 母版完成后立即显示。
 2. 完全卸载检测器与清理模型，再启动一个隔离的 NVIDIA VFX 子进程。Video Super Resolution 只
@@ -175,19 +186,23 @@ Compressed 为明显压缩的源视频启用伪影抑制。
    `*_clean_upscaled.mkv`。
 3. 子进程退出时会释放其 CUDA 上下文；下一批任务会按需重新加载清理模型。
 
+关闭水印移除时会完全跳过检测器和清理器。应用先释放上一次任务可能缓存的
+模型，再把原始输入交给隔离的 NVIDIA 工作进程，并且只发布
+`*_upscaled.mp4`；如果输入是 MKV，则发布 `*_upscaled.mkv`。
+
 单个项目处理时间较长时，页面会定期显示已用时间；即使上游模型暂时没有新的
 帧级进度事件，任务也不会看起来像卡死。
 
-原生清理母版永远不会被覆盖。即使放大被跳过、取消或失败，`*_clean` 仍会保留。
-在输出容器允许的范围内，衍生文件会从清理母版重封装兼容的音频、字幕/数据流、章节
-和容器元数据。
+无论是原生清理母版还是原始源文件都不会被覆盖。即使放大被跳过、取消或失败，
+它们仍会保留。在输出容器允许的范围内，衍生文件会尽力从输入文件重封装兼容的
+音频、字幕/数据流、章节和容器元数据；不兼容的流可能会在给出警告后省略。
 
 Video Super Resolution 会重建看似合理的细节，但无法找回源视频中从未存在的信息，因此部分纹理
 是模型推测出来的。衍生文件也会进行高质量但**有损的 H.264** 视频编码。这同样
-适用于 `*_clean_upscaled.mkv`：MKV 只是容器，并**不**代表放大衍生视频无损。
-请保留 `*_clean`（存储允许时最好使用无损母版）作为归档和编辑源，并在交付前
-检查人脸、文字、细线和快速运动。放大可改善观感，但不会提高水印移除本身的
-准确度。
+适用于 `*_clean_upscaled.mkv` 和 `*_upscaled.mkv`：MKV 只是容器，并**不**
+代表放大衍生视频无损。请始终保留原始源视频；开启移除时还应保留 `*_clean`
+（存储允许时最好使用无损母版）作为归档和编辑源。交付前请检查人脸、文字、
+细线和快速运动。放大可改善观感，但不会提高水印移除本身的准确度。
 
 该 API 逐帧处理，因此本集成不宣称时序感知。当前首先支持恒定帧率、无旋转、
 方形像素的 8 位 SDR；HDR/10 位、VFR、带旋转及非方形像素源会被跳过，而不是
@@ -210,22 +225,29 @@ MKV 时则无损重封装。已编辑视频会优先复制原音频，仅在容�
 
 点击 **Browse and add videos** 打开 Windows 多文件选择器；按住 Ctrl 或
 Shift 可选择多个文件，也可以再次点击来追加文件，或把多个 MP4、MOV、AVI、
-MKV 文件拖入列表。选择模式后，只需点击一次 **Clean selected videos**。
+MKV 文件拖入列表。保留 **移除水印** 开启即可清理；关闭它则运行仅 NVIDIA
+放大的队列。然后只需点击一次 **处理所选视频**。
 
-视频会逐个运行以保持显存稳定，模型在整个队列中保持加载。每个视频完成后会
-立即出现在结果列表中，并保存在界面显示的输出文件夹里。普通输出保留源容器
-扩展名，例如 `name_clean.mp4` 或 `name_clean.mov`；无损母版使用
-`name_clean.mkv`。重名时自动添加数字。网页界面不再为处理结果创建总 ZIP。
+开启水印移除时，视频会逐个运行以保持显存稳定；检测器和所选清理模型只在清理
+阶段保持加载。仅放大模式不会加载这两者：原始输入会交给隔离的 NVIDIA 工作
+进程，该进程为整批任务加载一次 VSR，并在完成后退出。每个视频完成后会立即出现
+在结果列表中，并保存在界面显示的输出文件夹里。普通清理输出保留源容器扩展名，
+例如 `name_clean.mp4` 或 `name_clean.mov`；无损母版使用 `name_clean.mkv`。
+重名时自动添加数字。网页界面不再为处理结果创建总 ZIP。
 
-选择 NVIDIA Video Super Resolution 时，程序会先完成上述普通清理阶段，再卸载移除模型，并对全部成功
-结果执行一次后处理阶段。普通放大文件会逐个显示为
-`name_clean_upscaled.mp4`；任何 `name_clean.mkv` 清理母版则生成包含有损 H.264
-视频的 `name_clean_upscaled.mkv`。原始 `name_clean.*` 文件会保留在旁边。
+同时开启移除和 NVIDIA Video Super Resolution 时，程序会先生成普通清理
+结果，再卸载移除模型，并对全部成功文件执行一次放大阶段。放大文件会逐个显示为
+`name_clean_upscaled.mp4`；`name_clean.mkv` 则生成包含有损 H.264 视频的
+`name_clean_upscaled.mkv`。
+
+关闭移除时，NVIDIA Video Super Resolution 会自动开启，并直接接收原始输入。
+只生成 `name_upscaled.mp4`；如果源文件是 MKV，则生成 `name_upscaled.mkv`。
+不会创建中间 `name_clean.*`，每个原始文件都保持不变。
 
 点击随界面语言本地化的 **Stop current batch** 可直接发出取消信号，无需排在 GPU
 队列后面。NVIDIA 放大期间，监督器约每 0.25 秒检查一次信号并终止整个工作进程树；
-已经完成的原生 `*_clean` 文件都会保留。如果当时正在运行清理器或经过校验的下载，
-则会在下一个安全点协作停止。
+已经完成的输出和所有原始输入都会保留。如果当时正在运行清理器或经过校验的
+下载，则会在下一个安全点协作停止。
 
 ## 网页界面语言
 
