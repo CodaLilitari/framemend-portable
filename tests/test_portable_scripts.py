@@ -316,7 +316,7 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn("build_schema = 4", builder)
         self.assertIn("nvidia_vfx_included = $false", builder)
 
-    def test_visual_documentation_scaffold_reserves_every_rc8_figure(self):
+    def test_visual_documentation_includes_every_rc8_figure(self):
         repository_root = Path(__file__).resolve().parent.parent
         quick_start = (
             repository_root / "docs" / "windows-quick-start.md"
@@ -327,19 +327,23 @@ class PortableScriptTests(unittest.TestCase):
         readme = (repository_root / "README.md").read_text(encoding="utf-8")
 
         expected_figures = (
-            "01-download-extract-launch.png",
             "02-first-launch-local-ui.png",
             "03-batch-selection-controls.png",
-            "04-nvidia-controls-first-use.png",
-            "05-running-stop-stream.png",
-            "06-output-folder-naming.png",
+            "04-nvidia-controls-and-terms.png",
+            "05-active-batch-streaming.png",
+            "06-output-folder-and-names.png",
             "07-recovery-panel.png",
         )
         for figure in expected_figures:
             with self.subTest(figure=figure):
                 self.assertIn(f"images/rc8/{figure}", quick_start)
+                figure_path = repository_root / "docs" / "images" / "rc8" / figure
+                self.assertTrue(figure_path.is_file())
+                self.assertGreater(figure_path.stat().st_size, 10_000)
 
-        self.assertIn("no placeholder or synthetic screenshots", quick_start)
+        self.assertNotIn("RC8 SCREENSHOT PLACEHOLDER", quick_start)
+        self.assertIn("captured from a fresh drive-root extraction", quick_start)
+        self.assertIn("locally generated, benign test", quick_start)
         self.assertIn("does **not** provide a supported end-user", quick_start)
         self.assertIn("End-user video CLI", developer_guide)
         self.assertIn("**Not currently provided**", developer_guide)

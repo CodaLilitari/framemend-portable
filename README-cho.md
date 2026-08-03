@@ -4,10 +4,11 @@
 GeForce RTX GPU micha CUDA acceleration isht optimized, micha expanded temporal
 cleanup eshi.**
 
-> **Candidate status:** v0.1.0-rc.8 yʋt validated, yʋt published kiyo. Bounded
-> RTX 5070 Ti processing micha recovery gate yʋt 2026-08-03 pass tuk. Exact ZIP,
-> SHA-256, micha clean fresh-extraction release test yʋt pending. Verified rc.8
-> assets ilatoba hosh bano ma̱ rc.7 yʋt latest published build.
+> **Prerelease status:** v0.1.0-rc.8 yʋt current FrameMend Portable Windows CUDA
+> prerelease. Named starter ZIP micha SHA-256 file a̱ Releases ma̱ ishi; GitHub
+> im automatic source-code archive a̱ ik ishi kiyo. Bounded RTX 5070 Ti
+> processing micha recovery matrix yʋt 2026-08-03 pass tuk; hardware moma micha
+> quality moma im guarantee kiyo.
 >
 [English](README.md) | [Русский](README-ru.md) |
 [Українська](README-uk.md) | [Deutsch](README-de.md) |
@@ -129,7 +130,8 @@ install, ki̱ma `PATH` inlʋchi a̱ poiyulla kiyo. DiffuEraser upstream
 
 ### Ishtia — Start
 
-1. [Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip).
+1. [Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip)
+   micha [SHA-256 file a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip.sha256).
 2. ZIP moma a̱ normal writable folder anu̱ka extract.
 3. **`run.bat`** a̱ double-click.
 4. Ʋmmona launch window a̱ ik akʋmmo; private runtime yʋt atahli achi̱.
@@ -280,9 +282,9 @@ a̱ ik fill kiyo. Wider yʋt YOLO detection recall a̱ ik ittʋpa kiyo; verified
 detection im bounded temporal recovery a̱ asha micha retained detection im
 mask a̱ atokoli.
 
-## Optional NVIDIA cleanup micha upscale (rc.8 validated candidate)
+## Optional NVIDIA cleanup micha upscale (rc.8)
 
-Rc.8 candidate yʋt NVIDIA processing controls a̱ independent ikbi. Portable
+Rc.8 yʋt NVIDIA processing controls a̱ independent ikbi. Portable
 PyTorch/Gradio app ilʋppa anu̱ka isht toksʋli; **ComfyUI a̱ poiyulla kiyo**.
 NVIDIA stage moma ka Windows x64, bundled CPython 3.12, working CUDA eshi
 NVIDIA GeForce RTX GPU, micha current compatible NVIDIA driver yʋt poiyulla.
@@ -385,11 +387,11 @@ Permanent output folder yʋt Web UI anu̱ka haiyaka. Portable batch yʋt:
 
 ```text
 <portable-folder>\user_data\gradio_outputs\
-    cleaned_YYYYMMDD_HHMMSS_xxxxxx\
+processed_YYYYMMDD_HHMMSS_xxxxxx\
 ```
 
 Source-run Web UI yʋt default
-`<repository>\gradio_outputs\cleaned_YYYYMMDD_HHMMSS_xxxxxx\`, ki̱ma
+`<repository>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\`, ki̱ma
 `SORAWM_DATA_DIR` set ma̱ path yamma taloha. Python API caller yʋt
 `output_path` a̱ atokoli; current Python example yʋt finished end-user CLI
 kiyo.

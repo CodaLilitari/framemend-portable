@@ -4,10 +4,12 @@
 форк, оптимізований для відеокарт NVIDIA GeForce RTX із прискоренням CUDA та
 розширеним часовим очищенням.**
 
-> **Стан кандидата:** v0.1.0-rc.8 перевірено, але ще не опубліковано. Обмежені
-> перевірки обробки й відновлення на RTX 5070 Ti пройдено 03.08.2026; точний
-> архів, файл SHA-256 і перевірка після чистого розпакування ще очікуються. До
-> появи перевірених файлів rc.8 останньою опублікованою збіркою лишається rc.7.
+> **Попередня версія:** v0.1.0-rc.8 — поточна попередня збірка FrameMend
+> Portable для Windows CUDA. Завантажуйте з Releases вказаний стартовий ZIP і
+> відповідний файл SHA-256; не використовуйте автоматично створені GitHub
+> архіви вихідного коду. Обмежені перевірки обробки й відновлення на RTX 5070 Ti
+> пройдено 03.08.2026; це не є загальною гарантією сумісності обладнання чи
+> якості.
 >
 [English](README.md) | [Русский](README-ru.md) | **Українська** |
 [Deutsch](README-de.md) | [Chahta Anumpa](README-cho.md) |
@@ -119,7 +121,8 @@ CUDA Toolkit, системний Python, Git або FFmpeg чи змінюват
 
 ### Запуск
 
-1. [Завантажте компактний стартовий ZIP для Windows CUDA](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip).
+1. [Завантажте компактний стартовий ZIP для Windows CUDA](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip)
+   і [відповідний файл SHA-256](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip.sha256).
 2. Повністю розпакуйте архів у звичайну папку з правом запису.
 3. Двічі клацніть **`run.bat`**.
 4. Не закривайте вікно першого запуску, доки готується ізольоване середовище.
@@ -271,9 +274,9 @@ ProPainter. Його пакет додає близько **8,86 ГіБ**, а р
 змінює обмежене часове відновлення та розширює маски навколо збережених
 виявлень.
 
-## Додаткове очищення й масштабування NVIDIA (перевірений кандидат rc.8)
+## Додаткове очищення й масштабування NVIDIA (rc.8)
 
-У кандидатові rc.8 етапи NVIDIA мають незалежні елементи керування. Усе
+У rc.8 етапи NVIDIA мають незалежні елементи керування. Усе
 виконується всередині портативної програми PyTorch/Gradio; **ComfyUI не
 потрібен**. Для кожного етапу NVIDIA потрібні 64-розрядна Windows, вбудований
 CPython 3.12, NVIDIA GeForce RTX із робочою CUDA та сумісний сучасний драйвер
@@ -384,11 +387,11 @@ Video Super Resolution може правдоподібно добудувати 
 
 ```text
 <папка-програми>\user_data\gradio_outputs\
-    cleaned_YYYYMMDD_HHMMSS_xxxxxx\
+processed_YYYYMMDD_HHMMSS_xxxxxx\
 ```
 
 Вебінтерфейс із вихідного коду типово використовує
-`<репозиторій>\gradio_outputs\cleaned_YYYYMMDD_HHMMSS_xxxxxx\` або той самий
+`<репозиторій>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\` або той самий
 шлях під `SORAWM_DATA_DIR`. Користувач Python API сам задає `output_path`;
 приклад Python наразі не є готовим користувацьким CLI.
 

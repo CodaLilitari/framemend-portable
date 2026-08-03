@@ -7,11 +7,10 @@ by linkedlist771. It is optimized for NVIDIA GeForce RTX GPUs with CUDA
 acceleration and expanded temporal cleanup. It is not affiliated with or
 endorsed by linkedlist771, OpenAI, or NVIDIA.
 
-> **RC.8 documentation status:** The text below describes the validated
-> v0.1.0-rc.8 candidate. Screenshot paths, alt text, and captions are reserved
-> in this page, but no placeholder or synthetic screenshots are presented as
-> real application captures. The image blocks should be enabled only after the
-> matching screenshots are captured from an exact clean rc.8 starter build.
+> **RC.8 prerelease:** This guide matches the released v0.1.0-rc.8 starter ZIP.
+> The screenshots below were captured from a fresh drive-root extraction of
+> that build. The batch examples use short, locally generated, benign test
+> patterns rather than downloaded media.
 
 For full option details, licensing notes, troubleshooting, and the complete
 output-name matrix, see the
@@ -42,11 +41,9 @@ names, so enabling the system-wide Windows long-path policy is not required.
 
 Double-click `run.bat` in the extracted folder.
 
-<!-- RC8 SCREENSHOT PLACEHOLDER
-Path: images/rc8/01-download-extract-launch.png
-Alt: FrameMend rc.8 release assets, a short drive-root extraction, and run.bat highlighted.
-Caption: Figure 1 — Download the FrameMend portable ZIP rather than GitHub's source-code ZIP, verify the adjacent SHA-256 file, fully extract it to a short local path such as C:\FrameMend-Portable\, then double-click run.bat. Do not run the app from inside the ZIP.
--->
+The published release supplies the starter ZIP and a separate `.sha256` file.
+The screenshot sequence begins after extraction so it does not imply that
+GitHub's generated source archives are runnable portable builds.
 
 ## 2. Let the first launch finish
 
@@ -59,11 +56,11 @@ installed system-wide.
 When preparation finishes, the local Web UI opens on `127.0.0.1`. A later
 launch reuses the prepared private runtime.
 
-<!-- RC8 SCREENSHOT PLACEHOLDER
-Path: images/rc8/02-first-launch-local-ui.png
-Alt: First-launch bootstrap preparing the private runtime and the FrameMend page open at 127.0.0.1.
-Caption: Figure 2 — Leave the first-launch window open while the verified private Python and CUDA runtime and FFmpeg are prepared. The Web UI then opens locally at 127.0.0.1; later launches reuse the prepared runtime.
--->
+![FrameMend Portable local Web UI after a successful fresh first launch](images/rc8/02-first-launch-local-ui.png)
+
+*Figure 1 — After the fresh first-launch preparation completed, the FrameMend
+Portable Web UI opened locally at `127.0.0.1`. Later launches reuse the private
+runtime stored inside the extracted folder.*
 
 ## 3. Select the work and settings
 
@@ -80,11 +77,11 @@ videos** to open the Windows multi-file picker:
 
 The originals are never overwritten.
 
-<!-- RC8 SCREENSHOT PLACEHOLDER
-Path: images/rc8/03-batch-selection-controls.png
-Alt: English FrameMend controls and several benign videos selected through multi-select and add-more.
-Caption: Figure 3 — English is the default. Choose watermark removal, cleaning engine, output profile, and mask coverage, then use Browse and add videos. Ctrl or Shift selects several files, and the button can be used again to append another selection.
--->
+![Three benign test videos selected in the FrameMend batch list](images/rc8/03-batch-selection-controls.png)
+
+*Figure 2 — `Browse and add videos` accepts multiple files in one selection and
+can be used again to append more. This documentation run selected three
+locally generated test-pattern videos.*
 
 ## 4. Optional NVIDIA cleanup and upscaling
 
@@ -109,11 +106,11 @@ Agreement, AI Product Terms, and Open Model License. Only then does FrameMend
 download and verify the pinned NVIDIA VFX runtime beneath `user_data`; the
 portable ZIP does not redistribute it.
 
-<!-- RC8 SCREENSHOT PLACEHOLDER
-Path: images/rc8/04-nvidia-controls-first-use.png
-Alt: Expanded NVIDIA cleanup and upscale controls with terms unchecked, followed by runtime-download progress and the ready state.
-Caption: Figure 4 — NVIDIA cleanup and upscaling are independent. The NVIDIA Software License Agreement, AI Product Terms, and Open Model License remain unchecked until explicitly accepted; the pinned runtime then downloads locally and reports progress and readiness.
--->
+![Expanded NVIDIA cleanup and upscale controls with the terms box unchecked](images/rc8/04-nvidia-controls-and-terms.png)
+
+*Figure 3 — Cleanup and upscaling are independent. Selecting either reveals
+the NVIDIA terms control, which remains unchecked until the user explicitly
+accepts it. The pinned runtime is downloaded only after that acceptance.*
 
 ## 5. Start, monitor, or stop the batch
 
@@ -125,11 +122,11 @@ available immediately** instead of waiting for the whole queue.
 A Stop request preserves completed outputs, native clean masters, and all
 source files.
 
-<!-- RC8 SCREENSHOT PLACEHOLDER
-Path: images/rc8/05-running-stop-stream.png
-Alt: An active three-video batch streaming its first result, followed by a stopped batch retaining completed files.
-Caption: Figure 5 — While processing, Process selected videos is disabled and Stop current batch is available. Finished videos appear one by one; stopping preserves completed outputs, native clean masters, and all source files.
--->
+![An active three-video FrameMend batch with the Stop control enabled](images/rc8/05-active-batch-streaming.png)
+
+*Figure 4 — During an active batch, `Process selected videos` is disabled,
+`Stop current batch` is enabled, and the status identifies the current item.
+Validated files stream into the completed-results list as each item finishes.*
 
 ## 6. Find the individual output files
 
@@ -138,7 +135,7 @@ stored beneath:
 
 ```text
 <portable-folder>\user_data\gradio_outputs\
-    cleaned_YYYYMMDD_HHMMSS_xxxxxx\
+    processed_YYYYMMDD_HHMMSS_xxxxxx\
 ```
 
 FrameMend does not create a combined results ZIP. Representative suffixes
@@ -152,11 +149,11 @@ include:
 
 See the [detailed guide](../one-click-portable.md) for the exact naming matrix.
 
-<!-- RC8 SCREENSHOT PLACEHOLDER
-Path: images/rc8/06-output-folder-naming.png
-Alt: The Web UI output-folder field beside Explorer showing native and NVIDIA derivative filenames.
-Caption: Figure 6 — Portable results remain as individual files beneath user_data\gradio_outputs\cleaned_…; no combined ZIP is created. Native *_clean masters remain alongside representative direct and chained NVIDIA derivatives.
--->
+![Completed individual clean videos and their permanent output folder](images/rc8/06-output-folder-and-names.png)
+
+*Figure 5 — Each validated video is listed individually and remains beneath
+the exact `user_data\gradio_outputs\processed_…` folder shown in the UI. There
+is no combined results ZIP.*
 
 ## 7. Recover interrupted work manually
 
@@ -169,11 +166,11 @@ when unfinished work is recoverable.
 - **Dismiss** marks that recovery record abandoned without deleting sources,
   outputs, logs, or the manifest.
 
-<!-- RC8 SCREENSHOT PLACEHOLDER
-Path: images/rc8/07-recovery-panel.png
-Alt: Recover interrupted batch panel with Resume and Dismiss plus pending-only and dismissal messages.
-Caption: Figure 7 — The recovery panel appears only when unfinished work is recoverable. Resume revalidates completed files and retries pending stages only; Dismiss marks the record abandoned without deleting anything.
--->
+![Recover interrupted batch panel with Resume and Dismiss controls](images/rc8/07-recovery-panel.png)
+
+*Figure 6 — The recovery panel appears only when unfinished work is
+recoverable. Resume revalidates completed files and retries pending stages;
+Dismiss abandons the recovery record without deleting user files.*
 
 ## Web UI versus command line
 

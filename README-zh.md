@@ -3,9 +3,10 @@
 **面向 Windows 的 Sora 水印移除工具——独立便携分支，针对 NVIDIA GeForce RTX
 GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 
-> **候选版本状态：** v0.1.0-rc.8 已完成验证，但尚未发布。RTX 5070 Ti 有界
-> 处理与中断恢复验证已于 2026-08-03 通过；精确压缩包、SHA-256 文件及全新解压
-> 发布测试仍待完成。在经过验证的 rc.8 文件发布前，rc.7 仍是最新公开版本。
+> **预发布版：** v0.1.0-rc.8 是 FrameMend Portable 当前的 Windows CUDA
+> 预发布版。请从 Releases 下载指定的启动 ZIP 及其 SHA-256 文件；不要使用 GitHub
+> 自动生成的“Source code”压缩包。RTX 5070 Ti 有界处理与中断恢复验证已于
+> 2026-08-03 通过；这并不代表对所有硬件兼容性或输出质量的普遍保证。
 >
 > **修改声明：** 本 README 由 FrameMend Portable 分支基于
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
@@ -69,7 +70,8 @@ GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 要求：64 位 Windows 10 22H2 或 Windows 11、首次启动可联网、可写入的解压目录。
 E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 
-1. [下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip)。
+1. [下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip)，
+   并下载[对应的 SHA-256 文件](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip.sha256)。
 2. 完整解压到普通文件夹。
 3. 双击 **`run.bat`**。
 4. 首次启动时保持窗口打开，等待私有运行时准备完成。
@@ -170,9 +172,9 @@ DiffuEraser 在 ProPainter 先验结果上进行扩散细化。它自身再增�
 **验证状态：**清单、可续传下载、依赖隔离、片段边界与卸载接线有自动化测试；
 本机尚未实际验证 DiffuEraser 的 CUDA 输出渲染，因此该模式仍是实验性功能。
 
-## 可选 NVIDIA 清理与放大（rc.8 已验证候选版）
+## 可选 NVIDIA 清理与放大（rc.8）
 
-rc.8 候选版将 NVIDIA 处理拆分为独立控件。所有步骤均直接在便携
+rc.8 将 NVIDIA 处理拆分为独立控件。所有步骤均直接在便携
 PyTorch/Gradio 应用中运行，**不需要 ComfyUI**。每个 NVIDIA 步骤都需要
 64 位 Windows、内置 CPython 3.12、支持 CUDA 的 NVIDIA GeForce RTX GPU 与
 兼容的当前 NVIDIA 驱动。Studio 和 Game Ready 均可能正常工作；长时间创作
@@ -256,11 +258,11 @@ MKV 文件拖入列表。保留 **移除水印** 开启即可清理；关闭后�
 
 ```text
 <便携版目录>\user_data\gradio_outputs\
-    cleaned_YYYYMMDD_HHMMSS_xxxxxx\
+processed_YYYYMMDD_HHMMSS_xxxxxx\
 ```
 
 源码运行的网页界面默认使用
-`<仓库>\gradio_outputs\cleaned_YYYYMMDD_HHMMSS_xxxxxx\`；设置
+`<仓库>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\`；设置
 `SORAWM_DATA_DIR` 时使用其下方同一路径。Python API 调用者自行传入
 `output_path`；当前 Python 示例不是完整的最终用户命令行工具。
 

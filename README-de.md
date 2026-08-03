@@ -4,12 +4,12 @@
 optimiert für NVIDIA-GeForce-RTX-GPUs mit CUDA-Beschleunigung und erweiterter
 temporaler Bereinigung.**
 
-> **Kandidatenstatus:** v0.1.0-rc.8 ist validiert, aber noch nicht
-> veröffentlicht. Die begrenzten RTX-5070-Ti-Verarbeitungs- und
-> Wiederherstellungsprüfungen wurden am 03.08.2026 bestanden; das exakte Archiv,
-> die SHA-256-Prüfsumme und der saubere Neuinstallationstest stehen noch aus.
-> Bis geprüfte rc.8-Dateien vorliegen, bleibt rc.7 die neueste veröffentlichte
-> Version.
+> **Vorabversion:** v0.1.0-rc.8 ist die aktuelle Windows-CUDA-Vorabversion von
+> FrameMend Portable. Laden Sie aus den Releases das benannte Starter-ZIP und
+> die zugehörige SHA-256-Datei herunter; verwenden Sie nicht die automatisch
+> erzeugten GitHub-Quellcodearchive. Die begrenzten Verarbeitungs- und
+> Wiederherstellungsprüfungen auf einer RTX 5070 Ti wurden am 03.08.2026
+> bestanden; dies ist keine allgemeine Hardware- oder Qualitätsgarantie.
 >
 [English](README.md) | [Русский](README-ru.md) |
 [Українська](README-uk.md) | **Deutsch** |
@@ -128,7 +128,8 @@ fixiert ein älteres Torch und würde den geprüften RTX-50-Pfad beschädigen.
 
 ### Start
 
-1. [Laden Sie das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip).
+1. [Laden Sie das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip)
+   und [die zugehörige SHA-256-Datei](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip.sha256).
 2. Entpacken Sie das vollständige ZIP in einen normalen, beschreibbaren Ordner.
 3. Doppelklicken Sie auf **`run.bat`**.
 4. Lassen Sie das Fenster beim ersten Start geöffnet, während die private
@@ -288,9 +289,9 @@ keine langen unbelegten Lücken. Breiter erhöht nicht die YOLO-Erkennungsrate;
 es ändert die begrenzte zeitliche Ergänzung und erweitert die Masken um
 beibehaltene Erkennungen.
 
-## Optionale NVIDIA-Bereinigung und -Hochskalierung (rc.8 validierter Kandidat)
+## Optionale NVIDIA-Bereinigung und -Hochskalierung (rc.8)
 
-Der rc.8-Kandidat trennt die NVIDIA-Schritte in unabhängige Bedienelemente.
+RC.8 trennt die NVIDIA-Schritte in unabhängige Bedienelemente.
 Alles läuft direkt in der portablen PyTorch-/Gradio-Anwendung; **ComfyUI ist
 nicht erforderlich**. Jeder NVIDIA-Schritt benötigt 64-Bit-Windows, die
 gebündelte CPython-3.12-Laufzeit, eine NVIDIA-GeForce-RTX-GPU mit funktionierender
@@ -408,11 +409,11 @@ liegen unter:
 
 ```text
 <portabler-Ordner>\user_data\gradio_outputs\
-    cleaned_YYYYMMDD_HHMMSS_xxxxxx\
+processed_YYYYMMDD_HHMMSS_xxxxxx\
 ```
 
 Eine aus dem Quellcode gestartete Weboberfläche verwendet standardmäßig
-`<Repository>\gradio_outputs\cleaned_YYYYMMDD_HHMMSS_xxxxxx\` oder denselben
+`<Repository>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\` oder denselben
 Pfad unter `SORAWM_DATA_DIR`. Python-API-Aufrufer geben `output_path` selbst an;
 das Python-Beispiel ist derzeit keine fertige Endbenutzer-CLI.
 

@@ -8,12 +8,13 @@ history remains available in Git. This changelog tracks work after the
 upstream `portable-fix` baseline at commit `0bc38b9`. Historical release tags,
 archive names, and entries below remain unchanged.
 
-## v0.1.0-rc.8 — Unreleased / validated candidate
+## v0.1.0-rc.8 — 2026-08-03
 
-> rc.8 has not been tagged or published. Its archive, checksum, and clean
-> fresh-extraction release test remain pending. The bounded RTX 5070 Ti
-> processing and interrupted-batch recovery gates passed on 2026-08-03; this
-> validation does not make the candidate a public release.
+> Prerelease tag: `windows-cuda-v0.1.0-rc.8`. The lean starter asset is
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip`, with the adjacent
+> `.zip.sha256` file. The bounded RTX 5070 Ti processing and interrupted-batch
+> recovery gates passed on 2026-08-03; this is not a universal hardware or
+> quality guarantee.
 
 ### RC.8 processing and recovery
 
@@ -72,7 +73,8 @@ archive names, and entries below remain unchanged.
   expanded temporal cleanup.
 - Updated fork-owned repository links to
   `andreipemberton/framemend-portable` while retaining historical rc.1–rc.7
-  tags and archive filenames. No rc.8 release link has been published.
+  tags and archive filenames. RC.8 uses the
+  `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip` asset name.
 - Clarified throughout the maintained documentation that FrameMend Portable is
   an Apache-2.0 fork of SoraWatermarkCleaner by linkedlist771; it is not
   affiliated with or endorsed by linkedlist771, OpenAI, or NVIDIA. Original
@@ -289,9 +291,10 @@ archive names, and entries below remain unchanged.
   terms acceptance. User-side RTX 5070 Ti testing confirmed NVIDIA upscaling
   and ProPainter output quality on the processed files. The rc.6 diagnostic
   lifecycle, crash-marker survival, GPU sampler, and console lifecycle have
-  automated coverage. The exact rc.8 starter archive, checksum, and clean
-  fresh-extraction release test are still pending; no NVIDIA derivative should
-  replace an accepted native `*_clean` master.
+  automated coverage. The rc.8 release uses the named
+  `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip` starter and adjacent
+  `.zip.sha256` file; no NVIDIA derivative should replace an accepted native
+  `*_clean` master.
 - The rc.7 toggle and direct source-to-NVIDIA path passed all 176 automated
   tests, including default-on behavior, skipped cleaner/model setup,
   collision-safe `*_upscaled` naming, incremental publication, untouched

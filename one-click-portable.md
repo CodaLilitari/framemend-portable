@@ -1,15 +1,18 @@
 # FrameMend Portable — One-Click Windows | Windows 一键便携版
 
-> **Candidate status / 候选版本状态:** v0.1.0-rc.8 is validated but not yet
-> published. Its bounded RTX 5070 Ti processing and recovery gates passed on
-> 2026-08-03; the exact ZIP, SHA-256 file, and clean fresh-extraction release
-> test remain pending. Until verified rc.8 assets exist, rc.7 remains the
-> latest published build. v0.1.0-rc.8 已完成有界 RTX 5070 Ti 处理与恢复验证，
-> 但尚未发布；精确 ZIP、SHA-256 文件和全新解压发布测试仍待完成。
->
 > **Modification notice:** This guide was modified from
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > by the FrameMend Portable fork; see [CHANGELOG.md](CHANGELOG.md).
+>
+> **Prerelease / 预发布版:** v0.1.0-rc.8 is the current FrameMend Portable
+> Windows CUDA prerelease. Download the named starter ZIP and its SHA-256 file
+> from Releases; do not use GitHub's automatically generated source-code
+> archives. The bounded RTX 5070 Ti processing and recovery matrix passed on
+> 2026-08-03; this is not a universal hardware or quality guarantee.
+> v0.1.0-rc.8 是 FrameMend Portable 当前的 Windows CUDA 预发布版。请从
+> Releases 下载指定的启动 ZIP 及其 SHA-256 文件；不要使用 GitHub 自动生成的
+> “Source code”压缩包。RTX 5070 Ti 有界处理与恢复验证已于 2026-08-03 通过；
+> 这并不代表对所有硬件兼容性或输出质量的普遍保证。
 
 FrameMend Portable is an independent Windows-portable Sora watermark remover
 fork of
@@ -41,9 +44,11 @@ NVIDIA 均无隶属关系，也未获得其认可或背书。项目保留原作�
 
 ## Download | 下载
 
-[Download the lean Windows CUDA rc.7 starter ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip)
+[Download the lean Windows CUDA rc.8 starter ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip)
+· [SHA-256](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip.sha256)
 
-[下载精简版 Windows CUDA rc.7 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip)
+[下载精简版 Windows CUDA rc.8 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip)
+· [SHA-256](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip.sha256)
 
 The recommended **starter ZIP** contains only the application and its verified
 bootstrap metadata. On first launch, `run.bat` downloads and installs the
@@ -110,12 +115,12 @@ Portable Web UI batches are stored under:
 
 ```text
 <portable-folder>\user_data\gradio_outputs\
-    cleaned_YYYYMMDD_HHMMSS_xxxxxx\
+    processed_YYYYMMDD_HHMMSS_xxxxxx\
 ```
 
 The exact folder for the current batch is displayed in the page. 源码运行的
-Web UI 默认使用 `<repository>\gradio_outputs\cleaned_...\`，便携版则使用
-`<portable-folder>\user_data\gradio_outputs\cleaned_...\`。
+Web UI 默认使用 `<repository>\gradio_outputs\processed_...\`，便携版则使用
+`<portable-folder>\user_data\gradio_outputs\processed_...\`。
 
 首次准备完成后，Python、CUDA 库、FFmpeg、模型、缓存和输出都保存在解压目录内。
 整个文件夹可以移动到其他目录或磁盘，无需安装系统 Python、Git、FFmpeg 或 CUDA Toolkit。
@@ -159,7 +164,7 @@ non-commercial terms:
 
 ## Optional NVIDIA cleanup and upscaling | 可选 NVIDIA 清理与放大
 
-The rc.8 candidate has independent NVIDIA controls. **Cleanup** is Off by
+RC.8 has independent NVIDIA controls. **Cleanup** is Off by
 default and offers same-resolution Denoise or Deblur; **Strength** defaults to
 Low and also offers Medium, High, and Ultra. **Upscale** is independently Off
 by default. Its target defaults to UHD and also offers FHD, QHD, UHD, and

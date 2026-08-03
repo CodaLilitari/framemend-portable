@@ -110,7 +110,7 @@ reference:
 
   ```text
   <portable-folder>\user_data\gradio_outputs\
-      cleaned_YYYYMMDD_HHMMSS_xxxxxx\
+      processed_YYYYMMDD_HHMMSS_xxxxxx\
   ```
 
   The exact permanent folder for the current batch is displayed in the Web UI.
@@ -118,13 +118,13 @@ reference:
 - A source-run Gradio batch defaults to:
 
   ```text
-  <repository>\gradio_outputs\cleaned_YYYYMMDD_HHMMSS_xxxxxx\
+  <repository>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\
   ```
 
   If `SORAWM_DATA_DIR` is set, it instead uses:
 
   ```text
-  <SORAWM_DATA_DIR>\gradio_outputs\cleaned_YYYYMMDD_HHMMSS_xxxxxx\
+  <SORAWM_DATA_DIR>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\
   ```
 
 - Normal completed masters retain the source container where possible and use

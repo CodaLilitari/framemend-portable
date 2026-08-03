@@ -8,11 +8,11 @@
 for NVIDIA GeForce RTX GPUs with CUDA acceleration and expanded temporal
 cleanup.**
 
-> **Candidate status:** v0.1.0-rc.8 is validated but not yet published. Its
-> bounded RTX 5070 Ti processing and recovery gates passed on 2026-08-03; the
-> exact release archive, checksum, and clean fresh-extraction test remain
-> pending. The rc.7 link below remains the latest published portable build
-> until verified rc.8 assets exist.
+> **Prerelease:** v0.1.0-rc.8 is the current FrameMend Portable Windows CUDA
+> prerelease. Download the named starter ZIP and its adjacent SHA-256 file from
+> Releases; do not use GitHub's automatically generated source-code archives.
+> The bounded RTX 5070 Ti processing and recovery matrix passed on 2026-08-03;
+> this is not a universal hardware or quality guarantee.
 >
 **English** | [Русский](README-ru.md) | [Українська](README-uk.md) |
 [Deutsch](README-de.md) | [Chahta Anumpa](README-cho.md) |
@@ -133,7 +133,8 @@ an older Torch build that would remove the proven RTX 50-series path.
 
 ### Start it
 
-1. [Download the lean Windows CUDA starter ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.7/SoraWatermarkCleaner-Windows-CUDA-v0.1.0-rc.7.zip).
+1. [Download the lean Windows CUDA starter ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip)
+   and [its SHA-256 file](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.8/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.8.zip.sha256).
 2. Extract the complete ZIP to a normal writable folder.
 3. Double-click **`run.bat`**.
 4. Leave the first-launch window open while the private runtime is prepared.
@@ -288,9 +289,9 @@ stops at hard scene cuts and watermark-location jumps, and refuses to fill
 long unsupported gaps. Wider does not improve YOLO recall; it changes bounded
 temporal recovery and expands the masks around retained detections.
 
-## Optional NVIDIA cleanup and upscaling (rc.8 validated candidate)
+## Optional NVIDIA cleanup and upscaling (rc.8)
 
-The rc.8 candidate separates NVIDIA processing into independent controls. It
+RC.8 separates NVIDIA processing into independent controls. It
 runs inside this PyTorch/Gradio portable app; **ComfyUI is not required**.
 Every NVIDIA stage requires 64-bit Windows, the bundled CPython 3.12 runtime,
 an NVIDIA GeForce RTX GPU with working CUDA support, and a compatible current
@@ -430,11 +431,11 @@ The permanent folder is shown in the Web UI. Portable batches are stored under:
 
 ```text
 <portable-folder>\user_data\gradio_outputs\
-    cleaned_YYYYMMDD_HHMMSS_xxxxxx\
+processed_YYYYMMDD_HHMMSS_xxxxxx\
 ```
 
 A source-run Web UI defaults to
-`<repository>\gradio_outputs\cleaned_YYYYMMDD_HHMMSS_xxxxxx\`, or to the same
+`<repository>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\`, or to the same
 path beneath `SORAWM_DATA_DIR` when that variable is set. Python API callers
 choose their own `output_path`; this project does not currently present the
 Python example as a finished end-user command-line interface.

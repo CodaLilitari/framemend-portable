@@ -59,14 +59,14 @@ The source-run Web UI defaults to:
 
 ```text
 <repository>\gradio_outputs\
-    cleaned_YYYYMMDD_HHMMSS_xxxxxx\
+    processed_YYYYMMDD_HHMMSS_xxxxxx\
 ```
 
 If `SORAWM_DATA_DIR` is set, it instead uses:
 
 ```text
 <SORAWM_DATA_DIR>\gradio_outputs\
-    cleaned_YYYYMMDD_HHMMSS_xxxxxx\
+    processed_YYYYMMDD_HHMMSS_xxxxxx\
 ```
 
 The exact permanent batch folder is displayed in the Web UI. Completed files
