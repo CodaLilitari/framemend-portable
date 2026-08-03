@@ -3,10 +3,12 @@
 Complete this documentation pass after the feature set and Web UI layout are
 frozen, before promoting the Windows CUDA build from a prerelease.
 
-> **Current state:** rc.8 is a validated but unpublished candidate. The bounded
-> RTX 5070 Ti processing and interrupted-batch recovery gates passed on
-> 2026-08-03. The exact release archive/checksum, clean fresh-extraction run,
-> final screenshots, tag, and public release remain separate pending gates.
+> **Current state:** v0.1.0-rc.8 was published as a prerelease on 2026-08-03.
+> The bounded RTX 5070 Ti processing and interrupted-batch recovery gates
+> passed. The final runtime code passed a fresh drive-root launch and benign
+> UI/documentation run; the clean tagged archive, checksum, tag provenance,
+> release assets, fork relationship, and six screenshots were then audited.
+> Promotion from prerelease to a stable release remains a separate gate.
 
 ## Naming, fork status, and attribution
 
@@ -187,7 +189,7 @@ reference:
 - **Completed 2026-08-03:** three consecutive combined cleanup-plus-upscale
   invocations avoided OOM and driver reset and retained 14.62 GiB of
   driver-reported free VRAM after both effects loaded, exceeding the 1 GiB
-  gate. Chaining is therefore eligible for the rc.8 candidate.
+  gate. Chaining is therefore enabled in the rc.8 prerelease.
 - **Completed 2026-08-03:** after forced termination immediately after the
   first clean manifest, manual resume retained the first validated output with
   the same SHA-256 and retried only pending work. Cancellation left no output
@@ -210,3 +212,9 @@ reference:
 - Matching output-location and troubleshooting language in all maintained
   translations.
 - A final link and screenshot check against the published release assets.
+- **Completed 2026-08-03:** six genuine screenshots from the fresh drive-root
+  extraction document the local UI, multi-file selection, NVIDIA controls and
+  terms, active batch state, permanent individual outputs, and manual recovery.
+- **Completed 2026-08-03:** the named ZIP and `.sha256` assets were published
+  at tag `windows-cuda-v0.1.0-rc.8`; GitHub reports the expected asset digest,
+  and the repository remains a fork of `linkedlist771/SoraWatermarkCleaner`.
