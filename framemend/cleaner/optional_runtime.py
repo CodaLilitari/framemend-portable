@@ -193,7 +193,7 @@ def _apply_diffueraser_fp16_overlay(source_root: Path) -> Path:
     if changed:
         temporary = source_path.with_name(source_path.name + ".framemend-updating")
         try:
-            temporary.write_text(patched, encoding="utf-8")
+            temporary.write_bytes(patched.encode("utf-8"))
             os.replace(temporary, source_path)
         except Exception:
             temporary.unlink(missing_ok=True)
@@ -204,7 +204,7 @@ def _apply_diffueraser_fp16_overlay(source_root: Path) -> Path:
     ):
         marker_temporary = marker_path.with_name(marker_path.name + ".updating")
         try:
-            marker_temporary.write_text(marker_text, encoding="ascii")
+            marker_temporary.write_bytes(marker_text.encode("ascii"))
             os.replace(marker_temporary, marker_path)
         except Exception:
             marker_temporary.unlink(missing_ok=True)
@@ -215,6 +215,121 @@ def _apply_diffueraser_fp16_overlay(source_root: Path) -> Path:
 def _runtime_allowlist_digest() -> str:
     payload = "\n".join(sorted(_RUNTIME_SOURCE_ALLOWLIST)) + "\n"
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _runtime_source_artifact():
+    relative_path = PurePosixPath(
+        "runtime/ComfyUI_DiffuEraser-c846187.zip"
+    )
+    return next(
+        artifact
+        for artifact in PROPAINTER_MODEL_PACK.artifacts
+        if artifact.relative_path == relative_path
+    )
+
+
+def _archive_source_files(
+    source_zip: Path,
+    *,
+    expected_archive_size: int | None = None,
+    expected_archive_sha256: str | None = None,
+) -> dict[str, bytes]:
+    """Return pristine allowlisted bytes from the verified pinned archive."""
+    artifact = _runtime_source_artifact()
+    expected_size = (
+        artifact.size
+        if expected_archive_size is None
+        else expected_archive_size
+    )
+    expected_hash = (
+        artifact.sha256
+        if expected_archive_sha256 is None
+        else expected_archive_sha256
+    )
+    try:
+        if source_zip.stat().st_size != expected_size:
+            raise OptionalRuntimeLoadError(
+                f"Pinned optional runtime archive failed verification: "
+                f"{source_zip}"
+            )
+        digest = hashlib.sha256(source_zip.read_bytes()).hexdigest()
+    except OSError as exc:
+        raise OptionalRuntimeLoadError(
+            f"Pinned optional runtime archive could not be read: {source_zip}"
+        ) from exc
+    if digest != expected_hash:
+        raise OptionalRuntimeLoadError(
+            f"Pinned optional runtime archive failed verification: "
+            f"{source_zip}"
+        )
+
+    files: dict[str, bytes] = {}
+    seen_members: set[str] = set()
+    try:
+        with zipfile.ZipFile(source_zip) as archive:
+            for member in archive.infolist():
+                relative = PurePosixPath(member.filename)
+                if (
+                    len(relative.parts) < 2
+                    or relative.parts[0] != _ARCHIVE_ROOT
+                    or member.is_dir()
+                ):
+                    continue
+                inner = PurePosixPath(*relative.parts[1:]).as_posix()
+                if inner not in _RUNTIME_SOURCE_ALLOWLIST:
+                    continue
+                folded = inner.casefold()
+                if folded in seen_members:
+                    raise OptionalRuntimeLoadError(
+                        f"Duplicate allowlisted runtime member: {inner}"
+                    )
+                seen_members.add(folded)
+                files[inner] = archive.read(member)
+    except (OSError, zipfile.BadZipFile) as exc:
+        raise OptionalRuntimeLoadError(
+            f"Pinned optional runtime archive could not be read: {source_zip}"
+        ) from exc
+
+    missing = sorted(_RUNTIME_SOURCE_ALLOWLIST - set(files))
+    if missing:
+        raise OptionalRuntimeLoadError(
+            "The pinned optional runtime archive is missing audited files: "
+            + ", ".join(missing)
+        )
+    return files
+
+
+def _is_verified_diffueraser_fp16_overlay(
+    source_root: Path,
+    pristine_loader: bytes,
+    actual_loader: bytes,
+) -> bool:
+    """Accept only FrameMend's exact deterministic loader transformation.
+
+    Both the canonical LF output and the RC.9 Windows CRLF output are derived
+    from the pinned archive bytes, rather than from the writable extraction
+    manifest. That lets later runs accept FrameMend's known transformation
+    without accepting arbitrary source or manifest edits.
+    """
+    marker_path = source_root / _FP16_OVERLAY_MARKER
+    try:
+        if (
+            marker_path.read_text(encoding="ascii")
+            != f"{_SOURCE_COMMIT}\n"
+        ):
+            return False
+        patched = pristine_loader.decode("utf-8")
+    except (OSError, UnicodeError):
+        return False
+
+    for original, replacement in _FP16_OVERLAY_REPLACEMENTS:
+        if patched.count(original) != 1 or patched.count(replacement) != 0:
+            return False
+        patched = patched.replace(original, replacement, 1)
+
+    canonical = patched.encode("utf-8")
+    legacy_windows = patched.replace("\n", "\r\n").encode("utf-8")
+    return actual_loader in (canonical, legacy_windows)
 
 
 def _read_runtime_source_manifest(destination: Path) -> dict[str, Any] | None:
@@ -238,23 +353,52 @@ def _read_runtime_source_manifest(destination: Path) -> dict[str, Any] | None:
         payload.get("schema") != _RUNTIME_LAYOUT_SCHEMA
         or payload.get("source_commit") != _SOURCE_COMMIT
         or payload.get("allowlist_sha256") != _runtime_allowlist_digest()
+        or not isinstance(payload.get("files"), dict)
         or set(payload.get("files", {})) != _RUNTIME_SOURCE_ALLOWLIST
     ):
         return None
     return payload
 
 
-def _verified_extracted_root(destination: Path) -> Path | None:
+def _verified_extracted_root(
+    source_zip: Path,
+    destination: Path,
+    *,
+    expected_archive_size: int | None = None,
+    expected_archive_sha256: str | None = None,
+) -> Path | None:
+    archive_files = _archive_source_files(
+        source_zip,
+        expected_archive_size=expected_archive_size,
+        expected_archive_sha256=expected_archive_sha256,
+    )
     manifest = _read_runtime_source_manifest(destination)
     if manifest is None:
         return None
+    archive_hashes = {
+        relative_name: hashlib.sha256(contents).hexdigest()
+        for relative_name, contents in archive_files.items()
+    }
+    if manifest["files"] != archive_hashes:
+        return None
+
     source_root = destination / _ARCHIVE_ROOT
-    for relative_name, expected_hash in manifest["files"].items():
+    for relative_name, pristine_contents in archive_files.items():
         path = source_root.joinpath(*PurePosixPath(relative_name).parts)
         if not path.is_file():
             return None
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        if digest != expected_hash:
+        actual_contents = path.read_bytes()
+        if (
+            actual_contents != pristine_contents
+            and (
+                relative_name != "libs/diffueraser.py"
+                or not _is_verified_diffueraser_fp16_overlay(
+                    source_root,
+                    pristine_contents,
+                    actual_contents,
+                )
+            )
+        ):
             return None
     marker = destination / _RUNTIME_SOURCE_MANIFEST
     if not marker.is_file():
@@ -272,9 +416,20 @@ def _verified_extracted_root(destination: Path) -> Path | None:
     return source_root
 
 
-def _safe_extract_runtime(source_zip: Path, destination: Path) -> Path:
+def _safe_extract_runtime(
+    source_zip: Path,
+    destination: Path,
+    *,
+    expected_archive_size: int | None = None,
+    expected_archive_sha256: str | None = None,
+) -> Path:
     """Extract only the audited inference allowlist from the pinned archive."""
-    verified_root = _verified_extracted_root(destination)
+    verified_root = _verified_extracted_root(
+        source_zip,
+        destination,
+        expected_archive_size=expected_archive_size,
+        expected_archive_sha256=expected_archive_sha256,
+    )
     if verified_root is not None:
         return verified_root
 

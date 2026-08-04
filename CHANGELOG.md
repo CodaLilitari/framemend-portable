@@ -13,6 +13,17 @@ Maintained README languages:
 [Українська](README-uk.md) · [Deutsch](README-de.md) ·
 [Chahta Anumpa](README-cho.md) · [中文](README-zh.md).
 
+## Unreleased hotfix
+
+- Fixed RC.9's recurring false `Optional runtime extraction is stale` error
+  after DiffuEraser applied FrameMend's audited FP16 loader transformation.
+- Runtime reuse now derives pristine source bytes from the hash-pinned
+  ProPainter runtime ZIP. It accepts only the pristine loader, FrameMend's
+  canonical LF overlay, or RC.9's exact legacy Windows CRLF overlay with the
+  matching commit marker.
+- Forged extraction manifests, altered archives, partial overlays, missing
+  markers, and arbitrary source changes remain rejected.
+
 ## v0.1.0-rc.9 — 2026-08-03
 
 > Prerelease tag: `windows-cuda-v0.1.0-rc.9`. The public lean starter assets
