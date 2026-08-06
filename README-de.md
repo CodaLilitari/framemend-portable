@@ -4,7 +4,7 @@
 optimiert für NVIDIA-GeForce-RTX-GPUs mit CUDA-Beschleunigung und erweiterter
 temporaler Bereinigung.**
 
-> **Vorabversion:** v0.1.0-rc.9 ist die aktuelle Windows-CUDA-Vorabversion von
+> **Vorabversion:** v0.1.0-rc.10 ist die aktuelle Windows-CUDA-Vorabversion von
 > FrameMend Portable. Laden Sie aus den Releases das benannte Starter-ZIP und
 > die zugehörige SHA-256-Datei herunter; verwenden Sie nicht die automatisch
 > erzeugten GitHub-Quellcodearchive. Die begrenzte
@@ -12,7 +12,7 @@ temporaler Bereinigung.**
 > wurde am 03.08.2026 abgeschlossen; sie ist keine allgemeine Hardware- oder
 > Qualitätsgarantie.
 >
-> **Wichtiger Lizenzhinweis:** Der technische Audit von rc.9 weist ungelöste
+> **Wichtiger Lizenzhinweis:** Der technische Audit von rc.10 weist ungelöste
 > Fragen zu den Rechten einzelner Gewichte und zur Weitergabe aus. Dies ist
 > keine Rechtsberatung, und der Build wird nicht als vollständig rechtlich
 > freigegeben dargestellt. Eine ausdrückliche Bestätigung bedeutet nur, dass
@@ -143,8 +143,8 @@ fixiert ein älteres Torch und würde den geprüften RTX-50-Pfad beschädigen.
 
 ### Start
 
-1. [Laden Sie das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.9/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip)
-   und [die zugehörige SHA-256-Datei](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.9/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip.sha256).
+1. [Laden Sie das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.10/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip)
+   und [die zugehörige SHA-256-Datei](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.10/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip.sha256).
 2. Entpacken Sie das vollständige ZIP in einen normalen, beschreibbaren Ordner.
 3. Doppelklicken Sie auf **`run.bat`**.
 4. Lassen Sie das Fenster beim ersten Start geöffnet, während die private
@@ -154,8 +154,8 @@ fixiert ein älteres Torch und würde den geprüften RTX-50-Pfad beschädigen.
 
 Für möglichst kurze und berechenbare Windows-Pfade entpacken Sie das ZIP
 vollständig direkt unter einem lokalen Laufwerk, zum Beispiel nach
-`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\` oder
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\`. Starten Sie die
+`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\` oder
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\`. Starten Sie die
 Anwendung nicht innerhalb des ZIP-Archivs. Vermeiden Sie beim ersten Test tief
 verschachtelte Downloads-/Desktop-Ordner, Cloud-Synchronisierung und
 Netzlaufwerke. Die Anwendung verwendet zusätzlich kurze, kollisionssichere
@@ -232,7 +232,7 @@ Maintainers zu verpacken. Release-Builds lehnen einen veränderten Quellbaum ab;
 
 **FullOffline ist ausschließlich ein lokales Entwicklerwerkzeug.** Release-
 und CI-Skripte dürfen es nicht als öffentlichen Artefakt hochladen. Der
-öffentliche rc.9-Release enthält nur das schlanke Starter-ZIP und dessen
+öffentliche rc.10-Release enthält nur das schlanke Starter-ZIP und dessen
 SHA-256, solange korrespondierender FFmpeg-Quellcode, Laufzeit-SBOM, Rechte an
 Microsoft-DLLs und sämtliche Modelllizenzen nicht geklärt sind.
 
@@ -639,7 +639,7 @@ veröffentlicht.
 ## Lizenz und Hinweise
 
 > **Technischer Compliance-Audit, keine Rechtsberatung.** Ungelöste Einträge
-> bleiben ungelöst; FrameMend Portable rc.9 wird nicht als vollständig
+> bleiben ungelöst; FrameMend Portable rc.10 wird nicht als vollständig
 > rechtlich freigegeben dargestellt. Zustimmung zu Bedingungen oder
 > Bestätigung einer Warnung erteilt keine Erlaubnis und ersetzt keine Prüfung
 > der Rechte für die beabsichtigte Nutzung und Weitergabe.

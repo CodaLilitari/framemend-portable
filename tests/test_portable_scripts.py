@@ -48,7 +48,7 @@ class PortableScriptTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
 
         self.assertIn(
-            '$releaseStageName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9"',
+            '$releaseStageName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10"',
             builder,
         )
         self.assertIn(
@@ -104,7 +104,7 @@ class PortableScriptTests(unittest.TestCase):
             "docs\\windows-quick-start.md",
             "docs\\cli-reference.md",
             "docs\\validation\\rc9-rtx-5070-ti.md",
-            "docs\\release-notes\\windows-cuda-v0.1.0-rc.9.md",
+            "docs\\release-notes\\windows-cuda-v0.1.0-rc.10.md",
         ):
             self.assertIn(f'"{documentation_file}"', builder)
         self.assertIn(

@@ -8,17 +8,17 @@
 for NVIDIA GeForce RTX GPUs with CUDA acceleration and expanded temporal
 cleanup.**
 
-> **RC.9 prerelease:** the release tag is
-> `windows-cuda-v0.1.0-rc.9`, with
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
+> **RC.10 prerelease:** the release tag is
+> `windows-cuda-v0.1.0-rc.10`, with
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` and its adjacent
 > `.zip.sha256` file as the only public binary assets. Download the named files
 > from the [Releases page](https://github.com/andreipemberton/framemend-portable/releases);
 > do not use GitHub's automatically generated source-code archives as the
-> portable app. RC.9 completed its
+> portable app. RC.10 carries forward RC.9's
 > [bounded RTX 5070 Ti validation](docs/validation/rc9-rtx-5070-ti.md) on
 > 2026-08-03. That result is not a universal hardware or quality guarantee.
 >
-> **Technical license warning:** RC.9's audit still contains unresolved model-
+> **Technical license warning:** RC.10's audit still contains unresolved model-
 > rights and redistribution entries, including the detector weights and PCM
 > weights. This is not legal advice, and this build is not represented as fully
 > license-cleared. Acknowledging a warning records that it was reviewed; it
@@ -152,8 +152,8 @@ an older Torch build that would remove the proven RTX 50-series path.
 
 ### Start it
 
-1. Download the RC.9 starter
-   `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
+1. Download the RC.10 starter
+   `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` and its adjacent
    `.zip.sha256` file from the
    [Releases page](https://github.com/andreipemberton/framemend-portable/releases).
 2. Extract the complete ZIP to a normal writable folder.
@@ -164,8 +164,8 @@ an older Torch build that would remove the proven RTX 50-series path.
 
 For the shortest and most predictable Windows paths, fully extract to a
 drive-root folder such as
-`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\` or
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\`. Do not run the app from
+`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\` or
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\`. Do not run the app from
 inside the ZIP. The
 application also uses short, collision-safe staging names, so enabling the
 system-wide Windows long-path policy is not required.
@@ -236,7 +236,7 @@ builds refuse a dirty source tree; `-AllowDirty` exists only for local
 development builds.
 
 **FullOffline is developer-local tooling only.** CI and release scripts must
-not upload it. The RC.9 public release boundary is the lean starter ZIP plus
+not upload it. The RC.10 public release boundary is the lean starter ZIP plus
 its SHA-256 file only, until FFmpeg corresponding-source handling, a runtime
 SBOM, Microsoft DLL redistribution rights, and every model-license entry are
 resolved.
@@ -648,7 +648,7 @@ The original author published the labelled detector dataset on
 ## License and notices
 
 > **Technical compliance audit, not legal advice.** Unresolved entries remain
-> unresolved; FrameMend Portable RC.9 is not represented as fully
+> unresolved; FrameMend Portable RC.10 is not represented as fully
 > license-cleared. Accepting terms or acknowledging a warning does not grant
 > permission and does not replace a rights review for the intended use and
 > redistribution.

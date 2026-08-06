@@ -7,11 +7,11 @@ by linkedlist771. It is optimized for NVIDIA GeForce RTX GPUs with CUDA
 acceleration and expanded temporal cleanup. It is not affiliated with or
 endorsed by linkedlist771, OpenAI, or NVIDIA.
 
-> **RC.9 validation status:** the bounded RTX 5070 Ti release gate passed on
+> **RC.10 validation status:** RC.10 carries forward the bounded RC.9 RTX 5070 Ti release gate from
 > the documented test machine. This is not a universal hardware, quality,
 > stability, or compatibility guarantee. The release tag is
-> `windows-cuda-v0.1.0-rc.9`, and the public files are
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` plus its adjacent
+> `windows-cuda-v0.1.0-rc.10`, and the public files are
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` plus its adjacent
 > `.zip.sha256`. The screenshots below were captured after the RC.9 UI freeze
 > from a fresh drive-root portable extraction using short, locally generated,
 > verified-benign clips. See the
@@ -39,7 +39,7 @@ the [source, Python, and Web guide](developer-guide.md).
 ## 1. Download and fully extract
 
 Download
-`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
+`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` and its adjacent
 `.zip.sha256` from the
 [FrameMend Portable releases page](https://github.com/andreipemberton/framemend-portable/releases).
 Use the adjacent SHA-256 file to verify the download. Do not use GitHub's
@@ -48,8 +48,8 @@ automatically generated **Source code** archives as the portable app.
 Fully extract the ZIP beneath a short local drive-root path, for example:
 
 ```text
-C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\
-D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\
+C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\
+D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\
 ```
 
 Do not launch the application from inside the ZIP. Avoid a deeply nested
@@ -60,7 +60,7 @@ names, so enabling the system-wide Windows long-path policy is not required.
 
 Double-click `run.bat` in the extracted folder.
 
-The RC.9 public-release boundary is the lean starter ZIP and separate
+The RC.10 public-release boundary is the lean starter ZIP and separate
 `.sha256` only. FullOffline remains local developer tooling and must not be
 uploaded by release scripts or CI.
 

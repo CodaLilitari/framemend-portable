@@ -1,20 +1,20 @@
-# FrameMend Portable RC.9 documentation and release gate
+# FrameMend Portable RC.10 documentation and release gate
 
 Complete this documentation pass after the feature set and Web UI layout are
 frozen, before promoting the Windows CUDA build from a prerelease.
 
-> **Current state:** the bounded RTX 5070 Ti gate and fresh drive-root RC.9
-> documentation capture are complete. This is not a universal hardware,
+> **Current state:** RC.10 carries forward the bounded RTX 5070 Ti gate and
+> fresh drive-root RC.9 documentation capture. This is not a universal hardware,
 > quality, stability, or compatibility guarantee. The release tag is
-> `windows-cuda-v0.1.0-rc.9`; the public files are
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
+> `windows-cuda-v0.1.0-rc.10`; the public files are
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` and its adjacent
 > `.zip.sha256`. Do not mark the publication checklist complete until the
 > exact clean tagged commit, final archive, tests, attached checksum, GitHub
 > asset digest, and fork relationship are verified.
 >
 > **Technical compliance warning:** unresolved detector-weight and PCM-weight
 > entries remain. This checklist is not legal advice. Acknowledgment does not
-> create permission, resolve a license, or make RC.9 fully license-cleared.
+> create permission, resolve a license, or make RC.10 fully license-cleared.
 
 **Maintained language documents:** [English](../README.md) ·
 [Русский](../README-ru.md) · [Українська](../README-uk.md) ·
@@ -42,7 +42,7 @@ frozen, before promoting the Windows CUDA build from a prerelease.
   `THIRD_PARTY_NOTICES.md`, and applicable complete third-party license texts.
 - Use `https://github.com/andreipemberton/framemend-portable` for current
   fork-owned repository links. Keep upstream and model URLs unchanged.
-- Preserve historical tag names and archive filenames. Add direct RC.9 asset
+- Preserve historical tag names and archive filenames. Add direct RC.10 asset
   links only after the matching ZIP and SHA-256 exist and are independently
   verified.
 
@@ -95,8 +95,8 @@ Recommend fully extracting the ZIP directly beneath a local drive letter, for
 example:
 
 ```text
-C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\
-D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\
+C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\
+D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\
 ```
 
 Explain that users must not run the application from inside the ZIP. A short,
@@ -287,7 +287,7 @@ gate must never be presented as a universal guarantee.
 - A final link and screenshot check against the published release assets.
 - The six current `images/rc9/` screenshots, with matching entries in
   `ASSET_PROVENANCE.json`, retained unchanged after the UI freeze.
-- After all gates pass, verify that the exact RC.9 tag, ZIP, `.sha256`, commit,
+- After all gates pass, verify that the exact RC.10 tag, ZIP, `.sha256`, commit,
   GitHub digest, and fork relationship match. Only then replace
   release-target wording with published-release wording and add direct asset
   links.

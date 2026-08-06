@@ -13,7 +13,13 @@ Maintained README languages:
 [Українська](README-uk.md) · [Deutsch](README-de.md) ·
 [Chahta Anumpa](README-cho.md) · [中文](README-zh.md).
 
-## Unreleased hotfix
+## v0.1.0-rc.10 — 2026-08-06
+
+> Prerelease tag: `windows-cuda-v0.1.0-rc.10`. The public lean starter
+> assets are `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` and
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip.sha256` only. This
+> corrective release supersedes RC.9 without moving or replacing its
+> published tag.
 
 - Fixed RC.9's recurring false `Optional runtime extraction is stale` error
   after DiffuEraser applied FrameMend's audited FP16 loader transformation.
@@ -23,6 +29,10 @@ Maintained README languages:
   matching commit marker.
 - Forged extraction manifests, altered archives, partial overlays, missing
   markers, and arbitrary source changes remain rejected.
+- Clarified the recovery validation boundary: RC.9's live CUDA recovery gate
+  resumed one item, while its two-input recovery coverage used a mocked
+  cleaner. The earlier RC.8 hardware gate resumed a three-item batch; RC.10
+  does not present that earlier result as a new live multi-item recovery run.
 
 ## v0.1.0-rc.9 — 2026-08-03
 

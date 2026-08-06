@@ -4,23 +4,23 @@
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > by the FrameMend Portable fork; see [CHANGELOG.md](CHANGELOG.md).
 >
-> **RC.9 prerelease / RC.9 预发布版:** the release tag is
-> `windows-cuda-v0.1.0-rc.9`, with
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
-> `.zip.sha256` file as the only public binary assets. RC.9 completed its
+> **RC.10 prerelease / RC.10 预发布版:** the release tag is
+> `windows-cuda-v0.1.0-rc.10`, with
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` and its adjacent
+> `.zip.sha256` file as the only public binary assets. RC.10 carries forward RC.9's
 > [bounded RTX 5070 Ti validation](docs/validation/rc9-rtx-5070-ti.md) on
 > 2026-08-03; this is not a universal hardware or quality guarantee.
-> 发布标签为 `windows-cuda-v0.1.0-rc.9`，公共二进制资产仅包括
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` 及相邻的
+> 发布标签为 `windows-cuda-v0.1.0-rc.10`，公共二进制资产仅包括
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` 及相邻的
 > `.zip.sha256`。rc.9 已于 2026-08-03 完成
 > [RTX 5070 Ti 有界验证](docs/validation/rc9-rtx-5070-ti.md)，但这不构成普遍的
 > 硬件兼容性或质量保证。
 >
 > **Technical license warning / 技术许可证警告:** unresolved detector-weight
-> and PCM-weight rights remain. This is not legal advice, and RC.9 is not
+> and PCM-weight rights remain. This is not legal advice, and RC.10 is not
 > represented as fully license-cleared. Acknowledgment is not permission or a
 > license grant. 检测器权重和 PCM 权重权利仍未解决；这不是法律意见，也不表示
-> rc.9 已获得完整法律许可。确认警告不会授予许可或权限。
+> rc.10 已获得完整法律许可。确认警告不会授予许可或权限。
 
 **Languages:** [English](README.md) · [Русский](README-ru.md) ·
 [Українська](README-uk.md) · [Deutsch](README-de.md) ·
@@ -60,15 +60,15 @@ NVIDIA 均无隶属关系，也未获得其认可或背书。项目保留原作�
 
 ## Download | 下载
 
-Download the RC.9 starter
-`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` and its adjacent
+Download the RC.10 starter
+`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` and its adjacent
 `.zip.sha256` from the
 [FrameMend Portable Releases page](https://github.com/andreipemberton/framemend-portable/releases).
 Do not use GitHub's automatically generated source archives.
 
 请从
 [FrameMend Portable Releases 页面](https://github.com/andreipemberton/framemend-portable/releases)
-下载 rc.9 启动文件 `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip` 及相邻的
+下载 rc.10 启动文件 `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` 及相邻的
 `.zip.sha256`，不要使用 GitHub 自动生成的源码压缩包。
 
 The recommended **starter ZIP** contains only the application and its verified
@@ -109,8 +109,8 @@ DiffuEraser 上游固定的旧版 Torch。
 
 1. Download and fully extract the release starter ZIP. For the shortest paths,
    use a drive-root folder such as
-   `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\` or
-   `D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\`. Do not run it inside the ZIP; a short local path
+   `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\` or
+   `D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\`. Do not run it inside the ZIP; a short local path
    avoids third-party cache/path problems without requiring the system-wide
    Windows long-path policy.
 2. Double-click `run.bat`.
@@ -378,7 +378,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 ```
 
 **FullOffline is developer-local tooling only and must not be uploaded by
-release scripts or CI.** The RC.9 public boundary is only the lean starter ZIP
+release scripts or CI.** The RC.10 public boundary is only the lean starter ZIP
 and its SHA-256 file, pending FFmpeg corresponding-source handling, a runtime
 SBOM, Microsoft DLL redistribution rights, and resolution of all model-license
 entries.
@@ -386,7 +386,7 @@ entries.
 构建脚本默认创建体积较小、首次运行时自举的**启动版**。仅在本地开发测试时，
 可使用 `-FullOffline -RequireCuda` 创建包含私有运行时、FFmpeg 和三个核心模型
 文件的完整离线版。**FullOffline 仅是开发者本地工具，发布脚本和 CI 不得上传。**
-rc.9 公共资产边界仅为精简启动 ZIP 及其 SHA-256。
+rc.10 公共资产边界仅为精简启动 ZIP 及其 SHA-256。
 
 ## License audit boundary | 许可证审计边界
 

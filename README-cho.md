@@ -4,13 +4,13 @@
 GeForce RTX GPU micha CUDA acceleration isht optimized, micha expanded temporal
 cleanup eshi.**
 
-> **Prerelease status:** v0.1.0-rc.9 yʋt current FrameMend Portable Windows CUDA
+> **Prerelease status:** v0.1.0-rc.10 yʋt current FrameMend Portable Windows CUDA
 > prerelease. Named starter ZIP micha SHA-256 file a̱ Releases ma̱ ishi; GitHub
 > im automatic source-code archive a̱ ik ishi kiyo. Rc.9 im
 > [bounded RTX 5070 Ti hardware validation](docs/validation/rc9-rtx-5070-ti.md)
 > yʋt 2026-08-03 taha tuk; hardware moma ki̱ma quality moma im guarantee kiyo.
 >
-> **License warning / A̱lhpisa ikbi anumpa:** Rc.9 technical audit yʋt model
+> **License warning / A̱lhpisa ikbi anumpa:** Rc.10 technical audit yʋt model
 > weight rights micha redistribution condition ik lushomo kanchi. Ilʋppʋt legal
 > advice kiyo, micha build yʋt fully legally cleared hosh ik anumpulo kiyo.
 > Warning a̱ acknowledge ma̱ ish read tuk bano hʋshi̱ kanchi; permission,
@@ -142,8 +142,8 @@ install, ki̱ma `PATH` inlʋchi a̱ poiyulla kiyo. DiffuEraser upstream
 
 ### Ishtia — Start
 
-1. [Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.9/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip)
-   micha [SHA-256 file a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.9/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9.zip.sha256).
+1. [Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.10/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip)
+   micha [SHA-256 file a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.10/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip.sha256).
 2. ZIP moma a̱ normal writable folder anu̱ka extract.
 3. **`run.bat`** a̱ double-click.
 4. Ʋmmona launch window a̱ ik akʋmmo; private runtime yʋt atahli achi̱.
@@ -151,8 +151,8 @@ install, ki̱ma `PATH` inlʋchi a̱ poiyulla kiyo. DiffuEraser upstream
    achʋffa anu̱ka atokoli.
 
 Windows path yʋt iskitini micha clear a̱ bano ka, ZIP moma a̱ local drive-root
-folder, example `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\` ki̱ma
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.9\`,
+folder, example `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\` ki̱ma
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\`,
 anu̱ka extract. ZIP anu̱ka direct app a̱ ishtia iksho. Ʋmmona test ka,
 Downloads/Desktop folder path lawa, cloud-synced folder, micha network drive
 a̱ yimmi. App yʋt short, collision-safe staging hochefo a̱ ishi; yohmi hosh
@@ -225,7 +225,7 @@ build bano.
 
 **FullOffline yʋt developer-local tooling bano.** Release script micha CI yʋt
 public asset hosh a̱ ik upload kiyo. FFmpeg corresponding source, runtime SBOM,
-Microsoft DLL rights, micha model license moma ik lushomo keyu, public rc.9
+Microsoft DLL rights, micha model license moma ik lushomo keyu, public rc.10
 release yʋt lean starter ZIP micha im SHA-256 bano a̱ ishi.
 
 ## Kashuffi mode
@@ -610,7 +610,7 @@ pakna publish tuk.
 ## License micha notices
 
 > **Technical compliance audit bano; legal advice kiyo.** Unresolved entry yʋt
-> unresolved bano kanchi. FrameMend Portable rc.9 yʋt fully legally cleared
+> unresolved bano kanchi. FrameMend Portable rc.10 yʋt fully legally cleared
 > hosh ik anumpulo kiyo. Terms accept ki̱ma warning acknowledge ma̱ permission
 > a̱ ik abini kiyo, micha intended use/redistribution rights review a̱ ik
 > taloa kiyo.

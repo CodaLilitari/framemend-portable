@@ -1,6 +1,6 @@
 # FrameMend command-line guide
 
-FrameMend RC.9 supports the same processing stages from the portable command
+FrameMend RC.10 supports the same processing stages from the portable command
 line and the Web UI. Both adapters use the shared `framemend.pipeline` service;
 the CLI does not import or start Gradio.
 
