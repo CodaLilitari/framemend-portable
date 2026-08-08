@@ -204,9 +204,13 @@ Update yʋt managed application file bano a̱ replace. `models/`, `python/`,
 `ffmpeg/`, micha `user_data/` — outputs, logs, micha interrupted-batch recovery
 data ho̱ moma — yʋt bano a̱sha.
 
-Private `python/` folder sipokni ki̱ma ik lushomo yʋt haiyaka ma̱, bootstrap
-yʋt `python.previous.<timestamp>` hochefo hosh ilatoba, mihmak verified
-runtime a̱ install.
+Accepted app update taha ma̱, launcher yʋt Python ki̱ma PyTorch a̱ import bʋnna
+ʋpa micha CUDA a̱ initialize bʋnna ʋpa exact private-runtime contract — schema,
+version moma, micha new release im hash-locked dependency file im SHA-256 — a̱
+check. Runtime yʋt exact match ma̱ reuse; stale ki̱ma mismatch ma̱ new release
+lock illi rebuild, micha old folder a̱ `python.previous.<timestamp>` hochefo hosh
+ʋpa ilatoba. Portable release im dependency pins yʋt authoritative. Custom
+dependency environment bʋnna ma̱ source installation isht toksʋli poiyulla.
 
 ### Crash diagnostics
 

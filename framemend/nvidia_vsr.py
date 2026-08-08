@@ -18,6 +18,7 @@ import os
 import platform
 import queue
 import shutil
+import stat
 import subprocess
 import sys
 import threading
@@ -129,7 +130,9 @@ _USER_DATA_ROOT = ROOT / "user_data"
 _RUNTIME_ROOT = _USER_DATA_ROOT / "runtime" / "nvidia_vfx"
 _CACHE_ROOT = _USER_DATA_ROOT / "cache" / "nvidia-vfx"
 _ACCEPTANCE_FILENAME = ".framemend-nvidia-terms.json"
+_RUNTIME_IDENTITY_FILENAME = ".framemend-nvidia-vfx-runtime.json"
 _RUNTIME_INSTALL_PREFIX = ".framemend-nvidia-vfx-installing-"
+_RUNTIME_BACKUP_PREFIX = ".framemend-nvidia-vfx-previous-"
 _WORKER_MANIFEST_PREFIX = ".framemend-nvidia-vfx-jobs-"
 _EVENT_PREFIX = "FRAMEMEND_EVENT "
 _WORKER_SILENCE_TIMEOUT_SECONDS = 600
@@ -675,6 +678,50 @@ def _acceptance_payload() -> dict[str, object]:
     }
 
 
+def _runtime_identity_payload() -> dict[str, object]:
+    """Describe the exact wheel used to construct the private runtime.
+
+    This identity is deliberately independent from terms acceptance.  Terms
+    may be renewed for an unchanged runtime, but accepting terms must never
+    make an older or otherwise different wheel installation current.
+    """
+    return {
+        "schema": 1,
+        "package": "nvidia-vfx",
+        "package_version": NVIDIA_VFX_VERSION,
+        "wheel_filename": NVIDIA_VFX_WHEEL_FILENAME,
+        "wheel_size": NVIDIA_VFX_WHEEL_SIZE,
+        "wheel_sha256": NVIDIA_VFX_WHEEL_SHA256,
+    }
+
+
+def _read_runtime_identity(runtime_root: Path) -> dict[str, object] | None:
+    marker = runtime_root / _RUNTIME_IDENTITY_FILENAME
+    try:
+        payload = json.loads(marker.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _runtime_identity_is_current(payload: dict[str, object] | None) -> bool:
+    if payload is None:
+        return False
+    expected = _runtime_identity_payload()
+    if set(payload) != {*expected, "installed_at_utc"}:
+        return False
+    if not all(payload.get(key) == value for key, value in expected.items()):
+        return False
+    installed_at = payload.get("installed_at_utc")
+    if not isinstance(installed_at, str):
+        return False
+    try:
+        installed_time = datetime.fromisoformat(installed_at)
+    except ValueError:
+        return False
+    return installed_time.tzinfo is not None
+
+
 def _read_acceptance(runtime_root: Path) -> dict[str, object] | None:
     marker = runtime_root / _ACCEPTANCE_FILENAME
     try:
@@ -708,6 +755,62 @@ def _terms_are_current(payload: dict[str, object] | None) -> bool:
     except ValueError:
         return False
     return accepted_time.tzinfo is not None
+
+
+def _is_app_owned_nvidia_vfx_runtime(runtime_root: Path) -> bool:
+    """Recognize only an installed package with a FrameMend runtime marker."""
+    if not runtime_root.is_dir() or not (runtime_root / "nvvfx").is_dir():
+        return False
+    installed_version = _installed_version(runtime_root)
+    if not isinstance(installed_version, str) or not installed_version:
+        return False
+
+    for marker_name, timestamp_key in (
+        (_RUNTIME_IDENTITY_FILENAME, "installed_at_utc"),
+        (_ACCEPTANCE_FILENAME, "accepted_at_utc"),
+    ):
+        marker = runtime_root / marker_name
+        if not marker.is_file() or _is_reparse_path(marker):
+            continue
+        try:
+            payload = json.loads(marker.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            continue
+        if not isinstance(payload, dict):
+            continue
+        timestamp = payload.get(timestamp_key)
+        wheel_sha256 = payload.get("wheel_sha256")
+        if (
+            payload.get("package") != "nvidia-vfx"
+            or payload.get("package_version") != installed_version
+            or not isinstance(payload.get("schema"), int)
+            or payload["schema"] < 1
+            or not isinstance(wheel_sha256, str)
+            or len(wheel_sha256) != 64
+            or any(character not in "0123456789abcdef" for character in wheel_sha256)
+            or not isinstance(timestamp, str)
+        ):
+            continue
+        try:
+            recorded_at = datetime.fromisoformat(timestamp)
+        except ValueError:
+            continue
+        if recorded_at.tzinfo is None:
+            continue
+        if marker_name == _RUNTIME_IDENTITY_FILENAME:
+            if (
+                not isinstance(payload.get("wheel_filename"), str)
+                or not str(payload["wheel_filename"]).endswith(".whl")
+                or not isinstance(payload.get("wheel_size"), int)
+                or payload["wheel_size"] <= 0
+            ):
+                continue
+        elif not isinstance(payload.get("embedded_licenses"), dict) or not isinstance(
+            payload.get("terms"), dict
+        ):
+            continue
+        return True
+    return False
 
 
 def _installed_version(runtime_root: Path) -> str | None:
@@ -758,9 +861,105 @@ def _verify_embedded_licenses(runtime_root: Path) -> tuple[bool, str]:
     return True, "NVIDIA VFX embedded license files match the pinned wheel"
 
 
+def _write_runtime_identity(runtime_root: Path) -> None:
+    """Commit install identity only after the pinned runtime is verified."""
+    version = _installed_version(runtime_root)
+    if version != NVIDIA_VFX_VERSION:
+        raise NvidiaVSRError(
+            "Cannot record NVIDIA VFX runtime identity: installed version "
+            f"{version!r} does not match pinned {NVIDIA_VFX_VERSION}"
+        )
+    licenses_valid, license_reason = _verify_embedded_licenses(runtime_root)
+    if not licenses_valid:
+        raise NvidiaVSRError(
+            "Cannot record NVIDIA VFX runtime identity: " + license_reason
+        )
+    payload = {
+        **_runtime_identity_payload(),
+        "installed_at_utc": datetime.now(UTC).isoformat(),
+    }
+    marker = runtime_root / _RUNTIME_IDENTITY_FILENAME
+    temporary = marker.with_suffix(marker.suffix + ".tmp")
+    temporary.unlink(missing_ok=True)
+    try:
+        temporary.write_text(
+            json.dumps(payload, indent=2, sort_keys=True),
+            encoding="utf-8",
+        )
+        os.replace(temporary, marker)
+    except OSError:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
+def _is_reparse_path(path: Path) -> bool:
+    """Return whether *path* is a symlink, junction, or other reparse point."""
+    if path.is_symlink():
+        return True
+    try:
+        attributes = getattr(os.lstat(path), "st_file_attributes", 0)
+    except OSError:
+        return False
+    return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
+
+
+def _assert_safe_nvidia_private_path(path: Path) -> Path:
+    """Keep NVIDIA runtime/cache operations on a plain local tree."""
+    private_path = Path(os.path.abspath(path))
+    current = private_path
+    while True:
+        if _is_reparse_path(current):
+            raise NvidiaVSRError(
+                "Refusing NVIDIA VFX runtime through a link or reparse point: "
+                f"{current}"
+            )
+        parent = current.parent
+        if parent == current:
+            break
+        current = parent
+    if private_path.exists() and not private_path.is_dir():
+        raise NvidiaVSRError(
+            f"Refusing non-directory NVIDIA VFX private path: {private_path}"
+        )
+    if not private_path.exists():
+        return private_path
+
+    for directory, directory_names, file_names in os.walk(
+        private_path,
+        topdown=True,
+        followlinks=False,
+    ):
+        current = Path(directory)
+        if _is_reparse_path(current):
+            raise NvidiaVSRError(
+                f"Refusing reparse directory in NVIDIA VFX runtime: {current}"
+            )
+        for name in directory_names:
+            child = current / name
+            if _is_reparse_path(child):
+                raise NvidiaVSRError(
+                    f"Refusing linked directory in NVIDIA VFX runtime: {child}"
+                )
+        for name in file_names:
+            child = current / name
+            if _is_reparse_path(child) or not child.is_file():
+                raise NvidiaVSRError(
+                    f"Refusing special file in NVIDIA VFX runtime: {child}"
+                )
+    return private_path
+
+
 def inspect_nvidia_vfx_runtime() -> NvidiaVFXRuntimeStatus:
     """Inspect the private optional runtime without importing native libraries."""
-    runtime_root = _RUNTIME_ROOT.resolve()
+    runtime_root = Path(os.path.abspath(_RUNTIME_ROOT))
+    try:
+        runtime_root = _assert_safe_nvidia_private_path(runtime_root)
+    except NvidiaVSRError as exc:
+        return NvidiaVFXRuntimeStatus(
+            ready=False,
+            reason=str(exc),
+            runtime_root=runtime_root,
+        )
     if not runtime_root.is_dir():
         return NvidiaVFXRuntimeStatus(
             ready=False,
@@ -781,6 +980,16 @@ def inspect_nvidia_vfx_runtime() -> NvidiaVFXRuntimeStatus:
             reason=(
                 "NVIDIA VFX runtime version is missing or does not match "
                 f"the pinned {NVIDIA_VFX_VERSION}"
+            ),
+            runtime_root=runtime_root,
+            installed_version=version,
+        )
+    if not _runtime_identity_is_current(_read_runtime_identity(runtime_root)):
+        return NvidiaVFXRuntimeStatus(
+            ready=False,
+            reason=(
+                "NVIDIA VFX runtime install identity is missing or does not "
+                "match the exact pinned wheel"
             ),
             runtime_root=runtime_root,
             installed_version=version,
@@ -834,7 +1043,8 @@ def _sha256_and_size(path: Path) -> tuple[str, int]:
 
 
 def _verified_cached_wheel() -> Path | None:
-    wheel_path = _CACHE_ROOT / NVIDIA_VFX_WHEEL_FILENAME
+    cache_root = _assert_safe_nvidia_private_path(_CACHE_ROOT)
+    wheel_path = cache_root / NVIDIA_VFX_WHEEL_FILENAME
     if not wheel_path.is_file():
         return None
     digest, size = _sha256_and_size(wheel_path)
@@ -861,8 +1071,10 @@ def _download_wheel(
         )
         return cached
 
-    _CACHE_ROOT.mkdir(parents=True, exist_ok=True)
-    destination = _CACHE_ROOT / NVIDIA_VFX_WHEEL_FILENAME
+    cache_root = _assert_safe_nvidia_private_path(_CACHE_ROOT)
+    cache_root.mkdir(parents=True, exist_ok=True)
+    cache_root = _assert_safe_nvidia_private_path(cache_root)
+    destination = cache_root / NVIDIA_VFX_WHEEL_FILENAME
     partial = destination.with_suffix(destination.suffix + ".part")
     existing = partial.stat().st_size if partial.is_file() else 0
     if existing > NVIDIA_VFX_WHEEL_SIZE:
@@ -1222,6 +1434,54 @@ def _write_acceptance(runtime_root: Path) -> None:
     os.replace(temporary, marker)
 
 
+def _remove_runtime_path(path: Path) -> None:
+    if not path.exists() and not path.is_symlink():
+        return
+    if path.is_dir() and not _is_reparse_path(path):
+        shutil.rmtree(path)
+    else:
+        path.unlink()
+
+
+def _promote_nvidia_vfx_runtime(staged: Path, destination: Path) -> None:
+    """Atomically promote a verified sibling and restore the old one on error."""
+    staged = _assert_safe_nvidia_private_path(staged)
+    destination = _assert_safe_nvidia_private_path(destination)
+    backup: Path | None = None
+    if destination.exists() or destination.is_symlink():
+        if not _is_app_owned_nvidia_vfx_runtime(destination):
+            raise NvidiaVSRError(
+                "Refusing to replace an unrecognized NVIDIA VFX runtime tree: "
+                f"{destination}"
+            )
+        backup = destination.parent / (
+            f"{_RUNTIME_BACKUP_PREFIX}{uuid4().hex[:10]}"
+        )
+        os.replace(destination, backup)
+    try:
+        os.replace(staged, destination)
+    except OSError as promotion_error:
+        if backup is not None:
+            try:
+                os.replace(backup, destination)
+            except OSError as rollback_error:
+                raise NvidiaVSRError(
+                    "Could not promote the verified NVIDIA VFX runtime and "
+                    "could not restore the previous runtime: "
+                    f"{rollback_error}"
+                ) from promotion_error
+        raise
+    if backup is not None:
+        try:
+            _remove_runtime_path(backup)
+        except OSError as exc:
+            logger.warning(
+                "The previous NVIDIA VFX runtime could not be removed from {}: {}",
+                backup,
+                exc,
+            )
+
+
 def prepare_nvidia_vfx_runtime(
     *,
     accept_terms: bool,
@@ -1249,19 +1509,30 @@ def prepare_nvidia_vfx_runtime(
     if cancel_event is not None and cancel_event.is_set():
         raise NvidiaVSRError("NVIDIA VFX runtime setup was stopped")
 
+    _assert_safe_nvidia_private_path(_RUNTIME_ROOT)
     current = inspect_nvidia_vfx_runtime()
-    if current.installed_version == NVIDIA_VFX_VERSION:
+    if current.runtime_root.exists() and not _is_app_owned_nvidia_vfx_runtime(
+        current.runtime_root
+    ):
+        raise NvidiaVSRError(
+            "Refusing to replace an unrecognized NVIDIA VFX runtime tree: "
+            f"{current.runtime_root}"
+        )
+    identity_current = _runtime_identity_is_current(
+        _read_runtime_identity(current.runtime_root)
+    )
+    licenses_valid, _ = _verify_embedded_licenses(current.runtime_root)
+    if (
+        current.installed_version == NVIDIA_VFX_VERSION
+        and identity_current
+        and licenses_valid
+    ):
         _verify_runtime_import(
             current.runtime_root,
             cancel_event=cancel_event,
         )
         _write_acceptance(current.runtime_root)
         return inspect_nvidia_vfx_runtime()
-    if current.runtime_root.exists():
-        raise NvidiaVSRError(
-            "An incomplete or different NVIDIA VFX runtime exists at "
-            f"{current.runtime_root}. Remove only that folder, then retry."
-        )
 
     wheel = _download_wheel(
         progress_callback=progress_callback,
@@ -1284,6 +1555,7 @@ def prepare_nvidia_vfx_runtime(
                 sys.executable,
                 "-m",
                 "pip",
+                "--isolated",
                 "install",
                 "--disable-pip-version-check",
                 "--no-deps",
@@ -1306,8 +1578,9 @@ def prepare_nvidia_vfx_runtime(
                 "The NVIDIA VFX private install has an unexpected version"
             )
         _verify_runtime_import(temporary, cancel_event=cancel_event)
+        _write_runtime_identity(temporary)
         _write_acceptance(temporary)
-        os.replace(temporary, current.runtime_root)
+        _promote_nvidia_vfx_runtime(temporary, current.runtime_root)
         _emit_progress(
             progress_callback,
             "runtime_install_complete",

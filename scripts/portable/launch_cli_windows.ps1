@@ -11,9 +11,9 @@ Set-StrictMode -Version 2.0
 
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
 $python = Join-Path $root "python\python.exe"
-$runtimeMarker = Join-Path $root "python\.framemend-portable-runtime.json"
 $bootstrap = Join-Path $root "scripts\portable\bootstrap_windows.ps1"
 $preflight = Join-Path $root "scripts\portable\preflight.py"
+$runtimeStaleExitCode = 10
 
 if (-not (Test-Path -LiteralPath (Join-Path $root "framemend\cli.py"))) {
     throw "Portable root is incomplete: framemend\cli.py was not found at $root"
@@ -26,50 +26,118 @@ $modelRoot = Join-Path $root "models"
 $cacheRoot = Join-Path $dataRoot "cache"
 $tempRoot = Join-Path $dataRoot "temp"
 
-foreach ($directory in @(
-    $dataRoot,
-    $modelRoot,
-    $cacheRoot,
-    $tempRoot,
-    (Join-Path $cacheRoot "torch"),
-    (Join-Path $cacheRoot "huggingface"),
-    (Join-Path $cacheRoot "ultralytics"),
-    (Join-Path $cacheRoot "gradio"),
-    (Join-Path $cacheRoot "matplotlib"),
-    (Join-Path $cacheRoot "pycache"),
-    (Join-Path $cacheRoot "nvidia\ComputeCache"),
-    (Join-Path $cacheRoot "torchinductor"),
-    (Join-Path $cacheRoot "triton")
-)) {
-    New-Item -ItemType Directory -Path $directory -Force | Out-Null
+function Assert-PortableDirectoryPath {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    $fullPath = [IO.Path]::GetFullPath($Path)
+    $rootPrefix = $script:root.TrimEnd("\") + "\"
+    if (-not $fullPath.StartsWith(
+        $rootPrefix,
+        [StringComparison]::OrdinalIgnoreCase
+    )) {
+        throw "Refusing directory outside the portable root: $fullPath"
+    }
+    $current = $fullPath
+    while ($true) {
+        $item = Get-Item `
+            -LiteralPath $current `
+            -Force `
+            -ErrorAction SilentlyContinue
+        if (
+            $null -ne $item -and
+            ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0
+        ) {
+            throw (
+                "Refusing portable directory through a link or reparse point: " +
+                "$current"
+            )
+        }
+        if ($current -ieq $script:root.TrimEnd("\")) { break }
+        $current = [IO.Path]::GetDirectoryName($current).TrimEnd("\")
+    }
+    return $fullPath
 }
 
-$env:FRAMEMEND_DATA_DIR = $dataRoot
-$env:FRAMEMEND_MODEL_DIR = $modelRoot
-$env:FRAMEMEND_GRADIO_HOST = if ($env:FRAMEMEND_GRADIO_HOST) {
-    $env:FRAMEMEND_GRADIO_HOST
-} else {
-    "127.0.0.1"
+function Initialize-PortableDirectories {
+    foreach ($directory in @(
+        $script:dataRoot,
+        $script:modelRoot,
+        $script:cacheRoot,
+        $script:tempRoot,
+        (Join-Path $script:cacheRoot "torch"),
+        (Join-Path $script:cacheRoot "huggingface"),
+        (Join-Path $script:cacheRoot "ultralytics"),
+        (Join-Path $script:cacheRoot "gradio"),
+        (Join-Path $script:cacheRoot "matplotlib"),
+        (Join-Path $script:cacheRoot "pycache"),
+        (Join-Path $script:cacheRoot "nvidia\ComputeCache"),
+        (Join-Path $script:cacheRoot "torchinductor"),
+        (Join-Path $script:cacheRoot "triton")
+    )) {
+        $safeDirectory = Assert-PortableDirectoryPath -Path $directory
+        New-Item -ItemType Directory -Path $safeDirectory -Force | Out-Null
+    }
 }
-$env:XDG_CACHE_HOME = $cacheRoot
-$env:TORCH_HOME = Join-Path $cacheRoot "torch"
-$env:HF_HOME = Join-Path $cacheRoot "huggingface"
-$env:YOLO_CONFIG_DIR = Join-Path $cacheRoot "ultralytics"
-$env:GRADIO_TEMP_DIR = Join-Path $cacheRoot "gradio"
-$env:MPLCONFIGDIR = Join-Path $cacheRoot "matplotlib"
-$env:PYTHONPYCACHEPREFIX = Join-Path $cacheRoot "pycache"
-$env:CUDA_CACHE_PATH = Join-Path $cacheRoot "nvidia\ComputeCache"
-$env:TORCHINDUCTOR_CACHE_DIR = Join-Path $cacheRoot "torchinductor"
-$env:TRITON_CACHE_DIR = Join-Path $cacheRoot "triton"
-$env:PYTHONNOUSERSITE = "1"
-$env:PYTHONUTF8 = "1"
-$env:PYTHONIOENCODING = "utf-8"
-$env:GRADIO_ANALYTICS_ENABLED = "False"
-$env:HF_HUB_DISABLE_TELEMETRY = "1"
-$env:DO_NOT_TRACK = "1"
-$env:TEMP = $tempRoot
-$env:TMP = $tempRoot
-$env:PATH = (Join-Path $root "ffmpeg") + ";" + $env:PATH
+
+function Set-PortableEnvironment {
+    $env:FRAMEMEND_DATA_DIR = $script:dataRoot
+    $env:FRAMEMEND_MODEL_DIR = $script:modelRoot
+    $env:FRAMEMEND_GRADIO_HOST = if ($env:FRAMEMEND_GRADIO_HOST) {
+        $env:FRAMEMEND_GRADIO_HOST
+    } else {
+        "127.0.0.1"
+    }
+    $env:XDG_CACHE_HOME = $script:cacheRoot
+    $env:TORCH_HOME = Join-Path $script:cacheRoot "torch"
+    $env:HF_HOME = Join-Path $script:cacheRoot "huggingface"
+    $env:YOLO_CONFIG_DIR = Join-Path $script:cacheRoot "ultralytics"
+    $env:GRADIO_TEMP_DIR = Join-Path $script:cacheRoot "gradio"
+    $env:MPLCONFIGDIR = Join-Path $script:cacheRoot "matplotlib"
+    $env:PYTHONPYCACHEPREFIX = Join-Path $script:cacheRoot "pycache"
+    $env:CUDA_CACHE_PATH = Join-Path $script:cacheRoot "nvidia\ComputeCache"
+    $env:TORCHINDUCTOR_CACHE_DIR = Join-Path $script:cacheRoot "torchinductor"
+    $env:TRITON_CACHE_DIR = Join-Path $script:cacheRoot "triton"
+    $env:PYTHONNOUSERSITE = "1"
+    $env:PYTHONUTF8 = "1"
+    $env:PYTHONIOENCODING = "utf-8"
+    $env:GRADIO_ANALYTICS_ENABLED = "False"
+    $env:HF_HUB_DISABLE_TELEMETRY = "1"
+    $env:DO_NOT_TRACK = "1"
+    $env:TEMP = $script:tempRoot
+    $env:TMP = $script:tempRoot
+    $env:PATH = (Join-Path $script:root "ffmpeg") + ";" + $env:PATH
+}
+
+function Confirm-PortableRuntime {
+    & powershell.exe `
+        -NoLogo -NoProfile -ExecutionPolicy Bypass `
+        -File $bootstrap -Root $root -CheckCurrent
+    $runtimeStatus = $LASTEXITCODE
+    if ($runtimeStatus -eq 0) { return }
+    if ($runtimeStatus -ne $runtimeStaleExitCode) {
+        Write-Error (
+            "The private runtime contract could not be checked safely " +
+            "(exit code $runtimeStatus)."
+        )
+        exit $runtimeStatus
+    }
+
+    Write-Host ""
+    Write-Host (
+        "Preparing the release-pinned private Windows runtime..."
+    ) -ForegroundColor Cyan
+    & powershell.exe `
+        -NoLogo -NoProfile -ExecutionPolicy Bypass `
+        -File $bootstrap -Root $root -Force
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    & powershell.exe `
+        -NoLogo -NoProfile -ExecutionPolicy Bypass `
+        -File $bootstrap -Root $root -CheckCurrent
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "The rebuilt private runtime does not match this FrameMend release."
+        exit $LASTEXITCODE
+    }
+}
 
 $helpRequested = @(
     $CliArguments | Where-Object { $_ -in @("-h", "--help") }
@@ -157,17 +225,9 @@ if (-not $rootMutexOwned) {
 }
 
 try {
-    if (
-        -not (Test-Path -LiteralPath $python -PathType Leaf) -or
-        -not (Test-Path -LiteralPath $runtimeMarker -PathType Leaf)
-    ) {
-        Write-Host ""
-        Write-Host "Preparing the private Windows runtime (first launch only)..." -ForegroundColor Cyan
-        & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $bootstrap -Root $root
-        if ($LASTEXITCODE -ne 0) {
-            exit $LASTEXITCODE
-        }
-    }
+    Confirm-PortableRuntime
+    Initialize-PortableDirectories
+    Set-PortableEnvironment
 
     & $python $preflight --root $root --quick
     if ($LASTEXITCODE -ne 0) {

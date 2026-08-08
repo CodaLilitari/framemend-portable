@@ -16,8 +16,10 @@ import importlib.util
 import json
 import os
 import shutil
+import stat
 import sys
 import types
+import uuid
 import zipfile
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
@@ -48,6 +50,7 @@ _RUNTIME_SOURCE_MANIFEST = ".framemend-source-manifest-v2.json"
 _INTERIM_SOURCE_MANIFEST = ".source-manifest.json"
 _RUNTIME_LAYOUT_SCHEMA = 2
 _ARCHIVE_ROOT = f"ComfyUI_DiffuEraser-{_SOURCE_COMMIT}"
+_EXTRACTION_DIRECTORY = f"source-{_SOURCE_COMMIT[:7]}"
 _RUNTIME_SOURCE_ALLOWLIST = frozenset(
     {
         "LICENSE",
@@ -360,6 +363,157 @@ def _read_runtime_source_manifest(destination: Path) -> dict[str, Any] | None:
     return payload
 
 
+def _is_reparse_path(path: Path) -> bool:
+    """Return whether *path* is a link, junction, or other reparse point."""
+
+    if path.is_symlink():
+        return True
+    try:
+        attributes = getattr(os.lstat(path), "st_file_attributes", 0)
+    except OSError:
+        return False
+    return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
+
+
+def _assert_safe_runtime_target(source_zip: Path, destination: Path) -> None:
+    """Restrict extraction and replacement to the app-owned sibling target."""
+
+    if not source_zip.is_file() or _is_reparse_path(source_zip):
+        raise OptionalRuntimeLoadError(
+            f"Refusing unsafe optional runtime archive: {source_zip}"
+        )
+    if destination.name != _EXTRACTION_DIRECTORY:
+        raise OptionalRuntimeLoadError(
+            f"Refusing foreign optional runtime target: {destination}"
+        )
+    try:
+        archive_parent = source_zip.parent.resolve(strict=True)
+        destination_parent = destination.parent.resolve(strict=True)
+    except OSError as exc:
+        raise OptionalRuntimeLoadError(
+            "The optional runtime archive and extraction parent must exist"
+        ) from exc
+    if archive_parent != destination_parent:
+        raise OptionalRuntimeLoadError(
+            "The optional runtime extraction must remain beside its verified archive"
+        )
+    current = destination.parent
+    while True:
+        if _is_reparse_path(current):
+            raise OptionalRuntimeLoadError(
+                f"Refusing optional runtime path through a link or reparse point: {current}"
+            )
+        parent = current.parent
+        if parent == current:
+            break
+        current = parent
+    if _is_reparse_path(destination) or (
+        destination.exists() and not destination.is_dir()
+    ):
+        raise OptionalRuntimeLoadError(
+            f"Refusing unsafe optional runtime target: {destination}"
+        )
+
+
+def _assert_plain_runtime_tree(destination: Path) -> None:
+    """Reject links, reparse points, and special files in an installed tree."""
+
+    if _is_reparse_path(destination):
+        raise OptionalRuntimeLoadError(
+            f"Refusing linked optional runtime extraction: {destination}"
+        )
+    for directory, directory_names, file_names in os.walk(
+        destination,
+        topdown=True,
+        followlinks=False,
+    ):
+        current = Path(directory)
+        if _is_reparse_path(current):
+            raise OptionalRuntimeLoadError(
+                f"Refusing reparse directory in optional runtime: {current}"
+            )
+        for name in directory_names:
+            child = current / name
+            if _is_reparse_path(child):
+                raise OptionalRuntimeLoadError(
+                    f"Refusing linked directory in optional runtime: {child}"
+                )
+        for name in file_names:
+            child = current / name
+            if _is_reparse_path(child) or not child.is_file():
+                raise OptionalRuntimeLoadError(
+                    f"Refusing special file in optional runtime: {child}"
+                )
+
+
+def _is_app_owned_runtime_tree(destination: Path) -> bool:
+    """Recognize only FrameMend/current-adapter extraction markers."""
+
+    legacy = destination / ".source-commit"
+    legacy_source_root = destination / _ARCHIVE_ROOT
+    try:
+        if (
+            legacy.is_file()
+            and not _is_reparse_path(legacy)
+            and legacy.read_text(encoding="ascii").strip() == _SOURCE_COMMIT
+            and legacy_source_root.is_dir()
+            and all(
+                legacy_source_root.joinpath(
+                    *PurePosixPath(name).parts,
+                ).is_file()
+                for name in _RUNTIME_SOURCE_ALLOWLIST
+            )
+        ):
+            return True
+    except (OSError, UnicodeError):
+        pass
+    for marker_name in (_RUNTIME_SOURCE_MANIFEST, _INTERIM_SOURCE_MANIFEST):
+        marker = destination / marker_name
+        if not marker.is_file() or _is_reparse_path(marker):
+            continue
+        try:
+            payload = json.loads(marker.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        source_commit = (
+            payload.get("source_commit") if isinstance(payload, dict) else None
+        )
+        allowlist_digest = (
+            payload.get("allowlist_sha256") if isinstance(payload, dict) else None
+        )
+        files = payload.get("files") if isinstance(payload, dict) else None
+        if (
+            isinstance(payload, dict)
+            and set(payload) == {
+                "schema",
+                "source_commit",
+                "allowlist_sha256",
+                "files",
+            }
+            and payload.get("schema") == _RUNTIME_LAYOUT_SCHEMA
+            and source_commit == _SOURCE_COMMIT
+            and allowlist_digest == _runtime_allowlist_digest()
+            and isinstance(files, dict)
+            and set(files) == _RUNTIME_SOURCE_ALLOWLIST
+            and all(
+                isinstance(name, str)
+                and isinstance(digest, str)
+                and len(digest) == 64
+                and all(character in "0123456789abcdef" for character in digest)
+                for name, digest in files.items()
+            )
+            and all(
+                destination.joinpath(
+                    _ARCHIVE_ROOT,
+                    *PurePosixPath(name).parts,
+                ).is_file()
+                for name in _RUNTIME_SOURCE_ALLOWLIST
+            )
+        ):
+            return True
+    return False
+
+
 def _verified_extracted_root(
     source_zip: Path,
     destination: Path,
@@ -367,6 +521,9 @@ def _verified_extracted_root(
     expected_archive_size: int | None = None,
     expected_archive_sha256: str | None = None,
 ) -> Path | None:
+    if not destination.exists():
+        return None
+    _assert_plain_runtime_tree(destination)
     archive_files = _archive_source_files(
         source_zip,
         expected_archive_size=expected_archive_size,
@@ -424,6 +581,9 @@ def _safe_extract_runtime(
     expected_archive_sha256: str | None = None,
 ) -> Path:
     """Extract only the audited inference allowlist from the pinned archive."""
+    source_zip = Path(source_zip)
+    destination = Path(destination)
+    _assert_safe_runtime_target(source_zip, destination)
     verified_root = _verified_extracted_root(
         source_zip,
         destination,
@@ -434,30 +594,19 @@ def _safe_extract_runtime(
         return verified_root
 
     if destination.exists():
-        legacy_marker = destination / ".source-commit"
-        if (
-            legacy_marker.is_file()
-            and legacy_marker.read_text(encoding="ascii").strip()
-            == _SOURCE_COMMIT
-        ):
-            # RC.8 extracted the complete adapter archive. It is safe to
-            # replace only this verified, app-owned extraction with the
-            # inference allowlist while retaining the verified source ZIP.
-            shutil.rmtree(destination)
-        else:
+        _assert_plain_runtime_tree(destination)
+        if not _is_app_owned_runtime_tree(destination):
             raise OptionalRuntimeLoadError(
-                f"Optional runtime extraction is stale at {destination}. "
-                "Remove only that optional runtime folder and rerun model setup."
+                f"Refusing to replace an unrecognized optional runtime tree: "
+                f"{destination}"
             )
 
     temporary = destination.with_name(
-        f".framemend-{destination.name}.installing"
+        f".framemend-{destination.name}.installing.{uuid.uuid4().hex}"
     )
-    if temporary.exists():
-        raise OptionalRuntimeLoadError(
-            f"An interrupted optional runtime extraction exists at {temporary}. "
-            "Remove only that .framemend installing folder and retry."
-        )
+    backup = destination.with_name(
+        f".framemend-{destination.name}.backup.{uuid.uuid4().hex}"
+    )
     temporary.mkdir(parents=True)
     try:
         with zipfile.ZipFile(source_zip) as archive:
@@ -521,11 +670,71 @@ def _safe_extract_runtime(
             + "\n",
             encoding="utf-8",
         )
-        os.replace(temporary, destination)
+        prepared_root = _verified_extracted_root(
+            source_zip,
+            temporary,
+            expected_archive_size=expected_archive_size,
+            expected_archive_sha256=expected_archive_sha256,
+        )
+        if prepared_root is None:
+            raise OptionalRuntimeLoadError(
+                "The prepared optional runtime failed final verification"
+            )
     except Exception:
         if temporary.exists():
             shutil.rmtree(temporary)
         raise
+
+    old_moved = False
+    try:
+        if destination.exists():
+            os.replace(destination, backup)
+            old_moved = True
+        try:
+            os.replace(temporary, destination)
+        except Exception as promotion_error:
+            if old_moved:
+                if destination.exists():
+                    raise OptionalRuntimeLoadError(
+                        "Optional runtime promotion failed and left an unsafe "
+                        f"destination; the previous runtime remains at {backup}"
+                    ) from promotion_error
+                try:
+                    os.replace(backup, destination)
+                    old_moved = False
+                except Exception as rollback_error:
+                    raise OptionalRuntimeLoadError(
+                        "Optional runtime promotion and rollback both failed; "
+                        f"the previous runtime remains at {backup}"
+                    ) from rollback_error
+                raise OptionalRuntimeLoadError(
+                    "Optional runtime promotion failed; the previous extraction "
+                    "was restored"
+                ) from promotion_error
+            raise OptionalRuntimeLoadError(
+                "Optional runtime promotion failed before an installed "
+                "extraction was changed"
+            ) from promotion_error
+    finally:
+        if temporary.exists():
+            try:
+                shutil.rmtree(temporary)
+            except OSError as exc:
+                logger.warning(
+                    "Could not remove optional runtime staging directory {}: {}",
+                    temporary,
+                    exc,
+                )
+
+    if old_moved and backup.exists():
+        try:
+            shutil.rmtree(backup)
+        except OSError as exc:
+            logger.warning(
+                "Could not remove previous optional runtime backup {}: {}",
+                backup,
+                exc,
+            )
 
     source_root = destination / _ARCHIVE_ROOT
     if not (source_root / "libs" / "diffueraser.py").is_file():

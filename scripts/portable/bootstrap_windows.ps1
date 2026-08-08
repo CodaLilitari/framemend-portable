@@ -8,14 +8,18 @@ param(
     [switch]$Force,
 
     [Parameter()]
-    [switch]$RequireCuda
+    [switch]$RequireCuda,
+
+    [Parameter()]
+    [switch]$CheckCurrent
 )
 
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version 2.0
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$runtimeSchema = 7
+$runtimeSchema = 8
+$runtimeStaleExitCode = 10
 $pythonVersion = "3.12.10"
 $pythonArchiveName = "python-3.12.10-embed-amd64.zip"
 $pythonUrl = "https://www.python.org/ftp/python/3.12.10/$pythonArchiveName"
@@ -26,9 +30,6 @@ $pipWheelName = "pip-26.1.2-py3-none-any.whl"
 $pipUrl = "https://files.pythonhosted.org/packages/5d/95/6b5cb3461ea5673ba0995989746db58eb18b91b54dbf331e72f569540946/$pipWheelName"
 $pipSha256 = "382ff9f685ee3bc25864f820aa50505825f10f5458ffff07e30a6d96e5715cab"
 
-$torchVersion = "2.12.1"
-$torchvisionVersion = "0.27.1"
-$torchIndex = "https://download.pytorch.org/whl/cu132"
 $ffmpegAssetName = "ffmpeg-N-125773-g7002e01c19-win64-gpl.zip"
 $ffmpegUrl = (
     "https://github.com/BtbN/FFmpeg-Builds/releases/download/" +
@@ -62,6 +63,29 @@ function Assert-PathUnderRoot {
     )) {
         throw "Refusing to modify a path outside the portable root: $fullPath"
     }
+
+    $current = $fullPath
+    while ($true) {
+        $item = Get-Item `
+            -LiteralPath $current `
+            -Force `
+            -ErrorAction SilentlyContinue
+        if (
+            $null -ne $item -and
+            ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0
+        ) {
+            throw (
+                "Refusing portable runtime path through a link or reparse " +
+                "point: $current"
+            )
+        }
+        if ($current -ieq $script:rootPath) { break }
+        $parent = [IO.Path]::GetDirectoryName($current)
+        if ([string]::IsNullOrWhiteSpace($parent) -or $parent -eq $current) {
+            throw "Could not validate portable runtime path ancestry: $fullPath"
+        }
+        $current = $parent.TrimEnd("\")
+    }
     return $fullPath
 }
 
@@ -69,6 +93,30 @@ function Remove-PortableDirectory {
     param([Parameter(Mandatory = $true)][string]$Path)
     $safePath = Assert-PathUnderRoot -Path $Path
     if (Test-Path -LiteralPath $safePath) {
+        $rootItem = Get-Item -LiteralPath $safePath -Force
+        if (-not $rootItem.PSIsContainer) {
+            throw "Refusing to recursively remove a non-directory path: $safePath"
+        }
+        $pending = [Collections.Generic.Stack[string]]::new()
+        $pending.Push($safePath)
+        while ($pending.Count -gt 0) {
+            $directory = $pending.Pop()
+            foreach ($child in @(
+                Get-ChildItem -LiteralPath $directory -Force -ErrorAction Stop
+            )) {
+                if (
+                    ($child.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0
+                ) {
+                    throw (
+                        "Refusing to remove a portable staging tree containing " +
+                        "a link or reparse point: $($child.FullName)"
+                    )
+                }
+                if ($child.PSIsContainer) {
+                    $pending.Push($child.FullName)
+                }
+            }
+        }
         Remove-Item -LiteralPath $safePath -Recurse -Force
     }
 }
@@ -135,6 +183,45 @@ function Invoke-Checked {
     }
 }
 
+function Get-LockedRequirementVersion {
+    param(
+        [Parameter(Mandatory = $true)][string]$LockPath,
+        [Parameter(Mandatory = $true)][string]$Distribution
+    )
+
+    $pattern = "^$([Regex]::Escape($Distribution))==([^\\\s]+)"
+    $versions = @(
+        Get-Content -LiteralPath $LockPath | ForEach-Object {
+            if ($_ -match $pattern) { $Matches[1] }
+        }
+    )
+    if ($versions.Count -ne 1) {
+        throw (
+            "The portable dependency lock must pin exactly one " +
+            "$Distribution version."
+        )
+    }
+    return [string]$versions[0]
+}
+
+function Get-LockedTorchIndex {
+    param([Parameter(Mandatory = $true)][string]$LockPath)
+
+    $pattern = (
+        "^--(?:extra-)?index-url\s+" +
+        "(https://download\.pytorch\.org/whl/cu[0-9]+)\s*$"
+    )
+    $indexes = @(
+        Get-Content -LiteralPath $LockPath | ForEach-Object {
+            if ($_ -match $pattern) { $Matches[1] }
+        } | Select-Object -Unique
+    )
+    if ($indexes.Count -ne 1) {
+        throw "The portable dependency lock must declare one CUDA PyTorch index."
+    }
+    return [string]$indexes[0]
+}
+
 function Set-EmbeddedPythonPath {
     param(
         [Parameter(Mandatory = $true)][string]$PythonDirectory,
@@ -142,16 +229,145 @@ function Set-EmbeddedPythonPath {
     )
 
     $pathFile = Join-Path $PythonDirectory "python312._pth"
-    $pathEntries = @(
-        "python312.zip",
-        ".",
-        "Lib\site-packages"
-    )
+    $pathEntries = @("python312.zip", ".")
     if ($IncludeApplicationRoot) {
         $pathEntries += ".."
     }
+    $pathEntries += "Lib\site-packages"
     $pathEntries += "import site"
     $pathEntries | Set-Content -LiteralPath $pathFile -Encoding ASCII
+}
+
+function Get-RuntimeContractStatus {
+    param([Parameter(Mandatory = $true)][string]$RequirementsSha256)
+
+    $pythonExecutable = Join-Path $script:pythonRoot "python.exe"
+    $markerPath = Join-Path $script:pythonRoot ".framemend-portable-runtime.json"
+    $pathFile = Join-Path $script:pythonRoot "python312._pth"
+    foreach ($requiredFile in @(
+        $pythonExecutable,
+        $markerPath,
+        $pathFile,
+        (Join-Path $script:ffmpegRoot "ffmpeg.exe"),
+        (Join-Path $script:ffmpegRoot "ffprobe.exe"),
+        (Join-Path $script:ffmpegRoot "FFMPEG-LICENSE.txt")
+    )) {
+        if (-not (Test-Path -LiteralPath $requiredFile -PathType Leaf)) {
+            return [pscustomobject]@{
+                Current = $false
+                Reason = "required runtime file is missing: $requiredFile"
+            }
+        }
+    }
+
+    try {
+        $marker = Get-Content -LiteralPath $markerPath -Raw | ConvertFrom-Json
+    } catch {
+        return [pscustomobject]@{
+            Current = $false
+            Reason = "the private runtime marker is unreadable"
+        }
+    }
+
+    $expected = [ordered]@{
+        runtime_schema = $script:runtimeSchema
+        python = $script:pythonVersion
+        python_archive = $script:pythonArchiveName
+        python_archive_sha256 = $script:pythonSha256
+        pip = $script:pipVersion
+        pip_wheel = $script:pipWheelName
+        pip_wheel_sha256 = $script:pipSha256
+        torch = $script:torchVersion
+        torchvision = $script:torchvisionVersion
+        torch_index = $script:torchIndex
+        requirements_sha256 = $RequirementsSha256
+        ffmpeg_asset = $script:ffmpegAssetName
+        ffmpeg_asset_size = $script:ffmpegSize
+        ffmpeg_digest = "sha256:$($script:ffmpegSha256)"
+        app_local_msvcp140_size = [long]$script:appLocalRuntimeSpecs["msvcp140.dll"].size
+        app_local_msvcp140_sha256 = [string]$script:appLocalRuntimeSpecs["msvcp140.dll"].sha256
+        app_local_vcomp140_size = [long]$script:appLocalRuntimeSpecs["vcomp140.dll"].size
+        app_local_vcomp140_sha256 = [string]$script:appLocalRuntimeSpecs["vcomp140.dll"].sha256
+    }
+    $expectedKeys = @($expected.Keys) + @("created_utc")
+    $actualKeys = @($marker.PSObject.Properties.Name)
+    if (
+        $actualKeys.Count -ne $expectedKeys.Count -or
+        @(Compare-Object `
+            -ReferenceObject @($expectedKeys | Sort-Object) `
+            -DifferenceObject @($actualKeys | Sort-Object)).Count -ne 0
+    ) {
+        return [pscustomobject]@{
+            Current = $false
+            Reason = "the private runtime marker schema is older or unexpected"
+        }
+    }
+    foreach ($key in $expected.Keys) {
+        if ([string]$marker.$key -cne [string]$expected[$key]) {
+            return [pscustomobject]@{
+                Current = $false
+                Reason = "the private runtime marker disagrees at $key"
+            }
+        }
+    }
+    try {
+        [void][DateTimeOffset]::Parse([string]$marker.created_utc)
+    } catch {
+        return [pscustomobject]@{
+            Current = $false
+            Reason = "the private runtime marker has an invalid creation time"
+        }
+    }
+
+    $expectedPathEntries = @(
+        "python312.zip",
+        ".",
+        "..",
+        "Lib\site-packages",
+        "import site"
+    )
+    $actualPathEntries = @(Get-Content -LiteralPath $pathFile)
+    if (
+        $actualPathEntries.Count -ne $expectedPathEntries.Count -or
+        (Compare-Object `
+            -ReferenceObject $expectedPathEntries `
+            -DifferenceObject $actualPathEntries `
+            -SyncWindow 0)
+    ) {
+        return [pscustomobject]@{
+            Current = $false
+            Reason = "the embedded Python path order is stale"
+        }
+    }
+
+    foreach ($runtimeName in $script:appLocalRuntimeSpecs.Keys) {
+        $spec = $script:appLocalRuntimeSpecs[$runtimeName]
+        $runtimePath = Join-Path $script:pythonRoot $runtimeName
+        if (-not (Test-Path -LiteralPath $runtimePath -PathType Leaf)) {
+            return [pscustomobject]@{
+                Current = $false
+                Reason = "the app-local runtime is missing $runtimeName"
+            }
+        }
+        $runtimeFile = Get-Item -LiteralPath $runtimePath
+        $runtimeHash = (
+            Get-FileHash -LiteralPath $runtimePath -Algorithm SHA256
+        ).Hash.ToLowerInvariant()
+        if (
+            $runtimeFile.Length -ne [long]$spec.size -or
+            $runtimeHash -cne [string]$spec.sha256
+        ) {
+            return [pscustomobject]@{
+                Current = $false
+                Reason = "the app-local runtime identity is stale: $runtimeName"
+            }
+        }
+    }
+
+    return [pscustomobject]@{
+        Current = $true
+        Reason = "the private runtime contract is current"
+    }
 }
 
 function Install-AppLocalRuntime {
@@ -200,6 +416,37 @@ $ffmpegInstalling = Join-Path $rootPath ".framemend-ffmpeg.installing"
 $requirements = Join-Path $rootPath "requirements-portable-windows.txt"
 $preflight = Join-Path $rootPath "scripts\portable\preflight.py"
 $runtimeMarker = Join-Path $pythonRoot ".framemend-portable-runtime.json"
+foreach ($portablePath in @(
+    $requirements,
+    $dataRoot,
+    $cacheRoot,
+    $downloadRoot,
+    $modelRoot,
+    $tempRoot,
+    $pythonRoot,
+    $pythonInstalling,
+    $ffmpegRoot,
+    $ffmpegInstalling
+)) {
+    [void](Assert-PathUnderRoot -Path $portablePath)
+}
+$torchVersion = Get-LockedRequirementVersion `
+    -LockPath $requirements `
+    -Distribution "torch"
+$torchvisionVersion = Get-LockedRequirementVersion `
+    -LockPath $requirements `
+    -Distribution "torchvision"
+$torchIndex = Get-LockedTorchIndex -LockPath $requirements
+$requirementsSha256 = (
+    Get-FileHash -LiteralPath $requirements -Algorithm SHA256
+).Hash.ToLowerInvariant()
+
+if ($CheckCurrent) {
+    $status = Get-RuntimeContractStatus -RequirementsSha256 $requirementsSha256
+    Write-Host $status.Reason
+    if ($status.Current) { exit 0 }
+    exit $runtimeStaleExitCode
+}
 
 foreach ($directory in @(
     $dataRoot,
@@ -217,7 +464,8 @@ foreach ($directory in @(
     (Join-Path $cacheRoot "torchinductor"),
     (Join-Path $cacheRoot "triton")
 )) {
-    New-Item -ItemType Directory -Path $directory -Force | Out-Null
+    $safeDirectory = Assert-PathUnderRoot -Path $directory
+    New-Item -ItemType Directory -Path $safeDirectory -Force | Out-Null
 }
 
 $env:FRAMEMEND_DATA_DIR = $dataRoot
@@ -242,36 +490,15 @@ $env:TEMP = $tempRoot
 $env:TMP = $tempRoot
 $env:PIP_CACHE_DIR = Join-Path $cacheRoot "pip"
 
-$requirementsSha256 = (Get-FileHash -LiteralPath $requirements -Algorithm SHA256).Hash.ToLowerInvariant()
-$runtimeCurrent = $false
-$ffmpegMetadataCurrent = $false
-if (
-    -not $Force -and
-    (Test-Path -LiteralPath (Join-Path $pythonRoot "python.exe") -PathType Leaf) -and
-    (Test-Path -LiteralPath $runtimeMarker -PathType Leaf)
-) {
-    try {
-        $marker = Get-Content -LiteralPath $runtimeMarker -Raw | ConvertFrom-Json
-        $runtimeCurrent = (
-            $marker.runtime_schema -eq $runtimeSchema -and
-            $marker.python -eq $pythonVersion -and
-            $marker.torch -eq $torchVersion -and
-            $marker.torchvision -eq $torchvisionVersion -and
-            $marker.requirements_sha256 -eq $requirementsSha256
-        )
-        $ffmpegMetadataCurrent = (
-            $marker.ffmpeg_asset -eq $ffmpegAssetName -and
-            [string]$marker.ffmpeg_digest -eq ("sha256:" + $ffmpegSha256) -and
-            [long]$marker.ffmpeg_asset_size -eq $ffmpegSize
-        )
-    } catch {
-        $runtimeCurrent = $false
-    }
-}
+$runtimeStatus = Get-RuntimeContractStatus -RequirementsSha256 $requirementsSha256
+$runtimeCurrent = (-not $Force) -and $runtimeStatus.Current
+$ffmpegMetadataCurrent = $runtimeCurrent
+$markerExistedBeforeBootstrap = Test-Path -LiteralPath $runtimeMarker -PathType Leaf
 
 if (
     -not $runtimeCurrent -and
     -not $Force -and
+    -not $markerExistedBeforeBootstrap -and
     (Test-Path -LiteralPath (Join-Path $pythonRoot "python.exe") -PathType Leaf)
 ) {
     # A prior first-run attempt may have finished package installation before a
@@ -280,7 +507,7 @@ if (
     Set-EmbeddedPythonPath -PythonDirectory $pythonRoot
     $existingPython = Join-Path $pythonRoot "python.exe"
     Install-AppLocalRuntime -PythonDirectory $pythonRoot
-    & $existingPython -m pip check
+    & $existingPython -m pip --isolated check
     $pipCheckPassed = $LASTEXITCODE -eq 0
     Set-EmbeddedPythonPath `
         -PythonDirectory $pythonRoot `
@@ -313,7 +540,7 @@ if (-not $runtimeCurrent) {
 
     Write-Host "Installing the hash-locked PyTorch CUDA 13.2 and application runtime..." -ForegroundColor Cyan
     Invoke-Checked -Executable $installingPython -Arguments @(
-        "-m", "pip", "install",
+        "-m", "pip", "--isolated", "install",
         "--disable-pip-version-check",
         "--no-warn-script-location",
         "--no-cache-dir",
@@ -322,20 +549,47 @@ if (-not $runtimeCurrent) {
         "-r", $requirements
     ) -FailureMessage "Could not install the application runtime"
     Invoke-Checked -Executable $installingPython -Arguments @(
-        "-m", "pip", "check"
+        "-m", "pip", "--isolated", "check"
     ) -FailureMessage "The private Python dependency set is inconsistent"
     Install-AppLocalRuntime -PythonDirectory $pythonInstalling
     Set-EmbeddedPythonPath `
         -PythonDirectory $pythonInstalling `
         -IncludeApplicationRoot
 
+    $pythonBackupPath = $null
     if (Test-Path -LiteralPath $pythonRoot) {
-        $backupName = "python.previous." + (Get-Date -Format "yyyyMMdd-HHmmss")
-        $backupPath = Assert-PathUnderRoot -Path (Join-Path $rootPath $backupName)
+        $backupName = (
+            "python.previous." +
+            (Get-Date -Format "yyyyMMdd-HHmmss-fff") +
+            "-" + [Guid]::NewGuid().ToString("N").Substring(0, 8)
+        )
+        $pythonBackupPath = Assert-PathUnderRoot -Path (
+            Join-Path $rootPath $backupName
+        )
         Write-Host "Preserving the previous private runtime at $backupName" -ForegroundColor Yellow
-        Move-Item -LiteralPath $pythonRoot -Destination $backupPath
+        Move-Item -LiteralPath $pythonRoot -Destination $pythonBackupPath
     }
-    Move-Item -LiteralPath $pythonInstalling -Destination $pythonRoot
+    try {
+        Move-Item -LiteralPath $pythonInstalling -Destination $pythonRoot
+    } catch {
+        $promotionError = $_
+        if (
+            $null -ne $pythonBackupPath -and
+            -not (Test-Path -LiteralPath $pythonRoot) -and
+            (Test-Path -LiteralPath $pythonBackupPath)
+        ) {
+            try {
+                Move-Item -LiteralPath $pythonBackupPath -Destination $pythonRoot
+            } catch {
+                throw (
+                    "Private runtime promotion and rollback both failed. " +
+                    "The previous runtime remains at $pythonBackupPath. " +
+                    "Promotion error: $promotionError; rollback error: $_"
+                )
+            }
+        }
+        throw "Private runtime promotion failed; the previous runtime was restored: $promotionError"
+    }
 }
 
 $installFfmpeg = (
@@ -373,23 +627,49 @@ if ($installFfmpeg) {
     Copy-Item -LiteralPath $licenseFiles[0].FullName -Destination (Join-Path $ffmpegInstalling "FFMPEG-LICENSE.txt")
     Remove-PortableDirectory -Path $ffmpegExtracted
 
-    New-Item -ItemType Directory -Path $ffmpegRoot -Force | Out-Null
-    foreach ($runtimeName in @(
-        "ffmpeg.exe",
-        "ffprobe.exe",
-        "FFMPEG-LICENSE.txt"
-    )) {
-        $existingRuntime = Assert-PathUnderRoot -Path (
-            Join-Path $ffmpegRoot $runtimeName
+    $ffmpegBackupPath = $null
+    if (Test-Path -LiteralPath $ffmpegRoot) {
+        $ffmpegBackupName = (
+            "ffmpeg.previous." +
+            (Get-Date -Format "yyyyMMdd-HHmmss-fff") +
+            "-" + [Guid]::NewGuid().ToString("N").Substring(0, 8)
         )
-        if (Test-Path -LiteralPath $existingRuntime -PathType Leaf) {
-            Remove-Item -LiteralPath $existingRuntime -Force
-        }
-        Move-Item `
-            -LiteralPath (Join-Path $ffmpegInstalling $runtimeName) `
-            -Destination $existingRuntime
+        $ffmpegBackupPath = Assert-PathUnderRoot -Path (
+            Join-Path $rootPath $ffmpegBackupName
+        )
+        Move-Item -LiteralPath $ffmpegRoot -Destination $ffmpegBackupPath
     }
-    Remove-PortableDirectory -Path $ffmpegInstalling
+    try {
+        Move-Item -LiteralPath $ffmpegInstalling -Destination $ffmpegRoot
+    } catch {
+        $promotionError = $_
+        if (
+            $null -ne $ffmpegBackupPath -and
+            -not (Test-Path -LiteralPath $ffmpegRoot) -and
+            (Test-Path -LiteralPath $ffmpegBackupPath)
+        ) {
+            try {
+                Move-Item -LiteralPath $ffmpegBackupPath -Destination $ffmpegRoot
+            } catch {
+                throw (
+                    "FFmpeg promotion and rollback both failed. The previous " +
+                    "runtime remains at $ffmpegBackupPath. Promotion error: " +
+                    "$promotionError; rollback error: $_"
+                )
+            }
+        }
+        throw "FFmpeg promotion failed; the previous runtime was restored: $promotionError"
+    }
+    if ($null -ne $ffmpegBackupPath) {
+        try {
+            Remove-PortableDirectory -Path $ffmpegBackupPath
+        } catch {
+            Write-Warning (
+                "The previous FFmpeg backup could not be removed and remains " +
+                "at ${ffmpegBackupPath}: $_"
+            )
+        }
+    }
 }
 
 $env:PATH = $ffmpegRoot + ";" + $env:PATH
@@ -407,8 +687,10 @@ $newMarker = [ordered]@{
     runtime_schema = $runtimeSchema
     created_utc = [DateTime]::UtcNow.ToString("o")
     python = $pythonVersion
+    python_archive = $pythonArchiveName
     python_archive_sha256 = $pythonSha256
     pip = $pipVersion
+    pip_wheel = $pipWheelName
     pip_wheel_sha256 = $pipSha256
     torch = $torchVersion
     torchvision = $torchvisionVersion
@@ -417,7 +699,10 @@ $newMarker = [ordered]@{
     ffmpeg_asset = $ffmpegAssetName
     ffmpeg_asset_size = $ffmpegSize
     ffmpeg_digest = "sha256:$ffmpegSha256"
+    app_local_msvcp140_size = [long]$appLocalRuntimeSpecs["msvcp140.dll"].size
     app_local_msvcp140_sha256 = $appLocalRuntimeSpecs["msvcp140.dll"].sha256
+    app_local_vcomp140_size = [long]$appLocalRuntimeSpecs["vcomp140.dll"].size
+    app_local_vcomp140_sha256 = $appLocalRuntimeSpecs["vcomp140.dll"].sha256
 }
 $newMarker | ConvertTo-Json | Set-Content -LiteralPath $runtimeMarker -Encoding UTF8
 

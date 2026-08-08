@@ -235,9 +235,17 @@ downloaded model packs, optional NVIDIA components, and the private runtime
 remain in place. If a release cannot be proven immutable and internally
 consistent, FrameMend may report it but will not auto-apply it.
 
-If an old or incomplete private `python/` folder is detected, the bootstrap
-preserves it as `python.previous.<timestamp>` before installing the verified
-runtime.
+After an accepted application update reopens FrameMend, a PowerShell-only
+contract check runs before private Python, PyTorch, or CUDA. It compares the
+release's runtime schema and exact requirements digest plus the pinned Python,
+pip, PyTorch, TorchVision, FFmpeg, and app-local runtime identities. A matching
+runtime is reused. A stale runtime is rebuilt from the new release's hash-locked
+dependencies first, while the previous `python/` folder is preserved as
+`python.previous.<timestamp>`. This is how a later release can upgrade PyTorch
+without bundling or directly overwriting the multi-gigabyte private runtime in
+the lean updater ZIP. The portable release's dependency pins are authoritative;
+custom dependency versions are supported through source installations with a
+separately managed environment, not by modifying the portable private runtime.
 
 ### Crash diagnostics
 

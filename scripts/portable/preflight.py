@@ -30,31 +30,6 @@ MODEL_SPECS = {
     ),
 }
 
-PACKAGE_VERSIONS = {
-    "accelerate": "1.14.0",
-    "diffusers": "0.39.0",
-    "einops": "0.8.2",
-    "fastapi": "0.115.12",
-    "ffmpeg-python": "0.2.0",
-    "gradio": "5.49.1",
-    "loguru": "0.7.3",
-    "numpy": "2.2.6",
-    "opencv-python": "4.12.0.88",
-    "pandas": "2.3.3",
-    "peft": "0.19.1",
-    "pydantic": "2.11.10",
-    "requests": "2.32.5",
-    "ruptures": "1.1.10",
-    "safetensors": "0.8.0",
-    "scikit-learn": "1.7.2",
-    "scipy": "1.18.0",
-    "starlette": "0.46.2",
-    "tqdm": "4.67.1",
-    "transformers": "5.14.1",
-    "ultralytics": "8.3.213",
-    "uvicorn": "0.34.2",
-}
-
 APP_LOCAL_RUNTIME_SPECS = {
     "msvcp140.dll": (
         557_728,
@@ -113,6 +88,15 @@ def _locked_versions(lock_path: Path) -> dict[str, str]:
     return locked
 
 
+def _cuda_version_from_torch_build(version: str) -> str | None:
+    """Translate a locked local build suffix such as ``+cu132`` to ``13.2``."""
+    match = re.search(r"\+cu([0-9]{2,3})$", version)
+    if match is None:
+        return None
+    digits = match.group(1)
+    return f"{digits[:-1]}.{digits[-1]}"
+
+
 def _loaded_windows_module(name: str) -> Path | None:
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel32.GetModuleHandleW.argtypes = [ctypes.c_wchar_p]
@@ -165,6 +149,7 @@ def main() -> int:
         failures.append(f"Python is not inside the portable folder: {sys.executable}")
 
     lock_path = root / "requirements-portable-windows.txt"
+    locked_versions: dict[str, str] = {}
     if not lock_path.is_file():
         failures.append(f"missing dependency lock: {lock_path}")
     else:
@@ -230,18 +215,6 @@ def main() -> int:
         except Exception as exc:
             failures.append(f"{display_name} import failed: {exc}")
 
-    for distribution_name, expected_version in PACKAGE_VERSIONS.items():
-        try:
-            actual_version = importlib.metadata.version(distribution_name)
-        except importlib.metadata.PackageNotFoundError:
-            failures.append(f"missing package: {distribution_name}")
-            continue
-        if actual_version != expected_version:
-            failures.append(
-                f"expected {distribution_name} {expected_version}, "
-                f"found {actual_version}"
-            )
-
     python_root = Path(sys.executable).resolve().parent
     try:
         if compliance is None:
@@ -287,11 +260,18 @@ def main() -> int:
     torch = imported.get("torch")
     torchvision = imported.get("torchvision")
     if torch is not None:
-        if not str(torch.__version__).startswith("2.12.1"):
-            failures.append(f"expected PyTorch 2.12.1, found {torch.__version__}")
-        if torch.version.cuda != "13.2":
+        expected_torch = locked_versions.get("torch")
+        if expected_torch is not None and str(torch.__version__) != expected_torch:
             failures.append(
-                f"expected the CUDA 13.2 PyTorch build, found CUDA {torch.version.cuda}"
+                f"expected PyTorch {expected_torch}, found {torch.__version__}"
+            )
+        expected_cuda = _cuda_version_from_torch_build(expected_torch or "")
+        if expected_cuda is None:
+            failures.append("the portable lock does not identify a CUDA PyTorch build")
+        elif torch.version.cuda != expected_cuda:
+            failures.append(
+                f"expected the CUDA {expected_cuda} PyTorch build, "
+                f"found CUDA {torch.version.cuda}"
             )
 
         cuda_available = bool(torch.cuda.is_available())
@@ -317,11 +297,15 @@ def main() -> int:
             else:
                 warnings.append(message)
 
-    if torchvision is not None and not str(torchvision.__version__).startswith(
-        "0.27.1"
+    expected_torchvision = locked_versions.get("torchvision")
+    if (
+        torchvision is not None
+        and expected_torchvision is not None
+        and str(torchvision.__version__) != expected_torchvision
     ):
         failures.append(
-            f"expected TorchVision 0.27.1, found {torchvision.__version__}"
+            f"expected TorchVision {expected_torchvision}, "
+            f"found {torchvision.__version__}"
         )
 
     loaded_msvcp = _loaded_windows_module("msvcp140.dll")

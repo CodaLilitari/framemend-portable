@@ -57,6 +57,26 @@ Maintained README languages:
   and preserved the private `user_data`, `models`, `python`, and `ffmpeg` roots.
   Outputs, logs, recovery manifests, caches, accepted-term markers, downloaded
   model packs, NVIDIA components, and the private runtime are not updater-owned.
+- Added a PowerShell-only private-runtime contract gate before any post-update
+  Python, PyTorch, or CUDA call. Runtime schema 8 binds the requirements digest,
+  Python archive, pip wheel, PyTorch/TorchVision/index, FFmpeg asset, embedded
+  path order, and both app-local runtime DLL identities. A mismatch rebuilds
+  the staged hash-locked runtime directly and preserves the preceding runtime;
+  a readable older marker cannot be adopted as current. Pip bootstrap and
+  validation now use isolated mode, and the application root precedes
+  site-packages in embedded Python's path.
+- Bound the separately downloaded NVIDIA VFX runtime to the exact pinned wheel
+  filename, version, size, and SHA-256 in an install marker that is independent
+  from terms acceptance. A stale runtime is built and verified in a sibling
+  directory, then promoted with rollback instead of being blessed by renewed
+  terms or requiring manual deletion.
+- Replaced the stale ProPainter/DiffuEraser extraction error with a guarded,
+  atomic migration for structurally recognized FrameMend source trees. The new
+  allowlisted extraction is verified before promotion, the preceding tree is
+  restored on promotion failure, and foreign, corrupt-marker, linked, or
+  reparse-point trees are refused without deletion. Optional model-pack runtime
+  pins now have a release test that requires exact agreement with the central
+  portable dependency lock.
 - Preserved the upstream Apache-2.0 license, linkedlist771 attribution,
   independent-fork disclaimer, unresolved-license warnings, Andrei Pemberton
   maintainer credit, and Lilitari AI-collaborator credit. RC.12 does not claim a

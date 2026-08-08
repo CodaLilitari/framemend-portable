@@ -7,7 +7,6 @@ Set-StrictMode -Version 2.0
 
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
 $python = Join-Path $root "python\python.exe"
-$runtimeMarker = Join-Path $root "python\.framemend-portable-runtime.json"
 $bootstrap = Join-Path $root "scripts\portable\bootstrap_windows.ps1"
 $preflight = Join-Path $root "scripts\portable\preflight.py"
 $appEntry = Join-Path $root "scripts\portable\app_entry.py"
@@ -15,6 +14,7 @@ $updateChecker = Join-Path $root "scripts\portable\check_update_windows.ps1"
 $updateRelaunchExitCode = 75
 $updateRecoveryFailureExitCode = 76
 $updateBusyExitCode = 77
+$runtimeStaleExitCode = 10
 
 $rootIdentitySha = [Security.Cryptography.SHA256]::Create()
 try {
@@ -50,22 +50,56 @@ $modelRoot = Join-Path $root "models"
 $cacheRoot = Join-Path $dataRoot "cache"
 $tempRoot = Join-Path $dataRoot "temp"
 
-foreach ($directory in @(
-    $dataRoot,
-    $modelRoot,
-    $cacheRoot,
-    $tempRoot,
-    (Join-Path $cacheRoot "torch"),
-    (Join-Path $cacheRoot "huggingface"),
-    (Join-Path $cacheRoot "ultralytics"),
-    (Join-Path $cacheRoot "gradio"),
-    (Join-Path $cacheRoot "matplotlib"),
-    (Join-Path $cacheRoot "pycache"),
-    (Join-Path $cacheRoot "nvidia\ComputeCache"),
-    (Join-Path $cacheRoot "torchinductor"),
-    (Join-Path $cacheRoot "triton")
-)) {
-    New-Item -ItemType Directory -Path $directory -Force | Out-Null
+function Assert-PortableDirectoryPath {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    $fullPath = [IO.Path]::GetFullPath($Path)
+    $rootPrefix = $script:root.TrimEnd("\") + "\"
+    if (-not $fullPath.StartsWith(
+        $rootPrefix,
+        [StringComparison]::OrdinalIgnoreCase
+    )) {
+        throw "Refusing directory outside the portable root: $fullPath"
+    }
+    $current = $fullPath
+    while ($true) {
+        $item = Get-Item `
+            -LiteralPath $current `
+            -Force `
+            -ErrorAction SilentlyContinue
+        if (
+            $null -ne $item -and
+            ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0
+        ) {
+            throw (
+                "Refusing portable directory through a link or reparse point: " +
+                "$current"
+            )
+        }
+        if ($current -ieq $script:root.TrimEnd("\")) { break }
+        $current = [IO.Path]::GetDirectoryName($current).TrimEnd("\")
+    }
+    return $fullPath
+}
+
+function Initialize-PortableDirectories {
+    foreach ($directory in @(
+        $script:dataRoot,
+        $script:modelRoot,
+        $script:cacheRoot,
+        $script:tempRoot,
+        (Join-Path $script:cacheRoot "torch"),
+        (Join-Path $script:cacheRoot "huggingface"),
+        (Join-Path $script:cacheRoot "ultralytics"),
+        (Join-Path $script:cacheRoot "gradio"),
+        (Join-Path $script:cacheRoot "matplotlib"),
+        (Join-Path $script:cacheRoot "pycache"),
+        (Join-Path $script:cacheRoot "nvidia\ComputeCache"),
+        (Join-Path $script:cacheRoot "torchinductor"),
+        (Join-Path $script:cacheRoot "triton")
+    )) {
+        $safeDirectory = Assert-PortableDirectoryPath -Path $directory
+        New-Item -ItemType Directory -Path $safeDirectory -Force | Out-Null
+    }
 }
 
 function Invoke-PortableUpdateChecker {
@@ -108,11 +142,45 @@ function Invoke-PortableUpdateChecker {
     }
 }
 
+function Confirm-PortableRuntime {
+    & powershell.exe `
+        -NoLogo -NoProfile -ExecutionPolicy Bypass `
+        -File $bootstrap -Root $root -CheckCurrent
+    $runtimeStatus = $LASTEXITCODE
+    if ($runtimeStatus -eq 0) { return }
+    if ($runtimeStatus -ne $runtimeStaleExitCode) {
+        Write-Error (
+            "The private runtime contract could not be checked safely " +
+            "(exit code $runtimeStatus)."
+        )
+        exit $runtimeStatus
+    }
+
+    Write-Host ""
+    Write-Host (
+        "Preparing the release-pinned private Windows runtime..."
+    ) -ForegroundColor Cyan
+    & powershell.exe `
+        -NoLogo -NoProfile -ExecutionPolicy Bypass `
+        -File $bootstrap -Root $root -Force
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    & powershell.exe `
+        -NoLogo -NoProfile -ExecutionPolicy Bypass `
+        -File $bootstrap -Root $root -CheckCurrent
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "The rebuilt private runtime does not match this FrameMend release."
+        exit $LASTEXITCODE
+    }
+}
+
 # Update only a release-eligible portable extraction. Source checkouts and the
 # developer-local FullOffline stage have no auto-update path. Recovery and the
 # installed commit-marker check happen before bootstrap, so mixed application
 # files are never executed. The network/validator phase runs after bootstrap.
 Invoke-PortableUpdateChecker -RecoveryOnly
+Confirm-PortableRuntime
+Initialize-PortableDirectories
 
 $env:FRAMEMEND_DATA_DIR = $dataRoot
 $env:FRAMEMEND_MODEL_DIR = $modelRoot
@@ -140,18 +208,6 @@ $env:DO_NOT_TRACK = "1"
 $env:TEMP = $tempRoot
 $env:TMP = $tempRoot
 $env:PATH = (Join-Path $root "ffmpeg") + ";" + $env:PATH
-
-if (
-    -not (Test-Path -LiteralPath $python -PathType Leaf) -or
-    -not (Test-Path -LiteralPath $runtimeMarker -PathType Leaf)
-) {
-    Write-Host ""
-    Write-Host "Preparing the private Windows runtime (first launch only)..." -ForegroundColor Cyan
-    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $bootstrap -Root $root
-    if ($LASTEXITCODE -ne 0) {
-        exit $LASTEXITCODE
-    }
-}
 
 # A fresh starter ZIP has no private interpreter until bootstrap completes.
 # Check for a newer immutable release now, before preflight, CUDA, or the app.

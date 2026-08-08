@@ -89,6 +89,13 @@ The updater never replaces or deletes `models/`, `python/`, `ffmpeg/`, or
 `user_data/`. Downloaded models and runtimes, outputs, logs, and interrupted-
 batch recovery data remain in the extracted folder.
 
+When an accepted update changes the pinned Python/PyTorch dependency contract,
+the reopened launcher detects that mismatch entirely in PowerShell before it
+runs private Python or initializes CUDA. It prepares the new verified runtime,
+keeps the preceding one under `python.previous.<timestamp>`, validates the
+replacement, and only then starts FrameMend. A current matching runtime is
+reused without reinstalling it.
+
 The RC.12 public-release boundary remains the lean starter ZIP and separate
 `.sha256` only. FullOffline remains local developer tooling and must not be
 uploaded by release scripts or CI.
@@ -102,7 +109,8 @@ needed. Python, Git, FFmpeg, the CUDA Toolkit, and ComfyUI do not need to be
 installed system-wide.
 
 When preparation finishes, the local Web UI opens on `127.0.0.1`. A later
-launch reuses the prepared private runtime.
+launch reuses the prepared private runtime when its exact release contract is
+still current.
 
 ![FrameMend RC.9 local Web UI after first-launch preparation](images/rc9/02-first-launch-local-ui.png)
 

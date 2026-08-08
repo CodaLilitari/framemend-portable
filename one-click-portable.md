@@ -113,6 +113,14 @@ and the private Python/FFmpeg runtime remain in the extracted folder. The new
 payload is staged and validated first, rollback copies are retained, and
 `launcher.dat` is installed last before FrameMend reopens.
 
+After an accepted application update, the launcher checks the exact private
+runtime contract before importing Python or PyTorch or initializing CUDA. That
+contract includes its schema, component versions, and the SHA-256 of the new
+release's hash-locked dependency file. An exact match is reused. A stale or
+different runtime is rebuilt from the new release lock, with the former folder
+first retained as `python.previous.<timestamp>`. Portable release pins are
+authoritative; custom dependency environments belong to source installations.
+
 RC.12 是首个支持更新提示的版本；RC.11 及更早版本不含更新检查器，因此需要先从
 Releases 页面手动下载并解压 RC.12。此后，`run.bat` 可在打开网页界面前检查符合条件的
 新版本。提示默认选择 **No（否）**，未经用户明确同意不会下载或安装。普通 CLI 命令不会
@@ -120,6 +128,12 @@ Releases 页面手动下载并解压 RC.12。此后，`run.bat` 可在打开网�
 启动。更新仅替换受管理的应用文件，并保留 `user_data/`、`models/`、`python/`、`ffmpeg/`
 以及输出、恢复记录、模型和私有运行时。只有不可变 GitHub 发行版、资产摘要、内部清单和
 最终 `launcher.dat` 标记全部一致时，FrameMend 才会自动应用更新。
+
+用户接受应用更新后，启动器会在导入 Python 或 PyTorch、以及初始化 CUDA 之前，检查
+私有运行时的精确契约，其中包括架构版本、组件版本和新发行版哈希锁定依赖文件的
+SHA-256。完全匹配的运行时会直接复用；过期或不匹配的运行时会根据新发行版锁定文件
+重新构建，旧目录会先保存为 `python.previous.<timestamp>`。便携版发行包固定的依赖版本
+具有最终优先级；自定义依赖环境应通过源码安装自行管理。
 
 ## Requirements | 要求
 

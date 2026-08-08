@@ -215,9 +215,16 @@ Ordner `models/`, `python/`, `ffmpeg/` und `user_data/` einschließlich
 Ausgaben, Protokollen und Wiederherstellungsdaten unterbrochener Stapel bleiben
 unverändert erhalten.
 
-Wird ein alter oder unvollständiger privater Ordner `python/` erkannt, bewahrt
-der Bootstrap ihn als `python.previous.<timestamp>` auf, bevor die geprüfte
-Laufzeit installiert wird.
+Nach einer angenommenen Anwendungsaktualisierung prüft der Launcher den exakten
+Vertrag der privaten Laufzeit — Schema, Versionen und den SHA-256-Wert der neuen
+hashgebundenen Abhängigkeitsdatei des Releases — bevor Python oder PyTorch
+importiert beziehungsweise CUDA initialisiert wird. Eine vollständig passende
+Laufzeit wird weiterverwendet. Eine veraltete oder abweichende Laufzeit wird aus
+der neuen Release-Sperrdatei neu aufgebaut; der bisherige Ordner wird zuvor als
+`python.previous.<timestamp>` aufbewahrt. Die Abhängigkeits-Pins des portablen
+Releases sind maßgeblich. Benutzerdefinierte Umgebungen mit anderen
+Abhängigkeitsversionen werden nur bei einer Installation aus dem Quellcode
+unterstützt.
 
 ### Absturzdiagnose
 

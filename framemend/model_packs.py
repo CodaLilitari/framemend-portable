@@ -18,6 +18,7 @@ import importlib.metadata
 import json
 import os
 import shutil
+import stat
 import threading
 from collections.abc import Callable, Iterable, Mapping
 from contextlib import ExitStack, contextmanager
@@ -606,17 +607,56 @@ def model_pack_root(
 ) -> Path:
     if isinstance(pack, str):
         pack = get_model_pack(pack)
-    return (Path(model_dir or MODEL_DIR) / "optional" / pack.name).resolve()
+    return _assert_safe_model_pack_root(
+        Path(model_dir or MODEL_DIR) / "optional" / pack.name
+    )
+
+
+def _is_reparse_path(path: Path) -> bool:
+    if path.is_symlink():
+        return True
+    try:
+        attributes = getattr(os.lstat(path), "st_file_attributes", 0)
+    except OSError:
+        return False
+    return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
+
+
+def _lexical_absolute(path: Path) -> Path:
+    return Path(os.path.abspath(path))
+
+
+def _assert_no_reparse_ancestry(path: Path, *, boundary: Path | None = None) -> Path:
+    candidate = _lexical_absolute(path)
+    stop = _lexical_absolute(boundary) if boundary is not None else None
+    if stop is not None and not candidate.is_relative_to(stop):
+        raise ModelPackError(f"Refusing model-pack path outside {stop}: {candidate}")
+    current = candidate
+    while True:
+        if _is_reparse_path(current):
+            raise ModelPackError(
+                f"Refusing model-pack path through a link or reparse point: {current}"
+            )
+        if stop is not None and current == stop:
+            break
+        parent = current.parent
+        if parent == current:
+            break
+        current = parent
+    return candidate
+
+
+def _assert_safe_model_pack_root(root: Path) -> Path:
+    candidate = _assert_no_reparse_ancestry(root)
+    if candidate.exists() and not candidate.is_dir():
+        raise ModelPackError(f"Model-pack root is not a directory: {candidate}")
+    return candidate
 
 
 def _artifact_path(root: Path, artifact: ModelArtifact) -> Path:
-    root = root.resolve()
-    candidate = root.joinpath(*artifact.relative_path.parts).resolve()
-    if not candidate.is_relative_to(root):
-        raise ModelPackError(
-            f"Refusing unsafe model-pack path: {artifact.relative_path}"
-        )
-    return candidate
+    root = _assert_safe_model_pack_root(root)
+    candidate = root.joinpath(*artifact.relative_path.parts)
+    return _assert_no_reparse_ancestry(candidate, boundary=root)
 
 
 def _license_source_path(name: str) -> Path:
@@ -637,11 +677,8 @@ def _license_source_path(name: str) -> Path:
 
 
 def _license_path(root: Path, name: str) -> Path:
-    root = root.resolve()
-    candidate = (root / "licenses" / name).resolve()
-    if not candidate.is_relative_to(root):
-        raise ModelPackError(f"Refusing unsafe model-pack license path: {name}")
-    return candidate
+    root = _assert_safe_model_pack_root(root)
+    return _assert_no_reparse_ancestry(root / "licenses" / name, boundary=root)
 
 
 def _raise_if_cancelled(cancel_event: threading.Event | None) -> None:
@@ -712,7 +749,7 @@ def inspect_model_pack(
     """Inspect readiness without hashing multi-gigabyte files every launch."""
     if isinstance(pack, str):
         pack = get_model_pack(pack)
-    root = Path(root or model_pack_root(pack)).resolve()
+    root = _assert_safe_model_pack_root(Path(root or model_pack_root(pack)))
     marker = _read_marker(root, pack)
     marker_artifacts = marker.get("artifacts", {}) if marker else {}
     marker_licenses = marker.get("licenses", {}) if marker else {}
@@ -877,7 +914,7 @@ def _preflight_runtime_requirements(
 
 
 def _nearest_existing_path(path: Path) -> Path:
-    candidate = path.resolve()
+    candidate = _assert_safe_model_pack_root(path)
     while not candidate.exists():
         parent = candidate.parent
         if parent == candidate:
@@ -1215,7 +1252,7 @@ def install_model_pack(
             "Acknowledgment is not a license grant."
         )
 
-    root = Path(root or model_pack_root(pack)).resolve()
+    root = _assert_safe_model_pack_root(Path(root or model_pack_root(pack)))
     plan = _build_install_plan(pack, root)
     for planned_pack, _ in plan:
         _raise_if_cancelled(cancel_event)

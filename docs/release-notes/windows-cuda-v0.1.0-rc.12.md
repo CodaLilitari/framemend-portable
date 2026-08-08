@@ -75,6 +75,12 @@ automatic-update candidates.
   the installed version active.
 - `launcher.dat` is installed last. Only that final step commits the new
   installed-version identity, after which the launcher reopens FrameMend.
+- Before the reopened launcher calls private Python, a PowerShell-only schema-8
+  runtime-contract check compares the exact requirements SHA-256, Python
+  archive, pip wheel, PyTorch, TorchVision, CUDA wheel index, FFmpeg asset,
+  embedded path order, and both app-local runtime DLL identities. A mismatch
+  rebuilds and validates the new release-pinned runtime first; a match reuses
+  the existing runtime without downloads.
 - Concurrent or active processing is not forcibly terminated to update. No
   updater path silently cancels Python, FFmpeg, NVIDIA, or model work.
 
@@ -95,6 +101,22 @@ optional NVIDIA components, and user settings remain in the same extracted
 folder. The update protocol never accepts component license terms on the
 user's behalf. A changed embedded license identity must still pass its normal
 explicit terms gate.
+
+Preserving `python/` during the application-file transaction does not freeze
+old dependencies forever. If the newly installed release changes its runtime
+contract, the subsequent launcher rebuilds the private runtime before PyTorch
+or CUDA starts and keeps the previous directory as a rollback/reference copy
+under `python.previous.<timestamp>`.
+
+Optional runtimes follow the same release-authoritative principle without being
+folded into the large core environment. NVIDIA VFX records an install identity
+separate from its terms marker and reuses the runtime only when the exact pinned
+wheel version, filename, size, SHA-256, embedded licenses, and import check all
+agree. ProPainter/DiffuEraser source extraction reuses a verified allowlisted
+tree; a stale, structurally recognized FrameMend tree is rebuilt and verified
+in a sibling directory before an atomic promotion. Promotion failure restores
+the preceding tree. Foreign, corrupt-marker, linked, or reparse-point trees are
+preserved and refused rather than recursively replaced.
 
 ## Build and archive metadata
 

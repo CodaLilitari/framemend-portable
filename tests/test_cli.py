@@ -433,9 +433,7 @@ class PortableCliLauncherTests(unittest.TestCase):
         self.assertIn("$helpRequested", launcher)
         self.assertLess(
             launcher.index("if ($helpRequested -or $versionRequested)"),
-            launcher.index(
-                '-not (Test-Path -LiteralPath $runtimeMarker -PathType Leaf)'
-            ),
+            launcher.index("    Confirm-PortableRuntime"),
         )
         self.assertNotIn("app_entry.py", launcher)
         self.assertNotIn("Start-Process", launcher)

@@ -2,6 +2,8 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import threading
@@ -44,6 +46,35 @@ def make_embedded_license_fixture(
             "sha256": hashlib.sha256(content).hexdigest(),
         }
     }
+
+
+def write_runtime_identity_fixture(
+    runtime_root: Path,
+    *,
+    wheel_sha256: str | None = None,
+    package_version: str | None = None,
+) -> None:
+    payload = {
+        **nvidia_vsr._runtime_identity_payload(),
+        "installed_at_utc": "2026-08-03T12:00:00+00:00",
+    }
+    if wheel_sha256 is not None:
+        payload["wheel_sha256"] = wheel_sha256
+    if package_version is not None:
+        payload["package_version"] = package_version
+    (runtime_root / nvidia_vsr._RUNTIME_IDENTITY_FILENAME).write_text(
+        json.dumps(payload),
+        encoding="utf-8",
+    )
+
+
+def write_nvidia_distribution_fixture(runtime_root: Path, version: str) -> None:
+    distribution = runtime_root / f"nvidia_vfx-{version}.dist-info"
+    distribution.mkdir(parents=True, exist_ok=True)
+    (distribution / "METADATA").write_text(
+        f"Metadata-Version: 2.1\nName: nvidia-vfx\nVersion: {version}\n",
+        encoding="utf-8",
+    )
 
 
 def make_probe(
@@ -427,6 +458,35 @@ class NvidiaVSRGeometryTests(unittest.TestCase):
 
 
 class NvidiaVFXRuntimeTests(unittest.TestCase):
+    _LICENSE_CONTENT = b"verified NVIDIA runtime license fixture\n"
+    _LICENSE_RELATIVE = "licenses/NVIDIA-License-Fixture.txt"
+
+    @classmethod
+    def _license_manifest(cls) -> dict[str, dict[str, int | str]]:
+        return {
+            cls._LICENSE_RELATIVE: {
+                "size": len(cls._LICENSE_CONTENT),
+                "sha256": hashlib.sha256(cls._LICENSE_CONTENT).hexdigest(),
+            }
+        }
+
+    @classmethod
+    def _write_runtime_files(cls, root: Path, version: str, label: str) -> None:
+        (root / "nvvfx").mkdir(parents=True, exist_ok=True)
+        write_nvidia_distribution_fixture(root, version)
+        license_path = root.joinpath(*cls._LICENSE_RELATIVE.split("/"))
+        license_path.parent.mkdir(parents=True, exist_ok=True)
+        license_path.write_bytes(cls._LICENSE_CONTENT)
+        (root / "runtime-label.txt").write_text(label, encoding="utf-8")
+
+    @classmethod
+    def _fake_pip_install(cls, command, **_kwargs):
+        if "--isolated" not in command:
+            raise AssertionError("optional NVIDIA install must ignore pip config")
+        target = Path(command[command.index("--target") + 1])
+        cls._write_runtime_files(target, NVIDIA_VFX_VERSION, "new")
+        return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+
     def test_private_runtime_install_prefix_uses_framemend_namespace(self):
         self.assertEqual(
             nvidia_vsr._RUNTIME_INSTALL_PREFIX,
@@ -436,6 +496,91 @@ class NvidiaVFXRuntimeTests(unittest.TestCase):
             nvidia_vsr._WORKER_MANIFEST_PREFIX,
             ".framemend-nvidia-vfx-jobs-",
         )
+
+    def test_reparse_runtime_is_refused_before_download_or_replacement(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            runtime_root = Path(temp_dir) / "runtime" / "nvidia_vfx"
+            runtime_root.mkdir(parents=True)
+
+            def fake_reparse(path):
+                return Path(path) == runtime_root
+
+            with (
+                patch.object(nvidia_vsr, "_RUNTIME_ROOT", runtime_root),
+                patch.object(
+                    nvidia_vsr,
+                    "_is_reparse_path",
+                    side_effect=fake_reparse,
+                ),
+                patch.object(nvidia_vsr.sys, "platform", "win32"),
+                patch.object(
+                    nvidia_vsr.platform,
+                    "machine",
+                    return_value="AMD64",
+                ),
+                patch.object(nvidia_vsr, "_download_wheel") as download,
+                self.assertRaisesRegex(
+                    nvidia_vsr.NvidiaVSRError,
+                    "link or reparse point",
+                ),
+            ):
+                prepare_nvidia_vfx_runtime(accept_terms=True)
+
+            download.assert_not_called()
+            self.assertTrue(runtime_root.is_dir())
+
+    def test_reparse_cache_is_refused_before_network_or_external_write(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            cache_root = temp / "cache" / "nvidia-vfx"
+            cache_root.parent.mkdir()
+            external = temp / "external-cache"
+            external.mkdir()
+            sentinel = external / "sentinel.txt"
+            sentinel.write_bytes(b"must-not-be-touched")
+            junction = subprocess.run(
+                [
+                    "powershell.exe",
+                    "-NoLogo",
+                    "-NoProfile",
+                    "-Command",
+                    (
+                        "$ErrorActionPreference='Stop'; "
+                        "New-Item -ItemType Junction -Path $env:FM_TEST_LINK "
+                        "-Target $env:FM_TEST_TARGET | Out-Null"
+                    ),
+                ],
+                env={
+                    **os.environ,
+                    "FM_TEST_LINK": str(cache_root),
+                    "FM_TEST_TARGET": str(external),
+                },
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=20,
+                check=False,
+            )
+            if junction.returncode != 0:
+                self.skipTest("Windows junction creation is unavailable")
+            try:
+                with (
+                    patch.object(nvidia_vsr, "_CACHE_ROOT", cache_root),
+                    patch.object(nvidia_vsr.urllib.request, "urlopen") as urlopen,
+                    self.assertRaisesRegex(
+                        nvidia_vsr.NvidiaVSRError,
+                        "link or reparse point",
+                    ),
+                ):
+                    nvidia_vsr._download_wheel(
+                        progress_callback=None,
+                        cancel_event=None,
+                    )
+                urlopen.assert_not_called()
+                self.assertEqual(sentinel.read_bytes(), b"must-not-be-touched")
+            finally:
+                cache_root.rmdir()
 
     def test_embedded_license_manifest_is_pinned_to_exact_wheel_files(self):
         self.assertEqual(len(NVIDIA_VFX_EMBEDDED_LICENSES), 5)
@@ -509,6 +654,7 @@ class NvidiaVFXRuntimeTests(unittest.TestCase):
                         "_installed_version",
                         return_value=NVIDIA_VFX_VERSION,
                     ):
+                        write_runtime_identity_fixture(runtime_root)
                         no_terms = inspect_nvidia_vfx_runtime()
                         self.assertFalse(no_terms.ready)
                         self.assertFalse(no_terms.terms_current)
@@ -541,6 +687,7 @@ class NvidiaVFXRuntimeTests(unittest.TestCase):
                     return_value=NVIDIA_VFX_VERSION,
                 ),
             ):
+                write_runtime_identity_fixture(runtime_root)
                 marker = runtime_root / nvidia_vsr._ACCEPTANCE_FILENAME
                 payload = nvidia_vsr._acceptance_payload()
                 payload["wheel_sha256"] = "stale"
@@ -571,6 +718,7 @@ class NvidiaVFXRuntimeTests(unittest.TestCase):
                     return_value=NVIDIA_VFX_VERSION,
                 ),
             ):
+                write_runtime_identity_fixture(runtime_root)
                 payload = {
                     **nvidia_vsr._acceptance_payload(),
                     "accepted_at_utc": "2026-08-03T12:00:00+00:00",
@@ -618,6 +766,7 @@ class NvidiaVFXRuntimeTests(unittest.TestCase):
             runtime_root = Path(temp_dir) / "runtime" / "nvidia_vfx"
             (runtime_root / "nvvfx").mkdir(parents=True)
             license_manifest = make_embedded_license_fixture(runtime_root)
+            write_runtime_identity_fixture(runtime_root)
             with (
                 patch.object(nvidia_vsr, "_RUNTIME_ROOT", runtime_root),
                 patch.object(
@@ -653,6 +802,236 @@ class NvidiaVFXRuntimeTests(unittest.TestCase):
             self.assertEqual(
                 payload["embedded_licenses"],
                 license_manifest,
+            )
+
+    def test_unrecognized_existing_runtime_is_refused_without_download(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            runtime_root = Path(temp_dir) / "runtime" / "nvidia_vfx"
+            runtime_root.mkdir(parents=True)
+            sentinel = runtime_root / "user-file.txt"
+            sentinel.write_bytes(b"preserve-foreign-tree")
+
+            with (
+                patch.object(nvidia_vsr, "_RUNTIME_ROOT", runtime_root),
+                patch.object(nvidia_vsr.sys, "platform", "win32"),
+                patch.object(
+                    nvidia_vsr.platform,
+                    "machine",
+                    return_value="AMD64",
+                ),
+                patch.object(nvidia_vsr, "_download_wheel") as download,
+                self.assertRaisesRegex(
+                    NvidiaVSRError,
+                    "unrecognized NVIDIA VFX runtime tree",
+                ),
+            ):
+                prepare_nvidia_vfx_runtime(accept_terms=True)
+
+            download.assert_not_called()
+            self.assertEqual(sentinel.read_bytes(), b"preserve-foreign-tree")
+
+    def test_inspection_requires_separate_install_identity(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            runtime_root = Path(temp_dir) / "nvidia_vfx"
+            self._write_runtime_files(
+                runtime_root,
+                NVIDIA_VFX_VERSION,
+                "unidentified",
+            )
+            manifest = self._license_manifest()
+            with (
+                patch.object(nvidia_vsr, "_RUNTIME_ROOT", runtime_root),
+                patch.object(
+                    nvidia_vsr,
+                    "NVIDIA_VFX_EMBEDDED_LICENSES",
+                    manifest,
+                ),
+            ):
+                nvidia_vsr._write_acceptance(runtime_root)
+                status = inspect_nvidia_vfx_runtime()
+
+            self.assertFalse(status.ready)
+            self.assertIn("install identity", status.reason)
+
+    def test_same_version_stale_wheel_identity_is_reinstalled(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            runtime_root = Path(temp_dir) / "runtime" / "nvidia_vfx"
+            self._write_runtime_files(runtime_root, NVIDIA_VFX_VERSION, "old")
+            write_runtime_identity_fixture(
+                runtime_root,
+                wheel_sha256="0" * 64,
+            )
+            wheel = Path(temp_dir) / "pinned.whl"
+            wheel.write_bytes(b"mocked")
+            manifest = self._license_manifest()
+
+            with (
+                patch.object(nvidia_vsr, "_RUNTIME_ROOT", runtime_root),
+                patch.object(
+                    nvidia_vsr,
+                    "NVIDIA_VFX_EMBEDDED_LICENSES",
+                    manifest,
+                ),
+                patch.object(nvidia_vsr.sys, "platform", "win32"),
+                patch.object(
+                    nvidia_vsr.platform,
+                    "machine",
+                    return_value="AMD64",
+                ),
+                patch.object(
+                    nvidia_vsr,
+                    "_download_wheel",
+                    return_value=wheel,
+                ) as download,
+                patch.object(
+                    nvidia_vsr,
+                    "_run_cancelable",
+                    side_effect=self._fake_pip_install,
+                ),
+                patch.object(nvidia_vsr, "_verify_runtime_import"),
+            ):
+                status = prepare_nvidia_vfx_runtime(accept_terms=True)
+
+            self.assertTrue(status.ready)
+            self.assertEqual(
+                (runtime_root / "runtime-label.txt").read_text(encoding="utf-8"),
+                "new",
+            )
+            self.assertTrue(
+                nvidia_vsr._runtime_identity_is_current(
+                    nvidia_vsr._read_runtime_identity(runtime_root)
+                )
+            )
+            download.assert_called_once()
+
+    def test_different_version_runtime_is_replaced(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            runtime_root = Path(temp_dir) / "runtime" / "nvidia_vfx"
+            self._write_runtime_files(runtime_root, "0.0.0", "old-version")
+            write_runtime_identity_fixture(
+                runtime_root,
+                package_version="0.0.0",
+            )
+            wheel = Path(temp_dir) / "pinned.whl"
+            wheel.write_bytes(b"mocked")
+            manifest = self._license_manifest()
+
+            with (
+                patch.object(nvidia_vsr, "_RUNTIME_ROOT", runtime_root),
+                patch.object(
+                    nvidia_vsr,
+                    "NVIDIA_VFX_EMBEDDED_LICENSES",
+                    manifest,
+                ),
+                patch.object(nvidia_vsr.sys, "platform", "win32"),
+                patch.object(
+                    nvidia_vsr.platform,
+                    "machine",
+                    return_value="AMD64",
+                ),
+                patch.object(
+                    nvidia_vsr,
+                    "_download_wheel",
+                    return_value=wheel,
+                ),
+                patch.object(
+                    nvidia_vsr,
+                    "_run_cancelable",
+                    side_effect=self._fake_pip_install,
+                ),
+                patch.object(nvidia_vsr, "_verify_runtime_import"),
+            ):
+                status = prepare_nvidia_vfx_runtime(accept_terms=True)
+
+            self.assertTrue(status.ready)
+            self.assertEqual(status.installed_version, NVIDIA_VFX_VERSION)
+            self.assertEqual(
+                (runtime_root / "runtime-label.txt").read_text(encoding="utf-8"),
+                "new",
+            )
+
+    def test_failed_promotion_rolls_back_and_preserves_old_runtime(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            runtime_root = Path(temp_dir) / "runtime" / "nvidia_vfx"
+            self._write_runtime_files(runtime_root, "0.0.0", "old-version")
+            write_runtime_identity_fixture(
+                runtime_root,
+                package_version="0.0.0",
+            )
+            old_identity = (
+                runtime_root / nvidia_vsr._RUNTIME_IDENTITY_FILENAME
+            ).read_bytes()
+            wheel = Path(temp_dir) / "pinned.whl"
+            wheel.write_bytes(b"mocked")
+            manifest = self._license_manifest()
+            real_replace = os.replace
+            promotion_failed = False
+
+            def fail_new_runtime_promotion(source, destination):
+                nonlocal promotion_failed
+                source_path = Path(source)
+                destination_path = Path(destination)
+                if (
+                    not promotion_failed
+                    and source_path.is_dir()
+                    and source_path.name.startswith(
+                        nvidia_vsr._RUNTIME_INSTALL_PREFIX
+                    )
+                    and destination_path == runtime_root
+                ):
+                    promotion_failed = True
+                    raise OSError("simulated promotion failure")
+                return real_replace(source, destination)
+
+            with (
+                patch.object(nvidia_vsr, "_RUNTIME_ROOT", runtime_root),
+                patch.object(
+                    nvidia_vsr,
+                    "NVIDIA_VFX_EMBEDDED_LICENSES",
+                    manifest,
+                ),
+                patch.object(nvidia_vsr.sys, "platform", "win32"),
+                patch.object(
+                    nvidia_vsr.platform,
+                    "machine",
+                    return_value="AMD64",
+                ),
+                patch.object(
+                    nvidia_vsr,
+                    "_download_wheel",
+                    return_value=wheel,
+                ),
+                patch.object(
+                    nvidia_vsr,
+                    "_run_cancelable",
+                    side_effect=self._fake_pip_install,
+                ),
+                patch.object(nvidia_vsr, "_verify_runtime_import"),
+                patch.object(
+                    nvidia_vsr.os,
+                    "replace",
+                    side_effect=fail_new_runtime_promotion,
+                ),
+                self.assertRaisesRegex(OSError, "simulated promotion failure"),
+            ):
+                prepare_nvidia_vfx_runtime(accept_terms=True)
+
+            self.assertTrue(promotion_failed)
+            self.assertEqual(
+                (runtime_root / "runtime-label.txt").read_text(encoding="utf-8"),
+                "old-version",
+            )
+            self.assertEqual(
+                (
+                    runtime_root / nvidia_vsr._RUNTIME_IDENTITY_FILENAME
+                ).read_bytes(),
+                old_identity,
+            )
+            self.assertFalse(
+                any(
+                    child.name.startswith(nvidia_vsr._RUNTIME_BACKUP_PREFIX)
+                    for child in runtime_root.parent.iterdir()
+                )
             )
 
     def test_terms_marker_requires_a_timezone_aware_acceptance_timestamp(self):

@@ -638,7 +638,15 @@ class PortableScriptTests(unittest.TestCase):
             repository_root / "scripts" / "portable" / "bootstrap_windows.ps1"
         ).read_text(encoding="utf-8")
 
-        self.assertIn("$runtimeSchema = 7", bootstrap)
+        self.assertIn("$runtimeSchema = 8", bootstrap)
+        self.assertIn("[switch]$CheckCurrent", bootstrap)
+        self.assertIn("Get-RuntimeContractStatus", bootstrap)
+        self.assertIn("requirements_sha256 = $RequirementsSha256", bootstrap)
+        self.assertIn("Get-LockedRequirementVersion", bootstrap)
+        self.assertIn("Get-LockedTorchIndex", bootstrap)
+        self.assertIn("app_local_vcomp140_sha256", bootstrap)
+        self.assertIn("-not $markerExistedBeforeBootstrap", bootstrap)
+        self.assertIn('"-m", "pip", "--isolated", "install"', bootstrap)
         self.assertIn("--require-hashes", bootstrap)
         self.assertNotIn("--no-binary=antlr4-python3-runtime", bootstrap)
         self.assertNotIn("$setuptoolsWheel", bootstrap)

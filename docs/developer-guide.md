@@ -57,6 +57,19 @@ daily check and show an opt-in prompt that defaults to **No**. The source
 portable updates. Offline or failed checks continue into the installed
 application.
 
+An automatic application update deliberately preserves the private `python/`
+and `ffmpeg/` roots during the file transaction. On the reopened launch,
+`bootstrap_windows.ps1 -CheckCurrent` performs a read-only, PowerShell-only
+runtime-contract check before any private Python process. Runtime schema,
+requirements SHA-256, Python/archive, pip/wheel, PyTorch, TorchVision, CUDA
+wheel index, FFmpeg asset, embedded path order, and both app-local Microsoft
+runtime identities must match. Exit code 10 means stale and causes a direct
+staged `-Force` rebuild before normal preflight; exit code 0 means reuse. The
+CLI help/version paths remain ahead of this check and therefore never bootstrap
+or download dependencies. The portable lock is authoritative and intentionally
+has no in-place dependency override. Developers who need alternate versions
+must use a source installation with a separately managed environment.
+
 ## Command line
 
 The supported portable command is:

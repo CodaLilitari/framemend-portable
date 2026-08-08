@@ -1,6 +1,9 @@
 # ruff: noqa: SIM117
 
 import hashlib
+import os
+import re
+import subprocess
 import threading
 import unittest
 from pathlib import Path, PurePosixPath
@@ -87,6 +90,49 @@ def materialize_ready_pack(
 
 
 class ModelPackTests(unittest.TestCase):
+    def test_reparse_model_pack_root_is_refused_without_external_write(self):
+        pack, _ = make_tiny_pack("linked")
+        with TemporaryDirectory() as temp_dir:
+            temp = Path(temp_dir)
+            root = temp / "models" / "optional" / pack.name
+            root.parent.mkdir(parents=True)
+            external = temp / "external-models"
+            external.mkdir()
+            sentinel = external / "sentinel.txt"
+            sentinel.write_bytes(b"must-not-be-touched")
+            junction = subprocess.run(
+                [
+                    "powershell.exe",
+                    "-NoLogo",
+                    "-NoProfile",
+                    "-Command",
+                    (
+                        "$ErrorActionPreference='Stop'; "
+                        "New-Item -ItemType Junction -Path $env:FM_TEST_LINK "
+                        "-Target $env:FM_TEST_TARGET | Out-Null"
+                    ),
+                ],
+                env={
+                    **os.environ,
+                    "FM_TEST_LINK": str(root),
+                    "FM_TEST_TARGET": str(external),
+                },
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=20,
+                check=False,
+            )
+            if junction.returncode != 0:
+                self.skipTest("Windows junction creation is unavailable")
+            try:
+                with self.assertRaisesRegex(ModelPackError, "reparse point"):
+                    inspect_model_pack(pack, root=root)
+                self.assertEqual(sentinel.read_bytes(), b"must-not-be-touched")
+            finally:
+                root.rmdir()
+
     def test_pre_cancelled_install_stops_before_setup_or_network(self):
         pack, _ = make_tiny_pack("cancelled")
         cancel = threading.Event()
@@ -288,6 +334,43 @@ class ModelPackTests(unittest.TestCase):
         self.assertIn("transformers==5.14.1", requirements)
         self.assertIn("accelerate==1.14.0", requirements)
         self.assertIn("peft==0.19.1", requirements)
+
+    def test_model_pack_runtime_pins_match_portable_release_lock(self):
+        lock_path = (
+            Path(__file__).resolve().parents[1]
+            / "requirements-portable-windows.txt"
+        )
+        locked_versions: dict[str, str] = {}
+        pattern = re.compile(r"^([A-Za-z0-9_.-]+)==([^\\\s]+)")
+
+        for line in lock_path.read_text(encoding="utf-8").splitlines():
+            match = pattern.match(line)
+            if match is None:
+                continue
+            name = re.sub(r"[-_.]+", "-", match.group(1)).lower()
+            locked_versions[name] = match.group(2)
+
+        missing: list[str] = []
+        for pack in (PROPAINTER_MODEL_PACK, DIFFUERASER_MODEL_PACK):
+            for requirement in pack.requirements:
+                name = re.sub(
+                    r"[-_.]+",
+                    "-",
+                    requirement.distribution,
+                ).lower()
+                locked = locked_versions.get(name)
+                if locked is None:
+                    missing.append(f"{pack.name}:{requirement.distribution}")
+                    continue
+                with self.subTest(pack=pack.name, distribution=name):
+                    self.assertEqual(requirement.specifier, f"=={locked}")
+
+        self.assertEqual(
+            missing,
+            [],
+            "Every optional model-pack runtime dependency must be centrally "
+            "pinned by the portable release lock.",
+        )
 
     def test_noncommercial_acceptance_fails_before_network_or_filesystem_changes(self):
         with TemporaryDirectory() as temp_dir:
