@@ -5,6 +5,11 @@ FrameMend Portable is an independent fork of
 The supported RC.11 batch workflow lives in `framemend.pipeline`; the Web UI and
 command line are adapters over that same service.
 
+The FrameMend fork is maintained and released by **Andrei Pemberton**
+([@andreipemberton](https://github.com/andreipemberton)), with development
+collaboration from **Lilitari**, the project's AI coding collaborator. Lilitari
+is a credit name, not a GitHub account or repository owner.
+
 > **Technical license warning:** the public lean starter contains unresolved
 > component and model-rights entries. In particular, the detector-weight rights
 > and the PCM weight used by DiffuEraser remain unresolved. An acknowledgment

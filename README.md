@@ -46,7 +46,11 @@ cleanup.**
 > four-engine cleaning path, advanced scene/track-safe temporal cleanup,
 > optional NVIDIA VFX cleanup and Video Super Resolution processing, NVENC
 > path, interrupted-batch recovery, and source-preservation hardening were
-> designed and implemented by **Lilitari**.
+> developed by **Andrei Pemberton**
+> ([@andreipemberton](https://github.com/andreipemberton)) in collaboration
+> with **Lilitari**, an AI collaborator credited by name rather than through a
+> GitHub account. The FrameMend fork repository and releases are maintained
+> and published by Andrei Pemberton.
 
 FrameMend Portable detects the moving Sora watermark with a YOLO model and
 inpaints the detected region. Use it only on videos you own or are authorized
@@ -61,8 +65,8 @@ ProPainter, experimental DiffuEraser, source-faithful NVENC and lossless-master
 output profiles, optional same-resolution NVIDIA VFX cleanup and upscaling,
 RTX 50-series CUDA tuning, expanded temporal cleanup, manual interrupted-batch
 recovery, and five selectable Web UI locales. CUDA is required for all temporal
-engines and NVIDIA VFX processing; LaMa has a slower CPU fallback. Enhanced by
-Lilitari.
+engines and NVIDIA VFX processing; LaMa has a slower CPU fallback. Developed
+by Andrei Pemberton with AI collaborator Lilitari.
 
 <table>
   <tr>
@@ -713,7 +717,10 @@ Please preserve the original project's citation:
 ## Acknowledgments
 
 - **linkedlist771** for the original SoraWatermarkCleaner project and detector
-- **Lilitari** for this fork's portable Windows runtime, CUDA/RTX 50-series
+- **Andrei Pemberton**
+  ([@andreipemberton](https://github.com/andreipemberton)) and **Lilitari**
+  (AI collaborator, credited by name and not a GitHub account) for this fork's
+  portable Windows runtime, CUDA/RTX 50-series
   optimization, streaming batch queue, five selectable Web UI locales, four-engine
   integration, scene/track temporal safety, optional verified model packs,
   sequential NVIDIA VFX cleanup/upscaling, interrupted-batch recovery,

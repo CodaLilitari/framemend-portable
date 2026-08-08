@@ -37,7 +37,8 @@ frozen, before promoting the Windows CUDA build from a prerelease.
   by linkedlist771 and is not affiliated with or endorsed by linkedlist771,
   OpenAI, or NVIDIA.
 - Preserve the original author attribution, Apache-2.0 license, original
-  BibTeX citation, acknowledgments, and full Lilitari enhancement credit.
+  BibTeX citation, acknowledgments, and full Andrei Pemberton/Lilitari
+  collaborative enhancement credit.
 - Verify every modified upstream-derived file carries a prominent
   FrameMend-fork modification notice, as required by Apache-2.0 section 4(b).
 - Audit the staged portable folder and final ZIP for the root `LICENSE`,

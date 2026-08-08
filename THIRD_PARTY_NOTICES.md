@@ -39,7 +39,9 @@ This fork preserves the original attribution and license. Its portable Windows
 runtime, RTX 50-series CUDA optimization, batch processing, four-engine
 integration, advanced scene/track-safe temporal cleanup, verified on-demand
 packs, sequential NVIDIA VFX cleanup/upscaling, NVENC, and interrupted-batch
-recovery enhancements are credited to Lilitari.
+recovery enhancements are credited to Andrei Pemberton and AI collaborator
+Lilitari. The FrameMend fork repository and releases are maintained and
+published by Andrei; Lilitari is credited by name and is not a GitHub account.
 
 ## E2FGVI-HQ
 

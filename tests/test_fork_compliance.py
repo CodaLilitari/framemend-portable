@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import subprocess
 import sys
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -241,6 +242,46 @@ class ForkComplianceTests(unittest.TestCase):
             missing,
             [],
             "Missing original-project citation: " + ", ".join(missing),
+        )
+
+    def test_current_public_credits_name_andrei_and_lilitari(self):
+        missing: list[str] = []
+        for relative_path in MAINTAINED_READMES:
+            contents = (ROOT / relative_path).read_text(encoding="utf-8")
+            required = (
+                "Andrei Pemberton",
+                "Lilitari",
+                "https://github.com/andreipemberton",
+            )
+            if any(value not in contents for value in required):
+                missing.append(relative_path)
+
+        self.assertEqual(
+            missing,
+            [],
+            "Missing Andrei/Lilitari collaboration credit: "
+            + ", ".join(missing),
+        )
+
+        project = tomllib.loads(
+            (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        )["project"]
+        self.assertIn("AI collaborator Lilitari", project["description"])
+        self.assertEqual(
+            project["authors"],
+            [
+                {
+                    "name": "Andrei Pemberton",
+                    "email": (
+                        "309512030+andreipemberton@users.noreply.github.com"
+                    ),
+                }
+            ],
+        )
+        self.assertEqual(project["maintainers"], project["authors"])
+        self.assertNotIn(
+            "lilitari" + "@users.noreply.github.com",
+            (ROOT / "pyproject.toml").read_text(encoding="utf-8"),
         )
 
     def test_third_party_notices_identify_the_independent_fork(self):

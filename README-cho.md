@@ -43,8 +43,10 @@ cleanup eshi.**
 > Fork ilʋppa im portable Windows runtime, RTX 50-series CUDA profile, batch
 > queue, cleaning engine ushta, expanded scene/track boundary temporal safety,
 > optional NVIDIA VFX same-resolution cleanup micha upscale, NVENC path,
-> interrupted-batch recovery, micha source-preservation yʋt **Lilitari** ikbi
-> tuk.
+> interrupted-batch recovery, micha source-preservation yʋt **Andrei
+> Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) micha
+> project im AI collaborator **Lilitari** ikbi tuk. Lilitari yʋt hochefo bano
+> credit yʋt; GitHub account kiyo, repository owner kiyo.
 
 Ilʋppʋt Sora video watermark a̱ pisa micha kashuffi. Video achʋffa micha
 video lawa a̱ kashuffi. Video achʋffa moma yʋt lushoma ma̱, mihmak haiyaka
@@ -59,7 +61,8 @@ DiffuEraser, NVENC, source-faithful micha lossless-master output profile, RTX
 50-series CUDA tuning, optional NVIDIA VFX same-resolution cleanup micha
 upscale, manual interrupted-batch recovery, micha five selectable Web UI
 locales. Temporal engine ki̱ma NVIDIA VFX isht toksʋli ma̱ CUDA yʋt poiyulla;
-LaMa yʋt CPU fallback eshi, amba sʋlaha. Lilitari yʋt achukmʋlichi tuk.
+LaMa yʋt CPU fallback eshi, amba sʋlaha. Andrei Pemberton micha AI
+collaborator Lilitari yʋt achukmʋlichi tuk.
 
 Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
 
@@ -659,7 +662,10 @@ Original project im citation a̱ ilatoba:
 ## Yakoke — Acknowledgments
 
 - **linkedlist771** — original SoraWatermarkCleaner project micha detector
-- **Lilitari** — portable Windows runtime, CUDA/RTX 50-series optimization,
+- **Andrei Pemberton**
+  ([@andreipemberton](https://github.com/andreipemberton)) micha **Lilitari**
+  (project im AI collaborator; hochefo bano credit yʋt, GitHub account kiyo) —
+  portable Windows runtime, CUDA/RTX 50-series optimization,
   streaming batch queue, five selectable Web UI locales, engine ushta integration,
   scene/track boundary safety, verified on-demand packs, sequential NVIDIA VFX
   cleanup/upscale, interrupted-batch recovery, NVENC path, micha reliability

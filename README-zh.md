@@ -28,7 +28,9 @@ GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 >
 > 本分支的 Windows 便携运行时、RTX 50 系 CUDA 优化、流式批处理队列、四种
 > 修复引擎、扩展的场景/轨迹安全时序清理、可选 NVIDIA VFX 同分辨率清理与
-> 放大、NVENC 和中断批次恢复机制由 **Lilitari** 设计并实现。
+> 放大、NVENC 和中断批次恢复机制由 **Andrei Pemberton**
+> ([@andreipemberton](https://github.com/andreipemberton)) 与项目的 AI 合作者
+> **Lilitari** 共同开发。Lilitari 仅以名称署名，并非 GitHub 账号或仓库所有者。
 
 本项目使用 YOLO 检测移动的 Sora 水印，再对检测区域进行视频修复。请只处理你
 拥有或获准修改的视频。
@@ -431,7 +433,10 @@ NVIDIA，也未获得其认可或背书。
 ## 致谢
 
 - **linkedlist771**：原始项目与检测器
-- **Lilitari**：Windows 便携运行时、RTX 50 系 CUDA 优化、流式批处理、
+- **Andrei Pemberton**
+  ([@andreipemberton](https://github.com/andreipemberton)) 与 **Lilitari**
+  （项目 AI 合作者，仅以名称署名，并非 GitHub 账号）：Windows 便携运行时、
+  RTX 50 系 CUDA 优化、流式批处理、
   五种可选网页界面语言、四引擎集成、场景/轨迹边界保护、按需校验模型包、
   顺序 NVIDIA VFX 清理/放大、中断批次恢复、NVENC 与可靠性改进
 - [IOPaint](https://github.com/Sanster/IOPaint)：LaMa 集成基础

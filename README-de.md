@@ -35,7 +35,11 @@ temporaler Bereinigung.**
 > Stapelwarteschlange, vier Bereinigungs-Engines, die erweiterte temporale
 > Szenen-/Spurabsicherung, die optionale NVIDIA-VFX-Bereinigung und
 > -Hochskalierung, der NVENC-Pfad und die Wiederherstellung unterbrochener
-> Stapel dieses Forks wurden von **Lilitari** entworfen und implementiert.
+> Stapel dieses Forks wurden von **Andrei Pemberton**
+> ([@andreipemberton](https://github.com/andreipemberton)) gemeinsam mit
+> **Lilitari**, der KI-Entwicklungspartnerin des Projekts, entwickelt. Lilitari
+> wird namentlich gewürdigt, ist aber kein GitHub-Konto und keine
+> Repository-Inhaberin.
 
 FrameMend Portable erkennt das bewegliche Sora-Wasserzeichen mit einem
 YOLO-Modell und rekonstruiert den erkannten Bereich. Verwenden Sie das Programm
@@ -49,7 +53,8 @@ verlustfreien Ausgabeprofilen, CUDA-Optimierung für die RTX-50-Serie,
 optionaler gleichauflösender NVIDIA-VFX-Bereinigung und Hochskalierung,
 manueller Stapelwiederherstellung sowie einer Weboberfläche in fünf Sprachen.
 Temporale Engines und NVIDIA VFX erfordern CUDA; LaMa bietet einen langsameren
-CPU-Fallback. Erweitert von Lilitari.
+CPU-Fallback. Entwickelt von Andrei Pemberton gemeinsam mit der
+KI-Entwicklungspartnerin Lilitari.
 
 <table>
   <tr>
@@ -697,7 +702,10 @@ Bitte bewahren Sie das Zitat des ursprünglichen Projekts:
 
 - **linkedlist771** für das ursprüngliche SoraWatermarkCleaner-Projekt und den
   Detektor
-- **Lilitari** für die portable Windows-Laufzeit, die CUDA-/RTX-50-Optimierung,
+- **Andrei Pemberton**
+  ([@andreipemberton](https://github.com/andreipemberton)) und **Lilitari**
+  (KI-Entwicklungspartnerin, namentlich gewürdigt und kein GitHub-Konto) für
+  die portable Windows-Laufzeit, die CUDA-/RTX-50-Optimierung,
   die Streaming-Stapelwarteschlange, die fünfsprachige Weboberfläche, die
   Integration von vier Engines, Szenen-/Spurgrenzen, geprüfte Bedarfspakete,
   die sequenzielle NVIDIA-VFX-Bereinigung/Hochskalierung, die

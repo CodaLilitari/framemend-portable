@@ -41,6 +41,11 @@ Maintained README languages:
 - Preserved the lean public ZIP boundary, unresolved-license warnings,
   upstream fork provenance and attribution. No new GPU or complete release
   validation is claimed by this changelog entry.
+- Clarified current public credits: FrameMend Portable is maintained and
+  released by Andrei Pemberton, with development collaboration from Lilitari,
+  the project's AI coding collaborator. Lilitari is a credit name rather than
+  a GitHub account or repository owner. Published commits, tags, and RC.11
+  assets were left unchanged and were not rewritten.
 
 ## v0.1.0-rc.10 — 2026-08-06
 

@@ -7,6 +7,11 @@ by linkedlist771. It is optimized for NVIDIA GeForce RTX GPUs with CUDA
 acceleration and expanded temporal cleanup. It is not affiliated with or
 endorsed by linkedlist771, OpenAI, or NVIDIA.
 
+The FrameMend fork is maintained and released by **Andrei Pemberton**
+([@andreipemberton](https://github.com/andreipemberton)), with development
+collaboration from **Lilitari**, the project's AI coding collaborator. Lilitari
+is a credit name, not a GitHub account or repository owner.
+
 > **RC.11 candidate status:** RC.11 targets a recovery hotfix and carries
 > forward the bounded RC.9 RTX 5070 Ti release gate from the documented test
 > machine. No new GPU or complete RC.11 release validation is claimed until

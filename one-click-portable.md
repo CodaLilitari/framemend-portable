@@ -37,21 +37,25 @@ by linkedlist771. It is optimized for NVIDIA GeForce RTX GPUs with CUDA
 acceleration and expanded temporal cleanup. It is not affiliated with or
 endorsed by linkedlist771, OpenAI, or NVIDIA. The original project attribution
 and Apache-2.0 license are preserved, and this fork's enhancements are credited
-to Lilitari.
+to Andrei Pemberton and the project's AI collaborator Lilitari. The FrameMend fork
+repository and releases are maintained and published by Andrei; Lilitari is
+credited by name and is not a GitHub account.
 
 This fork has its own self-bootstrapping Windows launcher. The old upstream
 Google Drive and Baidu packages are historical and do not contain this fork's
 streaming batch queue, five selectable Web UI locales, four cleaning engines,
 scene/track-safe temporal processing, optional NVIDIA VFX same-resolution
 cleanup and upscaling, interrupted-batch recovery, RTX 50-series runtime,
-source-preserving output profiles, or portability hardening by Lilitari.
+source-preserving output profiles, or portability hardening developed by
+Andrei Pemberton with AI collaborator Lilitari.
 
 FrameMend Portable 是 linkedlist771 创建的
 [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 的独立 Windows 便携 Sora 水印移除分支，针对 NVIDIA GeForce RTX GPU 与 CUDA
 加速进行了优化，并提供扩展的时序清理功能。本项目与 linkedlist771、OpenAI 或
 NVIDIA 均无隶属关系，也未获得其认可或背书。项目保留原作者署名和 Apache-2.0
-许可证，分支增强功能归功于 Lilitari。
+许可证；分支增强功能由 Andrei Pemberton 与 AI 合作者 Lilitari 共同开发。FrameMend
+分支仓库与发行版由 Andrei 维护并发布；Lilitari 仅以名称署名，并非 GitHub 账号。
 
 本分支提供独立的 Windows 自举启动器。旧版 Google Drive 和百度网盘压缩包不包含本分支的
 流式批处理、五种可选网页界面语言、四种修复引擎、场景/轨迹安全时序处理、可选 NVIDIA VFX

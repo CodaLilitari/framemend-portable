@@ -91,4 +91,5 @@ public release asset.
 
 - Original project: linkedlist771's
   [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
-- FrameMend Portable enhancements and release engineering: Lilitari
+- FrameMend Portable development and release engineering: Andrei Pemberton,
+  with AI collaborator Lilitari (credited by name; no GitHub account)
