@@ -2,7 +2,7 @@
 
 FrameMend Portable is an independent fork of
 [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner).
-The supported RC.11 batch workflow lives in `framemend.pipeline`; the Web UI and
+The supported RC.12 batch workflow lives in `framemend.pipeline`; the Web UI and
 command line are adapters over that same service.
 
 The FrameMend fork is maintained and released by **Andrei Pemberton**
@@ -49,6 +49,13 @@ python -m framemend web --open-browser
 
 In a portable extraction, `run.bat` remains the browser-oriented launcher.
 The Web UI binds to `127.0.0.1` by default.
+
+RC.12 is the first updater-aware portable release and must itself be installed
+manually. Later portable Web launches through `run.bat` perform a bounded
+daily check and show an opt-in prompt that defaults to **No**. The source
+`framemend web` adapter and normal CLI commands do not prompt for or apply
+portable updates. Offline or failed checks continue into the installed
+application.
 
 ## Command line
 
@@ -256,7 +263,7 @@ provenance, changelog history, or recovery migration fixtures.
 
 ## Distribution boundary
 
-Only the lean starter ZIP and its SHA-256 file are intended public RC.11 release
+Only the lean starter ZIP and its SHA-256 file are intended public RC.12 release
 assets after the release gates pass.
 It excludes NVIDIA wheels, NVIDIA DLLs, model weights, the private Python
 runtime, FFmpeg binaries, `user_data`, and developer-local FullOffline output.
@@ -266,3 +273,12 @@ have been reviewed.
 FullOffline assembly remains developer-local tooling and is not eligible for
 CI or release upload while its corresponding-source, runtime-SBOM, Microsoft
 DLL-rights, and model-license questions remain unresolved.
+
+The public starter carries schema-6 `PORTABLE_BUILD.json`, strict schema-1
+`UPDATE_MANIFEST.json`, and a manifest-bound `launcher.dat`. Automatic apply
+requires one exact newer immutable GitHub release whose API-provided asset
+SHA-256, canonical ZIP, internal managed-file inventory, version, tag, and
+source commit all agree. Update ownership excludes `models/`, `python/`,
+`ffmpeg/`, and `user_data/`; outputs and recovery state therefore remain
+private and persistent. `launcher.dat` is committed last, after which the
+portable Web launcher reopens FrameMend.

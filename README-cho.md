@@ -4,7 +4,7 @@
 GeForce RTX GPU micha CUDA acceleration isht optimized, micha expanded temporal
 cleanup eshi.**
 
-> **Prerelease target:** v0.1.0-rc.11 yʋt current FrameMend Portable Windows CUDA
+> **Prerelease target:** v0.1.0-rc.12 yʋt current FrameMend Portable Windows CUDA
 > prerelease. Named starter ZIP micha SHA-256 file a̱ Releases ma̱ ishi; GitHub
 > im automatic source-code archive a̱ ik ishi kiyo. Rc.9 im
 > [bounded RTX 5070 Ti hardware validation](docs/validation/rc9-rtx-5070-ti.md)
@@ -145,8 +145,8 @@ install, ki̱ma `PATH` inlʋchi a̱ poiyulla kiyo. DiffuEraser upstream
 
 ### Ishtia — Start
 
-1. Publish tuklo, [Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.11/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip)
-   micha [SHA-256 file a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.11/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip.sha256).
+1. Publish tuklo, [Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.12/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip)
+   micha [SHA-256 file a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.12/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip.sha256).
 2. ZIP moma a̱ normal writable folder anu̱ka extract.
 3. **`run.bat`** a̱ double-click.
 4. Ʋmmona launch window a̱ ik akʋmmo; private runtime yʋt atahli achi̱.
@@ -154,8 +154,8 @@ install, ki̱ma `PATH` inlʋchi a̱ poiyulla kiyo. DiffuEraser upstream
    achʋffa anu̱ka atokoli.
 
 Windows path yʋt iskitini micha clear a̱ bano ka, ZIP moma a̱ local drive-root
-folder, example `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\` ki̱ma
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\`,
+folder, example `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\` ki̱ma
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\`,
 anu̱ka extract. ZIP anu̱ka direct app a̱ ishtia iksho. Ʋmmona test ka,
 Downloads/Desktop folder path lawa, cloud-synced folder, micha network drive
 a̱ yimmi. App yʋt short, collision-safe staging hochefo a̱ ishi; yohmi hosh
@@ -181,6 +181,28 @@ user_data/    outputs, caches, logs, temporary files, micha Gradio uploads
 python/       private Python micha CUDA runtime
 ffmpeg/       private FFmpeg micha ffprobe
 ```
+
+### Portable update
+
+RC.12 yʋt first updater-aware release. RC.11 micha version sipokni yʋt updater
+a̱ ik ishi kiyo, yohmi hosh RC.12 a̱ Releases page illi manual download micha
+full extract poiyulla. Yʋmmak taha ma̱ `run.bat` yʋt Web UI open abanni,
+nittak achʋffa bano, newer eligible release a̱ check. Opt-in prompt yʋt
+default **No**; user yʋt clear hosh Yes pimmo keyu ma̱ download ki̱ma install
+ik toksʋlo. Normal CLI command moma yʋt update prompt a̱ ik show kiyo micha
+update a̱ hidden hosh ik install kiyo.
+
+Automatic apply yʋt `andreipemberton/framemend-portable` illi exact newer
+immutable release bano. GitHub API yʋt exact ZIP im SHA-256 a̱ verify poiyulla;
+internal `UPDATE_MANIFEST.json` yʋt managed file moma im size micha SHA-256 a̱
+verify, micha `launcher.dat` yʋt manifest yʋmma a̱ bind poiyulla. Update taha
+ma̱ FrameMend yʋt open bohli. Internet iksho, user yʋt No pimmo, ki̱ma
+download/verification error a̱sha ma̱, installed version yʋt block iksho hosh
+ishtia.
+
+Update yʋt managed application file bano a̱ replace. `models/`, `python/`,
+`ffmpeg/`, micha `user_data/` — outputs, logs, micha interrupted-batch recovery
+data ho̱ moma — yʋt bano a̱sha.
 
 Private `python/` folder sipokni ki̱ma ik lushomo yʋt haiyaka ma̱, bootstrap
 yʋt `python.previous.<timestamp>` hochefo hosh ilatoba, mihmak verified
@@ -223,12 +245,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 Builder yʋt ZIP64 archive, `.sha256` checksum, micha
 `dist/PORTABLE_BUILD.json` a̱ ikbi. Maintainer im existing environment a̱
 package kiyo; explicit application allowlist bano a̱ copy. Release build yʋt
-dirty source tree a̱ ik isht toksʋlo. `-AllowDirty` yʋt local development
-build bano.
+dirty source tree a̱ ik isht toksʋlo. `-AllowDirty` yʋt unpacked local
+development folder ʋlla ikbi; ZIP, checksum, update manifest, micha
+`launcher.dat` ik ikbi kiyo. Yʋt publish iksho.
 
 **FullOffline yʋt developer-local tooling bano.** Release script micha CI yʋt
 public asset hosh a̱ ik upload kiyo. FFmpeg corresponding source, runtime SBOM,
-Microsoft DLL rights, micha model license moma ik lushomo keyu, public rc.11
+Microsoft DLL rights, micha model license moma ik lushomo keyu, public rc.12
 release yʋt lean starter ZIP micha im SHA-256 bano a̱ ishi.
 
 ## Kashuffi mode
@@ -613,7 +636,7 @@ pakna publish tuk.
 ## License micha notices
 
 > **Technical compliance audit bano; legal advice kiyo.** Unresolved entry yʋt
-> unresolved bano kanchi. FrameMend Portable rc.11 yʋt fully legally cleared
+> unresolved bano kanchi. FrameMend Portable rc.12 yʋt fully legally cleared
 > hosh ik anumpulo kiyo. Terms accept ki̱ma warning acknowledge ma̱ permission
 > a̱ ik abini kiyo, micha intended use/redistribution rights review a̱ ik
 > taloa kiyo.

@@ -8,20 +8,20 @@
 for NVIDIA GeForce RTX GPUs with CUDA acceleration and expanded temporal
 cleanup.**
 
-> **RC.11 prerelease target:** the target release tag is
-> `windows-cuda-v0.1.0-rc.11`, with
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` and its adjacent
+> **RC.12 prerelease target:** the target release tag is
+> `windows-cuda-v0.1.0-rc.12`, with
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and its adjacent
 > `.zip.sha256` file as the only intended public binary assets. After
 > publication, download the named files
 > from the [Releases page](https://github.com/andreipemberton/framemend-portable/releases);
 > do not use GitHub's automatically generated source-code archives as the
-> portable app. RC.11 carries forward RC.9's
+> portable app. RC.12 carries forward RC.9's
 > [bounded RTX 5070 Ti validation](docs/validation/rc9-rtx-5070-ti.md) on
-> 2026-08-03. No new GPU or complete RC.11 release validation is claimed until
+> 2026-08-03. No new GPU or complete RC.12 release validation is claimed until
 > the clean-tag gates finish. That earlier result is not a universal hardware
 > or quality guarantee.
 >
-> **Technical license warning:** RC.11's audit still contains unresolved model-
+> **Technical license warning:** RC.12's audit still contains unresolved model-
 > rights and redistribution entries, including the detector weights and PCM
 > weights. This is not legal advice, and this build is not represented as fully
 > license-cleared. Acknowledging a warning records that it was reviewed; it
@@ -84,6 +84,10 @@ by Andrei Pemberton with AI collaborator Lilitari.
 ## What this fork improves
 
 - A self-bootstrapping, location-independent Windows launcher
+- An updater-aware portable layout. RC.12 must be installed manually once;
+  later eligible releases can be offered at Web startup and are applied only
+  after immutable GitHub release metadata, the exact ZIP digest, the internal
+  managed-file inventory, and the final `launcher.dat` commit marker agree
 - A private Python 3.12 runtime and FFmpeg kept inside the extracted folder
 - Stable CUDA 13.2 PyTorch with native RTX 50-series (`sm_120`) support
 - Click-to-browse multi-video selection, repeated add-more selection, and
@@ -164,8 +168,8 @@ an older Torch build that would remove the proven RTX 50-series path.
 
 ### Start it
 
-1. After it is published, download the RC.11 starter
-   `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` and its adjacent
+1. After it is published, download the RC.12 starter
+   `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and its adjacent
    `.zip.sha256` file from the
    [Releases page](https://github.com/andreipemberton/framemend-portable/releases).
 2. Extract the complete ZIP to a normal writable folder.
@@ -176,8 +180,8 @@ an older Torch build that would remove the proven RTX 50-series path.
 
 For the shortest and most predictable Windows paths, fully extract to a
 drive-root folder such as
-`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\` or
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\`. Do not run the app from
+`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\` or
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\`. Do not run the app from
 inside the ZIP. The
 application also uses short, collision-safe staging names, so enabling the
 system-wide Windows long-path policy is not required.
@@ -202,6 +206,34 @@ user_data/    outputs, caches, logs, temporary files, and Gradio uploads
 python/       private Python and CUDA runtime
 ffmpeg/       private FFmpeg and ffprobe
 ```
+
+### Portable update prompts
+
+RC.12 is the first updater-enabled package, so an RC.11-or-earlier installation
+cannot discover or install it by itself. Download and extract RC.12 manually as
+described above. After that one-time transition, `run.bat` checks at startup
+for a newer release on the configured channel. The update prompt defaults to
+**No**: no update ZIP is downloaded and no managed application file is changed
+unless the user explicitly agrees.
+
+An offline computer, timeout, GitHub API limit, malformed response, mutable
+release, or failed verification never blocks normal startup; FrameMend records
+a bounded local diagnostic and opens the installed version. The normal CLI
+never prompts and never installs an update implicitly.
+
+Automatic apply is limited to an exact, immutable GitHub release from
+`andreipemberton/framemend-portable`. The selected ZIP digest must match
+GitHub's immutable asset metadata, its `UPDATE_MANIFEST.json` must match every
+managed application file, and `launcher.dat` must bind that exact manifest.
+FrameMend stages and validates the application before replacing managed files,
+preserves rollback copies, and installs `launcher.dat` last as the commit
+marker before reopening the app.
+
+The updater never owns or deletes `user_data/`, `models/`, `python/`, or
+`ffmpeg/`. Outputs, caches, logs, recovery manifests, accepted-term markers,
+downloaded model packs, optional NVIDIA components, and the private runtime
+remain in place. If a release cannot be proven immutable and internally
+consistent, FrameMend may report it but will not auto-apply it.
 
 If an old or incomplete private `python/` folder is detected, the bootstrap
 preserves it as `python.previous.<timestamp>` before installing the verified
@@ -241,14 +273,16 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -FullOffline -RequireCuda
 ```
 
-The builder emits a ZIP64 archive, a `.sha256` checksum, and
-`PORTABLE_BUILD.json` under `dist/`. It copies an explicit application
-allowlist rather than packaging the maintainer's existing environment. Release
-builds refuse a dirty source tree; `-AllowDirty` exists only for local
-development builds.
+The builder emits a ZIP64 archive, a `.sha256` checksum, schema-6
+`PORTABLE_BUILD.json`, an exact `UPDATE_MANIFEST.json` managed-file inventory,
+and the manifest-bound `launcher.dat` commit marker under `dist/`. It copies an
+explicit application allowlist rather than packaging the maintainer's existing
+environment. Release builds refuse a dirty source tree. `-AllowDirty` produces
+only an unpacked `-DEVELOPMENT-LOCAL-ONLY` starter stage; it deliberately emits
+no ZIP, checksum, update manifest, or `launcher.dat` and must not be published.
 
 **FullOffline is developer-local tooling only.** CI and release scripts must
-not upload it. The RC.11 public release boundary is the lean starter ZIP plus
+not upload it. The RC.12 public release boundary is the lean starter ZIP plus
 its SHA-256 file only, until FFmpeg corresponding-source handling, a runtime
 SBOM, Microsoft DLL redistribution rights, and every model-license entry are
 resolved.
@@ -671,7 +705,7 @@ The original author published the labelled detector dataset on
 ## License and notices
 
 > **Technical compliance audit, not legal advice.** Unresolved entries remain
-> unresolved; FrameMend Portable RC.11 is not represented as fully
+> unresolved; FrameMend Portable RC.12 is not represented as fully
 > license-cleared. Accepting terms or acknowledging a warning does not grant
 > permission and does not replace a rights review for the intended use and
 > redistribution.

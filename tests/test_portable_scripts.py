@@ -1,28 +1,70 @@
 import hashlib
+import json
 import re
 import tempfile
 import unittest
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from framemend.updater import validate_update_manifest
 from scripts.portable.create_archive import main as create_archive_main
+from scripts.portable.generate_update_metadata import (
+    LAUNCHER_FILES,
+    generate_update_metadata,
+)
 
 E2FGVI_LICENSE_SHA256 = (
     "14a453bf4b3d9c39719c93a36e8f341e281b30660e0982cfaf4768915a0e8358"
 )
+TEST_COMMIT = "a" * 40
+TEST_VERSION = "0.1.0-rc.12"
+TEST_TAG = "windows-cuda-v0.1.0-rc.12"
+TEST_ARCHIVE_ROOT = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12"
 
 
 def _write_release_stage_metadata(stage: Path) -> None:
     (stage / "PORTABLE_BUILD.json").write_text(
-        '{"package_flavor":"starter","release_eligible":true}',
+        json.dumps(
+            {
+                "build_schema": 6,
+                "application_version": TEST_VERSION,
+                "release_tag": TEST_TAG,
+                "source_commit": TEST_COMMIT,
+                "package_flavor": "starter",
+                "release_eligible": True,
+                "updater_schema": 1,
+                "updater_aware": True,
+                "update_channel": "preview",
+                "update_repository": "andreipemberton/framemend-portable",
+                "immutable_release_required": True,
+                "update_manifest": "UPDATE_MANIFEST.json",
+                "commit_marker_file": "launcher.dat",
+                "private_roots": ["user_data", "models", "python", "ffmpeg"],
+                "launcher_files": [*LAUNCHER_FILES, "launcher.dat"],
+            }
+        ),
         encoding="utf-8",
     )
     for name in (
+        "LICENSE",
         "THIRD_PARTY_NOTICES.md",
         "THIRD_PARTY_COMPONENTS.json",
         "ASSET_PROVENANCE.json",
     ):
         (stage / name).write_text("{}\n", encoding="utf-8")
+    for relative in LAUNCHER_FILES:
+        path = stage / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"test launcher: {relative}\n", encoding="utf-8")
+
+
+def _finalize_update_metadata(stage: Path) -> None:
+    generate_update_metadata(
+        stage,
+        application_version=TEST_VERSION,
+        release_tag=TEST_TAG,
+        source_commit=TEST_COMMIT,
+    )
 
 
 class PortableScriptTests(unittest.TestCase):
@@ -48,7 +90,7 @@ class PortableScriptTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
 
         self.assertIn(
-            '$releaseStageName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11"',
+            '$releaseStageName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12"',
             builder,
         )
         self.assertIn(
@@ -104,7 +146,7 @@ class PortableScriptTests(unittest.TestCase):
             "docs\\windows-quick-start.md",
             "docs\\cli-reference.md",
             "docs\\validation\\rc9-rtx-5070-ti.md",
-            "docs\\release-notes\\windows-cuda-v0.1.0-rc.11.md",
+            "docs\\release-notes\\windows-cuda-v0.1.0-rc.12.md",
         ):
             self.assertIn(f'"{documentation_file}"', builder)
         self.assertIn(
@@ -125,6 +167,21 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn('"THIRD_PARTY_COMPONENTS.json"', builder)
         self.assertIn('"ASSET_PROVENANCE.json"', builder)
         self.assertIn('"framemend-cli.bat"', builder)
+        for updater_file in (
+            "framemend\\updater.py",
+            "scripts\\portable\\check_update_windows.ps1",
+            "scripts\\portable\\apply_update_windows.ps1",
+            "scripts\\portable\\generate_update_metadata.py",
+        ):
+            self.assertIn(f'"{updater_file}"', builder)
+        self.assertIn("Updater-aware RC.12 build is incomplete", builder)
+        self.assertIn("build_schema = 6", builder)
+        self.assertIn('$updateChannel = "preview"', builder)
+        self.assertIn('update_channel = $updateChannel', builder)
+        self.assertIn("if ($FullOffline -or $AllowDirty)", builder)
+        self.assertIn("-m framemend.updater inspect-archive", builder)
+        self.assertIn("Final starter ZIP failed", builder)
+        self.assertIn("audit.manifest.source_commit", builder)
         self.assertIn('$licenseSource = Join-Path $sourceRoot "licenses"', builder)
         self.assertIn('"licenses\\Apache-2.0.txt"', builder)
         self.assertTrue(
@@ -156,6 +213,15 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn("includes_models = $includesModels", builder)
         self.assertIn('Where-Object { $_.Name -eq "__pycache__" }', builder)
         self.assertIn('Where-Object { $_.Extension -in @(".pyc", ".pyo") }', builder)
+        for forbidden_native_extension in (
+            '".dll"',
+            '".dylib"',
+            '".exe"',
+            '".lib"',
+            '".pyd"',
+            '".so"',
+        ):
+            self.assertIn(forbidden_native_extension, builder)
 
     def test_portable_builder_defaults_to_a_first_run_starter(self):
         repository_root = Path(__file__).resolve().parent.parent
@@ -167,16 +233,21 @@ class PortableScriptTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
 
         self.assertIn("[switch]$FullOffline", builder)
-        self.assertIn('package_flavor = $(if ($FullOffline)', builder)
+        self.assertIn("starter_local_development_stage", builder)
         self.assertIn("first_run_bootstrap = -not $FullOffline", builder)
         self.assertIn("runtime_included = [bool]$FullOffline", builder)
+        self.assertIn("release_eligible = (", builder)
         self.assertIn(
-            "release_eligible = (-not $FullOffline) -and (-not $sourceDirty)",
+            "(-not $FullOffline) -and (-not $AllowDirty) -and (-not $sourceDirty)",
             builder,
         )
         self.assertIn("if ($FullOffline) {", builder)
         self.assertIn("FULL_OFFLINE_LOCAL_ONLY.txt", builder)
         self.assertIn("No ZIP or SHA-256 release asset was created", builder)
+        self.assertIn("-DEVELOPMENT-LOCAL-ONLY", builder)
+        self.assertIn("DEVELOPMENT_LOCAL_ONLY.txt", builder)
+        self.assertIn("No ZIP, SHA-256, UPDATE_MANIFEST.json, or launcher.dat", builder)
+        self.assertIn("if ($AllowDirty) {", builder)
         self.assertNotIn("Compress-Archive", builder)
         self.assertIn("Get-Command python.exe", builder)
         self.assertIn("$archiveScript", builder)
@@ -186,7 +257,7 @@ class PortableScriptTests(unittest.TestCase):
     def test_zip64_builder_uses_one_top_level_folder(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = Path(temp_dir)
-            source = temp_path / "Portable App"
+            source = temp_path / TEST_ARCHIVE_ROOT
             source.mkdir()
             (source / "run.bat").write_text("@echo off\n", encoding="utf-8")
             nested = source / "scripts"
@@ -203,6 +274,7 @@ class PortableScriptTests(unittest.TestCase):
                 encoding="utf-8",
             )
             _write_release_stage_metadata(source)
+            _finalize_update_metadata(source)
             archive = temp_path / "portable.zip"
 
             import sys
@@ -218,15 +290,23 @@ class PortableScriptTests(unittest.TestCase):
             with ZipFile(archive) as zip_file:
                 self.assertEqual(
                     sorted(zip_file.namelist()),
-                    [
-                        "Portable App/ASSET_PROVENANCE.json",
-                        "Portable App/PORTABLE_BUILD.json",
-                        "Portable App/THIRD_PARTY_COMPONENTS.json",
-                        "Portable App/THIRD_PARTY_NOTICES.md",
-                        "Portable App/licenses/upstream.txt",
-                        "Portable App/run.bat",
-                        "Portable App/scripts/check.txt",
-                    ],
+                    sorted(
+                        [
+                            f"{TEST_ARCHIVE_ROOT}/ASSET_PROVENANCE.json",
+                            f"{TEST_ARCHIVE_ROOT}/LICENSE",
+                            f"{TEST_ARCHIVE_ROOT}/PORTABLE_BUILD.json",
+                            f"{TEST_ARCHIVE_ROOT}/THIRD_PARTY_COMPONENTS.json",
+                            f"{TEST_ARCHIVE_ROOT}/THIRD_PARTY_NOTICES.md",
+                            f"{TEST_ARCHIVE_ROOT}/UPDATE_MANIFEST.json",
+                            f"{TEST_ARCHIVE_ROOT}/launcher.dat",
+                            f"{TEST_ARCHIVE_ROOT}/licenses/upstream.txt",
+                            f"{TEST_ARCHIVE_ROOT}/scripts/check.txt",
+                            *(
+                                f"{TEST_ARCHIVE_ROOT}/{relative}"
+                                for relative in LAUNCHER_FILES
+                            ),
+                        ]
+                    ),
                 )
 
     def test_zip_package_carries_the_complete_e2fgvi_license(self):
@@ -237,12 +317,13 @@ class PortableScriptTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = Path(temp_dir)
-            stage = temp_path / "FrameMend-Portable-Windows-CUDA"
+            stage = temp_path / TEST_ARCHIVE_ROOT
             staged_licenses = stage / "licenses"
             staged_licenses.mkdir(parents=True)
             staged_license = staged_licenses / source_license.name
             staged_license.write_bytes(source_license.read_bytes())
             _write_release_stage_metadata(stage)
+            _finalize_update_metadata(stage)
             archive = temp_path / "framemend-portable.zip"
 
             import sys
@@ -256,7 +337,7 @@ class PortableScriptTests(unittest.TestCase):
                 self.assertEqual(create_archive_main(), 0)
 
             archive_path = (
-                "FrameMend-Portable-Windows-CUDA/licenses/"
+                f"{TEST_ARCHIVE_ROOT}/licenses/"
                 "E2FGVI-CC-BY-NC-4.0.md"
             )
             with ZipFile(archive) as zip_file:
@@ -274,10 +355,11 @@ class PortableScriptTests(unittest.TestCase):
     def test_native_binaries_are_compressed(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = Path(temp_dir)
-            source = temp_path / "Portable App"
+            source = temp_path / TEST_ARCHIVE_ROOT
             source.mkdir()
             (source / "runtime.dll").write_bytes(b"portable-runtime" * 4096)
             _write_release_stage_metadata(source)
+            _finalize_update_metadata(source)
             archive = temp_path / "portable.zip"
 
             import sys
@@ -291,9 +373,131 @@ class PortableScriptTests(unittest.TestCase):
                 self.assertEqual(create_archive_main(), 0)
 
             with ZipFile(archive) as zip_file:
-                info = zip_file.getinfo("Portable App/runtime.dll")
+                info = zip_file.getinfo(f"{TEST_ARCHIVE_ROOT}/runtime.dll")
                 self.assertEqual(info.compress_type, ZIP_DEFLATED)
                 self.assertLess(info.compress_size, info.file_size)
+
+    def test_update_metadata_is_exact_and_launcher_binds_final_manifest(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            stage = Path(temp_dir) / TEST_ARCHIVE_ROOT
+            stage.mkdir()
+            _write_release_stage_metadata(stage)
+            payload = stage / "framemend" / "feature.py"
+            payload.parent.mkdir()
+            payload.write_text("VALUE = 12\n", encoding="utf-8")
+
+            manifest_path, launcher_path = generate_update_metadata(
+                stage,
+                application_version=TEST_VERSION,
+                release_tag=TEST_TAG,
+                source_commit=TEST_COMMIT,
+            )
+            manifest_bytes = manifest_path.read_bytes()
+            manifest = json.loads(manifest_bytes)
+            launcher = json.loads(launcher_path.read_bytes())
+
+            self.assertEqual(
+                set(manifest),
+                {
+                    "schema",
+                    "product",
+                    "version",
+                    "release_tag",
+                    "source_commit",
+                    "archive_root",
+                    "minimum_updater_schema",
+                    "files",
+                    "delete",
+                },
+            )
+            self.assertEqual(manifest["version"], TEST_VERSION)
+            self.assertEqual(manifest["archive_root"], TEST_ARCHIVE_ROOT)
+            self.assertEqual(manifest["delete"], [])
+            validated = validate_update_manifest(
+                manifest,
+                expected_version=TEST_VERSION,
+                expected_tag=TEST_TAG,
+            )
+            self.assertEqual(str(validated.version), TEST_VERSION)
+            paths = [record["path"] for record in manifest["files"]]
+            self.assertEqual(paths, sorted(paths))
+            self.assertIn("framemend/feature.py", paths)
+            self.assertNotIn("UPDATE_MANIFEST.json", paths)
+            self.assertNotIn("launcher.dat", paths)
+            self.assertTrue(all("\\" not in path for path in paths))
+            self.assertEqual(
+                set(launcher),
+                {
+                    "schema",
+                    "product",
+                    "application_version",
+                    "release_tag",
+                    "source_commit",
+                    "update_manifest_sha256",
+                    "updater_schema",
+                },
+            )
+            self.assertEqual(
+                launcher["update_manifest_sha256"],
+                hashlib.sha256(manifest_bytes).hexdigest(),
+            )
+
+    def test_update_metadata_rejects_a_private_runtime_file(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            stage = Path(temp_dir) / TEST_ARCHIVE_ROOT
+            stage.mkdir()
+            _write_release_stage_metadata(stage)
+            private = stage / "user_data" / "never-managed.txt"
+            private.parent.mkdir()
+            private.write_text("private\n", encoding="utf-8")
+
+            with self.assertRaisesRegex(RuntimeError, "private state/runtime"):
+                _finalize_update_metadata(stage)
+
+    def test_update_metadata_rejects_runtime_swap_and_previous_roots(self):
+        for relative in (
+            "python.previous.20260808/python.exe",
+            "ffmpeg.previous.20260808/ffmpeg.exe",
+            ".framemend-python.installing/python.exe",
+            ".framemend-ffmpeg.installing/ffmpeg.exe",
+        ):
+            with self.subTest(relative=relative), tempfile.TemporaryDirectory() as temp_dir:
+                stage = Path(temp_dir) / TEST_ARCHIVE_ROOT
+                stage.mkdir()
+                _write_release_stage_metadata(stage)
+                private = stage / relative
+                private.parent.mkdir()
+                private.write_bytes(b"private runtime")
+
+                with self.assertRaisesRegex(RuntimeError, "private state/runtime"):
+                    _finalize_update_metadata(stage)
+
+    def test_archive_rejects_a_managed_file_changed_after_inventory(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            stage = Path(temp_dir) / TEST_ARCHIVE_ROOT
+            stage.mkdir()
+            _write_release_stage_metadata(stage)
+            managed = stage / "framemend" / "changed.py"
+            managed.parent.mkdir()
+            managed.write_text("before\n", encoding="utf-8")
+            _finalize_update_metadata(stage)
+            managed.write_text("after\n", encoding="utf-8")
+            archive = Path(temp_dir) / "must-not-exist.zip"
+
+            import sys
+            from unittest.mock import patch
+
+            with (
+                patch.object(
+                    sys,
+                    "argv",
+                    ["create_archive.py", str(stage), str(archive)],
+                ),
+                self.assertRaisesRegex(RuntimeError, "size/SHA-256"),
+            ):
+                create_archive_main()
+
+            self.assertFalse(archive.exists())
 
     def test_archive_rejects_a_full_offline_local_stage(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -324,7 +528,7 @@ class PortableScriptTests(unittest.TestCase):
     def test_archive_rejects_stage_without_build_manifest(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = Path(temp_dir)
-            source = temp_path / "FrameMend-Starter"
+            source = temp_path / TEST_ARCHIVE_ROOT
             source.mkdir()
             archive = temp_path / "must-not-exist.zip"
 
@@ -343,12 +547,38 @@ class PortableScriptTests(unittest.TestCase):
 
             self.assertFalse(archive.exists())
 
+    def test_release_archive_requires_the_upstream_license(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            source = temp_path / TEST_ARCHIVE_ROOT
+            source.mkdir()
+            _write_release_stage_metadata(source)
+            (source / "LICENSE").unlink()
+            _finalize_update_metadata(source)
+            archive = temp_path / "must-not-exist.zip"
+
+            import sys
+            from unittest.mock import patch
+
+            with (
+                patch.object(
+                    sys,
+                    "argv",
+                    ["create_archive.py", str(source), str(archive)],
+                ),
+                self.assertRaisesRegex(RuntimeError, "LICENSE"),
+            ):
+                create_archive_main()
+
+            self.assertFalse(archive.exists())
+
     def test_release_archive_rejects_private_payload_leakage(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = Path(temp_dir)
-            source = temp_path / "FrameMend-Starter"
+            source = temp_path / TEST_ARCHIVE_ROOT
             source.mkdir()
             _write_release_stage_metadata(source)
+            _finalize_update_metadata(source)
             leaked = source / "models" / "secret.safetensors"
             leaked.parent.mkdir()
             leaked.write_bytes(b"private model")
@@ -368,6 +598,39 @@ class PortableScriptTests(unittest.TestCase):
                 create_archive_main()
 
             self.assertFalse(archive.exists())
+
+    def test_release_archive_rejects_runtime_swap_and_previous_roots(self):
+        import sys
+        from unittest.mock import patch
+
+        for relative in (
+            "python.previous.20260808/python.exe",
+            "ffmpeg.previous.20260808/ffmpeg.exe",
+            ".framemend-python.installing/python.exe",
+            ".framemend-ffmpeg.installing/ffmpeg.exe",
+        ):
+            with self.subTest(relative=relative), tempfile.TemporaryDirectory() as temp_dir:
+                temp_path = Path(temp_dir)
+                source = temp_path / TEST_ARCHIVE_ROOT
+                source.mkdir()
+                _write_release_stage_metadata(source)
+                _finalize_update_metadata(source)
+                leaked = source / relative
+                leaked.parent.mkdir()
+                leaked.write_bytes(b"private runtime")
+                archive = temp_path / "must-not-exist.zip"
+
+                with (
+                    patch.object(
+                        sys,
+                        "argv",
+                        ["create_archive.py", str(source), str(archive)],
+                    ),
+                    self.assertRaisesRegex(RuntimeError, "private runtime/model"),
+                ):
+                    create_archive_main()
+
+                self.assertFalse(archive.exists())
 
     def test_bootstrap_uses_hash_lock_pinned_ffmpeg_and_app_local_runtime(self):
         repository_root = Path(__file__).resolve().parent.parent
@@ -447,7 +710,7 @@ class PortableScriptTests(unittest.TestCase):
             "-LiteralPath $applicationTreePath",
             builder,
         )
-        self.assertIn("build_schema = 5", builder)
+        self.assertIn("build_schema = 6", builder)
         self.assertIn("nvidia_vfx_included = $false", builder)
 
     def test_visual_documentation_includes_every_rc9_figure(self):

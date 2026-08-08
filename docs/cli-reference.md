@@ -1,6 +1,6 @@
 # FrameMend command-line guide
 
-FrameMend RC.11 supports the same processing stages from the portable command
+FrameMend RC.12 supports the same processing stages from the portable command
 line and the Web UI. Both adapters use the shared `framemend.pipeline` service;
 the CLI does not import or start Gradio.
 
@@ -21,6 +21,22 @@ Run `.\framemend-cli.bat --help` and
 `.\framemend-cli.bat process --help` for the complete current option list.
 Help does not load models, initialize CUDA, download files, start Gradio, or
 open a browser.
+
+## Portable update boundary
+
+RC.12 is the first updater-aware portable version and must be installed
+manually once. Later `run.bat` Web launches can perform a bounded daily update
+check and show an opt-in prompt that defaults to **No**. Normal CLI commands —
+including `framemend web` and `framemend-cli.bat web` — never check for, prompt
+for, download, or apply a portable update. There is no implicit terms
+acceptance or background update path in the CLI.
+
+When a Web-launch update is explicitly accepted, only an exact newer immutable
+GitHub release whose API SHA-256, canonical ZIP, `UPDATE_MANIFEST.json`, and
+manifest-bound `launcher.dat` all agree can be applied. It preserves
+`models/`, `python/`, `ffmpeg/`, `user_data/`, outputs, logs, and recovery
+state, then reopens FrameMend. Offline or failed checks start the installed
+version instead.
 
 ## Terms and unresolved-license acknowledgments
 

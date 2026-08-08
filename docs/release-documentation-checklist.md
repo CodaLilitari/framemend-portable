@@ -1,22 +1,23 @@
-# FrameMend Portable RC.11 documentation and release gate
+# FrameMend Portable RC.12 documentation and release gate
 
 Complete this documentation pass after the feature set and Web UI layout are
 frozen, before promoting the Windows CUDA build from a prerelease.
 
-> **Current state:** RC.11 is a recovery-hotfix candidate and carries forward
-> the bounded RTX 5070 Ti gate and fresh drive-root RC.9 documentation capture.
-> It does not claim new GPU or full release validation until the exact clean
-> candidate passes the gates below. This is not a universal hardware, quality,
-> stability, or compatibility guarantee. The target release tag is
-> `windows-cuda-v0.1.0-rc.11`; the intended public files are
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` and its adjacent
+> **Current state:** RC.12 is the first updater-aware candidate. It carries
+> forward the RC.11 recovery fixes, bounded RTX 5070 Ti gate, and fresh
+> drive-root RC.9 documentation capture. It does not claim new GPU or full
+> release validation until the exact clean candidate passes the gates below.
+> This is not a universal hardware, quality, stability, or compatibility
+> guarantee. The target release tag is
+> `windows-cuda-v0.1.0-rc.12`; the intended public files are
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and its adjacent
 > `.zip.sha256`. Do not mark the publication checklist complete until the
 > exact clean tagged commit, final archive, tests, attached checksum, GitHub
 > asset digest, and fork relationship are verified.
 >
 > **Technical compliance warning:** unresolved detector-weight and PCM-weight
 > entries remain. This checklist is not legal advice. Acknowledgment does not
-> create permission, resolve a license, or make RC.11 fully license-cleared.
+> create permission, resolve a license, or make RC.12 fully license-cleared.
 
 **Maintained language documents:** [English](../README.md) ·
 [Русский](../README-ru.md) · [Українська](../README-uk.md) ·
@@ -45,7 +46,7 @@ frozen, before promoting the Windows CUDA build from a prerelease.
   `THIRD_PARTY_NOTICES.md`, and applicable complete third-party license texts.
 - Use `https://github.com/andreipemberton/framemend-portable` for current
   fork-owned repository links. Keep upstream and model URLs unchanged.
-- Preserve historical tag names and archive filenames. Add direct RC.11 asset
+- Preserve historical tag names and archive filenames. Add direct RC.12 asset
   links only after the matching ZIP and SHA-256 exist and are independently
   verified.
 
@@ -98,8 +99,8 @@ Recommend fully extracting the ZIP directly beneath a local drive letter, for
 example:
 
 ```text
-C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\
-D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\
+C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\
+D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\
 ```
 
 Explain that users must not run the application from inside the ZIP. A short,
@@ -110,6 +111,36 @@ request to weaken Windows security or require the system-wide long-path policy.
 
 Also advise against deeply nested Downloads/Desktop folders, cloud-synced
 folders, and network drives for the first test.
+
+## Updater documentation and immutable-release gate
+
+- State plainly that RC.12 is the first updater-aware release and must itself
+  be installed manually because RC.11 and earlier have no updater.
+- Document only the portable Web-launch path: after RC.12, `run.bat` checks at
+  most once per day and shows an opt-in prompt with **No** as the default.
+  Normal CLI commands never prompt for or implicitly apply updates.
+- Require one exact newer release from `andreipemberton/framemend-portable`.
+  GitHub must report it as published and immutable, and its tag, channel,
+  canonical ZIP name, size, and API-provided SHA-256 must agree with the
+  expected candidate. Draft, mutable, ambiguous, same-version, older, skipped-
+  prerelease, malformed, or mismatched-channel releases are ineligible.
+- Require the downloaded ZIP digest, safe single-root archive shape, strict
+  schema-1 `UPDATE_MANIFEST.json` inventory, and manifest-bound schema-1
+  `launcher.dat` to agree before apply. The managed inventory excludes the two
+  metadata files to avoid a hash cycle; `launcher.dat` binds the exact final
+  manifest bytes.
+- Require staged validation before replacement, rollback on a pre-commit
+  failure, `launcher.dat` installation last, and successful reopening of the
+  Web launcher. An active batch must never be killed to update.
+- Confirm that update ownership excludes `models/`, `python/`, `ffmpeg/`, and
+  `user_data/`. Outputs, logs, downloaded components, terms markers, and batch-
+  recovery state must survive both success and rollback.
+- Document offline, timeout, GitHub API limit, malformed response, decline,
+  download failure, digest mismatch, and invalid archive as nonblocking: the
+  already installed version starts and a bounded local diagnostic is retained.
+- Audit schema-6 `PORTABLE_BUILD.json` for the exact version, release tag,
+  `preview` channel, source commit, updater schema, repository, immutable-
+  release requirement, private roots, and launcher-file list.
 
 ## Screenshot walkthrough
 
@@ -249,6 +280,27 @@ gate must never be presented as a universal guarantee.
   checkout.
 - Test a fresh drive-root extraction as a standard Windows user.
 - Complete first launch and a second launch using the prepared private runtime.
+- Confirm RC.11 cannot self-update and the documented RC.12 transition is
+  manual. From RC.12, test the daily-check throttle, default-**No** decline,
+  explicit acceptance, prompt suppression for every normal CLI path, and
+  successful post-update reopen.
+- Exercise offline startup, timeout, GitHub API failure or limit, malformed
+  response, draft/mutable release, wrong channel, same/older version, skipped
+  prerelease, duplicate/missing asset, wrong canonical name or size, asset
+  SHA-256 mismatch, unsafe ZIP paths, case collisions, unexpected files,
+  manifest mismatch, and invalid `launcher.dat`. Every case must leave the
+  installed version startable and must not partially commit the candidate.
+- Force apply failures before and during managed-file replacement. Verify
+  rollback, confirm that `launcher.dat` is committed last, and hash sentinels
+  under `models/`, `python/`, `ffmpeg/`, and `user_data/` before and after both
+  success and rollback. Include completed outputs, logs, accepted-term markers,
+  and a pending schema-3 recovery manifest among those sentinels.
+- Confirm the exact clean RC.12 archive contains schema-6
+  `PORTABLE_BUILD.json`, strict schema-1 `UPDATE_MANIFEST.json`, and schema-1
+  `launcher.dat`; independently recompute every managed size/SHA-256 and the
+  launcher's final manifest digest. GitHub must mark the promoted release
+  immutable and expose the matching asset digest before automatic apply is
+  described as available.
 - Process a safe multi-video Sora 2 batch through Gradio and inspect every
   advertised output path and filename.
 - Exercise no-watermark passthrough, one actual watermark removal, Stop current
@@ -297,7 +349,7 @@ gate must never be presented as a universal guarantee.
 - A final link and screenshot check against the published release assets.
 - The six current `images/rc9/` screenshots, with matching entries in
   `ASSET_PROVENANCE.json`, retained unchanged after the UI freeze.
-- After all gates pass, verify that the exact RC.11 tag, ZIP, `.sha256`, commit,
+- After all gates pass, verify that the exact RC.12 tag, ZIP, `.sha256`, commit,
   GitHub digest, and fork relationship match. Only then replace
   release-target wording with published-release wording and add direct asset
   links.

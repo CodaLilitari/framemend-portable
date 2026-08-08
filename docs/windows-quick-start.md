@@ -12,13 +12,14 @@ The FrameMend fork is maintained and released by **Andrei Pemberton**
 collaboration from **Lilitari**, the project's AI coding collaborator. Lilitari
 is a credit name, not a GitHub account or repository owner.
 
-> **RC.11 candidate status:** RC.11 targets a recovery hotfix and carries
-> forward the bounded RC.9 RTX 5070 Ti release gate from the documented test
-> machine. No new GPU or complete RC.11 release validation is claimed until
+> **RC.12 candidate status:** RC.12 is the first updater-aware candidate. It
+> carries forward the RC.11 recovery fixes and the bounded RC.9 RTX 5070 Ti
+> release gate from the documented test machine. No new GPU or complete RC.12
+> release validation is claimed until
 > the clean-tag gates finish. This is not a universal hardware, quality,
 > stability, or compatibility guarantee. The target release tag is
-> `windows-cuda-v0.1.0-rc.11`, and the intended public files are
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` plus its adjacent
+> `windows-cuda-v0.1.0-rc.12`, and the intended public files are
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` plus its adjacent
 > `.zip.sha256`. The screenshots below were captured after the RC.9 UI freeze
 > from a fresh drive-root portable extraction using short, locally generated,
 > verified-benign clips. See the
@@ -46,7 +47,7 @@ the [source, Python, and Web guide](developer-guide.md).
 ## 1. Download and fully extract
 
 Download
-`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` and its adjacent
+`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and its adjacent
 `.zip.sha256` from the
 [FrameMend Portable releases page](https://github.com/andreipemberton/framemend-portable/releases).
 Use the adjacent SHA-256 file to verify the download. Do not use GitHub's
@@ -55,8 +56,8 @@ automatically generated **Source code** archives as the portable app.
 Fully extract the ZIP beneath a short local drive-root path, for example:
 
 ```text
-C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\
-D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\
+C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\
+D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\
 ```
 
 Do not launch the application from inside the ZIP. Avoid a deeply nested
@@ -67,7 +68,28 @@ names, so enabling the system-wide Windows long-path policy is not required.
 
 Double-click `run.bat` in the extracted folder.
 
-The RC.11 public-release boundary remains the lean starter ZIP and separate
+### First updater-enabled transition
+
+RC.12 must be installed manually once: RC.11 and earlier do not contain the
+update checker or apply protocol. After that transition, portable Web launches
+through `run.bat` check at most once per day for a newer eligible release. The
+prompt is opt-in and defaults to **No**. Normal CLI commands never prompt for
+or install updates.
+
+Automatic apply is restricted to one exact newer immutable release from
+`andreipemberton/framemend-portable`. GitHub API metadata must identify the
+canonical ZIP and its SHA-256, the archive's strict `UPDATE_MANIFEST.json`
+must match every managed application file, and `launcher.dat` must bind that
+same manifest. A verified update is staged before any replacement, commits
+`launcher.dat` last, and reopens FrameMend. A decline, offline computer,
+timeout, malformed response, mutable release, download failure, or validation
+failure starts the already installed version without blocking normal use.
+
+The updater never replaces or deletes `models/`, `python/`, `ffmpeg/`, or
+`user_data/`. Downloaded models and runtimes, outputs, logs, and interrupted-
+batch recovery data remain in the extracted folder.
+
+The RC.12 public-release boundary remains the lean starter ZIP and separate
 `.sha256` only. FullOffline remains local developer tooling and must not be
 uploaded by release scripts or CI.
 
@@ -211,7 +233,7 @@ recoverable schema-1 or schema-2 manifest remains loadable and upgrades
 atomically on its next write without discarding completed outputs.
 
 - **Resume selected batch** restores the saved settings, revalidates existing
-  files, and retries only pending or interrupted work. RC.11 stores a strong
+  files, and retries only pending or interrupted work. RC.12 stores a strong
   source digest and can safely accept a timestamp-only rewrite only after the
   current bytes still prove the saved content identity. Its legacy Gradio
   compatibility path is restricted to a configured, content-addressed Gradio

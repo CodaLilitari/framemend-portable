@@ -87,7 +87,7 @@ if ($helpRequested -or $versionRequested) {
         exit $LASTEXITCODE
     }
     if ($versionRequested) {
-        Write-Host "FrameMend Portable 0.1.0-rc.11"
+        Write-Host "FrameMend Portable 0.1.0-rc.12"
         exit 0
     }
     $requestedCommand = if ($CliArguments.Count -gt 0) {
@@ -132,31 +132,61 @@ if ($helpRequested -or $versionRequested) {
     exit 0
 }
 
-if (
-    -not (Test-Path -LiteralPath $python -PathType Leaf) -or
-    -not (Test-Path -LiteralPath $runtimeMarker -PathType Leaf)
-) {
-    Write-Host ""
-    Write-Host "Preparing the private Windows runtime (first launch only)..." -ForegroundColor Cyan
-    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $bootstrap -Root $root
-    if ($LASTEXITCODE -ne 0) {
-        exit $LASTEXITCODE
-    }
+$rootIdentitySha = [Security.Cryptography.SHA256]::Create()
+try {
+    $rootIdentityBytes = [Text.Encoding]::UTF8.GetBytes($root.ToLowerInvariant())
+    $rootIdentity = ([BitConverter]::ToString(
+        $rootIdentitySha.ComputeHash($rootIdentityBytes)
+    )).Replace("-", "").Substring(0, 32)
+} finally {
+    $rootIdentitySha.Dispose()
+}
+$rootMutex = New-Object Threading.Mutex(
+    $false,
+    "Local\FrameMendPortable-$rootIdentity"
+)
+try {
+    $rootMutexOwned = $rootMutex.WaitOne(0)
+} catch [Threading.AbandonedMutexException] {
+    $rootMutexOwned = $true
+}
+if (-not $rootMutexOwned) {
+    $rootMutex.Dispose()
+    Write-Error "This FrameMend portable folder is already running or updating."
+    exit 77
 }
 
-& $python $preflight --root $root --quick
-if ($LASTEXITCODE -ne 0) {
-    Write-Host ""
-    Write-Host "The private runtime failed validation; rebuilding it safely..." -ForegroundColor Yellow
-    & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $bootstrap -Root $root -Force
-    if ($LASTEXITCODE -ne 0) {
-        exit $LASTEXITCODE
+try {
+    if (
+        -not (Test-Path -LiteralPath $python -PathType Leaf) -or
+        -not (Test-Path -LiteralPath $runtimeMarker -PathType Leaf)
+    ) {
+        Write-Host ""
+        Write-Host "Preparing the private Windows runtime (first launch only)..." -ForegroundColor Cyan
+        & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $bootstrap -Root $root
+        if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+        }
     }
+
     & $python $preflight --root $root --quick
     if ($LASTEXITCODE -ne 0) {
-        exit $LASTEXITCODE
+        Write-Host ""
+        Write-Host "The private runtime failed validation; rebuilding it safely..." -ForegroundColor Yellow
+        & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File $bootstrap -Root $root -Force
+        if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+        }
+        & $python $preflight --root $root --quick
+        if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+        }
     }
-}
 
-& $python -u -X faulthandler -m framemend @CliArguments
-exit $LASTEXITCODE
+    & $python -u -X faulthandler -m framemend @CliArguments
+    $cliExitCode = $LASTEXITCODE
+} finally {
+    try { $rootMutex.ReleaseMutex() } catch {}
+    $rootMutex.Dispose()
+}
+exit $cliExitCode

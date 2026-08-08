@@ -41,10 +41,16 @@ if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
 }
 $outputRoot = [IO.Path]::GetFullPath($OutputDirectory).TrimEnd("\")
 $outputPrefix = $outputRoot + "\"
-$releaseStageName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11"
+$applicationVersion = "0.1.0-rc.12"
+$releaseTag = "windows-cuda-v0.1.0-rc.12"
+$updateChannel = "preview"
+$updaterSchema = 1
+$releaseStageName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12"
 $stageName = $(
     if ($FullOffline) {
         $releaseStageName + "-FullOffline-LOCAL-ONLY"
+    } elseif ($AllowDirty) {
+        $releaseStageName + "-DEVELOPMENT-LOCAL-ONLY"
     } else {
         $releaseStageName
     }
@@ -53,6 +59,24 @@ $stageRoot = [IO.Path]::GetFullPath((Join-Path $outputRoot $stageName))
 $stagePrefix = $stageRoot + "\"
 $gitCommit = ""
 $sourceDirty = $true
+$requiredUpdaterSources = @(
+    "framemend\updater.py",
+    "scripts\portable\check_update_windows.ps1",
+    "scripts\portable\apply_update_windows.ps1",
+    "scripts\portable\generate_update_metadata.py"
+)
+$missingUpdaterSources = @(
+    $requiredUpdaterSources |
+        Where-Object {
+            -not (Test-Path -LiteralPath (Join-Path $sourceRoot $_) -PathType Leaf)
+        }
+)
+if ($missingUpdaterSources.Count -gt 0) {
+    throw (
+        "Updater-aware RC.12 build is incomplete. Missing required source " +
+        "files: " + ($missingUpdaterSources -join ", ")
+    )
+}
 try {
     $gitCommit = (& git -C $sourceRoot rev-parse HEAD).Trim()
     $sourceDirty = @(& git -C $sourceRoot status --porcelain).Count -gt 0
@@ -148,7 +172,7 @@ try {
         "docs\cli-reference.md",
         "docs\developer-guide.md",
         "docs\validation\rc9-rtx-5070-ti.md",
-        "docs\release-notes\windows-cuda-v0.1.0-rc.11.md"
+        "docs\release-notes\windows-cuda-v0.1.0-rc.12.md"
     )
     $documentationTarget = Join-Path $stageRoot "docs"
     New-Item -ItemType Directory -Path $documentationTarget -Force | Out-Null
@@ -317,12 +341,45 @@ try {
     }
 
     $buildManifest = [ordered]@{
-        build_schema = 5
+        build_schema = 6
         built_utc = [DateTime]::UtcNow.ToString("o")
+        application_version = $applicationVersion
+        release_tag = $releaseTag
+        update_channel = $updateChannel
+        updater_schema = $updaterSchema
+        updater_aware = (-not $FullOffline) -and (-not $AllowDirty)
+        update_repository = "andreipemberton/framemend-portable"
+        immutable_release_required = $true
+        update_manifest = $(
+            if ($FullOffline -or $AllowDirty) { $null } else { "UPDATE_MANIFEST.json" }
+        )
+        commit_marker_file = $(
+            if ($FullOffline -or $AllowDirty) { $null } else { "launcher.dat" }
+        )
+        private_roots = @("user_data", "models", "python", "ffmpeg")
+        launcher_files = @(
+            "run.bat",
+            "framemend-cli.bat",
+            "scripts/portable/launch_windows.ps1",
+            "scripts/portable/launch_cli_windows.ps1",
+            "scripts/portable/check_update_windows.ps1",
+            "scripts/portable/apply_update_windows.ps1",
+            "launcher.dat"
+        )
         source_commit = $gitCommit
         source_dirty = $sourceDirty
-        package_flavor = $(if ($FullOffline) { "full_offline_local_stage" } else { "starter" })
-        release_eligible = (-not $FullOffline) -and (-not $sourceDirty)
+        package_flavor = $(
+            if ($FullOffline) {
+                "full_offline_local_stage"
+            } elseif ($AllowDirty) {
+                "starter_local_development_stage"
+            } else {
+                "starter"
+            }
+        )
+        release_eligible = (
+            (-not $FullOffline) -and (-not $AllowDirty) -and (-not $sourceDirty)
+        )
         first_run_bootstrap = -not $FullOffline
         runtime_included = [bool]$FullOffline
         includes_models = $includesModels
@@ -367,16 +424,75 @@ Do not upload or publish this folder as a release asset.
         return
     }
 
+    if ($AllowDirty) {
+        @"
+LOCAL DEVELOPMENT STAGE ONLY
+
+This unpacked starter stage may contain uncommitted source changes. It is not
+an updater payload and intentionally has no UPDATE_MANIFEST.json, launcher.dat,
+ZIP, or SHA-256 release asset.
+
+Do not upload, publish, or use this folder as an automatic update.
+"@ |
+            Set-Content `
+                -LiteralPath (Join-Path $stageRoot "DEVELOPMENT_LOCAL_ONLY.txt") `
+                -Encoding UTF8
+        Write-Host ""
+        Write-Host "Local development starter stage is ready." -ForegroundColor Yellow
+        Write-Host "Folder: $stageRoot"
+        Write-Warning (
+            "No ZIP, SHA-256, UPDATE_MANIFEST.json, or launcher.dat was " +
+            "created. Rebuild from a clean commit for any release asset."
+        )
+        return
+    }
+
+    $updateMetadataScript = Join-Path `
+        $stageRoot `
+        "scripts\portable\generate_update_metadata.py"
+    $metadataPython = Join-Path $sourceRoot "python\python.exe"
+    if (-not (Test-Path -LiteralPath $metadataPython -PathType Leaf)) {
+        $systemPython = Get-Command python.exe -ErrorAction SilentlyContinue
+        if ($null -eq $systemPython) {
+            throw (
+                "Python is required to generate the immutable RC.12 update " +
+                "inventory. Install Python or build from a prepared source checkout."
+            )
+        }
+        $metadataPython = $systemPython.Source
+    }
+    $metadataArguments = @(
+        $updateMetadataScript,
+        $stageRoot,
+        "--application-version", $applicationVersion,
+        "--release-tag", $releaseTag,
+        "--source-commit", $gitCommit
+    )
+    & $metadataPython @metadataArguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not generate the immutable RC.12 update inventory."
+    }
+
     $forbiddenStarterFiles = @(
         Get-ChildItem -LiteralPath $stageRoot -File -Recurse -Force |
             Where-Object {
                 $_.Extension -in @(
+                    ".bin",
+                    ".ckpt",
                     ".dll",
+                    ".dylib",
+                    ".engine",
                     ".exe",
+                    ".gguf",
+                    ".lib",
                     ".onnx",
+                    ".pb",
+                    ".plan",
                     ".pt",
                     ".pth",
+                    ".pyd",
                     ".safetensors",
+                    ".so",
                     ".whl"
                 ) -or
                 $_.FullName.StartsWith(
@@ -415,6 +531,50 @@ Do not upload or publish this folder as a release asset.
     & $archivePython $archiveScript $stageRoot $archivePath
     if ($LASTEXITCODE -ne 0) {
         throw "Starter archive creation failed with exit code $LASTEXITCODE"
+    }
+
+    # Exercise the exact validator used by installed clients against the final
+    # ZIP. This independently re-hashes, safely extracts, and revalidates every
+    # managed file before a checksum asset can be emitted.
+    $auditRoot = Join-Path `
+        $outputRoot `
+        (".framemend-update-audit-" + [Guid]::NewGuid().ToString("N"))
+    $auditStage = Join-Path $auditRoot "payload"
+    $auditReport = Join-Path $auditRoot "report.json"
+    New-Item -ItemType Directory -Path $auditRoot | Out-Null
+    try {
+        & $archivePython -m framemend.updater inspect-archive `
+            --archive $archivePath `
+            --staging-dir $auditStage `
+            --expected-version $applicationVersion `
+            --expected-tag $releaseTag `
+            --json-out $auditReport
+        if ($LASTEXITCODE -ne 0) {
+            throw (
+                "Final starter ZIP failed the installed-client update " +
+                "validator with exit code $LASTEXITCODE"
+            )
+        }
+        $audit = Get-Content -LiteralPath $auditReport -Raw | ConvertFrom-Json
+        if (
+            [string]$audit.manifest.source_commit -cne $gitCommit -or
+            [string]$audit.manifest.version -cne $applicationVersion -or
+            [string]$audit.manifest.release_tag -cne $releaseTag
+        ) {
+            throw "Final update audit report disagrees with the clean source commit."
+        }
+    } finally {
+        $resolvedAuditRoot = [IO.Path]::GetFullPath($auditRoot)
+        $resolvedOutputRoot = [IO.Path]::GetFullPath($outputRoot).TrimEnd("\")
+        if (
+            $resolvedAuditRoot.StartsWith(
+                $resolvedOutputRoot + "\",
+                [StringComparison]::OrdinalIgnoreCase
+            ) -and
+            (Test-Path -LiteralPath $resolvedAuditRoot)
+        ) {
+            Remove-Item -LiteralPath $resolvedAuditRoot -Recurse -Force
+        }
     }
 
     $archiveHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()

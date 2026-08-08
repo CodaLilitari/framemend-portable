@@ -13,6 +13,56 @@ Maintained README languages:
 [Українська](README-uk.md) · [Deutsch](README-de.md) ·
 [Chahta Anumpa](README-cho.md) · [中文](README-zh.md).
 
+## v0.1.0-rc.12 — 2026-08-08
+
+> Prerelease target: `windows-cuda-v0.1.0-rc.12`. The intended public binary
+> assets remain the lean
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and adjacent
+> `.zip.sha256`. RC.12 is the first updater-enabled release and therefore must
+> itself be installed manually; RC.11 and earlier cannot add the updater to an
+> existing folder. Do not describe RC.12 as published or fully validated until
+> the clean-tag, immutable-release, archive, portable-bootstrap, automated, and
+> bounded hardware gates finish.
+
+- Added a startup-only portable update prompt for Web launches. **No** is the
+  safe default; declining downloads no update ZIP and changes no managed
+  application file, and normal CLI commands never prompt for or implicitly
+  apply an update.
+- Limited automatic selection to an exact newer release from
+  `andreipemberton/framemend-portable` whose GitHub release is marked immutable
+  and whose uploaded lean ZIP has the expected canonical name, size, and
+  SHA-256 asset digest. Draft, mutable, malformed, mismatched-channel, skipped,
+  same-version, older, or ambiguous candidates are rejected.
+- Kept update discovery nonblocking for offline use. Network failures,
+  timeouts, API limits, malformed responses, failed verification, cancellation,
+  or a declined prompt continue into the installed application without model
+  loading, CUDA initialization, or a forced update.
+- Added schema-6 `PORTABLE_BUILD.json`, strict schema-1
+  `UPDATE_MANIFEST.json`, and schema-1 `launcher.dat`. The release builder
+  records the version, tag, channel, source commit, updater protocol,
+  repository, immutable-release requirement, private roots, launcher files,
+  and exact SHA-256/size inventory of every managed application file.
+  `UPDATE_MANIFEST.json` and `launcher.dat` are deliberately outside the
+  self-hashed inventory; `launcher.dat` binds the exact final manifest digest
+  and is the last installed commit marker.
+- Made the archive creator independently recompute the inventory and reject
+  missing, extra, altered, case-colliding, private-runtime, or malformed update
+  metadata before producing a ZIP. The builder then exercises the same strict
+  archive validator used by installed clients against the final ZIP before it
+  emits the checksum.
+- Kept `-AllowDirty` as developer tooling without weakening release checks: it
+  now creates only an unpacked `-DEVELOPMENT-LOCAL-ONLY` stage and deliberately
+  emits no ZIP, checksum, update manifest, or `launcher.dat`.
+- Staged verified application updates before apply, retained rollback material,
+  and preserved the private `user_data`, `models`, `python`, and `ffmpeg` roots.
+  Outputs, logs, recovery manifests, caches, accepted-term markers, downloaded
+  model packs, NVIDIA components, and the private runtime are not updater-owned.
+- Preserved the upstream Apache-2.0 license, linkedlist771 attribution,
+  independent-fork disclaimer, unresolved-license warnings, Andrei Pemberton
+  maintainer credit, and Lilitari AI-collaborator credit. RC.12 does not claim a
+  new GPU-quality result; RC.9 remains the bounded RTX 5070 Ti processing
+  baseline until a new hardware gate is completed.
+
 ## v0.1.0-rc.11 — 2026-08-08
 
 > Prerelease target: `windows-cuda-v0.1.0-rc.11`. The only intended public

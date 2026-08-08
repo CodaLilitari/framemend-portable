@@ -4,23 +4,23 @@
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > by the FrameMend Portable fork; see [CHANGELOG.md](CHANGELOG.md).
 >
-> **RC.11 prerelease target / RC.11 预发布目标:** the target release tag is
-> `windows-cuda-v0.1.0-rc.11`, with
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` and its adjacent
-> `.zip.sha256` file as the only intended public binary assets. RC.11 carries forward RC.9's
+> **RC.12 prerelease target / RC.12 预发布目标:** the target release tag is
+> `windows-cuda-v0.1.0-rc.12`, with
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and its adjacent
+> `.zip.sha256` file as the only intended public binary assets. RC.12 carries forward RC.9's
 > [bounded RTX 5070 Ti validation](docs/validation/rc9-rtx-5070-ti.md) on
 > 2026-08-03; this is not a universal hardware or quality guarantee.
-> 目标发布标签为 `windows-cuda-v0.1.0-rc.11`，计划公开的二进制资产仅包括
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` 及相邻的
+> 目标发布标签为 `windows-cuda-v0.1.0-rc.12`，计划公开的二进制资产仅包括
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` 及相邻的
 > `.zip.sha256`。rc.9 已于 2026-08-03 完成
 > [RTX 5070 Ti 有界验证](docs/validation/rc9-rtx-5070-ti.md)，但这不构成普遍的
 > 硬件兼容性或质量保证。
 >
 > **Technical license warning / 技术许可证警告:** unresolved detector-weight
-> and PCM-weight rights remain. This is not legal advice, and RC.11 is not
+> and PCM-weight rights remain. This is not legal advice, and RC.12 is not
 > represented as fully license-cleared. Acknowledgment is not permission or a
 > license grant. 检测器权重和 PCM 权重权利仍未解决；这不是法律意见，也不表示
-> rc.11 已获得完整法律许可。确认警告不会授予许可或权限。
+> rc.12 已获得完整法律许可。确认警告不会授予许可或权限。
 
 **Languages:** [English](README.md) · [Русский](README-ru.md) ·
 [Українська](README-uk.md) · [Deutsch](README-de.md) ·
@@ -64,15 +64,15 @@ NVIDIA 均无隶属关系，也未获得其认可或背书。项目保留原作�
 
 ## Download | 下载
 
-Download the RC.11 starter after it is published:
-`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` and its adjacent
+Download the RC.12 starter after it is published:
+`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and its adjacent
 `.zip.sha256` from the
 [FrameMend Portable Releases page](https://github.com/andreipemberton/framemend-portable/releases).
 Do not use GitHub's automatically generated source archives.
 
 请从
 [FrameMend Portable Releases 页面](https://github.com/andreipemberton/framemend-portable/releases)
-发布后下载 rc.11 启动文件 `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` 及相邻的
+发布后下载 rc.12 启动文件 `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` 及相邻的
 `.zip.sha256`，不要使用 GitHub 自动生成的源码压缩包。
 
 The recommended **starter ZIP** contains only the application and its verified
@@ -88,6 +88,38 @@ NVIDIA's separate terms. Nothing is installed system-wide, and Windows PowerShel
 检测器和清理模型权重仅在首次需要时下载。不会在系统范围内安装任何内容。
 可选 NVIDIA VFX 仅在明确接受 NVIDIA 条款后下载约 468 MiB。
 Windows PowerShell 5.1 即可使用。
+
+## Portable updates | 便携版更新
+
+RC.12 is the first updater-enabled release. RC.11 and earlier do not contain
+the update checker, so install RC.12 manually from the Releases page once.
+Starting with that installation, `run.bat` can check for a newer eligible
+release before opening the Web UI. The prompt defaults to **No** and no update
+is downloaded or installed without the user's explicit agreement. Normal CLI
+commands never show an update prompt and never apply one implicitly.
+
+Offline use remains supported after the required components are installed. A
+network timeout, API limit, malformed response, mutable GitHub release, digest
+mismatch, or invalid archive does not block startup: FrameMend opens the
+installed version and keeps a bounded local diagnostic. Automatic apply is
+allowed only for an exact immutable release from the FrameMend fork whose
+GitHub asset digest, internal `UPDATE_MANIFEST.json` inventory, and final
+`launcher.dat` commit marker all agree.
+
+Updates replace only managed application files. They do not delete or replace
+`user_data/`, `models/`, `python/`, or `ffmpeg/`; completed outputs, pending
+recovery manifests, logs, caches, downloaded models, optional NVIDIA runtime,
+and the private Python/FFmpeg runtime remain in the extracted folder. The new
+payload is staged and validated first, rollback copies are retained, and
+`launcher.dat` is installed last before FrameMend reopens.
+
+RC.12 是首个支持更新提示的版本；RC.11 及更早版本不含更新检查器，因此需要先从
+Releases 页面手动下载并解压 RC.12。此后，`run.bat` 可在打开网页界面前检查符合条件的
+新版本。提示默认选择 **No（否）**，未经用户明确同意不会下载或安装。普通 CLI 命令不会
+弹出更新提示，也不会隐式安装更新。离线、超时、API 限制或验证失败都不会阻止当前版本
+启动。更新仅替换受管理的应用文件，并保留 `user_data/`、`models/`、`python/`、`ffmpeg/`
+以及输出、恢复记录、模型和私有运行时。只有不可变 GitHub 发行版、资产摘要、内部清单和
+最终 `launcher.dat` 标记全部一致时，FrameMend 才会自动应用更新。
 
 ## Requirements | 要求
 
@@ -113,8 +145,8 @@ DiffuEraser 上游固定的旧版 Torch。
 
 1. Download and fully extract the release starter ZIP. For the shortest paths,
    use a drive-root folder such as
-   `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\` or
-   `D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\`. Do not run it inside the ZIP; a short local path
+   `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\` or
+   `D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\`. Do not run it inside the ZIP; a short local path
    avoids third-party cache/path problems without requiring the system-wide
    Windows long-path policy.
 2. Double-click `run.bat`.
@@ -378,6 +410,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\scripts\portable\build_windows_portable.ps1
 ```
 
+For RC.12 the clean starter stage also receives schema-6
+`PORTABLE_BUILD.json`, strict `UPDATE_MANIFEST.json` file hashes/sizes, and the
+manifest-bound `launcher.dat` commit marker. The archive creator recomputes
+that inventory and refuses a missing updater script, private runtime/model
+payload, extra or changed managed file, or inconsistent version/tag/source
+identity.
+
 For local developer testing only, the explicit **FullOffline** mode can
 preassemble the private runtime, FFmpeg, and three core model files. Optional
 ProPainter/DiffuEraser packs remain on demand. NVIDIA VFX remains a
@@ -390,7 +429,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 ```
 
 **FullOffline is developer-local tooling only and must not be uploaded by
-release scripts or CI.** The RC.11 public boundary is only the lean starter ZIP
+release scripts or CI.** The RC.12 public boundary is only the lean starter ZIP
 and its SHA-256 file, pending FFmpeg corresponding-source handling, a runtime
 SBOM, Microsoft DLL redistribution rights, and resolution of all model-license
 entries.
@@ -398,7 +437,7 @@ entries.
 构建脚本默认创建体积较小、首次运行时自举的**启动版**。仅在本地开发测试时，
 可使用 `-FullOffline -RequireCuda` 创建包含私有运行时、FFmpeg 和三个核心模型
 文件的完整离线版。**FullOffline 仅是开发者本地工具，发布脚本和 CI 不得上传。**
-rc.11 公共资产边界仅为精简启动 ZIP 及其 SHA-256。
+rc.12 公共资产边界仅为精简启动 ZIP 及其 SHA-256。
 
 ## License audit boundary | 许可证审计边界
 

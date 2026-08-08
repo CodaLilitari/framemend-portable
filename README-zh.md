@@ -3,13 +3,13 @@
 **面向 Windows 的 Sora 水印移除工具——独立便携分支，针对 NVIDIA GeForce RTX
 GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 
-> **预发布目标：** v0.1.0-rc.11 是 FrameMend Portable 当前的 Windows CUDA
+> **预发布目标：** v0.1.0-rc.12 是 FrameMend Portable 当前的 Windows CUDA
 > 预发布版。请从 Releases 下载指定的启动 ZIP 及其 SHA-256 文件；不要使用 GitHub
 > 自动生成的“Source code”压缩包。rc.9 已于 2026-08-03 完成
 > [RTX 5070 Ti 有界硬件验证](docs/validation/rc9-rtx-5070-ti.md)；该结果不代表
 > 对所有硬件兼容性或输出质量的普遍保证。
 >
-> **重要许可证提示：** rc.11 技术审计仍列有部分权重权利与再分发条件未解决。
+> **重要许可证提示：** rc.12 技术审计仍列有部分权重权利与再分发条件未解决。
 > 这不是法律意见，本构建也不宣称已获得完整法律许可。明确确认警告只表示你已阅读
 > 该警告，并不会授予许可、授权或其他权利。
 >
@@ -82,16 +82,16 @@ GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 要求：64 位 Windows 10 22H2 或 Windows 11、首次启动可联网、可写入的解压目录。
 E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 
-1. 发布后[下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.11/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip)，
-   并下载[对应的 SHA-256 文件](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.11/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip.sha256)。
+1. 发布后[下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.12/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip)，
+   并下载[对应的 SHA-256 文件](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.12/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip.sha256)。
 2. 完整解压到普通文件夹。
 3. 双击 **`run.bat`**。
 4. 首次启动时保持窗口打开，等待私有运行时准备完成。
 5. 浏览器打开后，可在同一个队列中选择单个视频或一批视频。
 
 为了让 Windows 路径尽量短且可预测，请把 ZIP 完整解压到本地磁盘根目录，例如
-`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\` 或
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\`。不要直接在 ZIP
+`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\` 或
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\`。不要直接在 ZIP
 内部运行程序。首次测试时请避免层级很深的 Downloads/桌面目录、云同步目录和网络
 驱动器。程序还会使用短且不会冲突的暂存名称，因此无需启用 Windows
 全局长路径策略。
@@ -113,6 +113,24 @@ user_data/    输出、缓存、日志、临时文件与上传文件
 python/       私有 Python 和 CUDA 运行时
 ffmpeg/       私有 FFmpeg 和 ffprobe
 ```
+
+### 便携版更新
+
+RC.12 是第一个支持更新的版本。RC.11 及更早版本不含更新程序，因此需要先从
+Releases 页面手动下载并完整解压一次 RC.12。完成这次过渡后，`run.bat` 在启动
+网页界面前每天至多检查一次是否有符合条件的新版本。更新提示是可选的，并默认选择
+**否**；只有用户明确同意后才会开始下载和安装。普通 CLI 命令永远不会显示此提示，
+也不会隐式安装更新。
+
+自动更新只允许使用 `andreipemberton/framemend-portable` 中唯一确定、版本更新且
+不可变的发行版。GitHub API 必须验证指定 ZIP 的 SHA-256；内部
+`UPDATE_MANIFEST.json` 必须验证每个受管理文件的大小与 SHA-256，且
+`launcher.dat` 必须绑定同一份清单。更新成功后 FrameMend 会重新打开。如果设备
+离线、用户拒绝，或下载与验证的任何步骤失败，程序都会直接启动当前已安装版本，
+不会阻塞使用。
+
+更新只替换受管理的应用文件。`models/`、`python/`、`ffmpeg/` 与 `user_data/`
+目录均会保留，其中包括输出、日志和中断批次的恢复数据。
 
 ### 崩溃诊断
 
@@ -148,7 +166,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 
 **FullOffline 仅供开发者在本机使用。** 发布脚本与 CI 不得把它作为公共资产
 上传。在解决 FFmpeg 对应源码、运行时 SBOM、Microsoft DLL 权利与所有模型许可
-之前，rc.11 公共发布仅包含精简启动 ZIP 及其 SHA-256。
+之前，rc.12 公共发布仅包含精简启动 ZIP 及其 SHA-256。
 
 ## 修复模式
 
@@ -394,7 +412,7 @@ cleaner.run(Path("input.mp4"), Path("cleaned.mp4"))
 ## 许可证
 
 > **技术合规审计，不是法律意见。** 未解决项目仍然未解决；FrameMend Portable
-> rc.11 不宣称已经完整获得法律许可。接受条款或确认警告不会授予权限，也不能替代
+> rc.12 不宣称已经完整获得法律许可。接受条款或确认警告不会授予权限，也不能替代
 > 针对预期使用与再分发场景的权利审查。
 
 FrameMend Portable 仍是 linkedlist771 的 SoraWatermarkCleaner 的 Apache-2.0

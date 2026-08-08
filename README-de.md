@@ -4,16 +4,16 @@
 optimiert für NVIDIA-GeForce-RTX-GPUs mit CUDA-Beschleunigung und erweiterter
 temporaler Bereinigung.**
 
-> **Ziel-Vorabversion:** v0.1.0-rc.11 ist die aktuelle Windows-CUDA-Zielversion von
+> **Ziel-Vorabversion:** v0.1.0-rc.12 ist die aktuelle Windows-CUDA-Zielversion von
 > FrameMend Portable. Laden Sie aus den Releases das benannte Starter-ZIP und
 > die zugehörige SHA-256-Datei herunter; verwenden Sie nicht die automatisch
 > erzeugten GitHub-Quellcodearchive. Die begrenzte
 > [rc.9-Hardwarevalidierung auf einer RTX 5070 Ti](docs/validation/rc9-rtx-5070-ti.md)
 > wurde am 03.08.2026 abgeschlossen; sie ist keine allgemeine Hardware- oder
-> Qualitätsgarantie. Eine neue GPU- und vollständige RC.11-Releasevalidierung
+> Qualitätsgarantie. Eine neue GPU- und vollständige RC.12-Releasevalidierung
 > ist noch nicht abgeschlossen und wird nicht als abgeschlossen dargestellt.
 >
-> **Wichtiger Lizenzhinweis:** Der technische Audit von rc.11 weist ungelöste
+> **Wichtiger Lizenzhinweis:** Der technische Audit von rc.12 weist ungelöste
 > Fragen zu den Rechten einzelner Gewichte und zur Weitergabe aus. Dies ist
 > keine Rechtsberatung, und der Build wird nicht als vollständig rechtlich
 > freigegeben dargestellt. Eine ausdrückliche Bestätigung bedeutet nur, dass
@@ -149,8 +149,8 @@ fixiert ein älteres Torch und würde den geprüften RTX-50-Pfad beschädigen.
 
 ### Start
 
-1. Laden Sie nach der Veröffentlichung [das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.11/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip)
-   und [die zugehörige SHA-256-Datei](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.11/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip.sha256).
+1. Laden Sie nach der Veröffentlichung [das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.12/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip)
+   und [die zugehörige SHA-256-Datei](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.12/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip.sha256).
 2. Entpacken Sie das vollständige ZIP in einen normalen, beschreibbaren Ordner.
 3. Doppelklicken Sie auf **`run.bat`**.
 4. Lassen Sie das Fenster beim ersten Start geöffnet, während die private
@@ -160,8 +160,8 @@ fixiert ein älteres Torch und würde den geprüften RTX-50-Pfad beschädigen.
 
 Für möglichst kurze und berechenbare Windows-Pfade entpacken Sie das ZIP
 vollständig direkt unter einem lokalen Laufwerk, zum Beispiel nach
-`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\` oder
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\`. Starten Sie die
+`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\` oder
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\`. Starten Sie die
 Anwendung nicht innerhalb des ZIP-Archivs. Vermeiden Sie beim ersten Test tief
 verschachtelte Downloads-/Desktop-Ordner, Cloud-Synchronisierung und
 Netzlaufwerke. Die Anwendung verwendet zusätzlich kurze, kollisionssichere
@@ -189,6 +189,31 @@ user_data/    Ausgaben, Caches, Protokolle, temporäre Dateien und Gradio-Upload
 python/       private Python- und CUDA-Laufzeit
 ffmpeg/       private Programme FFmpeg und ffprobe
 ```
+
+### Portable Aktualisierungen
+
+RC.12 ist die erste updaterfähige Version. RC.11 und ältere Installationen
+enthalten noch keinen Updater; laden Sie RC.12 daher einmal manuell von der
+Releases-Seite herunter und entpacken Sie es vollständig. Danach prüft
+`run.bat` höchstens einmal täglich vor dem Start der Weboberfläche auf eine
+geeignete neuere Version. Die optionale Abfrage steht standardmäßig auf
+**Nein**; Download und Installation beginnen nur nach ausdrücklicher
+Zustimmung. Normale CLI-Befehle zeigen diese Abfrage nie an und installieren
+keine Aktualisierung stillschweigend.
+
+Automatisch angewendet werden darf nur eine eindeutig bestimmte, neuere und
+unveränderliche Veröffentlichung aus `andreipemberton/framemend-portable`.
+Die Prüfung über die GitHub API muss den SHA-256-Wert des exakten ZIPs
+bestätigen; das interne `UPDATE_MANIFEST.json` muss Größe und SHA-256 jeder
+verwalteten Datei bestätigen, und `launcher.dat` muss genau dieses Manifest
+binden. Nach erfolgreicher Aktualisierung wird FrameMend erneut geöffnet. Bei
+fehlender Netzwerkverbindung, Ablehnung oder einem Download- beziehungsweise
+Prüffehler startet ohne Blockierung die bereits installierte Version.
+
+Die Aktualisierung ersetzt ausschließlich verwaltete Anwendungsdateien. Die
+Ordner `models/`, `python/`, `ffmpeg/` und `user_data/` einschließlich
+Ausgaben, Protokollen und Wiederherstellungsdaten unterbrochener Stapel bleiben
+unverändert erhalten.
 
 Wird ein alter oder unvollständiger privater Ordner `python/` erkannt, bewahrt
 der Bootstrap ihn als `python.previous.<timestamp>` auf, bevor die geprüfte
@@ -234,11 +259,13 @@ Der Builder erzeugt unter `dist/` ein ZIP64-Archiv, eine
 `.sha256`-Prüfsumme und `PORTABLE_BUILD.json`. Er kopiert eine ausdrückliche
 Positivliste der Anwendungsdateien, anstatt die vorhandene Umgebung des
 Maintainers zu verpacken. Release-Builds lehnen einen veränderten Quellbaum ab;
-`-AllowDirty` ist ausschließlich für lokale Entwicklungs-Builds vorgesehen.
+`-AllowDirty` erzeugt ausschließlich einen entpackten lokalen Entwicklungsstand;
+es werden absichtlich keine ZIP-Datei, Prüfsumme, kein Update-Manifest und keine
+`launcher.dat` erstellt. Dieser Stand darf nicht veröffentlicht werden.
 
 **FullOffline ist ausschließlich ein lokales Entwicklerwerkzeug.** Release-
 und CI-Skripte dürfen es nicht als öffentlichen Artefakt hochladen. Der
-öffentliche rc.11-Release enthält nur das schlanke Starter-ZIP und dessen
+öffentliche rc.12-Release enthält nur das schlanke Starter-ZIP und dessen
 SHA-256, solange korrespondierender FFmpeg-Quellcode, Laufzeit-SBOM, Rechte an
 Microsoft-DLLs und sämtliche Modelllizenzen nicht geklärt sind.
 
@@ -652,7 +679,7 @@ veröffentlicht.
 ## Lizenz und Hinweise
 
 > **Technischer Compliance-Audit, keine Rechtsberatung.** Ungelöste Einträge
-> bleiben ungelöst; FrameMend Portable rc.11 wird nicht als vollständig
+> bleiben ungelöst; FrameMend Portable rc.12 wird nicht als vollständig
 > rechtlich freigegeben dargestellt. Zustimmung zu Bedingungen oder
 > Bestätigung einer Warnung erteilt keine Erlaubnis und ersetzt keine Prüfung
 > der Rechte für die beabsichtigte Nutzung und Weitergabe.
