@@ -41,7 +41,7 @@ if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
 }
 $outputRoot = [IO.Path]::GetFullPath($OutputDirectory).TrimEnd("\")
 $outputPrefix = $outputRoot + "\"
-$releaseStageName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10"
+$releaseStageName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11"
 $stageName = $(
     if ($FullOffline) {
         $releaseStageName + "-FullOffline-LOCAL-ONLY"
@@ -148,7 +148,7 @@ try {
         "docs\cli-reference.md",
         "docs\developer-guide.md",
         "docs\validation\rc9-rtx-5070-ti.md",
-        "docs\release-notes\windows-cuda-v0.1.0-rc.10.md"
+        "docs\release-notes\windows-cuda-v0.1.0-rc.11.md"
     )
     $documentationTarget = Join-Path $stageRoot "docs"
     New-Item -ItemType Directory -Path $documentationTarget -Force | Out-Null

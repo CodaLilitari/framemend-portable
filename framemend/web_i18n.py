@@ -1194,6 +1194,11 @@ _POSTPROCESS_TRANSLATIONS = {
             "Resuming {total} videos in {folder}. Completed files were "
             "revalidated; only unfinished work will run."
         ),
+        "recovery_validation_progress": (
+            "Validating completed outputs: {completed}/{total}"
+        ),
+        "recovery_already_active": "another recovery run is already active",
+        "recovery_more_failures": "+{count} more; see batch_state.json",
         "recovery_resume_failed": "Could not resume the batch: {error}",
         "recovery_source_changed": (
             "{name}: source file is missing or changed; restore the original "
@@ -1438,6 +1443,13 @@ _POSTPROCESS_TRANSLATIONS = {
         "recovery_resume_ready": (
             "Возобновляется обработка {total} видео в {folder}. Готовые файлы "
             "проверены повторно; выполнятся только незавершённые этапы."
+        ),
+        "recovery_validation_progress": (
+            "Проверка завершённых результатов: {completed}/{total}"
+        ),
+        "recovery_already_active": "Другое восстановление уже выполняется.",
+        "recovery_more_failures": (
+            "ещё {count}; подробности в batch_state.json"
         ),
         "recovery_resume_failed": "Не удалось возобновить очередь: {error}",
         "recovery_source_changed": (
@@ -1684,6 +1696,13 @@ _POSTPROCESS_TRANSLATIONS = {
         "recovery_resume_ready": (
             "Відновлюється обробка {total} відео в {folder}. Готові файли "
             "перевірено повторно; виконуватимуться лише незавершені етапи."
+        ),
+        "recovery_validation_progress": (
+            "Перевірка завершених результатів: {completed}/{total}"
+        ),
+        "recovery_already_active": "Інше відновлення вже виконується.",
+        "recovery_more_failures": (
+            "ще {count}; подробиці в batch_state.json"
         ),
         "recovery_resume_failed": "Не вдалося відновити чергу: {error}",
         "recovery_source_changed": (
@@ -1939,6 +1958,15 @@ _POSTPROCESS_TRANSLATIONS = {
             "{total} Videos in {folder} werden fortgesetzt. Fertige Dateien "
             "wurden erneut geprüft; nur unfertige Schritte werden ausgeführt."
         ),
+        "recovery_validation_progress": (
+            "Fertige Ausgaben werden geprüft: {completed}/{total}"
+        ),
+        "recovery_already_active": (
+            "Eine andere Wiederherstellung läuft bereits."
+        ),
+        "recovery_more_failures": (
+            "+{count} weitere; siehe batch_state.json"
+        ),
         "recovery_resume_failed": (
             "Der Stapel konnte nicht fortgesetzt werden: {error}"
         ),
@@ -2175,6 +2203,11 @@ _POSTPROCESS_TRANSLATIONS = {
             "Video {total} yʋt {folder} anu̱ka resume. File taloa a̱ falamʋt "
             "pisa; work ik im aiokpanchi kiyo ʋlla toksʋli."
         ),
+        "recovery_validation_progress": (
+            "Completed output pisa: {completed}/{total}"
+        ),
+        "recovery_already_active": "Recovery atukla yʋt pila bano.",
+        "recovery_more_failures": "+{count} more; batch_state.json pisa",
         "recovery_resume_failed": "Batch a̱ resume hinla kiyo: {error}",
         "recovery_source_changed": (
             "{name}: source file iksho keyu ho̱ hilachi; item ilʋppa resume "

@@ -19,13 +19,13 @@ from uuid import uuid4
 from framemend.batch_recovery import (
     BATCH_METADATA_DIRECTORY,
     BATCH_STATE_FILENAME,
-    fingerprint_matches,
     load_batch_state,
     mark_abandoned,
     new_batch_state,
     revalidate_for_resume,
     set_stage_state,
     source_fingerprint,
+    verified_source_fingerprint_for_resume,
     write_batch_state,
 )
 from framemend.core import AudioMergeError, FrameMend
@@ -735,7 +735,29 @@ class BatchPipeline:
             request.recovery_accept_unresolved_licenses
         )
         settings = BatchSettings.from_mapping(restored_values)
-        notes = revalidate_for_resume(state)
+        def recovery_validation_progress(
+            completed: int,
+            total: int,
+            item_index: int,
+            stage: str,
+        ) -> None:
+            self._emit(
+                "recovery_validation_progress",
+                f"Validating completed outputs: {completed}/{total}",
+                item_index=completed,
+                total_items=total,
+                stage="recovery",
+                progress=(float(completed) / float(total)) if total else 1.0,
+                details={
+                    "validated_item_index": item_index,
+                    "validated_stage": stage,
+                },
+            )
+
+        notes = revalidate_for_resume(
+            state,
+            progress_callback=recovery_validation_progress,
+        )
         unavailable_sources: dict[int, str] = {}
         for item in state["items"]:
             index = int(item.get("index", 0))
@@ -757,10 +779,18 @@ class BatchPipeline:
             source_path: Path | None = None
             if isinstance(expected, dict) and expected.get("path"):
                 source_path = Path(str(expected["path"])).expanduser()
-            if (
-                source_path is not None
-                and fingerprint_matches(source_path, expected)
-            ):
+            verified_fingerprint = None
+            if source_path is not None and isinstance(expected, dict):
+                verified_fingerprint = verified_source_fingerprint_for_resume(
+                    source_path,
+                    expected,
+                )
+            if verified_fingerprint is not None:
+                # A strong slow-path validation refreshes timestamp-only drift
+                # and upgrades legacy Gradio fingerprints before the atomic
+                # manifest write below.  Failed checks never mutate identity.
+                if verified_fingerprint != expected:
+                    item["source"] = verified_fingerprint
                 continue
 
             source_name = (
@@ -864,6 +894,14 @@ class BatchPipeline:
             total_items=total,
             details={"manifest": str(manifest)},
         )
+        for index, message in unavailable_sources.items():
+            self._emit(
+                "item_failed",
+                message,
+                item_index=index,
+                total_items=total,
+                stage="source",
+            )
 
         try:
             self._raise_if_cancelled(cancel_event)
@@ -1130,6 +1168,7 @@ class BatchPipeline:
 
             state["cancelled"] = False
             state["status"] = "failed" if failures else "complete"
+            diagnostics_outcome = "failed" if failures else "completed"
             write_batch_state(manifest, state)
             result = BatchResult(
                 batch_id=batch_id,
@@ -1152,6 +1191,20 @@ class BatchPipeline:
                     "failures": list(result.failures),
                 },
             )
+            record_run_event(
+                "batch_finished",
+                batch_id=batch_id,
+                outcome=diagnostics_outcome,
+                failure_count=len(failures),
+                output_count=len(result.outputs),
+            )
+            set_run_activity(
+                "batch_finished",
+                batch_id=batch_id,
+                outcome=diagnostics_outcome,
+                failure_count=len(failures),
+                output_count=len(result.outputs),
+            )
             return result
         except PipelineCancelled as exc:
             diagnostics_outcome = "cancelled"
@@ -1159,6 +1212,16 @@ class BatchPipeline:
             state["status"] = "cancelled"
             write_batch_state(manifest, state)
             self._emit("batch_cancelled", str(exc), total_items=total)
+            record_run_event(
+                "batch_cancelled",
+                batch_id=batch_id,
+                outcome="cancelled",
+            )
+            set_run_activity(
+                "batch_cancelled",
+                batch_id=batch_id,
+                outcome="cancelled",
+            )
             return BatchResult(
                 batch_id=batch_id,
                 batch_dir=batch_dir,
@@ -1180,6 +1243,18 @@ class BatchPipeline:
             )
             write_batch_state(manifest, state)
             self._emit("batch_failed", str(exc), total_items=total)
+            record_run_event(
+                "batch_failed",
+                batch_id=batch_id,
+                outcome="failed",
+                error=str(exc),
+            )
+            set_run_activity(
+                "batch_failed",
+                batch_id=batch_id,
+                outcome="failed",
+                error=str(exc),
+            )
             raise
         finally:
             if processor is not None:

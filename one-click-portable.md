@@ -4,23 +4,23 @@
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > by the FrameMend Portable fork; see [CHANGELOG.md](CHANGELOG.md).
 >
-> **RC.10 prerelease / RC.10 预发布版:** the release tag is
-> `windows-cuda-v0.1.0-rc.10`, with
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` and its adjacent
-> `.zip.sha256` file as the only public binary assets. RC.10 carries forward RC.9's
+> **RC.11 prerelease target / RC.11 预发布目标:** the target release tag is
+> `windows-cuda-v0.1.0-rc.11`, with
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` and its adjacent
+> `.zip.sha256` file as the only intended public binary assets. RC.11 carries forward RC.9's
 > [bounded RTX 5070 Ti validation](docs/validation/rc9-rtx-5070-ti.md) on
 > 2026-08-03; this is not a universal hardware or quality guarantee.
-> 发布标签为 `windows-cuda-v0.1.0-rc.10`，公共二进制资产仅包括
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` 及相邻的
+> 目标发布标签为 `windows-cuda-v0.1.0-rc.11`，计划公开的二进制资产仅包括
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` 及相邻的
 > `.zip.sha256`。rc.9 已于 2026-08-03 完成
 > [RTX 5070 Ti 有界验证](docs/validation/rc9-rtx-5070-ti.md)，但这不构成普遍的
 > 硬件兼容性或质量保证。
 >
 > **Technical license warning / 技术许可证警告:** unresolved detector-weight
-> and PCM-weight rights remain. This is not legal advice, and RC.10 is not
+> and PCM-weight rights remain. This is not legal advice, and RC.11 is not
 > represented as fully license-cleared. Acknowledgment is not permission or a
 > license grant. 检测器权重和 PCM 权重权利仍未解决；这不是法律意见，也不表示
-> rc.10 已获得完整法律许可。确认警告不会授予许可或权限。
+> rc.11 已获得完整法律许可。确认警告不会授予许可或权限。
 
 **Languages:** [English](README.md) · [Русский](README-ru.md) ·
 [Українська](README-uk.md) · [Deutsch](README-de.md) ·
@@ -60,15 +60,15 @@ NVIDIA 均无隶属关系，也未获得其认可或背书。项目保留原作�
 
 ## Download | 下载
 
-Download the RC.10 starter
-`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` and its adjacent
+Download the RC.11 starter after it is published:
+`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` and its adjacent
 `.zip.sha256` from the
 [FrameMend Portable Releases page](https://github.com/andreipemberton/framemend-portable/releases).
 Do not use GitHub's automatically generated source archives.
 
 请从
 [FrameMend Portable Releases 页面](https://github.com/andreipemberton/framemend-portable/releases)
-下载 rc.10 启动文件 `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` 及相邻的
+发布后下载 rc.11 启动文件 `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` 及相邻的
 `.zip.sha256`，不要使用 GitHub 自动生成的源码压缩包。
 
 The recommended **starter ZIP** contains only the application and its verified
@@ -109,8 +109,8 @@ DiffuEraser 上游固定的旧版 Torch。
 
 1. Download and fully extract the release starter ZIP. For the shortest paths,
    use a drive-root folder such as
-   `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\` or
-   `D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\`. Do not run it inside the ZIP; a short local path
+   `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\` or
+   `D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\`. Do not run it inside the ZIP; a short local path
    avoids third-party cache/path problems without requiring the system-wide
    Windows long-path policy.
 2. Double-click `run.bat`.
@@ -286,15 +286,16 @@ rc.9 新的“降噪→去模糊→放大”三效果路径也于 2026-08-03 单
 
 ## Interrupted-batch recovery | 中断批次恢复
 
-The shared Web UI/CLI pipeline writes schema-2 `batch_state.json` atomically
+The shared Web UI/CLI pipeline writes schema-3 `batch_state.json` atomically
 after setup and each validated item or stage. It records exact settings, source
 fingerprints, intended outputs, validations, failures, cancellation, and
 pending work. On a later launch, **Recover interrupted batch** appears only
 when a recoverable manifest exists. Resume is manual: it restores exact
 settings, revalidates outputs, and retries only pending/interrupted work.
 Dismiss marks the batch abandoned without deleting sources, outputs, logs, or
-the manifest. A recoverable schema-1 manifest is migrated atomically in place
-to schema 2 without losing completed outputs. CLI users run
+the manifest. Recoverable schema-1 and schema-2 manifests remain loadable and
+upgrade atomically to schema 3 on the next write without losing completed
+outputs. CLI users run
 `framemend recover`.
 
 Default/Web batch folders keep `batch_state.json` beside the outputs. Reused
@@ -302,10 +303,17 @@ CLI output destinations keep isolated records under
 `.framemend-batches\<batch-id>\batch_state.json`; list them with
 `framemend recover --root <output-folder>`.
 
-网页界面与 CLI 的共用管线会原子写入架构 2 的 `batch_state.json`。下次启动时
+New manifests bind every source to SHA-256. For older Web batches,
+timestamp-only Gradio cache rewrites are accepted only after FrameMend proves
+Gradio's persisted seeded content identity; arbitrary legacy paths, path or
+size changes, and changed bytes remain rejected. The Web UI reports validation
+and bounded errors, blocks duplicate Resume requests, and publishes only files
+newly completed by that attempt.
+
+网页界面与 CLI 的共用管线会原子写入架构 3 的 `batch_state.json`。下次启动时
 仅在存在可恢复清单时显示 **恢复中断批次**；手动继续会恢复准确设置并只重试
 未完成工作，忽略则只标记放弃，不会删除源文件、结果、日志或清单。可恢复的
-架构 1 清单会原地原子迁移到架构 2，不丢失已完成输出。
+架构 1 和架构 2 清单仍可读取，并会在下次写入时原子升级到架构 3，不丢失已完成输出。
 
 ## Supported CLI and Python pipeline | 支持的 CLI 与 Python 管线
 
@@ -378,7 +386,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 ```
 
 **FullOffline is developer-local tooling only and must not be uploaded by
-release scripts or CI.** The RC.10 public boundary is only the lean starter ZIP
+release scripts or CI.** The RC.11 public boundary is only the lean starter ZIP
 and its SHA-256 file, pending FFmpeg corresponding-source handling, a runtime
 SBOM, Microsoft DLL redistribution rights, and resolution of all model-license
 entries.
@@ -386,7 +394,7 @@ entries.
 构建脚本默认创建体积较小、首次运行时自举的**启动版**。仅在本地开发测试时，
 可使用 `-FullOffline -RequireCuda` 创建包含私有运行时、FFmpeg 和三个核心模型
 文件的完整离线版。**FullOffline 仅是开发者本地工具，发布脚本和 CI 不得上传。**
-rc.10 公共资产边界仅为精简启动 ZIP 及其 SHA-256。
+rc.11 公共资产边界仅为精简启动 ZIP 及其 SHA-256。
 
 ## License audit boundary | 许可证审计边界
 

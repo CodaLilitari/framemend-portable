@@ -4,15 +4,16 @@
 optimiert für NVIDIA-GeForce-RTX-GPUs mit CUDA-Beschleunigung und erweiterter
 temporaler Bereinigung.**
 
-> **Vorabversion:** v0.1.0-rc.10 ist die aktuelle Windows-CUDA-Vorabversion von
+> **Ziel-Vorabversion:** v0.1.0-rc.11 ist die aktuelle Windows-CUDA-Zielversion von
 > FrameMend Portable. Laden Sie aus den Releases das benannte Starter-ZIP und
 > die zugehörige SHA-256-Datei herunter; verwenden Sie nicht die automatisch
 > erzeugten GitHub-Quellcodearchive. Die begrenzte
 > [rc.9-Hardwarevalidierung auf einer RTX 5070 Ti](docs/validation/rc9-rtx-5070-ti.md)
 > wurde am 03.08.2026 abgeschlossen; sie ist keine allgemeine Hardware- oder
-> Qualitätsgarantie.
+> Qualitätsgarantie. Eine neue GPU- und vollständige RC.11-Releasevalidierung
+> ist noch nicht abgeschlossen und wird nicht als abgeschlossen dargestellt.
 >
-> **Wichtiger Lizenzhinweis:** Der technische Audit von rc.10 weist ungelöste
+> **Wichtiger Lizenzhinweis:** Der technische Audit von rc.11 weist ungelöste
 > Fragen zu den Rechten einzelner Gewichte und zur Weitergabe aus. Dies ist
 > keine Rechtsberatung, und der Build wird nicht als vollständig rechtlich
 > freigegeben dargestellt. Eine ausdrückliche Bestätigung bedeutet nur, dass
@@ -109,8 +110,8 @@ CPU-Fallback. Erweitert von Lilitari.
 - Wiederherstellung bei Fehlern der Audiozusammenführung, die ein erfolgreich
   bereinigtes Video bewahrt
 - Atomare `batch_state.json`-Manifeste und eine manuelle, lokalisierte
-  Wiederherstellung unterbrochener Stapel; Schema 2 migriert geeignete
-  Schema-1-Manifeste an Ort und Stelle, ohne fertige Ergebnisse zu verlieren
+  Wiederherstellung unterbrochener Stapel; Schema 3 migriert geeignete
+  Schema-1- und Schema-2-Manifeste, ohne fertige Ergebnisse zu verlieren
 - Gradio ist standardmäßig nur lokal an `127.0.0.1` gebunden
 
 ## CUDA-Anforderung — bitte zuerst lesen
@@ -143,8 +144,8 @@ fixiert ein älteres Torch und würde den geprüften RTX-50-Pfad beschädigen.
 
 ### Start
 
-1. [Laden Sie das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.10/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip)
-   und [die zugehörige SHA-256-Datei](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.10/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip.sha256).
+1. Laden Sie nach der Veröffentlichung [das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.11/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip)
+   und [die zugehörige SHA-256-Datei](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.11/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip.sha256).
 2. Entpacken Sie das vollständige ZIP in einen normalen, beschreibbaren Ordner.
 3. Doppelklicken Sie auf **`run.bat`**.
 4. Lassen Sie das Fenster beim ersten Start geöffnet, während die private
@@ -154,8 +155,8 @@ fixiert ein älteres Torch und würde den geprüften RTX-50-Pfad beschädigen.
 
 Für möglichst kurze und berechenbare Windows-Pfade entpacken Sie das ZIP
 vollständig direkt unter einem lokalen Laufwerk, zum Beispiel nach
-`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\` oder
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\`. Starten Sie die
+`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\` oder
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\`. Starten Sie die
 Anwendung nicht innerhalb des ZIP-Archivs. Vermeiden Sie beim ersten Test tief
 verschachtelte Downloads-/Desktop-Ordner, Cloud-Synchronisierung und
 Netzlaufwerke. Die Anwendung verwendet zusätzlich kurze, kollisionssichere
@@ -232,7 +233,7 @@ Maintainers zu verpacken. Release-Builds lehnen einen veränderten Quellbaum ab;
 
 **FullOffline ist ausschließlich ein lokales Entwicklerwerkzeug.** Release-
 und CI-Skripte dürfen es nicht als öffentlichen Artefakt hochladen. Der
-öffentliche rc.10-Release enthält nur das schlanke Starter-ZIP und dessen
+öffentliche rc.11-Release enthält nur das schlanke Starter-ZIP und dessen
 SHA-256, solange korrespondierender FFmpeg-Quellcode, Laufzeit-SBOM, Rechte an
 Microsoft-DLLs und sämtliche Modelllizenzen nicht geklärt sind.
 
@@ -497,7 +498,7 @@ endet sie kooperativ am nächsten sicheren Punkt.
 ### Wiederherstellung unterbrochener Stapel
 
 Die gemeinsame Pipeline von Weboberfläche und CLI schreibt
-`batch_state.json` mit Schema 2 atomar nach der Einrichtung und
+`batch_state.json` mit Schema 3 atomar nach der Einrichtung und
 nach jedem geprüften Element oder Schritt. Gespeichert werden exakte
 Einstellungen, Quellfingerabdrücke, geplante Ausgaben, Prüfungen, Fehler,
 Abbruch und ausstehende Arbeit. Beim nächsten Start erscheint **Unterbrochenen
@@ -514,11 +515,18 @@ aufgelistet.
 
 Die Fortsetzung erfolgt immer manuell: **Fortsetzen** stellt die exakten
 Einstellungen wieder her, prüft vorhandene Ausgaben erneut und wiederholt nur
-ausstehende oder unterbrochene Arbeit. **Verwerfen** markiert den Stapel als
-aufgegeben, ohne Quellen, Ausgaben, Protokolle oder Manifest zu löschen. Ein
-geeignetes Schema-1-Manifest wird beim ersten Fund atomar an Ort und Stelle auf
-Schema 2 migriert, damit fertige Ausgaben nicht verloren gehen. Verwenden Sie
-in der CLI `framemend recover`.
+ausstehende oder unterbrochene Arbeit. Neue Manifeste speichern den SHA-256-
+Digest der Quelle. Eine reine Zeitstempeländerung wird nur nach Inhaltsprüfung
+akzeptiert; die Kompatibilität mit älteren Webstapeln ist strikt auf einen
+prüfbaren Gradio-Upload-Cache begrenzt. Änderungen an Pfad, Größe oder Inhalt
+werden weiterhin abgelehnt. Während einer Wiederherstellung sind die
+Steuerelemente deaktiviert, ein doppelter Fortsetzen-Aufruf wird blockiert und
+die Weboberfläche veröffentlicht nur Ergebnisse des aktuellen Versuchs.
+**Verwerfen** markiert den Stapel als aufgegeben, ohne Quellen, Ausgaben,
+Protokolle oder Manifest zu löschen. Geeignete Schema-1- und Schema-2-
+Manifeste bleiben lesbar und werden beim nächsten Schreiben atomar auf Schema
+3 aktualisiert, ohne fertige Ausgaben zu verlieren. Verwenden Sie in der CLI
+`framemend recover`.
 
 ## Unterstützte Befehlszeile
 
@@ -639,7 +647,7 @@ veröffentlicht.
 ## Lizenz und Hinweise
 
 > **Technischer Compliance-Audit, keine Rechtsberatung.** Ungelöste Einträge
-> bleiben ungelöst; FrameMend Portable rc.10 wird nicht als vollständig
+> bleiben ungelöst; FrameMend Portable rc.11 wird nicht als vollständig
 > rechtlich freigegeben dargestellt. Zustimmung zu Bedingungen oder
 > Bestätigung einer Warnung erteilt keine Erlaubnis und ersetzt keine Prüfung
 > der Rechte für die beabsichtigte Nutzung und Weitergabe.

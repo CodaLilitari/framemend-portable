@@ -69,6 +69,9 @@ _CUDA_REQUIRED_CLEANERS = frozenset(
     }
 )
 _BATCH_CANCEL_EVENT = threading.Event()
+_RECOVERY_RUN_LOCK = threading.Lock()
+_STATUS_DETAIL_LIMIT = 3
+_STATUS_DETAIL_CHAR_LIMIT = 240
 
 
 def _utf16_code_units(value: str) -> int:
@@ -599,6 +602,7 @@ def process_batch_videos(
             language=language,
             output_folder=manifest.parent,
             progress=progress,
+            publish_terminal_outputs=False,
         )
         return
 
@@ -648,12 +652,37 @@ def _new_web_batch_dir() -> Path:
     raise RuntimeError("Could not reserve a unique Web UI output folder")
 
 
-def _shared_pipeline_updates(
+def _compact_status_details(
+    messages: Iterable[str],
+    *,
+    language: str,
+) -> str:
+    """Bound terminal status text while retaining actionable first failures."""
+
+    compact: list[str] = []
+    for raw_message in messages:
+        message = " ".join(str(raw_message).split())
+        if len(message) > _STATUS_DETAIL_CHAR_LIMIT:
+            message = message[: _STATUS_DETAIL_CHAR_LIMIT - 1].rstrip() + "…"
+        if message and message not in compact:
+            compact.append(message)
+
+    visible = compact[:_STATUS_DETAIL_LIMIT]
+    details = "; ".join(visible)
+    hidden = len(compact) - len(visible)
+    if hidden:
+        more = tr(language, "recovery_more_failures", count=hidden)
+        details += f"; … ({more})"
+    return details
+
+
+def _stream_pipeline_updates(
     request: BatchRequest,
     *,
     language: str,
     output_folder: Path,
     progress,
+    publish_terminal_outputs: bool,
 ):
     """Run the shared service off-thread and stream Gradio-safe updates."""
 
@@ -661,6 +690,17 @@ def _shared_pipeline_updates(
     event_queue: queue.Queue[tuple[str, object]] = queue.Queue()
     published: list[str] = []
     failed_items = 0
+    total_hint = max(len(request.inputs), 1)
+    if request.recovery_manifest is not None:
+        try:
+            recovery_state = load_batch_state(request.recovery_manifest)
+            recovery_items = recovery_state.get("items", [])
+            if isinstance(recovery_items, list):
+                total_hint = max(len(recovery_items), 1)
+        except (OSError, TypeError, UnicodeError, ValueError):
+            # The pipeline owns authoritative manifest validation and will
+            # return its localized setup failure through the normal channel.
+            pass
 
     def on_event(event: BatchEvent) -> None:
         event_queue.put(("event", event))
@@ -685,7 +725,7 @@ def _shared_pipeline_updates(
         tr(
             language,
             "queue_ready",
-            total=max(len(request.inputs), 1),
+            total=total_hint,
             folder=str(output_folder.resolve()),
         ),
     )
@@ -714,8 +754,30 @@ def _shared_pipeline_updates(
                         ((item_index - 1) + event.progress) / item_total,
                     ),
                 )
-                progress(overall, desc=event.message)
-            if event.kind == "output_ready" and event.output_path is not None:
+                description = event.message
+                if event.kind == "recovery_validation_progress":
+                    description = tr(
+                        language,
+                        "recovery_validation_progress",
+                        completed=event.item_index or 0,
+                        total=event.total_items or total_hint,
+                    )
+                progress(overall, desc=description)
+            if (
+                event.kind == "batch_started"
+                and request.recovery_manifest is not None
+            ):
+                yield (
+                    published.copy(),
+                    str(output_folder.resolve()),
+                    tr(
+                        language,
+                        "recovery_resume_ready",
+                        total=event.total_items or total_hint,
+                        folder=str(output_folder.resolve()),
+                    ),
+                )
+            elif event.kind == "output_ready" and event.output_path is not None:
                 rendered = str(event.output_path.resolve())
                 if rendered not in published:
                     published.append(rendered)
@@ -726,7 +788,7 @@ def _shared_pipeline_updates(
                         language,
                         "item_complete",
                         index=event.item_index or len(published),
-                        total=event.total_items or max(len(request.inputs), 1),
+                        total=event.total_items or total_hint,
                         output=event.output_path.name,
                         completed=len(published),
                         failed=failed_items,
@@ -741,7 +803,7 @@ def _shared_pipeline_updates(
                         language,
                         "item_failed",
                         index=event.item_index or failed_items,
-                        total=event.total_items or max(len(request.inputs), 1),
+                        total=event.total_items or total_hint,
                         name="video",
                         error=event.message,
                         completed=len(published),
@@ -782,7 +844,8 @@ def _shared_pipeline_updates(
         )
         return None
 
-    published = [str(path.resolve()) for path in terminal_result.outputs]
+    if publish_terminal_outputs:
+        published = [str(path.resolve()) for path in terminal_result.outputs]
     if terminal_result.cancelled:
         status = tr(
             language,
@@ -795,7 +858,10 @@ def _shared_pipeline_updates(
             "pipeline_partial",
             outputs=len(published),
             failed=len(terminal_result.failures),
-            details="; ".join(terminal_result.failures),
+            details=_compact_status_details(
+                terminal_result.failures,
+                language=language,
+            ),
         )
     else:
         status = tr(
@@ -813,6 +879,50 @@ def _shared_pipeline_updates(
         progress(1.0, desc=tr(language, "progress_complete"))
     yield published, str(terminal_result.batch_dir.resolve()), status
     return terminal_result
+
+
+def _shared_pipeline_updates(
+    request: BatchRequest,
+    *,
+    language: str,
+    output_folder: Path,
+    progress,
+    publish_terminal_outputs: bool = True,
+):
+    """Serialize Web recovery runs and stream only this attempt's outputs."""
+
+    recovery_run = request.recovery_manifest is not None
+    acquired = False
+    if recovery_run:
+        acquired = _RECOVERY_RUN_LOCK.acquire(blocking=False)
+        if not acquired:
+            yield (
+                [],
+                str(output_folder.resolve()),
+                tr(
+                    normalize_language(language),
+                    "recovery_resume_failed",
+                    error=tr(
+                        normalize_language(language),
+                        "recovery_already_active",
+                    ),
+                ),
+            )
+            return None
+
+    try:
+        return (
+            yield from _stream_pipeline_updates(
+                request,
+                language=language,
+                output_folder=output_folder,
+                progress=progress,
+                publish_terminal_outputs=publish_terminal_outputs,
+            )
+        )
+    finally:
+        if acquired:
+            _RECOVERY_RUN_LOCK.release()
 
 
 def process_batch_videos_from_ui(
@@ -926,8 +1036,11 @@ def resume_interrupted_batch_from_ui(
         language=language,
         output_folder=manifest.parent,
         progress=progress,
+        publish_terminal_outputs=False,
     )
     terminal_result: BatchResult | None = None
+    latest_outputs: list[str] = []
+    latest_folder = str(manifest.parent)
     while True:
         try:
             outputs, folder, status = next(iterator)
@@ -935,6 +1048,8 @@ def resume_interrupted_batch_from_ui(
             if isinstance(stop.value, BatchResult):
                 terminal_result = stop.value
             break
+        latest_outputs = outputs
+        latest_folder = folder
         yield (
             outputs,
             folder,
@@ -944,12 +1059,12 @@ def resume_interrupted_batch_from_ui(
         )
     if terminal_result is not None and terminal_result.success:
         yield (
-            [str(path) for path in terminal_result.outputs],
-            str(terminal_result.batch_dir),
+            latest_outputs,
+            latest_folder,
             tr(
                 language,
                 "pipeline_complete",
-                outputs=len(terminal_result.outputs),
+                outputs=len(latest_outputs),
             ),
             gr.update(visible=False),
             gr.update(value=None),
@@ -1280,6 +1395,39 @@ def _processing_finished(language: str = DEFAULT_LANGUAGE):
             value=tr(language, "stop_button"),
             interactive=False,
         ),
+    )
+
+
+def _recovery_processing_started(language: str = DEFAULT_LANGUAGE):
+    """Disable all recovery mutation controls while a resume is active."""
+
+    process_button, stop_button = _processing_started(language)
+    return (
+        process_button,
+        stop_button,
+        gr.update(interactive=False),
+        gr.update(interactive=False),
+        gr.update(interactive=False),
+    )
+
+
+def _recovery_processing_finished(language: str = DEFAULT_LANGUAGE):
+    """Restore recovery controls after the resume generator terminates."""
+
+    language = normalize_language(language)
+    process_button, stop_button = _processing_finished(language)
+    return (
+        process_button,
+        stop_button,
+        gr.update(
+            value=tr(language, "recovery_resume_button"),
+            interactive=True,
+        ),
+        gr.update(
+            value=tr(language, "recovery_dismiss_button"),
+            interactive=True,
+        ),
+        gr.update(interactive=True),
     )
 
 
@@ -2015,9 +2163,15 @@ with gr.Blocks(
         queue=False,
     )
     recovery_start_event = recovery_resume_btn.click(
-        fn=_processing_started,
+        fn=_recovery_processing_started,
         inputs=[language],
-        outputs=[batch_process_btn, batch_stop_btn],
+        outputs=[
+            batch_process_btn,
+            batch_stop_btn,
+            recovery_resume_btn,
+            recovery_dismiss_btn,
+            recovery_selector,
+        ],
         queue=False,
     )
     recovery_run_event = recovery_start_event.then(
@@ -2040,9 +2194,15 @@ with gr.Blocks(
         concurrency_id="gpu-video-processing",
     )
     recovery_run_event.then(
-        fn=_processing_finished,
+        fn=_recovery_processing_finished,
         inputs=[language],
-        outputs=[batch_process_btn, batch_stop_btn],
+        outputs=[
+            batch_process_btn,
+            batch_stop_btn,
+            recovery_resume_btn,
+            recovery_dismiss_btn,
+            recovery_selector,
+        ],
         queue=False,
     )
     recovery_dismiss_btn.click(

@@ -87,7 +87,7 @@ if ($helpRequested -or $versionRequested) {
         exit $LASTEXITCODE
     }
     if ($versionRequested) {
-        Write-Host "FrameMend Portable 0.1.0-rc.10"
+        Write-Host "FrameMend Portable 0.1.0-rc.11"
         exit 0
     }
     $requestedCommand = if ($CliArguments.Count -gt 0) {

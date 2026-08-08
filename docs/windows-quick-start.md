@@ -7,11 +7,13 @@ by linkedlist771. It is optimized for NVIDIA GeForce RTX GPUs with CUDA
 acceleration and expanded temporal cleanup. It is not affiliated with or
 endorsed by linkedlist771, OpenAI, or NVIDIA.
 
-> **RC.10 validation status:** RC.10 carries forward the bounded RC.9 RTX 5070 Ti release gate from
-> the documented test machine. This is not a universal hardware, quality,
-> stability, or compatibility guarantee. The release tag is
-> `windows-cuda-v0.1.0-rc.10`, and the public files are
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` plus its adjacent
+> **RC.11 candidate status:** RC.11 targets a recovery hotfix and carries
+> forward the bounded RC.9 RTX 5070 Ti release gate from the documented test
+> machine. No new GPU or complete RC.11 release validation is claimed until
+> the clean-tag gates finish. This is not a universal hardware, quality,
+> stability, or compatibility guarantee. The target release tag is
+> `windows-cuda-v0.1.0-rc.11`, and the intended public files are
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` plus its adjacent
 > `.zip.sha256`. The screenshots below were captured after the RC.9 UI freeze
 > from a fresh drive-root portable extraction using short, locally generated,
 > verified-benign clips. See the
@@ -39,7 +41,7 @@ the [source, Python, and Web guide](developer-guide.md).
 ## 1. Download and fully extract
 
 Download
-`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` and its adjacent
+`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` and its adjacent
 `.zip.sha256` from the
 [FrameMend Portable releases page](https://github.com/andreipemberton/framemend-portable/releases).
 Use the adjacent SHA-256 file to verify the download. Do not use GitHub's
@@ -48,8 +50,8 @@ automatically generated **Source code** archives as the portable app.
 Fully extract the ZIP beneath a short local drive-root path, for example:
 
 ```text
-C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\
-D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\
+C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\
+D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\
 ```
 
 Do not launch the application from inside the ZIP. Avoid a deeply nested
@@ -60,7 +62,7 @@ names, so enabling the system-wide Windows long-path policy is not required.
 
 Double-click `run.bat` in the extracted folder.
 
-The RC.10 public-release boundary is the lean starter ZIP and separate
+The RC.11 public-release boundary remains the lean starter ZIP and separate
 `.sha256` only. FullOffline remains local developer tooling and must not be
 uploaded by release scripts or CI.
 
@@ -197,16 +199,26 @@ is no combined results ZIP.*
 
 ## 7. Recover interrupted work manually
 
-The shared Web UI/CLI pipeline writes a schema-2 `batch_state.json` atomically
+The shared Web UI/CLI pipeline writes a schema-3 `batch_state.json` atomically
 after setup and every validated item or stage. On a later launch, **Recover
 interrupted batch** appears only when unfinished work is recoverable. A
-recoverable schema-1 manifest is migrated atomically in place without
-discarding completed outputs.
+recoverable schema-1 or schema-2 manifest remains loadable and upgrades
+atomically on its next write without discarding completed outputs.
 
 - **Resume selected batch** restores the saved settings, revalidates existing
-  files, and retries only pending or interrupted work.
+  files, and retries only pending or interrupted work. RC.11 stores a strong
+  source digest and can safely accept a timestamp-only rewrite only after the
+  current bytes still prove the saved content identity. Its legacy Gradio
+  compatibility path is restricted to a configured, content-addressed Gradio
+  upload cache; path or size changes remain rejected.
 - **Dismiss** marks that recovery record abandoned without deleting sources,
   outputs, logs, or the manifest.
+
+During a resume, the recovery controls remain disabled and a server-side lock
+rejects duplicate Resume requests. The status reports when validation has
+finished and shows bounded failure details. The output list contains only files
+newly completed by that resume attempt; older validated outputs stay safely in
+the listed output folder without being republished or rehashed by Gradio.
 
 Default Web batches keep `batch_state.json` in the displayed batch folder.
 CLI runs that reuse a chosen `--output-dir` keep separate manifests under

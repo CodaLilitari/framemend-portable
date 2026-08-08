@@ -2,7 +2,7 @@
 
 FrameMend Portable is an independent fork of
 [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner).
-The supported RC.10 batch workflow lives in `framemend.pipeline`; the Web UI and
+The supported RC.11 batch workflow lives in `framemend.pipeline`; the Web UI and
 command line are adapters over that same service.
 
 > **Technical license warning:** the public lean starter contains unresolved
@@ -201,8 +201,10 @@ result = process_batch(
 
 ### Recover an interrupted batch
 
-Recovery restores the settings recorded in a schema-2 `batch_state.json`,
+Recovery restores the settings recorded in a schema-3 `batch_state.json`,
 revalidates completed outputs, and retries only pending or interrupted work.
+Schema-1 and schema-2 manifests remain loadable and upgrade atomically on their
+next write after validation.
 Terms are never silently reaccepted:
 
 ```python
@@ -249,7 +251,8 @@ provenance, changelog history, or recovery migration fixtures.
 
 ## Distribution boundary
 
-Only the lean starter ZIP and its SHA-256 file are public RC.10 release assets.
+Only the lean starter ZIP and its SHA-256 file are intended public RC.11 release
+assets after the release gates pass.
 It excludes NVIDIA wheels, NVIDIA DLLs, model weights, the private Python
 runtime, FFmpeg binaries, `user_data`, and developer-local FullOffline output.
 Large components are downloaded only after the applicable terms and warnings

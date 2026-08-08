@@ -12,16 +12,18 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from importlib import metadata
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 BATCH_STATE_FILENAME = "batch_state.json"
 BATCH_METADATA_DIRECTORY = ".framemend-batches"
-BATCH_STATE_SCHEMA = 2
+BATCH_STATE_SCHEMA = 3
 OUTPUT_VALIDATION_SCHEMA = 2
 _RECOVERABLE_STATES = frozenset({"running", "cancelled", "interrupted", "failed"})
 _TERMINAL_ITEM_STATES = frozenset({"complete", "skipped"})
@@ -34,8 +36,9 @@ def _utc_now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
-def source_fingerprint(path: Path) -> dict[str, Any]:
-    """Return an inexpensive identity check suitable for local batch recovery."""
+def _stat_fingerprint(path: Path) -> dict[str, Any]:
+    """Return the path metadata used around stable content hashing."""
+
     resolved = Path(path).expanduser().resolve()
     stat = resolved.stat()
     return {
@@ -43,6 +46,23 @@ def source_fingerprint(path: Path) -> dict[str, Any]:
         "size": int(stat.st_size),
         "mtime_ns": int(stat.st_mtime_ns),
     }
+
+
+def source_fingerprint(path: Path) -> dict[str, Any]:
+    """Return a strong source identity suitable for durable batch recovery.
+
+    New manifests persist a neutral SHA-256 digest in addition to the cheap
+    path, size, and timestamp fast path.  Hashing is bracketed by metadata
+    reads so a source that changes while a batch is being planned is never
+    recorded as stable.
+    """
+
+    before = _stat_fingerprint(path)
+    sha256 = _sha256_file(Path(before["path"]))
+    after = _stat_fingerprint(path)
+    if not _same_file_identity(before, after):
+        raise OSError(f"Source changed while hashing: {before['path']}")
+    return {**after, "sha256": sha256}
 
 
 def _sha256_file(path: Path) -> str:
@@ -73,11 +93,11 @@ def output_validation(path: Path) -> dict[str, Any]:
     is never silently treated as complete after a restart.
     """
 
-    before = source_fingerprint(path)
+    before = _stat_fingerprint(path)
     if before["size"] <= 0:
         raise ValueError(f"Validated output is empty: {before['path']}")
     sha256 = _sha256_file(Path(before["path"]))
-    after = source_fingerprint(path)
+    after = _stat_fingerprint(path)
     if not _same_file_identity(before, after):
         raise OSError(f"Validated output changed while hashing: {before['path']}")
     return {
@@ -95,15 +115,15 @@ def _valid_sha256(value: Any) -> bool:
 
 
 def fingerprint_matches(path: Path, expected: dict[str, Any]) -> bool:
-    """Return whether a file matches its persisted identity.
+    """Return whether a file exactly matches its persisted identity.
 
-    Source fingerprints use the inexpensive path, size, and timestamp fields.
-    Completed-output validations additionally include SHA-256, which is checked
-    whenever present.
+    This strict helper remains the completed-output validation path. Source
+    recovery uses :func:`verified_source_fingerprint_for_resume` so a
+    timestamp-only rewrite can take the explicit strong-digest fallback.
     """
 
     try:
-        current = source_fingerprint(path)
+        current = _stat_fingerprint(path)
     except OSError:
         return False
     if not (
@@ -120,11 +140,135 @@ def fingerprint_matches(path: Path, expected: dict[str, Any]) -> bool:
         return False
     try:
         actual_sha256 = _sha256_file(Path(current["path"]))
-        after = source_fingerprint(path)
+        after = _stat_fingerprint(path)
     except OSError:
         return False
     return _same_file_identity(current, after) and (
         actual_sha256.casefold() == expected_sha256.casefold()
+    )
+
+
+def _installed_gradio_hash_seed_path() -> Path | None:
+    """Locate Gradio's persisted seed without importing the Gradio package."""
+
+    try:
+        distribution = metadata.distribution("gradio")
+    except metadata.PackageNotFoundError:
+        return None
+    candidate = Path(distribution.locate_file("gradio/hash_seed.txt"))
+    return candidate.resolve() if candidate.is_file() else None
+
+
+def _legacy_gradio_cache_fingerprint(
+    path: Path,
+    current: dict[str, Any],
+    *,
+    gradio_cache_root: Path | None,
+    gradio_hash_seed_path: Path | None,
+) -> dict[str, Any] | None:
+    """Strongly validate an RC.9 Gradio upload and return its new identity.
+
+    Gradio 5 stores uploads as ``<cache>/<seeded-sha256>/<filename>`` where the
+    directory digest is SHA-256 over ``hash_seed || file_bytes``.  This narrow
+    compatibility path is allowed only for a file directly below a configured
+    Gradio cache root.  It does not import Gradio, trust timestamps, or weaken
+    recovery for arbitrary legacy source paths.
+    """
+
+    configured_root = gradio_cache_root
+    if configured_root is None:
+        configured = os.environ.get("GRADIO_TEMP_DIR")
+        if not configured:
+            return None
+        configured_root = Path(configured)
+    try:
+        root = Path(configured_root).expanduser().resolve()
+        resolved = Path(current["path"]).resolve()
+    except OSError:
+        return None
+    if resolved.parent.parent != root:
+        return None
+    expected_seeded_digest = resolved.parent.name
+    if not _valid_sha256(expected_seeded_digest):
+        return None
+
+    seed_path = gradio_hash_seed_path or _installed_gradio_hash_seed_path()
+    if seed_path is None:
+        return None
+    try:
+        seed = Path(seed_path).read_text(encoding="utf-8").strip().encode("utf-8")
+    except (OSError, UnicodeError):
+        return None
+    if not seed:
+        return None
+
+    neutral = hashlib.sha256()
+    seeded = hashlib.sha256()
+    seeded.update(seed)
+    try:
+        with resolved.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(_HASH_CHUNK_BYTES), b""):
+                neutral.update(chunk)
+                seeded.update(chunk)
+        after = _stat_fingerprint(resolved)
+    except OSError:
+        return None
+    if not _same_file_identity(current, after):
+        return None
+    if seeded.hexdigest().casefold() != expected_seeded_digest.casefold():
+        return None
+    return {**after, "sha256": neutral.hexdigest()}
+
+
+def verified_source_fingerprint_for_resume(
+    path: Path,
+    expected: dict[str, Any],
+    *,
+    gradio_cache_root: Path | None = None,
+    gradio_hash_seed_path: Path | None = None,
+) -> dict[str, Any] | None:
+    """Validate a source for resume and return a safe persisted fingerprint.
+
+    Matching path, size, and timestamp is the normal no-I/O fast path.  A
+    timestamp-only difference is accepted only after a strong content check:
+    either the neutral digest stored by current manifests, or the persisted
+    seeded Gradio-cache identity used by legacy schema-2 Web batches.  A
+    successful slow-path check refreshes the timestamp and migrates legacy
+    fingerprints to neutral SHA-256.  Path or size changes are never accepted.
+    """
+
+    try:
+        current = _stat_fingerprint(path)
+    except OSError:
+        return None
+    if not (
+        current["path"].casefold() == str(expected.get("path", "")).casefold()
+        and current["size"] == expected.get("size")
+    ):
+        return None
+    if current["mtime_ns"] == expected.get("mtime_ns"):
+        return deepcopy(expected)
+
+    expected_sha256 = expected.get("sha256")
+    if expected_sha256 is not None:
+        if not _valid_sha256(expected_sha256):
+            return None
+        try:
+            actual_sha256 = _sha256_file(Path(current["path"]))
+            after = _stat_fingerprint(path)
+        except OSError:
+            return None
+        if not _same_file_identity(current, after):
+            return None
+        if actual_sha256.casefold() != expected_sha256.casefold():
+            return None
+        return {**after, "sha256": actual_sha256}
+
+    return _legacy_gradio_cache_fingerprint(
+        path,
+        current,
+        gradio_cache_root=gradio_cache_root,
+        gradio_hash_seed_path=gradio_hash_seed_path,
     )
 
 
@@ -259,13 +403,13 @@ def _migrate_schema_one(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def load_batch_state(path: Path) -> dict[str, Any]:
-    """Load state, atomically upgrading RC.8 schema-1 manifests in place."""
+    """Load state, retaining compatibility with schema-1/2 recovery data."""
     target = Path(path).expanduser().resolve()
     payload = json.loads(target.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise TypeError("Batch state must be a JSON object")
     schema = payload.get("schema")
-    if schema not in {1, BATCH_STATE_SCHEMA}:
+    if schema not in {1, 2, BATCH_STATE_SCHEMA}:
         raise ValueError(
             f"Unsupported batch state schema: {schema!r}"
         )
@@ -354,7 +498,14 @@ def set_stage_state(
     return item
 
 
-def revalidate_for_resume(payload: dict[str, Any]) -> list[str]:
+RecoveryValidationCallback = Callable[[int, int, int, str], None]
+
+
+def revalidate_for_resume(
+    payload: dict[str, Any],
+    *,
+    progress_callback: RecoveryValidationCallback | None = None,
+) -> list[str]:
     """Prepare interrupted state for retry and distrust changed outputs.
 
     Completed files remain complete only when their recorded SHA-256 validation
@@ -364,6 +515,14 @@ def revalidate_for_resume(payload: dict[str, Any]) -> list[str]:
     """
 
     messages: list[str] = []
+    validation_total = sum(
+        1
+        for item in payload.get("items", [])
+        for stage in _STAGES
+        if item.get(f"{stage}_requested")
+        and item.get(f"{stage}_state") == "complete"
+    )
+    validation_completed = 0
     for item in payload.get("items", []):
         item_index = int(item.get("index", 0))
         for stage in _STAGES:
@@ -384,6 +543,14 @@ def revalidate_for_resume(payload: dict[str, Any]) -> list[str]:
                     item[f"{stage}_validation"] = None
                     messages.append(
                         f"Item {item_index} {stage} output changed or is missing"
+                    )
+                validation_completed += 1
+                if progress_callback is not None:
+                    progress_callback(
+                        validation_completed,
+                        validation_total,
+                        item_index,
+                        stage,
                     )
             elif state in _RETRYABLE_ITEM_STATES:
                 item[state_key] = "pending"

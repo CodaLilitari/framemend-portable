@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import tempfile
@@ -19,6 +20,7 @@ from framemend.batch_recovery import (
     revalidate_for_resume,
     set_stage_state,
     source_fingerprint,
+    verified_source_fingerprint_for_resume,
     write_batch_state,
 )
 
@@ -45,6 +47,107 @@ def _item(source: Path, output: Path) -> dict[str, object]:
 
 
 class BatchRecoveryTests(unittest.TestCase):
+    def test_source_fingerprint_persists_neutral_sha256(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            source = Path(temp_dir) / "source.mp4"
+            source.write_bytes(b"source bytes")
+
+            fingerprint = source_fingerprint(source)
+
+            self.assertEqual(
+                fingerprint["sha256"],
+                hashlib.sha256(b"source bytes").hexdigest(),
+            )
+
+    def test_source_timestamp_drift_requires_matching_neutral_digest(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            source = Path(temp_dir) / "source.mp4"
+            original = b"source-two-original"
+            tampered = b"source-two-tampered"
+            self.assertEqual(len(original), len(tampered))
+            source.write_bytes(original)
+            expected = source_fingerprint(source)
+            stat = source.stat()
+            os.utime(
+                source,
+                ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000),
+            )
+
+            refreshed = verified_source_fingerprint_for_resume(source, expected)
+
+            self.assertIsNotNone(refreshed)
+            assert refreshed is not None
+            self.assertNotEqual(refreshed["mtime_ns"], expected["mtime_ns"])
+            self.assertEqual(refreshed["sha256"], expected["sha256"])
+
+            source.write_bytes(tampered)
+            changed_stat = source.stat()
+            os.utime(
+                source,
+                ns=(
+                    changed_stat.st_atime_ns,
+                    changed_stat.st_mtime_ns + 1_000_000_000,
+                ),
+            )
+            self.assertIsNone(
+                verified_source_fingerprint_for_resume(source, expected)
+            )
+
+    def test_legacy_gradio_cache_timestamp_drift_uses_persisted_seeded_hash(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            cache_root = root / "gradio"
+            seed_path = root / "hash_seed.txt"
+            seed = "persisted-test-seed"
+            content = b"legacy gradio upload"
+            seed_path.write_text(seed, encoding="utf-8")
+            seeded_digest = hashlib.sha256(seed.encode("utf-8") + content).hexdigest()
+            source = cache_root / seeded_digest / "source.mp4"
+            source.parent.mkdir(parents=True)
+            source.write_bytes(content)
+            expected = source_fingerprint(source)
+            expected.pop("sha256")
+            stat = source.stat()
+            os.utime(
+                source,
+                ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000),
+            )
+
+            refreshed = verified_source_fingerprint_for_resume(
+                source,
+                expected,
+                gradio_cache_root=cache_root,
+                gradio_hash_seed_path=seed_path,
+            )
+
+            self.assertIsNotNone(refreshed)
+            assert refreshed is not None
+            self.assertEqual(
+                refreshed["sha256"],
+                hashlib.sha256(content).hexdigest(),
+            )
+            self.assertEqual(refreshed["mtime_ns"], source.stat().st_mtime_ns)
+
+            tampered = b"tamper gradio upload"
+            self.assertEqual(len(content), len(tampered))
+            source.write_bytes(tampered)
+            changed_stat = source.stat()
+            os.utime(
+                source,
+                ns=(
+                    changed_stat.st_atime_ns,
+                    changed_stat.st_mtime_ns + 1_000_000_000,
+                ),
+            )
+            self.assertIsNone(
+                verified_source_fingerprint_for_resume(
+                    source,
+                    expected,
+                    gradio_cache_root=cache_root,
+                    gradio_hash_seed_path=seed_path,
+                )
+            )
+
     def test_schema_one_cleanup_modes_map_to_independent_strengths(self):
         cases = (
             ("off", None, None),
@@ -81,6 +184,59 @@ class BatchRecoveryTests(unittest.TestCase):
                         migrated["settings"]["nvidia_deblur_strength"],
                         deblur,
                     )
+
+    def test_schema_two_manifest_remains_loadable_and_upgrades_on_next_write(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            source = root / "source.mp4"
+            source.write_bytes(b"source")
+            output = root / "processed_demo" / "source_clean.mp4"
+            payload = new_batch_state(
+                batch_id="legacy-two",
+                batch_dir=output.parent,
+                settings={"cleaner_type": "lama"},
+                items=[_item(source, output)],
+            )
+            payload["schema"] = 2
+            manifest = output.parent / BATCH_STATE_FILENAME
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(json.dumps(payload), encoding="utf-8")
+
+            loaded = load_batch_state(manifest)
+
+            self.assertEqual(loaded["schema"], 2)
+            write_batch_state(manifest, loaded)
+            self.assertEqual(load_batch_state(manifest)["schema"], 3)
+
+    def test_resume_revalidation_reports_each_completed_stage(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            source = root / "source.mp4"
+            source.write_bytes(b"source")
+            clean = root / "source_clean.mp4"
+            clean.write_bytes(b"clean")
+            nvidia = root / "source_clean_upscaled.mp4"
+            nvidia.write_bytes(b"upscaled")
+            item = _item(source, clean)
+            item["nvidia_requested"] = True
+            item["nvidia_state"] = "pending"
+            item["intended_outputs"]["nvidia"] = str(nvidia)
+            payload = new_batch_state(
+                batch_id="progress",
+                batch_dir=root,
+                settings={"cleaner_type": "lama"},
+                items=[item],
+            )
+            set_stage_state(payload, 1, "clean", "complete", output_path=clean)
+            set_stage_state(payload, 1, "nvidia", "complete", output_path=nvidia)
+            progress: list[tuple[int, int, int, str]] = []
+
+            revalidate_for_resume(
+                payload,
+                progress_callback=lambda *values: progress.append(values),
+            )
+
+            self.assertEqual(progress, [(1, 2, 1, "clean"), (2, 2, 1, "nvidia")])
 
     def test_schema_one_is_atomically_migrated_without_losing_outputs(self):
         with tempfile.TemporaryDirectory() as temp_dir:

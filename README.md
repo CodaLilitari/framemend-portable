@@ -8,17 +8,20 @@
 for NVIDIA GeForce RTX GPUs with CUDA acceleration and expanded temporal
 cleanup.**
 
-> **RC.10 prerelease:** the release tag is
-> `windows-cuda-v0.1.0-rc.10`, with
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` and its adjacent
-> `.zip.sha256` file as the only public binary assets. Download the named files
+> **RC.11 prerelease target:** the target release tag is
+> `windows-cuda-v0.1.0-rc.11`, with
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` and its adjacent
+> `.zip.sha256` file as the only intended public binary assets. After
+> publication, download the named files
 > from the [Releases page](https://github.com/andreipemberton/framemend-portable/releases);
 > do not use GitHub's automatically generated source-code archives as the
-> portable app. RC.10 carries forward RC.9's
+> portable app. RC.11 carries forward RC.9's
 > [bounded RTX 5070 Ti validation](docs/validation/rc9-rtx-5070-ti.md) on
-> 2026-08-03. That result is not a universal hardware or quality guarantee.
+> 2026-08-03. No new GPU or complete RC.11 release validation is claimed until
+> the clean-tag gates finish. That earlier result is not a universal hardware
+> or quality guarantee.
 >
-> **Technical license warning:** RC.10's audit still contains unresolved model-
+> **Technical license warning:** RC.11's audit still contains unresolved model-
 > rights and redistribution entries, including the detector weights and PCM
 > weights. This is not legal advice, and this build is not represented as fully
 > license-cleared. Acknowledging a warning records that it was reviewed; it
@@ -118,8 +121,13 @@ Lilitari.
 - Audio-merge recovery that preserves a successfully cleaned video
 - Atomic `batch_state.json` manifests and a localized, manual **Recover
   interrupted batch** panel that revalidates finished files and retries only
-  pending or interrupted work. Schema 2 migrates recoverable schema-1
-  manifests in place without discarding completed outputs
+  pending or interrupted work. Schema 3 adds strong source digests and keeps
+  recoverable schema-1/schema-2 manifests loadable without discarding completed
+  outputs. A narrow legacy Gradio-cache check can prove timestamp-only rewrites
+  without weakening path, size, or changed-content rejection
+- Recovery validation and bounded errors are visible; controls and a
+  server-side single-flight lock prevent duplicate Resume requests; the Web UI
+  publishes only outputs newly completed by the current resume attempt
 - Local-only Gradio binding on `127.0.0.1` by default
 
 ## CUDA requirement — read this first
@@ -152,8 +160,8 @@ an older Torch build that would remove the proven RTX 50-series path.
 
 ### Start it
 
-1. Download the RC.10 starter
-   `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` and its adjacent
+1. After it is published, download the RC.11 starter
+   `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` and its adjacent
    `.zip.sha256` file from the
    [Releases page](https://github.com/andreipemberton/framemend-portable/releases).
 2. Extract the complete ZIP to a normal writable folder.
@@ -164,8 +172,8 @@ an older Torch build that would remove the proven RTX 50-series path.
 
 For the shortest and most predictable Windows paths, fully extract to a
 drive-root folder such as
-`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\` or
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\`. Do not run the app from
+`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\` or
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\`. Do not run the app from
 inside the ZIP. The
 application also uses short, collision-safe staging names, so enabling the
 system-wide Windows long-path policy is not required.
@@ -236,7 +244,7 @@ builds refuse a dirty source tree; `-AllowDirty` exists only for local
 development builds.
 
 **FullOffline is developer-local tooling only.** CI and release scripts must
-not upload it. The RC.10 public release boundary is the lean starter ZIP plus
+not upload it. The RC.11 public release boundary is the lean starter ZIP plus
 its SHA-256 file only, until FFmpeg corresponding-source handling, a runtime
 SBOM, Microsoft DLL redistribution rights, and every model-license entry are
 resolved.
@@ -510,7 +518,7 @@ download is currently running, it stops cooperatively at the next safe point.
 
 ### Interrupted-batch recovery
 
-The shared Web UI/CLI pipeline writes schema-2 `batch_state.json` atomically
+The shared Web UI/CLI pipeline writes schema-3 `batch_state.json` atomically
 after setup and after every validated item or stage. It records exact settings,
 source fingerprints, intended outputs, completed validations, failures,
 cancellation, and pending work. On a later launch, a localized **Recover
@@ -520,9 +528,20 @@ Recovery is always manual. **Resume** restores the exact saved settings,
 revalidates existing outputs, retains valid completed files, and retries only
 pending or interrupted work. **Dismiss** marks the batch abandoned without
 deleting sources, outputs, logs, or the manifest. A failed later item never
-removes an earlier validated result. When a recoverable schema-1 manifest is
-first found, FrameMend migrates it atomically in place to schema 2 without
-discarding completed outputs. CLI users run `framemend recover`.
+removes an earlier validated result. New manifests persist a strong SHA-256
+identity for every source. A timestamp-only rewrite is accepted only when the
+bytes still match that identity. RC.11's legacy Web compatibility path is
+limited to a configured Gradio content-addressed upload cache and verifies its
+seeded digest; arbitrary paths and path, size, or content changes remain
+rejected. Recoverable schema-1 and schema-2 manifests remain loadable and
+upgrade atomically to schema 3 on the next write. CLI users run
+`framemend recover`.
+
+While recovery runs, Resume, Dismiss, and the selector are disabled and a
+server-side single-flight lock rejects duplicates. Validation and bounded
+failure details are shown in the status area. Only files newly completed by
+the current attempt are published to the Web UI; older validated outputs
+remain in their displayed folder without being rehashed.
 
 Default/Web batch folders keep `batch_state.json` beside their media. Reused
 CLI `--output-dir` or `--output` destinations keep collision-safe recovery
@@ -648,7 +667,7 @@ The original author published the labelled detector dataset on
 ## License and notices
 
 > **Technical compliance audit, not legal advice.** Unresolved entries remain
-> unresolved; FrameMend Portable RC.10 is not represented as fully
+> unresolved; FrameMend Portable RC.11 is not represented as fully
 > license-cleared. Accepting terms or acknowledging a warning does not grant
 > permission and does not replace a rights review for the intended use and
 > redistribution.

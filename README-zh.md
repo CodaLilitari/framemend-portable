@@ -3,13 +3,13 @@
 **面向 Windows 的 Sora 水印移除工具——独立便携分支，针对 NVIDIA GeForce RTX
 GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 
-> **预发布版：** v0.1.0-rc.10 是 FrameMend Portable 当前的 Windows CUDA
+> **预发布目标：** v0.1.0-rc.11 是 FrameMend Portable 当前的 Windows CUDA
 > 预发布版。请从 Releases 下载指定的启动 ZIP 及其 SHA-256 文件；不要使用 GitHub
 > 自动生成的“Source code”压缩包。rc.9 已于 2026-08-03 完成
 > [RTX 5070 Ti 有界硬件验证](docs/validation/rc9-rtx-5070-ti.md)；该结果不代表
 > 对所有硬件兼容性或输出质量的普遍保证。
 >
-> **重要许可证提示：** rc.10 技术审计仍列有部分权重权利与再分发条件未解决。
+> **重要许可证提示：** rc.11 技术审计仍列有部分权重权利与再分发条件未解决。
 > 这不是法律意见，本构建也不宣称已获得完整法律许可。明确确认警告只表示你已阅读
 > 该警告，并不会授予许可、授权或其他权利。
 >
@@ -54,8 +54,8 @@ GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 - 未检测到水印时直接复制源文件，不重新编码；兼容音频也会逐比特复制
 - Python、pip、FFmpeg 及三个模型文件均执行 SHA-256 校验和原子安装
 - 音频合并失败时保留已成功清理的视频
-- 原子写入 `batch_state.json`，并提供手动、本地化的中断批次恢复面板；架构 2
-  会原地迁移可恢复的架构 1 清单，不丢失已完成结果
+- 原子写入 `batch_state.json`，并提供手动、本地化的中断批次恢复面板；架构 3
+  会在下次写入时升级可恢复的架构 1 和架构 2 清单，不丢失已完成结果
 - 默认只监听本机 `127.0.0.1`
 
 ## CUDA 要求
@@ -80,16 +80,16 @@ GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 要求：64 位 Windows 10 22H2 或 Windows 11、首次启动可联网、可写入的解压目录。
 E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 
-1. [下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.10/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip)，
-   并下载[对应的 SHA-256 文件](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.10/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip.sha256)。
+1. 发布后[下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.11/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip)，
+   并下载[对应的 SHA-256 文件](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.11/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip.sha256)。
 2. 完整解压到普通文件夹。
 3. 双击 **`run.bat`**。
 4. 首次启动时保持窗口打开，等待私有运行时准备完成。
 5. 浏览器打开后，可在同一个队列中选择单个视频或一批视频。
 
 为了让 Windows 路径尽量短且可预测，请把 ZIP 完整解压到本地磁盘根目录，例如
-`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\` 或
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\`。不要直接在 ZIP
+`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\` 或
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\`。不要直接在 ZIP
 内部运行程序。首次测试时请避免层级很深的 Downloads/桌面目录、云同步目录和网络
 驱动器。程序还会使用短且不会冲突的暂存名称，因此无需启用 Windows
 全局长路径策略。
@@ -146,7 +146,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 
 **FullOffline 仅供开发者在本机使用。** 发布脚本与 CI 不得把它作为公共资产
 上传。在解决 FFmpeg 对应源码、运行时 SBOM、Microsoft DLL 权利与所有模型许可
-之前，rc.10 公共发布仅包含精简启动 ZIP 及其 SHA-256。
+之前，rc.11 公共发布仅包含精简启动 ZIP 及其 SHA-256。
 
 ## 修复模式
 
@@ -317,7 +317,7 @@ processed_YYYYMMDD_HHMMSS_xxxxxx\
 
 ### 恢复中断批次
 
-网页界面与 CLI 的共用管线会在初始化以及每个已验证文件或阶段后原子写入架构 2
+网页界面与 CLI 的共用管线会在初始化以及每个已验证文件或阶段后原子写入架构 3
 的 `batch_state.json`。其中记录准确设置、源文件指纹、预期输出、验证结果、
 失败、取消和待处理工作。下次启动时，只有发现可恢复清单才显示 **恢复中断批次**。
 
@@ -329,7 +329,7 @@ processed_YYYYMMDD_HHMMSS_xxxxxx\
 
 恢复始终需要手动选择：**继续** 会还原准确设置、重新验证现有输出，只重试待处理
 或中断工作；**忽略** 只把批次标记为已放弃，不会删除源文件、输出、日志或清单。
-首次发现可用的架构 1 清单时，会原子地原地迁移为架构 2，保留已完成输出。CLI
+可用的架构 1 和架构 2 清单仍可读取，并会在下次写入时原子升级为架构 3，保留已完成输出。CLI
 使用 `framemend recover`。
 
 ## 正式支持的命令行界面
@@ -392,7 +392,7 @@ cleaner.run(Path("input.mp4"), Path("cleaned.mp4"))
 ## 许可证
 
 > **技术合规审计，不是法律意见。** 未解决项目仍然未解决；FrameMend Portable
-> rc.10 不宣称已经完整获得法律许可。接受条款或确认警告不会授予权限，也不能替代
+> rc.11 不宣称已经完整获得法律许可。接受条款或确认警告不会授予权限，也不能替代
 > 针对预期使用与再分发场景的权利审查。
 
 FrameMend Portable 仍是 linkedlist771 的 SoraWatermarkCleaner 的 Apache-2.0

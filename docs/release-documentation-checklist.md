@@ -1,20 +1,22 @@
-# FrameMend Portable RC.10 documentation and release gate
+# FrameMend Portable RC.11 documentation and release gate
 
 Complete this documentation pass after the feature set and Web UI layout are
 frozen, before promoting the Windows CUDA build from a prerelease.
 
-> **Current state:** RC.10 carries forward the bounded RTX 5070 Ti gate and
-> fresh drive-root RC.9 documentation capture. This is not a universal hardware,
-> quality, stability, or compatibility guarantee. The release tag is
-> `windows-cuda-v0.1.0-rc.10`; the public files are
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip` and its adjacent
+> **Current state:** RC.11 is a recovery-hotfix candidate and carries forward
+> the bounded RTX 5070 Ti gate and fresh drive-root RC.9 documentation capture.
+> It does not claim new GPU or full release validation until the exact clean
+> candidate passes the gates below. This is not a universal hardware, quality,
+> stability, or compatibility guarantee. The target release tag is
+> `windows-cuda-v0.1.0-rc.11`; the intended public files are
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` and its adjacent
 > `.zip.sha256`. Do not mark the publication checklist complete until the
 > exact clean tagged commit, final archive, tests, attached checksum, GitHub
 > asset digest, and fork relationship are verified.
 >
 > **Technical compliance warning:** unresolved detector-weight and PCM-weight
 > entries remain. This checklist is not legal advice. Acknowledgment does not
-> create permission, resolve a license, or make RC.10 fully license-cleared.
+> create permission, resolve a license, or make RC.11 fully license-cleared.
 
 **Maintained language documents:** [English](../README.md) ·
 [Русский](../README-ru.md) · [Українська](../README-uk.md) ·
@@ -42,7 +44,7 @@ frozen, before promoting the Windows CUDA build from a prerelease.
   `THIRD_PARTY_NOTICES.md`, and applicable complete third-party license texts.
 - Use `https://github.com/andreipemberton/framemend-portable` for current
   fork-owned repository links. Keep upstream and model URLs unchanged.
-- Preserve historical tag names and archive filenames. Add direct RC.10 asset
+- Preserve historical tag names and archive filenames. Add direct RC.11 asset
   links only after the matching ZIP and SHA-256 exist and are independently
   verified.
 
@@ -95,8 +97,8 @@ Recommend fully extracting the ZIP directly beneath a local drive letter, for
 example:
 
 ```text
-C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\
-D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\
+C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\
+D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\
 ```
 
 Explain that users must not run the application from inside the ZIP. A short,
@@ -228,7 +230,7 @@ reference:
   FrameMend engineering inference, not an NVIDIA-prescribed order.
 - State that the initial NVIDIA path supports SDR 8-bit sources and rejects
   HDR/10-bit input. Do not describe the per-frame API integration as temporal.
-- Explain schema-2 atomic `batch_state.json`, schema-1 in-place migration,
+- Explain schema-3 atomic `batch_state.json`, schema-1/schema-2 migration,
   exact-setting restoration, output revalidation, pending-only retry, and
   Dismiss marking a batch abandoned without deleting anything.
 - Document CLI exit codes 0, 1, 2, and 130; explicit terms gates; collision
@@ -261,10 +263,17 @@ gate must never be presented as a universal guarantee.
   cancellation, exact CFR/frame/duration/aspect, color/chroma and metadata
   signaling, audio sync, worker exit, VRAM return, and visual texture,
   halo/ringing, tearing, and warping checks.
-- Force termination after a completed stage. Confirm schema-2 manual resume
+- Force termination after a completed stage. Confirm schema-3 manual resume
   retains validated outputs, retries only pending work, and migrates a
   schema-1 fixture without deleting any output. Confirm Dismiss deletes
   nothing.
+- Exercise a real multi-item timestamp-only source rewrite: confirm strong
+  digest validation accepts unchanged bytes, rejects changed bytes of the same
+  size, upgrades a proven legacy Gradio cache identity, and leaves arbitrary
+  legacy paths strict.
+- Confirm recovery validation and bounded errors are visible, recovery controls
+  stay disabled while active, a duplicate Resume is rejected server-side, and
+  only outputs newly completed by the current attempt are returned to Gradio.
 - Inspect the lean starter archive and confirm it excludes the NVIDIA wheel,
   DLLs, models, `user_data`, and all FullOffline payloads. Confirm installed
   NVIDIA files preserve embedded licenses under `user_data`.
@@ -287,7 +296,7 @@ gate must never be presented as a universal guarantee.
 - A final link and screenshot check against the published release assets.
 - The six current `images/rc9/` screenshots, with matching entries in
   `ASSET_PROVENANCE.json`, retained unchanged after the UI freeze.
-- After all gates pass, verify that the exact RC.10 tag, ZIP, `.sha256`, commit,
+- After all gates pass, verify that the exact RC.11 tag, ZIP, `.sha256`, commit,
   GitHub digest, and fork relationship match. Only then replace
   release-target wording with published-release wording and add direct asset
   links.

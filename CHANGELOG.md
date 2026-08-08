@@ -13,6 +13,35 @@ Maintained README languages:
 [Українська](README-uk.md) · [Deutsch](README-de.md) ·
 [Chahta Anumpa](README-cho.md) · [中文](README-zh.md).
 
+## v0.1.0-rc.11 — 2026-08-08
+
+> Prerelease target: `windows-cuda-v0.1.0-rc.11`. The only intended public
+> assets are `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip` and
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip.sha256`. RC.11 is not
+> represented as published or fully validated until the clean-tag, automated,
+> archive, portable-bootstrap, and bounded hardware gates are complete.
+
+- Added strong SHA-256 source identities to new recovery manifests. A source
+  whose timestamp changes is accepted only when its persisted content digest
+  still matches; path or size changes remain rejected.
+- Added a tightly scoped compatibility check for legacy RC.9/RC.10 Web batches
+  affected by timestamp-only Gradio upload-cache rewrites. It validates the
+  configured Gradio cache layout and Gradio's persisted seeded content digest
+  before refreshing the source fingerprint; arbitrary legacy paths receive no
+  relaxed treatment.
+- Made recovery validation and bounded failure details visible in the Web UI,
+  disabled recovery mutation controls during a resume, and added a server-side
+  single-flight lock so duplicate Resume requests cannot start another run.
+- Changed Web recovery publication to stream only outputs newly completed by
+  the current resume attempt instead of republishing and rehashing every
+  previously validated output.
+- Added multi-item regression coverage for timestamp-only source rewrites,
+  content-change rejection, newly completed output publication, and duplicate
+  resume protection.
+- Preserved the lean public ZIP boundary, unresolved-license warnings,
+  upstream fork provenance and attribution. No new GPU or complete release
+  validation is claimed by this changelog entry.
+
 ## v0.1.0-rc.10 — 2026-08-06
 
 > Prerelease tag: `windows-cuda-v0.1.0-rc.10`. The public lean starter

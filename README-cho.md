@@ -4,7 +4,7 @@
 GeForce RTX GPU micha CUDA acceleration isht optimized, micha expanded temporal
 cleanup eshi.**
 
-> **Prerelease status:** v0.1.0-rc.10 yʋt current FrameMend Portable Windows CUDA
+> **Prerelease target:** v0.1.0-rc.11 yʋt current FrameMend Portable Windows CUDA
 > prerelease. Named starter ZIP micha SHA-256 file a̱ Releases ma̱ ishi; GitHub
 > im automatic source-code archive a̱ ik ishi kiyo. Rc.9 im
 > [bounded RTX 5070 Ti hardware validation](docs/validation/rc9-rtx-5070-ti.md)
@@ -109,7 +109,7 @@ Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
   anu̱ka a̱sha; developer im AppData ki̱ma Torch cache a̱ poiyulla kiyo.
 - Audio merge tibʋlli ma̱, video kashofa yʋt ik kancho.
 - Atomic `batch_state.json` micha manual, localized **Recover interrupted
-  batch** panel. Schema 2 yʋt recoverable schema-1 manifest a̱ in-place migrate
+  batch** panel. Schema 3 yʋt recoverable schema-1/schema-2 manifest a̱ in-place migrate
   micha completed output a̱ ik kancho kiyo.
 - Gradio yʋt default hosh local `127.0.0.1` bano a̱ bind.
 
@@ -142,8 +142,8 @@ install, ki̱ma `PATH` inlʋchi a̱ poiyulla kiyo. DiffuEraser upstream
 
 ### Ishtia — Start
 
-1. [Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.10/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip)
-   micha [SHA-256 file a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.10/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10.zip.sha256).
+1. Publish tuklo, [Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.11/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip)
+   micha [SHA-256 file a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.11/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11.zip.sha256).
 2. ZIP moma a̱ normal writable folder anu̱ka extract.
 3. **`run.bat`** a̱ double-click.
 4. Ʋmmona launch window a̱ ik akʋmmo; private runtime yʋt atahli achi̱.
@@ -151,8 +151,8 @@ install, ki̱ma `PATH` inlʋchi a̱ poiyulla kiyo. DiffuEraser upstream
    achʋffa anu̱ka atokoli.
 
 Windows path yʋt iskitini micha clear a̱ bano ka, ZIP moma a̱ local drive-root
-folder, example `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\` ki̱ma
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.10\`,
+folder, example `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\` ki̱ma
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.11\`,
 anu̱ka extract. ZIP anu̱ka direct app a̱ ishtia iksho. Ʋmmona test ka,
 Downloads/Desktop folder path lawa, cloud-synced folder, micha network drive
 a̱ yimmi. App yʋt short, collision-safe staging hochefo a̱ ishi; yohmi hosh
@@ -225,7 +225,7 @@ build bano.
 
 **FullOffline yʋt developer-local tooling bano.** Release script micha CI yʋt
 public asset hosh a̱ ik upload kiyo. FFmpeg corresponding source, runtime SBOM,
-Microsoft DLL rights, micha model license moma ik lushomo keyu, public rc.10
+Microsoft DLL rights, micha model license moma ik lushomo keyu, public rc.11
 release yʋt lean starter ZIP micha im SHA-256 bano a̱ ishi.
 
 ## Kashuffi mode
@@ -475,7 +475,7 @@ cooperative stop.
 ### Interrupted batch a̱ recover
 
 Web UI micha CLI im shared pipeline yʋt setup falama micha validated item/stage
-achʋffa falama schema-2 `batch_state.json` a̱ atomic sʋ bhi̱li. Exact setting,
+achʋffa falama schema-3 `batch_state.json` a̱ atomic sʋ bhi̱li. Exact setting,
 source fingerprint, intended
 output, completed validation, failure, cancellation, micha pending work yʋt
 kanchi. Launch falama recoverable manifest eshi ma̱ bano **Recover interrupted
@@ -492,7 +492,7 @@ a̱ ishi. Manifest yʋmma pisa hinla hosh
 Resume yʋt manual bano: exact setting a̱ fala̱ma, existing output a̱ verify,
 micha pending/interrupted work bano retry. Dismiss yʋt batch a̱ abandoned
 mark, amba source, output, log, ki̱ma manifest a̱ ik delete kiyo. Recoverable
-schema-1 manifest haiyaka ma̱ schema 2 ʋlla atomic in-place migration ikbi;
+schema-1/schema-2 manifest haiyaka ma̱ schema 3 ʋlla atomic in-place migration ikbi;
 completed output a̱ ik kancho kiyo. CLI ka `framemend recover` a̱ ishi.
 
 ## Supported command line — CLI
@@ -610,7 +610,7 @@ pakna publish tuk.
 ## License micha notices
 
 > **Technical compliance audit bano; legal advice kiyo.** Unresolved entry yʋt
-> unresolved bano kanchi. FrameMend Portable rc.10 yʋt fully legally cleared
+> unresolved bano kanchi. FrameMend Portable rc.11 yʋt fully legally cleared
 > hosh ik anumpulo kiyo. Terms accept ki̱ma warning acknowledge ma̱ permission
 > a̱ ik abini kiyo, micha intended use/redistribution rights review a̱ ik
 > taloa kiyo.

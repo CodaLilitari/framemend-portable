@@ -485,6 +485,142 @@ class PipelineExecutionTests(unittest.TestCase):
             self.assertEqual(completed["items"][0]["clean_state"], "complete")
             self.assertEqual(completed["items"][1]["clean_state"], "complete")
 
+    def test_two_item_recovery_accepts_same_bytes_after_timestamp_rewrite(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            first = root / "first.mp4"
+            second = root / "second.mp4"
+            first.write_bytes(b"first source")
+            second.write_bytes(b"second source")
+            settings = BatchSettings(
+                accept_unresolved_licenses=True,
+            ).normalized()
+            pipeline = BatchPipeline()
+            _, _, manifest, state = pipeline._plan_new_batch(
+                BatchRequest(
+                    inputs=(first, second),
+                    output_dir=root / "output",
+                    settings=settings,
+                    interface="cli",
+                ),
+                settings,
+            )
+            first_output = Path(
+                str(state["items"][0]["intended_outputs"]["clean"])
+            )
+            second_output = Path(
+                str(state["items"][1]["intended_outputs"]["clean"])
+            )
+            first_output.write_bytes(b"validated first output")
+            set_stage_state(
+                state,
+                1,
+                "clean",
+                "complete",
+                output_path=first_output,
+            )
+            write_batch_state(manifest, state)
+            second_stat = second.stat()
+            os.utime(
+                second,
+                ns=(
+                    second_stat.st_atime_ns,
+                    second_stat.st_mtime_ns + 1_000_000_000,
+                ),
+            )
+
+            with (
+                patch("framemend.pipeline.FrameMend", _FakeFrameMend),
+                patch("framemend.pipeline.get_run_diagnostics", return_value=None),
+                patch("framemend.pipeline.start_run_diagnostics", return_value=None),
+            ):
+                result = pipeline.run(
+                    BatchRequest(
+                        recovery_manifest=manifest,
+                        recovery_accept_unresolved_licenses=True,
+                        interface="cli",
+                    )
+                )
+
+            self.assertTrue(result.success)
+            self.assertEqual(_FakeFrameMend.runs, [second.resolve()])
+            self.assertTrue(first_output.is_file())
+            self.assertTrue(second_output.is_file())
+            completed = json.loads(manifest.read_text(encoding="utf-8"))
+            self.assertEqual(completed["status"], "complete")
+            self.assertEqual(
+                completed["items"][1]["source"]["mtime_ns"],
+                second.stat().st_mtime_ns,
+            )
+
+    def test_two_item_recovery_rejects_changed_bytes_after_timestamp_rewrite(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            first = root / "first.mp4"
+            second = root / "second.mp4"
+            original = b"second-original"
+            tampered = b"second-tampered"
+            self.assertEqual(len(original), len(tampered))
+            first.write_bytes(b"first source")
+            second.write_bytes(original)
+            settings = BatchSettings(
+                accept_unresolved_licenses=True,
+            ).normalized()
+            pipeline = BatchPipeline()
+            _, _, manifest, state = pipeline._plan_new_batch(
+                BatchRequest(
+                    inputs=(first, second),
+                    output_dir=root / "output",
+                    settings=settings,
+                    interface="cli",
+                ),
+                settings,
+            )
+            first_output = Path(
+                str(state["items"][0]["intended_outputs"]["clean"])
+            )
+            second_output = Path(
+                str(state["items"][1]["intended_outputs"]["clean"])
+            )
+            first_output.write_bytes(b"validated first output")
+            set_stage_state(
+                state,
+                1,
+                "clean",
+                "complete",
+                output_path=first_output,
+            )
+            write_batch_state(manifest, state)
+            second.write_bytes(tampered)
+            changed_stat = second.stat()
+            os.utime(
+                second,
+                ns=(
+                    changed_stat.st_atime_ns,
+                    changed_stat.st_mtime_ns + 1_000_000_000,
+                ),
+            )
+
+            with (
+                patch("framemend.pipeline.FrameMend", _FakeFrameMend),
+                patch("framemend.pipeline.get_run_diagnostics", return_value=None),
+                patch("framemend.pipeline.start_run_diagnostics", return_value=None),
+            ):
+                result = pipeline.run(
+                    BatchRequest(
+                        recovery_manifest=manifest,
+                        recovery_accept_unresolved_licenses=True,
+                        interface="cli",
+                    )
+                )
+
+            self.assertFalse(result.success)
+            self.assertEqual(_FakeFrameMend.runs, [])
+            self.assertTrue(first_output.is_file())
+            self.assertFalse(second_output.exists())
+            self.assertEqual(len(result.failures), 1)
+            self.assertIn("source changed or is missing", result.failures[0])
+
     def test_optional_model_installer_receives_pipeline_cancel_event(self):
         cancel = threading.Event()
         settings = BatchSettings(
