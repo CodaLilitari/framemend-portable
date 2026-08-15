@@ -4,8 +4,9 @@
 GeForce RTX GPU micha CUDA acceleration isht optimized, micha expanded temporal
 cleanup eshi.**
 
-> **Prerelease target:** v0.1.0-rc.12 yʋt current FrameMend Portable Windows CUDA
-> prerelease. Named starter ZIP micha SHA-256 file a̱ Releases ma̱ ishi; GitHub
+> **RC.12 package identity:** v0.1.0-rc.12 yʋt FrameMend Portable Windows CUDA
+> prerelease package. RC.12 im designated public files yʋt named starter ZIP
+> micha SHA-256 file bano; GitHub
 > im automatic source-code archive a̱ ik ishi kiyo. Rc.9 im
 > [bounded RTX 5070 Ti hardware validation](docs/validation/rc9-rtx-5070-ti.md)
 > yʋt 2026-08-03 taha tuk; hardware moma ki̱ma quality moma im guarantee kiyo.

@@ -11,6 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APPLIER = ROOT / "scripts" / "portable" / "apply_update_windows.ps1"
 CHECKER = ROOT / "scripts" / "portable" / "check_update_windows.ps1"
+BOOTSTRAP = ROOT / "scripts" / "portable" / "bootstrap_windows.ps1"
+BUILDER = ROOT / "scripts" / "portable" / "build_windows_portable.ps1"
 LAUNCHERS = (
     "run.bat",
     "framemend-cli.bat",
@@ -111,7 +113,7 @@ def _write_portable_build(root: Path, *, version: str) -> None:
 
 class PortableUpdaterWindowsTests(unittest.TestCase):
     def test_scripts_parse_without_powershell_errors(self) -> None:
-        for script in (CHECKER, APPLIER):
+        for script in (BOOTSTRAP, CHECKER, APPLIER, BUILDER):
             command = (
                 "$tokens=$null;$errors=$null;"
                 "[void][Management.Automation.Language.Parser]::ParseFile("

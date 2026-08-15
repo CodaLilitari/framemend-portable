@@ -1,52 +1,75 @@
 {
   "schema": 1,
+  "source_inputs": [
+    {
+      "name": "SYNTHETIC_ONLY_landscape_grid_30fps.mp4",
+      "size_bytes": 496317,
+      "sha256": "ee03026388d6f4313076345d561ff03ee62eee2f14466d240192b366d4eba12e",
+      "provenance": "Locally generated FFmpeg test pattern with synthetic sine audio; no external media; used only for RC.12 Web UI documentation and validation",
+      "redistribution": "not-redistributed-source-note"
+    },
+    {
+      "name": "SYNTHETIC_ONLY_portrait_bars_24fps.mp4",
+      "size_bytes": 484205,
+      "sha256": "89c9c8ce76a123946eefc9c37e3260ac8ecd56c96bfb8bbc15e91a894965f002",
+      "provenance": "Locally generated FFmpeg test pattern with synthetic sine audio; no external media; used only for RC.12 Web UI documentation and validation",
+      "redistribution": "not-redistributed-source-note"
+    },
+    {
+      "name": "SYNTHETIC_ONLY_square_motion_30fps.mp4",
+      "size_bytes": 547757,
+      "sha256": "cbb496389fa33cdb7ec82417f3e35912bb4be57be239c8dcfacbb969d1387608",
+      "provenance": "Locally generated FFmpeg test pattern with synthetic sine audio; no external media; used only for RC.12 Web UI documentation and validation",
+      "redistribution": "not-redistributed-source-note"
+    }
+  ],
   "assets": [
     {
-      "path": "docs/images/rc9/02-first-launch-local-ui.png",
-      "size_bytes": 87014,
-      "sha256": "78a61b6cec0d005418424d28755fb039f4eeb35489ed86e94f4b6ea35d601723",
-      "purpose": "RC.9 documentation screenshot",
-      "provenance": "FrameMend RC.9 fresh drive-root portable capture using short verified-benign locally generated clips",
+      "path": "docs/images/rc12/02-web-ui-home.jpg",
+      "size_bytes": 53781,
+      "sha256": "b27a8f3c04a14324d758e9b66bad9bc82957cca38b5db0e8bca5077cc3ee7cd0",
+      "purpose": "RC.12 Windows user-guide and quick-start Web UI home screenshot",
+      "provenance": "Captured locally from the FrameMend RC.12 Web UI; controls only; no video frame, source filename, external media, account, or machine-private path is shown",
       "redistribution": "project-documentation"
     },
     {
-      "path": "docs/images/rc9/03-batch-selection-controls.png",
-      "size_bytes": 52300,
-      "sha256": "c438a354c2b227232ebf47a54f53ba8384248e3103dc2eb9eeb8bf226c45da77",
-      "purpose": "RC.9 documentation screenshot",
-      "provenance": "FrameMend RC.9 fresh drive-root portable capture using short verified-benign locally generated clips",
+      "path": "docs/images/rc12/03-synthetic-multi-file-selection.jpg",
+      "size_bytes": 26768,
+      "sha256": "3cd63fac182b49d3afe021fc983a1f5c4f14deb429e5d84d97be7910005f30a1",
+      "purpose": "RC.12 Windows user-guide and quick-start synthetic multi-file selection screenshot",
+      "provenance": "Captured locally from the FrameMend RC.12 Web UI using the three hash-recorded SYNTHETIC_ONLY test-pattern clips; exactly three source filenames and pre-run controls are shown, with no video frame, external media, account, or machine-private path",
       "redistribution": "project-documentation"
     },
     {
-      "path": "docs/images/rc9/04-nvidia-cleanup-chain.png",
-      "size_bytes": 71291,
-      "sha256": "49329b7689584db4c45f1fd5661082c747d325561c7deb7714535a3c41ad6d8e",
-      "purpose": "RC.9 documentation screenshot",
-      "provenance": "FrameMend RC.9 fresh drive-root portable capture of the independent NVIDIA Denoise and Deblur controls",
+      "path": "docs/images/rc12/04-nvidia-denoise-deblur-chain.jpg",
+      "size_bytes": 36714,
+      "sha256": "759e7438b1ed9c1c58f6c438ccb6b080d964dc28c0827b8093c467bb28e16aa1",
+      "purpose": "RC.12 Windows user-guide and quick-start NVIDIA Denoise and Deblur settings screenshot",
+      "provenance": "Captured locally from the FrameMend RC.12 Web UI; settings only; no video frame, source filename, external media, account, or machine-private path is shown",
       "redistribution": "project-documentation"
     },
     {
-      "path": "docs/images/rc9/05-nvidia-upscale-and-terms.png",
-      "size_bytes": 98456,
-      "sha256": "e36442e85ae74392c680af74a0794be43a8bd0dde7085cbe1b1ee99f4959c390",
-      "purpose": "RC.9 documentation screenshot",
-      "provenance": "FrameMend RC.9 fresh drive-root portable capture of NVIDIA upscale controls and explicit terms gates",
+      "path": "docs/images/rc12/05-nvidia-upscale-settings.jpg",
+      "size_bytes": 64890,
+      "sha256": "a776d0a980ec171678b254f13bfaaa6e15f51fb698e38257c651c3b6f95c6002",
+      "purpose": "RC.12 Windows user-guide and quick-start NVIDIA upscale controls and terms screenshot",
+      "provenance": "Captured locally from the FrameMend RC.12 Web UI; settings and explicit NVIDIA terms control only; no video frame, source filename, external media, account, or machine-private path is shown",
       "redistribution": "project-documentation"
     },
     {
-      "path": "docs/images/rc9/06-active-batch-controls.png",
-      "size_bytes": 52355,
-      "sha256": "a90f50a1eac8b7a059b766738baff1f36bee1606e042374a3da2e3dfc78740a1",
-      "purpose": "RC.9 documentation screenshot",
-      "provenance": "FrameMend RC.9 fresh drive-root portable batch using three short verified-benign locally generated clips",
+      "path": "docs/images/rc12/06-synthetic-batch-active.jpg",
+      "size_bytes": 33099,
+      "sha256": "38414f3a415eb41f164bf55286218eaf70e8a4cea51e6d96e890167d3cb9b2bb",
+      "purpose": "RC.12 Windows user-guide and quick-start active synthetic batch screenshot",
+      "provenance": "Captured locally from the FrameMend RC.12 Web UI using the three hash-recorded SYNTHETIC_ONLY test-pattern clips; no video frame, external media, account, or machine-private path is shown",
       "redistribution": "project-documentation"
     },
     {
-      "path": "docs/images/rc9/07-completed-individual-outputs.png",
-      "size_bytes": 52370,
-      "sha256": "1e34aa0f1c74aaac665e2aa480f731f7f459f2cb3b41fc93460f5769ea2d20d0",
-      "purpose": "RC.9 documentation screenshot",
-      "provenance": "FrameMend RC.9 fresh drive-root portable batch showing individually published benign outputs",
+      "path": "docs/images/rc12/07-synthetic-completed-outputs.jpg",
+      "size_bytes": 24670,
+      "sha256": "37deb7daf9fe59861610b1254994107efcbf1d2b9582eb10864cad31096b9f65",
+      "purpose": "RC.12 Windows user-guide and quick-start completed synthetic output screenshot",
+      "provenance": "Captured locally from the FrameMend RC.12 Web UI after the three hash-recorded SYNTHETIC_ONLY test-pattern clips completed; the output count and three clean filenames are shown, with no video frame, external media, account, or machine-private path",
       "redistribution": "project-documentation"
     }
   ]

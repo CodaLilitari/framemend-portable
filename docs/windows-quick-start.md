@@ -12,17 +12,17 @@ The FrameMend fork is maintained and released by **Andrei Pemberton**
 collaboration from **Lilitari**, the project's AI coding collaborator. Lilitari
 is a credit name, not a GitHub account or repository owner.
 
-> **RC.12 candidate status:** RC.12 is the first updater-aware candidate. It
+> **RC.12 status:** RC.12 is the first updater-aware portable prerelease. It
 > carries forward the RC.11 recovery fixes and the bounded RC.9 RTX 5070 Ti
-> release gate from the documented test machine. No new GPU or complete RC.12
-> release validation is claimed until
-> the clean-tag gates finish. This is not a universal hardware, quality,
-> stability, or compatibility guarantee. The target release tag is
-> `windows-cuda-v0.1.0-rc.12`, and the intended public files are
+> release gate from the documented test machine. It does not claim a new GPU
+> quality result, and the earlier bounded gate is not a universal hardware,
+> quality, stability, or compatibility guarantee. The release tag is
+> `windows-cuda-v0.1.0-rc.12`, and the public binary files are
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` plus its adjacent
-> `.zip.sha256`. The screenshots below were captured after the RC.9 UI freeze
-> from a fresh drive-root portable extraction using short, locally generated,
-> verified-benign clips. See the
+> `.zip.sha256`. The RC.12 screenshots below were captured from the local Web
+> UI using short, locally generated, verified-benign synthetic clips. The
+> published captures show controls and synthetic-only filenames, never video
+> frames or machine-private paths. See the
 > [bounded validation report](validation/rc9-rtx-5070-ti.md) for the tested
 > scope and limitations.
 >
@@ -40,6 +40,7 @@ is a credit name, not a GitHub account or repository owner.
 
 For full option details, licensing notes, troubleshooting, and the complete
 output-name matrix, see the
+[complete Windows user guide](windows-user-guide.md) and the
 [detailed one-click portable guide](../one-click-portable.md). Command-line
 users should use the [CLI reference](cli-reference.md); developers should use
 the [source, Python, and Web guide](developer-guide.md).
@@ -112,11 +113,11 @@ When preparation finishes, the local Web UI opens on `127.0.0.1`. A later
 launch reuses the prepared private runtime when its exact release contract is
 still current.
 
-![FrameMend RC.9 local Web UI after first-launch preparation](images/rc9/02-first-launch-local-ui.png)
+![FrameMend Portable RC.12 local Web UI home and language selector, with no video frame or input filename shown](images/rc12/02-web-ui-home.jpg)
 
-*Figure 1 — The prepared RC.9 portable app serves its Web UI locally at
-`127.0.0.1`. A later launch reuses the private runtime in the extracted
-folder.*
+*Figure 1 — The prepared RC.12 portable app serves its Web UI locally at
+`127.0.0.1`. The control-only capture shows no video frame, source filename,
+account, or machine path.*
 
 ## 3. Select the work and settings
 
@@ -133,11 +134,12 @@ videos** to open the Windows multi-file picker:
 
 The originals are never overwritten.
 
-![Three benign test videos selected in the FrameMend RC.9 batch list](images/rc9/03-batch-selection-controls.png)
+![FrameMend Portable RC.12 multi-file selection showing exactly three SYNTHETIC_ONLY input filenames, enabled Process, disabled Stop, and no video frame](images/rc12/03-synthetic-multi-file-selection.jpg)
 
-*Figure 2 — `Browse and add videos` accepts multiple files in one selection and
-can be used again to append more. This documentation run used a
-locally generated, benign test set containing three test-pattern videos.*
+*Figure 2 — `Browse and add videos` selected three locally generated
+`SYNTHETIC_ONLY_…` test-pattern clips. The button can be used again to append
+more files. Process is enabled, Stop is disabled, and no video frame or machine
+path is shown.*
 
 ## 4. Optional NVIDIA cleanup and upscaling
 
@@ -177,16 +179,18 @@ Agreement, AI Product Terms, and Open Model License. Only then does FrameMend
 download and verify the pinned NVIDIA VFX runtime beneath `user_data`; the
 portable ZIP does not redistribute it.
 
-![Independent Denoise and Deblur controls in FrameMend RC.9](images/rc9/04-nvidia-cleanup-chain.png)
+![FrameMend Portable RC.12 Denoise and Deblur controls enabled at Low, with the advanced cleanup warning and no video frame shown](images/rc12/04-nvidia-denoise-deblur-chain.jpg)
 
 *Figure 3 — Denoise and Deblur are independent. Enabling both reveals the
-advanced overprocessing warning and preserves the Denoise → Deblur order.*
+advanced overprocessing warning and preserves the Denoise → Deblur order. This
+settings-only capture shows no video frame or input filename.*
 
-![FrameMend RC.9 NVIDIA upscale settings and explicit terms gate](images/rc9/05-nvidia-upscale-and-terms.png)
+![FrameMend Portable RC.12 NVIDIA upscale target, codec, quality, and explicit terms controls, with no video frame shown](images/rc12/05-nvidia-upscale-settings.jpg)
 
 *Figure 4 — Upscaling has independent target, quality, and codec controls.
 NVIDIA processing remains unavailable until the user explicitly accepts the
-linked NVIDIA terms.*
+linked NVIDIA terms. Only Web UI controls are visible; no video frame or input
+filename is shown.*
 
 ## 5. Start, monitor, or stop the batch
 
@@ -198,11 +202,13 @@ available immediately** instead of waiting for the whole queue.
 A Stop request preserves completed outputs, native clean masters, and all
 source files.
 
-![An active FrameMend RC.9 batch with Process disabled and Stop enabled](images/rc9/06-active-batch-controls.png)
+![Active FrameMend Portable RC.12 batch showing three SYNTHETIC_ONLY input filenames, Process disabled, Stop enabled, and no video frame](images/rc12/06-synthetic-batch-active.jpg)
 
 *Figure 5 — During an active batch, `Process selected videos` is disabled,
 `Stop current batch` is enabled, and the status identifies the current item.
-Validated files stream into the completed-results list as each item finishes.*
+The visible files are locally generated `SYNTHETIC_ONLY_…` test patterns;
+no source or output video frame and no machine path are shown. Validated files
+stream into the completed-results list as each item finishes.*
 
 ## 6. Find the individual output files
 
@@ -226,11 +232,12 @@ include:
 
 See the [detailed guide](../one-click-portable.md) for the exact naming matrix.
 
-![Completed individual FrameMend RC.9 outputs and their permanent output folder](images/rc9/07-completed-individual-outputs.png)
+![FrameMend Portable RC.12 completed batch showing Outputs 3 and three SYNTHETIC_ONLY clean filenames, with no video frame or machine path](images/rc12/07-synthetic-completed-outputs.jpg)
 
-*Figure 6 — Each validated video is listed individually and remains beneath
-the exact `user_data\gradio_outputs\processed_…` folder shown in the UI. There
-is no combined results ZIP.*
+*Figure 6 — The local Web UI reports `Processing complete. Outputs: 3` and
+lists each generated `_clean` file individually. Validated videos remain in
+the permanent output directory reported by the UI; there is no combined
+results ZIP. No video frame or machine path is shown.*
 
 ## 7. Recover interrupted work manually
 

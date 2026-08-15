@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from collections.abc import Mapping
 from pathlib import Path
@@ -178,6 +180,7 @@ class PortableUpdaterApplyIntegrationTests(unittest.TestCase):
         transaction: Path | None = None,
         stage: Path | None = None,
         recover_journal: Path | None = None,
+        no_relaunch: bool = True,
     ) -> subprocess.CompletedProcess[str]:
         command = [
             str(self.powershell),
@@ -207,8 +210,9 @@ class PortableUpdaterApplyIntegrationTests(unittest.TestCase):
                     "2147483647",
                 ]
             )
-        command.append("-NoRelaunch")
-        return subprocess.run(
+        if no_relaunch:
+            command.append("-NoRelaunch")
+        process = subprocess.Popen(
             command,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
@@ -216,9 +220,196 @@ class PortableUpdaterApplyIntegrationTests(unittest.TestCase):
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=45,
-            check=False,
         )
+        try:
+            stdout, _ = process.communicate(timeout=45)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.communicate()
+            raise
+        result = subprocess.CompletedProcess(
+            command,
+            process.returncode,
+            stdout=stdout,
+            stderr=None,
+        )
+        result.process_id = process.pid
+        return result
+
+    def test_successful_apply_relaunches_once_into_committed_new_contract(self) -> None:
+        """Exercise the real post-transaction ``run.bat`` relaunch path.
+
+        The replacement launcher is a deterministic probe rather than the real
+        GPU/Web UI launcher, so this remains isolated, offline, and CUDA-free.
+        It records the committed metadata and private-Python identity that the
+        restarted process actually observes.
+        """
+
+        probe_relative = "scripts/portable/relaunch_probe.ps1"
+        probe_script = r'''param(
+    [Parameter(Mandatory = $true)][string]$Root
+)
+$ErrorActionPreference = "Stop"
+$rootPath = [IO.Path]::GetFullPath($Root)
+function Get-ProbeSha256 {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    $stream = [IO.File]::OpenRead($Path)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        return ([BitConverter]::ToString($sha.ComputeHash($stream))).Replace("-", "").ToLowerInvariant()
+    } finally {
+        $sha.Dispose()
+        $stream.Dispose()
+    }
+}
+$launcher = Get-Content -LiteralPath (Join-Path $rootPath "launcher.dat") -Raw |
+    ConvertFrom-Json
+$build = Get-Content -LiteralPath (Join-Path $rootPath "PORTABLE_BUILD.json") -Raw |
+    ConvertFrom-Json
+$record = [ordered]@{
+    process_id = $PID
+    application_version = [string]$launcher.application_version
+    source_commit = [string]$launcher.source_commit
+    portable_version = [string]$build.application_version
+    portable_source_commit = [string]$build.source_commit
+    update_check = [string]$env:FRAMEMEND_UPDATE_CHECK
+    working_directory = [IO.Path]::GetFullPath([Environment]::CurrentDirectory)
+    python_sha256 = Get-ProbeSha256 -Path (Join-Path $rootPath "python\python.exe")
+    run_bat_sha256 = Get-ProbeSha256 -Path (Join-Path $rootPath "run.bat")
+}
+$probePath = Join-Path $rootPath "user_data\updates\relaunch-probe.jsonl"
+[IO.Directory]::CreateDirectory((Split-Path -Parent $probePath)) | Out-Null
+[IO.File]::AppendAllText(
+    $probePath,
+    (($record | ConvertTo-Json -Compress) + [Environment]::NewLine),
+    (New-Object Text.UTF8Encoding($false))
+)
+Start-Sleep -Milliseconds 300
+'''
+        run_batch = r'''@echo off
+setlocal
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0scripts\portable\relaunch_probe.ps1" -Root "%~dp0." >> "%~dp0user_data\updates\relaunch-probe-output.log" 2>&1
+exit /b %ERRORLEVEL%
+'''
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = self._installed_root(
+                Path(temp_dir),
+                payloads={
+                    "framemend/current.py": "VALUE = 'old'\n",
+                    "run.bat": "@echo off\r\nexit /b 91\r\n",
+                },
+            )
+            private = _add_private_sentinels(root)
+            old_run_hash = hashlib.sha256((root / "run.bat").read_bytes()).hexdigest()
+            transaction, stage = self._update_stage(
+                root,
+                transaction_name="apply-and-relaunch",
+                payloads={
+                    "framemend/current.py": "VALUE = 'new'\n",
+                    "run.bat": run_batch,
+                    probe_relative: probe_script,
+                },
+            )
+            expected_run_hash = hashlib.sha256((stage / "run.bat").read_bytes()).hexdigest()
+
+            result = self._run_apply(
+                root,
+                transaction=transaction,
+                stage=stage,
+                no_relaunch=False,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stdout)
+            probe_path = root / "user_data" / "updates" / "relaunch-probe.jsonl"
+            deadline = time.monotonic() + 10
+            while not probe_path.exists() and time.monotonic() < deadline:
+                time.sleep(0.05)
+            probe_output_path = (
+                root / "user_data" / "updates" / "relaunch-probe-output.log"
+            )
+            probe_output = (
+                probe_output_path.read_text(encoding="utf-8", errors="replace")
+                if probe_output_path.exists()
+                else "<no probe output>"
+            )
+            self.assertTrue(
+                probe_path.exists(),
+                f"{result.stdout}\nRelaunch probe output:\n{probe_output}",
+            )
+            time.sleep(1)
+            records = [
+                json.loads(line)
+                for line in probe_path.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+            self.assertEqual(len(records), 1, records)
+            record = records[0]
+            self.assertGreater(record["process_id"], 0)
+            self.assertEqual(record["application_version"], NEW_VERSION)
+            self.assertEqual(record["source_commit"], NEW_COMMIT)
+            self.assertEqual(record["portable_version"], NEW_VERSION)
+            self.assertEqual(record["portable_source_commit"], NEW_COMMIT)
+            self.assertEqual(record["update_check"], "never")
+            self.assertEqual(
+                Path(record["working_directory"]),
+                root.resolve(),
+            )
+            self.assertEqual(
+                record["python_sha256"],
+                hashlib.sha256(private["python/python.exe"]).hexdigest(),
+            )
+            self.assertEqual(record["run_bat_sha256"], expected_run_hash)
+            self.assertNotEqual(record["run_bat_sha256"], old_run_hash)
+            self.assertEqual(
+                (root / "framemend" / "current.py").read_text(encoding="utf-8"),
+                "VALUE = 'new'\n",
+            )
+            _assert_files_equal(self, root, private)
+            journal = json.loads(
+                (transaction / "update-journal.json").read_text(encoding="utf-8-sig")
+            )
+            self.assertEqual(journal["phase"], "applied")
+            self.assertEqual(journal["operations"][-1]["path"], "launcher.dat")
+            try:
+                os.kill(record["process_id"], 0)
+            except OSError:
+                pass
+            else:
+                self.fail(f"relaunch probe PID still exists: {record['process_id']}")
+
+            evidence_path = os.environ.get("FRAMEMEND_UPDATER_TEST_EVIDENCE", "")
+            if evidence_path:
+                installed_launcher = json.loads(
+                    (root / "launcher.dat").read_text(encoding="utf-8")
+                )
+                evidence = {
+                    "applier_process_id": result.process_id,
+                    "relaunch_process_id": record["process_id"],
+                    "before": {
+                        "application_version": OLD_VERSION,
+                        "source_commit": OLD_COMMIT,
+                        "run_bat_sha256": old_run_hash,
+                    },
+                    "after": {
+                        "application_version": installed_launcher[
+                            "application_version"
+                        ],
+                        "source_commit": installed_launcher["source_commit"],
+                        "run_bat_sha256": record["run_bat_sha256"],
+                        "update_check": record["update_check"],
+                        "working_directory": record["working_directory"],
+                    },
+                    "private_root_sha256": {
+                        relative: hashlib.sha256(value).hexdigest()
+                        for relative, value in sorted(private.items())
+                    },
+                    "relaunch_record_count": len(records),
+                    "relaunch_process_exited": True,
+                    "journal_phase": journal["phase"],
+                    "journal_final_operation": journal["operations"][-1]["path"],
+                }
+                _write_file(Path(evidence_path), _json_bytes(evidence))
 
     def test_transactional_apply_preserves_private_roots_and_commits_marker_last(
         self,

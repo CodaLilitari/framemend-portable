@@ -4,13 +4,13 @@
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > by the FrameMend Portable fork; see [CHANGELOG.md](CHANGELOG.md).
 >
-> **RC.12 prerelease target / RC.12 预发布目标:** the target release tag is
+> **RC.12 package identity / RC.12 软件包标识:** RC.12 uses the release tag
 > `windows-cuda-v0.1.0-rc.12`, with
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and its adjacent
-> `.zip.sha256` file as the only intended public binary assets. RC.12 carries forward RC.9's
+> `.zip.sha256` file as its only designated public binary assets. RC.12 carries forward RC.9's
 > [bounded RTX 5070 Ti validation](docs/validation/rc9-rtx-5070-ti.md) on
 > 2026-08-03; this is not a universal hardware or quality guarantee.
-> 目标发布标签为 `windows-cuda-v0.1.0-rc.12`，计划公开的二进制资产仅包括
+> RC.12 使用发布标签 `windows-cuda-v0.1.0-rc.12`，指定的公开二进制资产仅包括
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` 及相邻的
 > `.zip.sha256`。rc.9 已于 2026-08-03 完成
 > [RTX 5070 Ti 有界验证](docs/validation/rc9-rtx-5070-ti.md)，但这不构成普遍的
@@ -64,7 +64,7 @@ NVIDIA 均无隶属关系，也未获得其认可或背书。项目保留原作�
 
 ## Download | 下载
 
-Download the RC.12 starter after it is published:
+Use these RC.12 release assets:
 `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and its adjacent
 `.zip.sha256` from the
 [FrameMend Portable Releases page](https://github.com/andreipemberton/framemend-portable/releases).

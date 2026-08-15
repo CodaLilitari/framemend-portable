@@ -12,6 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BOOTSTRAP = ROOT / "scripts" / "portable" / "bootstrap_windows.ps1"
+UPDATE_CHECKER = ROOT / "scripts" / "portable" / "check_update_windows.ps1"
+PORTABLE_BUILDER = ROOT / "scripts" / "portable" / "build_windows_portable.ps1"
 WEB_LAUNCHER = ROOT / "scripts" / "portable" / "launch_windows.ps1"
 CLI_LAUNCHER = ROOT / "scripts" / "portable" / "launch_cli_windows.ps1"
 STALE_EXIT_CODE = 10
@@ -48,6 +50,14 @@ class PortableRuntimeContractTests(unittest.TestCase):
             (python_root / name).write_bytes(content)
 
         bootstrap_text = BOOTSTRAP.read_text(encoding="utf-8")
+        strict_mode = "Set-StrictMode -Version 2.0"
+        self.assertIn(strict_mode, bootstrap_text)
+        bootstrap_text = bootstrap_text.replace(
+            strict_mode,
+            strict_mode
+            + "\nfunction Get-FileHash { throw 'Get-FileHash must not be used' }",
+            1,
+        )
         replacements = {
             "size = 557728": f"size = {len(runtime_files['msvcp140.dll'])}",
             "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9": (
@@ -128,6 +138,61 @@ class PortableRuntimeContractTests(unittest.TestCase):
             check=False,
         )
 
+    def _run_runtime_transaction_helpers(
+        self,
+        root: Path,
+        body: str,
+        *,
+        environment: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        command = (
+            "$ErrorActionPreference='Stop';"
+            "$tokens=$null;$errors=$null;"
+            "$ast=[Management.Automation.Language.Parser]::ParseFile("
+            "$env:FM_BOOTSTRAP,[ref]$tokens,[ref]$errors);"
+            "if($errors.Count){throw ($errors|Out-String)};"
+            "$wanted=@("
+            "'Assert-PathUnderRoot','Remove-PortableDirectory',"
+            "'Restore-PromotedPortableDirectory',"
+            "'Restore-PromotedRuntimeSet','Write-RuntimeMarkerAtomically'"
+            ");"
+            "foreach($name in $wanted){"
+            "$matches=@($ast.FindAll({param($node) "
+            "$node -is "
+            "[Management.Automation.Language.FunctionDefinitionAst] "
+            "-and $node.Name -ceq $name},$true));"
+            "if($matches.Count -ne 1){"
+            "throw \"Expected one function named $name\"};"
+            "Invoke-Expression ([string]$matches[0].Extent.Text)"
+            "};"
+            "$script:rootPath=[IO.Path]::GetFullPath("
+            "$env:FM_RUNTIME_ROOT).TrimEnd('\\');"
+            "$script:rootPrefix=$script:rootPath+'\\';"
+            + body
+        )
+        return subprocess.run(
+            [
+                "powershell.exe",
+                "-NoLogo",
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                command,
+            ],
+            env={
+                **os.environ,
+                "FM_BOOTSTRAP": str(BOOTSTRAP),
+                "FM_RUNTIME_ROOT": str(root),
+                **(environment or {}),
+            },
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=20,
+            check=False,
+        )
+
     def test_check_current_is_no_python_and_detects_schema_and_lock_changes(self):
         with tempfile.TemporaryDirectory() as temp:
             root, bootstrap = self._make_runtime(Path(temp))
@@ -169,6 +234,282 @@ class PortableRuntimeContractTests(unittest.TestCase):
             stale_lock = self._check(root, bootstrap)
             self.assertEqual(stale_lock.returncode, STALE_EXIT_CODE)
             self.assertIn("requirements_sha256", stale_lock.stdout)
+
+    def test_file_hashing_is_self_contained_without_get_file_hash(self):
+        with tempfile.TemporaryDirectory() as temp:
+            sample = Path(temp) / "sample.bin"
+            payload = b"FrameMend portable streaming SHA-256 test\x00\xff"
+            sample.write_bytes(payload)
+            expected = _sha256_bytes(payload)
+            for script in (BOOTSTRAP, UPDATE_CHECKER, PORTABLE_BUILDER):
+                with self.subTest(script=script.name):
+                    source = script.read_text(encoding="utf-8")
+                    self.assertNotIn("Get-FileHash", source)
+                    command = (
+                        "$ErrorActionPreference='Stop';"
+                        "function Get-FileHash { throw 'cmdlet must not be used' };"
+                        "$tokens=$null;$errors=$null;"
+                        "$ast=[Management.Automation.Language.Parser]::ParseFile("
+                        "$env:FM_HASH_SCRIPT,[ref]$tokens,[ref]$errors);"
+                        "if($errors.Count){throw ($errors|Out-String)};"
+                        "$functions=@($ast.FindAll({param($node) "
+                        "$node -is "
+                        "[Management.Automation.Language.FunctionDefinitionAst] "
+                        "-and $node.Name -ceq 'Get-Sha256Hex'},$true));"
+                        "if($functions.Count -ne 1){"
+                        "throw 'Expected exactly one Get-Sha256Hex function'};"
+                        "Invoke-Expression ([string]$functions[0].Extent.Text);"
+                        "$held=[IO.File]::Open("
+                        "$env:FM_HASH_SAMPLE,[IO.FileMode]::Open,"
+                        "[IO.FileAccess]::Read,[IO.FileShare]::Read);"
+                        "try{$actual=Get-Sha256Hex -Path $env:FM_HASH_SAMPLE}"
+                        "finally{$held.Dispose()};"
+                        "if($actual -cne $env:FM_HASH_EXPECTED){"
+                        "throw \"Unexpected SHA-256: $actual\"};"
+                        "[Console]::Out.Write($actual)"
+                    )
+                    result = subprocess.run(
+                        [
+                            "powershell.exe",
+                            "-NoLogo",
+                            "-NoProfile",
+                            "-NonInteractive",
+                            "-Command",
+                            command,
+                        ],
+                        env={
+                            **os.environ,
+                            "FM_HASH_SCRIPT": str(script),
+                            "FM_HASH_SAMPLE": str(sample),
+                            "FM_HASH_EXPECTED": expected,
+                        },
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        timeout=20,
+                        check=False,
+                    )
+                    self.assertEqual(
+                        result.returncode,
+                        0,
+                        result.stdout + result.stderr,
+                    )
+                    self.assertEqual(result.stdout, expected)
+
+    def test_runtime_transaction_helpers_restore_both_roots_and_commit_marker(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "portable"
+            python_root = root / "python"
+            python_backup = root / "python.previous.fixture"
+            ffmpeg_root = root / "ffmpeg"
+            ffmpeg_backup = root / "ffmpeg.previous.fixture"
+            fresh_root = root / "fresh-runtime"
+            for directory in (
+                python_root,
+                python_backup,
+                ffmpeg_root,
+                ffmpeg_backup,
+                fresh_root,
+                root / "user_data",
+                root / "models",
+            ):
+                directory.mkdir(parents=True)
+            (python_root / "identity.txt").write_bytes(b"new-python")
+            (python_backup / "identity.txt").write_bytes(b"old-python")
+            (ffmpeg_root / "identity.txt").write_bytes(b"new-ffmpeg")
+            (ffmpeg_backup / "identity.txt").write_bytes(b"old-ffmpeg")
+            (fresh_root / "identity.txt").write_bytes(b"invalid-fresh")
+            user_sentinel = root / "user_data" / "sentinel.bin"
+            model_sentinel = root / "models" / "sentinel.bin"
+            user_sentinel.write_bytes(b"preserve-user-data")
+            model_sentinel.write_bytes(b"preserve-models")
+            marker_path = python_root / ".framemend-portable-runtime.json"
+
+            body = (
+                "Restore-PromotedRuntimeSet "
+                "-PythonPromoted $true "
+                "-PythonPath $env:FM_PYTHON_CURRENT "
+                "-PythonBackupPath $env:FM_PYTHON_BACKUP "
+                "-FfmpegPromoted $true "
+                "-FfmpegPath $env:FM_FFMPEG_CURRENT "
+                "-FfmpegBackupPath $env:FM_FFMPEG_BACKUP;"
+                "Restore-PromotedPortableDirectory "
+                "-CurrentPath $env:FM_FRESH_CURRENT "
+                "-BackupPath '' -Label 'Fresh runtime';"
+                "$marker=[ordered]@{schema=8;state='committed'};"
+                "Write-RuntimeMarkerAtomically "
+                "-Path $env:FM_MARKER -Marker $marker"
+            )
+            result = self._run_runtime_transaction_helpers(
+                root,
+                body,
+                environment={
+                    "FM_PYTHON_CURRENT": str(python_root),
+                    "FM_PYTHON_BACKUP": str(python_backup),
+                    "FM_FFMPEG_CURRENT": str(ffmpeg_root),
+                    "FM_FFMPEG_BACKUP": str(ffmpeg_backup),
+                    "FM_FRESH_CURRENT": str(fresh_root),
+                    "FM_MARKER": str(marker_path),
+                },
+            )
+
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(
+                (python_root / "identity.txt").read_bytes(),
+                b"old-python",
+            )
+            self.assertEqual(
+                (ffmpeg_root / "identity.txt").read_bytes(),
+                b"old-ffmpeg",
+            )
+            self.assertFalse(python_backup.exists())
+            self.assertFalse(ffmpeg_backup.exists())
+            self.assertFalse(fresh_root.exists())
+            self.assertEqual(
+                json.loads(marker_path.read_text(encoding="utf-8-sig")),
+                {"schema": 8, "state": "committed"},
+            )
+            self.assertEqual(user_sentinel.read_bytes(), b"preserve-user-data")
+            self.assertEqual(model_sentinel.read_bytes(), b"preserve-models")
+            self.assertEqual(
+                list(python_root.glob(".framemend-portable-runtime.json.tmp.*")),
+                [],
+            )
+
+    def test_runtime_rollback_failure_preserves_backup_and_restores_other_root(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "portable"
+            root.mkdir()
+            python_root = root / "python"
+            python_root.write_bytes(b"not-a-directory")
+            python_backup = root / "python.previous.fixture"
+            python_backup.mkdir()
+            (python_backup / "identity.txt").write_bytes(b"old-python")
+            ffmpeg_root = root / "ffmpeg"
+            ffmpeg_root.mkdir()
+            (ffmpeg_root / "identity.txt").write_bytes(b"new-ffmpeg")
+            ffmpeg_backup = root / "ffmpeg.previous.fixture"
+            ffmpeg_backup.mkdir()
+            (ffmpeg_backup / "identity.txt").write_bytes(b"old-ffmpeg")
+
+            result = self._run_runtime_transaction_helpers(
+                root,
+                (
+                    "Restore-PromotedRuntimeSet "
+                    "-PythonPromoted $true "
+                    "-PythonPath $env:FM_PYTHON_CURRENT "
+                    "-PythonBackupPath $env:FM_PYTHON_BACKUP "
+                    "-FfmpegPromoted $true "
+                    "-FfmpegPath $env:FM_FFMPEG_CURRENT "
+                    "-FfmpegBackupPath $env:FM_FFMPEG_BACKUP"
+                ),
+                environment={
+                    "FM_PYTHON_CURRENT": str(python_root),
+                    "FM_PYTHON_BACKUP": str(python_backup),
+                    "FM_FFMPEG_CURRENT": str(ffmpeg_root),
+                    "FM_FFMPEG_BACKUP": str(ffmpeg_backup),
+                },
+            )
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Private Python runtime", result.stderr)
+            self.assertEqual(python_root.read_bytes(), b"not-a-directory")
+            self.assertEqual(
+                (python_backup / "identity.txt").read_bytes(),
+                b"old-python",
+            )
+            self.assertEqual(
+                (ffmpeg_root / "identity.txt").read_bytes(),
+                b"old-ffmpeg",
+            )
+            self.assertFalse(ffmpeg_backup.exists())
+
+    def test_atomic_runtime_marker_failure_preserves_old_marker_and_cleans_temp(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "portable"
+            python_root = root / "python"
+            python_root.mkdir(parents=True)
+            marker_path = python_root / ".framemend-portable-runtime.json"
+            old_marker = b'{"schema":7,"state":"old"}\n'
+            marker_path.write_bytes(old_marker)
+            replace_backup = Path(str(marker_path) + ".replace-backup")
+            replace_backup.mkdir()
+
+            result = self._run_runtime_transaction_helpers(
+                root,
+                (
+                    "$marker=[ordered]@{schema=8;state='new'};"
+                    "Write-RuntimeMarkerAtomically "
+                    "-Path $env:FM_MARKER -Marker $marker"
+                ),
+                environment={"FM_MARKER": str(marker_path)},
+            )
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(marker_path.read_bytes(), old_marker)
+            self.assertTrue(replace_backup.is_dir())
+            self.assertEqual(
+                list(python_root.glob(".framemend-portable-runtime.json.tmp.*")),
+                [],
+            )
+
+    def test_runtime_commit_and_rollback_order_is_explicit(self):
+        bootstrap = BOOTSTRAP.read_text(encoding="utf-8")
+        transaction_start = bootstrap.index("$pythonBackupPath = $null")
+        preflight = bootstrap.index(
+            "Invoke-Checked -Executable $finalPython",
+            transaction_start,
+        )
+        marker_commit = bootstrap.index(
+            "Write-RuntimeMarkerAtomically -Path $runtimeMarker",
+            preflight,
+        )
+        committed = bootstrap.index(
+            "$runtimeCommitCompleted = $true",
+            marker_commit,
+        )
+        rollback = bootstrap.index(
+            "Restore-PromotedRuntimeSet",
+            committed,
+        )
+        ffmpeg_cleanup = bootstrap.index(
+            "if ($runtimeCommitCompleted -and $null -ne $ffmpegBackupPath)",
+            rollback,
+        )
+        self.assertLess(transaction_start, preflight)
+        self.assertLess(preflight, marker_commit)
+        self.assertLess(marker_commit, committed)
+        self.assertLess(committed, rollback)
+        self.assertLess(rollback, ffmpeg_cleanup)
+        self.assertNotIn(
+            "Remove-PortableDirectory -Path $ffmpegBackupPath",
+            bootstrap[transaction_start:marker_commit],
+        )
+        self.assertNotIn(
+            "Remove-PortableDirectory -Path $pythonBackupPath",
+            bootstrap,
+        )
+
+        restore_start = bootstrap.index("function Restore-PromotedRuntimeSet")
+        restore_end = bootstrap.index(
+            "function Write-RuntimeMarkerAtomically",
+            restore_start,
+        )
+        restore_function = bootstrap[restore_start:restore_end]
+        self.assertLess(
+            restore_function.index("if ($FfmpegPromoted)"),
+            restore_function.index("if ($PythonPromoted)"),
+        )
+        marker_function = bootstrap[
+            restore_end:transaction_start
+        ]
+        self.assertIn("[IO.File]::Replace", marker_function)
+        self.assertIn("[IO.File]::Move", marker_function)
+        self.assertNotIn(
+            "$newMarker | ConvertTo-Json | Set-Content",
+            bootstrap,
+        )
 
     def test_launchers_check_contract_before_private_python(self):
         web = WEB_LAUNCHER.read_text(encoding="utf-8")

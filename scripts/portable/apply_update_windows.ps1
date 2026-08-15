@@ -128,6 +128,25 @@ function Assert-SafeRelativePath {
     return ($parts -join "/")
 }
 
+function Get-Sha256Hex {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    $stream = [IO.File]::Open(
+        $Path,
+        [IO.FileMode]::Open,
+        [IO.FileAccess]::Read,
+        [IO.FileShare]::Read
+    )
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        return ([BitConverter]::ToString(
+            $sha.ComputeHash($stream)
+        )).Replace("-", "").ToLowerInvariant()
+    } finally {
+        $sha.Dispose()
+        $stream.Dispose()
+    }
+}
+
 function Assert-ExactKeys {
     param(
         [Parameter(Mandatory = $true)]$Object,
@@ -647,7 +666,7 @@ try {
             throw "Staged managed file is missing: $relative"
         }
         $sourceItem = Get-Item -LiteralPath $source
-        $sourceHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant()
+        $sourceHash = Get-Sha256Hex -Path $source
         if (
             $sourceItem.Length -ne [long]$record.size -or
             $sourceHash -ne ([string]$record.sha256).ToLowerInvariant()
@@ -743,7 +762,7 @@ try {
                 $oldSize -lt 0 -or
                 $oldExpectedSha -notmatch '^[a-fA-F0-9]{64}$' -or
                 (Get-Item -LiteralPath $oldDestination).Length -ne $oldSize -or
-                (Get-FileHash -LiteralPath $oldDestination -Algorithm SHA256).Hash.ToLowerInvariant() -ne
+                (Get-Sha256Hex -Path $oldDestination) -ne
                     $oldExpectedSha.ToLowerInvariant()
             ) {
                 throw "Installed managed file was locally modified: $oldRelative"

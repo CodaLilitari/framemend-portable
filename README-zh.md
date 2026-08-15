@@ -3,11 +3,11 @@
 **面向 Windows 的 Sora 水印移除工具——独立便携分支，针对 NVIDIA GeForce RTX
 GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 
-> **预发布目标：** v0.1.0-rc.12 是 FrameMend Portable 当前的 Windows CUDA
-> 预发布版。请从 Releases 下载指定的启动 ZIP 及其 SHA-256 文件；不要使用 GitHub
-> 自动生成的“Source code”压缩包。rc.9 已于 2026-08-03 完成
+> **RC.12 软件包标识：** v0.1.0-rc.12 是 FrameMend Portable 的 Windows CUDA
+> 软件包版本。此版本在 Releases 中的指定文件是启动 ZIP 及其 SHA-256 文件；不要
+> 使用 GitHub 自动生成的“Source code”压缩包。rc.9 已于 2026-08-03 完成
 > [RTX 5070 Ti 有界硬件验证](docs/validation/rc9-rtx-5070-ti.md)；该结果不代表
-> 对所有硬件兼容性或输出质量的普遍保证。
+> 对所有硬件兼容性或输出质量的普遍保证；RC.12 也不据此声称新的普遍保证。
 >
 > **重要许可证提示：** rc.12 技术审计仍列有部分权重权利与再分发条件未解决。
 > 这不是法律意见，本构建也不宣称已获得完整法律许可。明确确认警告只表示你已阅读

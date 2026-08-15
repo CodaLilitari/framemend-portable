@@ -35,6 +35,25 @@ if ($ReuseStage -and -not $FullOffline) {
     )
 }
 
+function Get-Sha256Hex {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    $stream = [IO.File]::Open(
+        $Path,
+        [IO.FileMode]::Open,
+        [IO.FileAccess]::Read,
+        [IO.FileShare]::Read
+    )
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        return ([BitConverter]::ToString(
+            $sha.ComputeHash($stream)
+        )).Replace("-", "").ToLowerInvariant()
+    } finally {
+        $sha.Dispose()
+        $stream.Dispose()
+    }
+}
+
 $sourceRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\..")).TrimEnd("\")
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
     $OutputDirectory = Join-Path $sourceRoot "dist"
@@ -168,6 +187,7 @@ try {
             -Force
     }
     $documentationFiles = @(
+        "docs\windows-user-guide.md",
         "docs\windows-quick-start.md",
         "docs\cli-reference.md",
         "docs\developer-guide.md",
@@ -186,19 +206,24 @@ try {
             -Destination $destinationPath `
             -Force
     }
-    $screenshotSource = Join-Path $sourceRoot "docs\images\rc9"
-    if (Test-Path -LiteralPath $screenshotSource -PathType Container) {
-        $screenshotTargetParent = Join-Path $stageRoot "docs\images"
-        New-Item `
-            -ItemType Directory `
-            -Path $screenshotTargetParent `
-            -Force |
-            Out-Null
-        Copy-Item `
-            -LiteralPath $screenshotSource `
-            -Destination $screenshotTargetParent `
-            -Recurse `
-            -Force
+    $screenshotDirectories = @("rc12")
+    foreach ($screenshotDirectory in $screenshotDirectories) {
+        $screenshotSource = Join-Path `
+            $sourceRoot `
+            "docs\images\$screenshotDirectory"
+        if (Test-Path -LiteralPath $screenshotSource -PathType Container) {
+            $screenshotTargetParent = Join-Path $stageRoot "docs\images"
+            New-Item `
+                -ItemType Directory `
+                -Path $screenshotTargetParent `
+                -Force |
+                Out-Null
+            Copy-Item `
+                -LiteralPath $screenshotSource `
+                -Destination $screenshotTargetParent `
+                -Recurse `
+                -Force
+        }
     }
     $licenseSource = Join-Path $sourceRoot "licenses"
     if (-not (Test-Path -LiteralPath $licenseSource -PathType Container)) {
@@ -384,16 +409,10 @@ try {
         runtime_included = [bool]$FullOffline
         includes_models = $includesModels
         nvidia_vfx_included = $false
-        component_manifest_sha256 = (
-            Get-FileHash `
-                -LiteralPath (Join-Path $stageRoot "THIRD_PARTY_COMPONENTS.json") `
-                -Algorithm SHA256
-        ).Hash.ToLowerInvariant()
-        asset_manifest_sha256 = (
-            Get-FileHash `
-                -LiteralPath (Join-Path $stageRoot "ASSET_PROVENANCE.json") `
-                -Algorithm SHA256
-        ).Hash.ToLowerInvariant()
+        component_manifest_sha256 = Get-Sha256Hex `
+            -Path (Join-Path $stageRoot "THIRD_PARTY_COMPONENTS.json")
+        asset_manifest_sha256 = Get-Sha256Hex `
+            -Path (Join-Path $stageRoot "ASSET_PROVENANCE.json")
         runtime = $runtimeMetadata
     }
     $buildManifest |
@@ -577,7 +596,7 @@ Do not upload, publish, or use this folder as an automatic update.
         }
     }
 
-    $archiveHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $archiveHash = Get-Sha256Hex -Path $archivePath
     $archiveLength = (Get-Item -LiteralPath $archivePath).Length
     $githubAssetLimit = 2GB
     $hashPath = $archivePath + ".sha256"

@@ -35,13 +35,43 @@ class ComplianceManifestTests(unittest.TestCase):
         )
         self.assertEqual(len(components["license_files"]), 8)
         self.assertEqual(len(assets["assets"]), 6)
-        self.assertEqual(
-            sum(
-                1
+        self.assertFalse(
+            any(
+                asset["path"].startswith("docs/images/rc9/")
                 for asset in assets["assets"]
-                if asset["path"].startswith("docs/images/rc9/")
-            ),
-            6,
+            )
+        )
+        self.assertEqual(
+            {
+                asset["path"]
+                for asset in assets["assets"]
+                if asset["path"].startswith("docs/images/rc12/")
+            },
+            {
+                "docs/images/rc12/02-web-ui-home.jpg",
+                "docs/images/rc12/03-synthetic-multi-file-selection.jpg",
+                "docs/images/rc12/04-nvidia-denoise-deblur-chain.jpg",
+                "docs/images/rc12/05-nvidia-upscale-settings.jpg",
+                "docs/images/rc12/06-synthetic-batch-active.jpg",
+                "docs/images/rc12/07-synthetic-completed-outputs.jpg",
+            },
+        )
+        self.assertEqual(
+            {
+                source["name"]: source["sha256"]
+                for source in assets["source_inputs"]
+            },
+            {
+                "SYNTHETIC_ONLY_landscape_grid_30fps.mp4": (
+                    "ee03026388d6f4313076345d561ff03ee62eee2f14466d240192b366d4eba12e"
+                ),
+                "SYNTHETIC_ONLY_portrait_bars_24fps.mp4": (
+                    "89c9c8ce76a123946eefc9c37e3260ac8ecd56c96bfb8bbc15e91a894965f002"
+                ),
+                "SYNTHETIC_ONLY_square_motion_30fps.mp4": (
+                    "cbb496389fa33cdb7ec82417f3e35912bb4be57be239c8dcfacbb969d1387608"
+                ),
+            },
         )
 
     def test_unverified_components_are_visible_and_never_claim_clearance(self):

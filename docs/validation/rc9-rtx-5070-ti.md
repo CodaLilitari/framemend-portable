@@ -4,9 +4,10 @@
 validation of the RC.9 candidate on one RTX 5070 Ti system, not a universal
 hardware, quality, stability, compatibility, or legal-clearance claim.
 
-The matching [visual Windows quick start](../windows-quick-start.md) uses RC.9
-screenshots captured after the UI freeze from a fresh drive-root portable
-extraction with the same verified-benign test-media policy.
+The current [visual Windows quick start](../windows-quick-start.md) uses
+privacy-cropped RC.12 Web UI screenshots made with the same
+verified-benign synthetic-media policy. The historical RC.9 validation result
+below remains the processing baseline carried forward by RC.12.
 
 ## Environment
 

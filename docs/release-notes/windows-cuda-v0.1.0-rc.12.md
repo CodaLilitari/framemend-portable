@@ -9,22 +9,27 @@ NVIDIA RTX Denoise, Deblur, and Video Super Resolution stages.
 FrameMend is not affiliated with or endorsed by linkedlist771, OpenAI, or
 NVIDIA.
 
-## Release status and download target
+## Release identity and download
 
-RC.12 is the first updater-enabled release candidate. Do not describe it as
-published, immutable, or fully validated until the release is created from the
-exact clean tagged commit and every release gate below has passed.
+RC.12 is the first updater-enabled FrameMend Portable prerelease. It carries
+forward the bounded RC.9 RTX 5070 Ti processing baseline and does not claim a
+new universal GPU, quality, stability, or compatibility result.
 
-The intended release tag and public binary files are:
+The release tag and public binary files are:
 
 - `windows-cuda-v0.1.0-rc.12`
 - `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip`
 - `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip.sha256`
 
+Download the two named files from the
+[FrameMend Portable releases page](https://github.com/andreipemberton/framemend-portable/releases).
 GitHub's automatically generated **Source code** archives are not the portable
-application. Download and verify the named lean starter ZIP and checksum, fully
-extract them beneath a short writable drive-root path such as
+application. Verify the named lean starter ZIP against its adjacent checksum,
+fully extract it beneath a short writable drive-root path such as
 `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\`, and run `run.bat`.
+
+For installation, Web UI, processing, recovery, CLI, and troubleshooting
+instructions, see the [complete Windows user guide](https://github.com/andreipemberton/framemend-portable/blob/windows-cuda-v0.1.0-rc.12/docs/windows-user-guide.md).
 
 ## One manual transition
 
@@ -81,6 +86,14 @@ automatic-update candidates.
   embedded path order, and both app-local runtime DLL identities. A mismatch
   rebuilds and validates the new release-pinned runtime first; a match reuses
   the existing runtime without downloads.
+- Portable hashing uses a self-contained streaming .NET SHA-256 implementation
+  rather than relying on `Get-FileHash` cmdlet autoloading. This applies to the
+  bootstrap, update checker, detached applier, and release builder.
+- Python and FFmpeg promotion remains uncommitted until final preflight passes
+  and the runtime marker is written atomically. A precommit failure restores
+  FFmpeg and then Python in reverse order; a successful commit retains the
+  preceding Python directory as a rollback/reference copy and only then removes
+  the temporary FFmpeg backup.
 - Concurrent or active processing is not forcibly terminated to update. No
   updater path silently cancels Python, FFmpeg, NVIDIA, or model work.
 
@@ -148,14 +161,21 @@ it cannot emit update metadata, a ZIP, or a checksum.
 - Atomic interrupted-batch manifests and manual recovery.
 - Five selectable Web UI languages and six maintained README languages.
 
+The packaged Windows user guide includes six provenance-hashed FrameMend Web UI
+screenshots made with locally generated synthetic clips. No Explorer, terminal,
+internal folder tree, browser account, machine-private path, or video frame is
+shown. Historical RC.9 captures remain in historical Git/release history but
+are not present in the RC.12 current tree or lean archive.
+
 The bounded RTX 5070 Ti processing result remains the RC.9 validation
 baseline. RC.12 does not claim a new GPU-quality result until a new bounded
 hardware gate is completed. Combined cleanup can soften texture or introduce
 halos and ringing, so all NVIDIA stages remain opt-in.
 
-## Release gates
+## Validation boundary
 
-Before publication, run and record:
+The RC.12 release procedure requires these results to be recorded from the
+exact tagged source and archive:
 
 - complete automated, updater-policy, launcher/apply, recovery, namespace,
   provenance, localization, component-manifest, and archive tests;

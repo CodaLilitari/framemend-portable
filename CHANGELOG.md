@@ -13,16 +13,15 @@ Maintained README languages:
 [Українська](README-uk.md) · [Deutsch](README-de.md) ·
 [Chahta Anumpa](README-cho.md) · [中文](README-zh.md).
 
-## v0.1.0-rc.12 — 2026-08-08
+## v0.1.0-rc.12 — 2026-08-15
 
-> Prerelease target: `windows-cuda-v0.1.0-rc.12`. The intended public binary
-> assets remain the lean
+> Prerelease tag: `windows-cuda-v0.1.0-rc.12`. The public binary assets are the
+> lean
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and adjacent
 > `.zip.sha256`. RC.12 is the first updater-enabled release and therefore must
 > itself be installed manually; RC.11 and earlier cannot add the updater to an
-> existing folder. Do not describe RC.12 as published or fully validated until
-> the clean-tag, immutable-release, archive, portable-bootstrap, automated, and
-> bounded hardware gates finish.
+> existing folder. The release remains a prerelease and retains the documented
+> validation and unresolved-license boundaries below.
 
 - Added a startup-only portable update prompt for Web launches. **No** is the
   safe default; declining downloads no update ZIP and changes no managed
@@ -65,6 +64,15 @@ Maintained README languages:
   a readable older marker cannot be adopted as current. Pip bootstrap and
   validation now use isolated mode, and the application root precedes
   site-packages in embedded Python's path.
+- Removed dependence on PowerShell's optional `Get-FileHash` cmdlet from the
+  portable bootstrap, updater, applier, and release builder. All four now use a
+  bounded streaming .NET SHA-256 helper, including detached update/relaunch
+  paths where cmdlet autoloading may be unavailable.
+- Made private-runtime promotion transactional through final preflight and the
+  atomic runtime-marker commit. If the new Python or FFmpeg runtime fails
+  validation or marker creation, FrameMend restores FFmpeg and then Python in
+  reverse order; on success it retains the preceding Python runtime and removes
+  the temporary FFmpeg backup only after the commit marker exists.
 - Bound the separately downloaded NVIDIA VFX runtime to the exact pinned wheel
   filename, version, size, and SHA-256 in an install marker that is independent
   from terms acceptance. A stale runtime is built and verified in a sibling
@@ -82,6 +90,12 @@ Maintained README languages:
   maintainer credit, and Lilitari AI-collaborator credit. RC.12 does not claim a
   new GPU-quality result; RC.9 remains the bounded RTX 5070 Ti processing
   baseline until a new hardware gate is completed.
+- Added the complete Windows user guide and six provenance-hashed Web UI
+  screenshots captured only with locally generated synthetic clips. The
+  current documentation and lean archive contain no Explorer, terminal,
+  internal-folder-tree, browser-account, machine-private-path, or video-frame
+  screenshot; orphaned RC.9 captures were removed from the current branch and
+  remain only in historical Git/release history.
 
 ## v0.1.0-rc.11 — 2026-08-08
 

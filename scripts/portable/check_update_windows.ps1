@@ -387,6 +387,25 @@ function Get-Sha256Bytes {
     } finally { $sha.Dispose() }
 }
 
+function Get-Sha256Hex {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    $stream = [IO.File]::Open(
+        $Path,
+        [IO.FileMode]::Open,
+        [IO.FileAccess]::Read,
+        [IO.FileShare]::Read
+    )
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        return ([BitConverter]::ToString(
+            $sha.ComputeHash($stream)
+        )).Replace("-", "").ToLowerInvariant()
+    } finally {
+        $sha.Dispose()
+        $stream.Dispose()
+    }
+}
+
 function Assert-ExactKeys {
     param(
         [Parameter(Mandatory = $true)]$Object,
@@ -909,10 +928,8 @@ try {
         ('^(?<sha>[a-fA-F0-9]{64})\s+\*?' + [regex]::Escape($assetName) + '$')
     )
     if (-not $checksumMatch.Success) { throw "Checksum does not bind exact ZIP." }
-    $actualSha = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
-    $actualChecksumSha = (
-        Get-FileHash -LiteralPath $checksumPath -Algorithm SHA256
-    ).Hash.ToLowerInvariant()
+    $actualSha = Get-Sha256Hex -Path $archivePath
+    $actualChecksumSha = Get-Sha256Hex -Path $checksumPath
     if (
         $actualSha -ne $checksumMatch.Groups["sha"].Value.ToLowerInvariant() -or
         $actualSha -ne ([string]$zipAsset.digest).Substring(7).ToLowerInvariant() -or
@@ -946,7 +963,7 @@ try {
         if (
             -not (Test-Path -LiteralPath $file -PathType Leaf) -or
             (Get-Item -LiteralPath $file).Length -ne [long]$record.size -or
-            (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne
+            (Get-Sha256Hex -Path $file) -ne
                 ([string]$record.sha256).ToLowerInvariant()
         ) { throw "Staged update verification failed for $relative" }
     }

@@ -8,18 +8,17 @@
 for NVIDIA GeForce RTX GPUs with CUDA acceleration and expanded temporal
 cleanup.**
 
-> **RC.12 prerelease target:** the target release tag is
+> **RC.12 prerelease:** the release tag is
 > `windows-cuda-v0.1.0-rc.12`, with
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and its adjacent
-> `.zip.sha256` file as the only intended public binary assets. After
-> publication, download the named files
+> `.zip.sha256` file as the only public binary assets. Download the named files
 > from the [Releases page](https://github.com/andreipemberton/framemend-portable/releases);
 > do not use GitHub's automatically generated source-code archives as the
 > portable app. RC.12 carries forward RC.9's
 > [bounded RTX 5070 Ti validation](docs/validation/rc9-rtx-5070-ti.md) on
-> 2026-08-03. No new GPU or complete RC.12 release validation is claimed until
-> the clean-tag gates finish. That earlier result is not a universal hardware
-> or quality guarantee.
+> 2026-08-03 and does not claim a new GPU-quality result. That earlier bounded
+> result is not a universal hardware, stability, compatibility, or quality
+> guarantee.
 >
 > **Technical license warning:** RC.12's audit still contains unresolved model-
 > rights and redistribution entries, including the detector weights and PCM
@@ -32,7 +31,8 @@ cleanup.**
 [Deutsch](README-de.md) | [Chahta Anumpa](README-cho.md) |
 [中文](README-zh.md)
 
-**Documentation:** [Visual Windows quick start](docs/windows-quick-start.md) ·
+**Documentation:** [Complete Windows user guide](docs/windows-user-guide.md) ·
+[Visual Windows quick start](docs/windows-quick-start.md) ·
 [Detailed one-click portable guide](one-click-portable.md) ·
 [CLI reference](docs/cli-reference.md) ·
 [Source, Python, and Web interfaces](docs/developer-guide.md)
@@ -168,7 +168,7 @@ an older Torch build that would remove the proven RTX 50-series path.
 
 ### Start it
 
-1. After it is published, download the RC.12 starter
+1. Download the RC.12 starter
    `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and its adjacent
    `.zip.sha256` file from the
    [Releases page](https://github.com/andreipemberton/framemend-portable/releases).

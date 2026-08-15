@@ -143,16 +143,15 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn('"CHANGELOG.md"', builder)
         self.assertIn('"one-click-portable.md"', builder)
         for documentation_file in (
+            "docs\\windows-user-guide.md",
             "docs\\windows-quick-start.md",
             "docs\\cli-reference.md",
             "docs\\validation\\rc9-rtx-5070-ti.md",
             "docs\\release-notes\\windows-cuda-v0.1.0-rc.12.md",
         ):
             self.assertIn(f'"{documentation_file}"', builder)
-        self.assertIn(
-            '$screenshotSource = Join-Path $sourceRoot "docs\\images\\rc9"',
-            builder,
-        )
+        self.assertIn('$screenshotDirectories = @("rc12")', builder)
+        self.assertIn('"docs\\images\\$screenshotDirectory"', builder)
         self.assertIn(
             "Test-Path -LiteralPath $screenshotSource -PathType Container",
             builder,
@@ -721,7 +720,7 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn("build_schema = 6", builder)
         self.assertIn("nvidia_vfx_included = $false", builder)
 
-    def test_visual_documentation_includes_every_rc9_figure(self):
+    def test_visual_documentation_includes_every_rc12_figure(self):
         repository_root = Path(__file__).resolve().parent.parent
         quick_start = (
             repository_root / "docs" / "windows-quick-start.md"
@@ -731,26 +730,58 @@ class PortableScriptTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
 
         expected_figures = (
-            "02-first-launch-local-ui.png",
-            "03-batch-selection-controls.png",
-            "04-nvidia-cleanup-chain.png",
-            "05-nvidia-upscale-and-terms.png",
-            "06-active-batch-controls.png",
-            "07-completed-individual-outputs.png",
+            "02-web-ui-home.jpg",
+            "03-synthetic-multi-file-selection.jpg",
+            "04-nvidia-denoise-deblur-chain.jpg",
+            "05-nvidia-upscale-settings.jpg",
+            "06-synthetic-batch-active.jpg",
+            "07-synthetic-completed-outputs.jpg",
         )
         for figure in expected_figures:
             with self.subTest(figure=figure):
-                self.assertIn(f"images/rc9/{figure}", quick_start)
-                figure_path = repository_root / "docs" / "images" / "rc9" / figure
+                self.assertIn(f"images/rc12/{figure}", quick_start)
+                figure_path = repository_root / "docs" / "images" / "rc12" / figure
                 self.assertTrue(figure_path.is_file())
                 self.assertGreater(figure_path.stat().st_size, 10_000)
 
-        self.assertNotIn("RC9 SCREENSHOT PLACEHOLDER", quick_start)
-        self.assertIn("captured after the RC.9 UI freeze", quick_start)
-        self.assertIn("fresh drive-root portable extraction", quick_start)
-        self.assertIn("locally generated, benign test", quick_start)
+        self.assertNotIn("images/rc9/", quick_start)
+        self.assertNotIn("images/rc12-draft/", quick_start)
+        self.assertNotIn("is reserved for", quick_start)
+        self.assertIn("RC.12 screenshots below", quick_start)
+        self.assertIn("verified-benign synthetic clips", quick_start)
+        self.assertIn("SYNTHETIC_ONLY_…", quick_start)
+        self.assertIn("never video", quick_start)
+        self.assertIn("machine-private paths", quick_start)
+        self.assertIn("No video frame", quick_start)
         self.assertIn("shared `framemend.pipeline` service", cli_reference)
         self.assertIn("framemend-cli.bat process", cli_reference)
+
+    def test_windows_user_guide_covers_portable_boundaries(self):
+        repository_root = Path(__file__).resolve().parent.parent
+        user_guide = (
+            repository_root / "docs" / "windows-user-guide.md"
+        ).read_text(encoding="utf-8")
+        normalized_guide = " ".join(user_guide.split())
+
+        for required_text in (
+            "64-bit Windows 10 22H2 or Windows 11",
+            "Internet access during first launch",
+            "FRAMEMEND_DATA_DIR",
+            "Do not extract RC.12 over a running older installation",
+            "supported constant-frame-rate (CFR) input",
+            "accepts SDR 8-bit input only",
+            "E2FGVI-HQ, ProPainter, or DiffuEraser",
+            "Strictly revalidates completed outputs",
+            "timestamp alone drifted",
+            "recover --root D:\\FrameMend-Outputs",
+            "Foreign, corrupt-marker, or linked runtime trees",
+            "verified-benign user-owned or synthetic clips",
+        ):
+            with self.subTest(required_text=required_text):
+                self.assertIn(required_text, normalized_guide)
+
+        self.assertNotIn("DRAFT — NOT RELEASED OR PUBLISHED", user_guide)
+        self.assertNotIn("images/rc12-draft/", user_guide)
 
     def test_seed_only_dependencies_are_absent_from_portable_runtime(self):
         repository_root = Path(__file__).resolve().parent.parent

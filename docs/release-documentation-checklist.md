@@ -144,47 +144,56 @@ folders, and network drives for the first test.
 
 ## Screenshot walkthrough
 
-The current RC.9 screenshots were captured from a fresh drive-root portable
-extraction using short, locally generated, verified-benign clips. They are:
+The current RC.12 screenshots were captured from the local portable Web UI
+using short, locally generated, verified-benign synthetic clips. The crops show
+only FrameMend controls and synthetic filenames; they do not show File Explorer,
+an internal folder tree, a terminal, a browser account, a machine-private path,
+or a video frame. They are:
 
-1. `images/rc9/02-first-launch-local-ui.png`
-2. `images/rc9/03-batch-selection-controls.png`
-3. `images/rc9/04-nvidia-cleanup-chain.png`
-4. `images/rc9/05-nvidia-upscale-and-terms.png`
-5. `images/rc9/06-active-batch-controls.png`
-6. `images/rc9/07-completed-individual-outputs.png`
+1. `images/rc12/02-web-ui-home.jpg`
+2. `images/rc12/03-synthetic-multi-file-selection.jpg`
+3. `images/rc12/04-nvidia-denoise-deblur-chain.jpg`
+4. `images/rc12/05-nvidia-upscale-settings.jpg`
+5. `images/rc12/06-synthetic-batch-active.jpg`
+6. `images/rc12/07-synthetic-completed-outputs.jpg`
 
 The maintained walkthrough must cover, in order:
 
-1. The downloaded release assets and which ZIP a new user should choose.
-2. Extracting the complete ZIP to a short drive-root folder.
-3. The extracted folder and `run.bat`.
-4. The first-launch terminal while the private runtime and FFmpeg are prepared.
-5. The local browser page and confirmation that it binds to `127.0.0.1`.
-6. Selecting multiple videos with **Browse and add videos**, including
+1. The downloaded release assets and which ZIP a new user should choose,
+   explained in text with verified links and checksums rather than a screenshot.
+2. Extracting the complete ZIP to a short drive-root folder and launching
+   `run.bat`, explained in text without capturing the user's Explorer layout or
+   internal directory structure.
+3. First-launch private-runtime and FFmpeg preparation, explained in text with
+   the expected progress and failure states rather than a terminal screenshot.
+4. The local browser page and confirmation that it binds to `127.0.0.1`.
+5. Selecting multiple videos with **Browse and add videos**, including
    Ctrl/Shift multi-select and adding another selection.
-7. Choosing a cleaning engine, output profile, language, independent NVIDIA
+6. Choosing a cleaning engine, output profile, language, independent NVIDIA
    Denoise, Deblur, and Upscale controls, both cleanup strengths, target,
    upscale model, the advanced overprocessing warning, and output codec.
-8. Any first-use model download and license-acceptance prompt. For either
+7. Any first-use model download and license-acceptance prompt. For either
    NVIDIA cleanup or upscaling, capture the unchecked-by-default acceptance
    control, links to all three NVIDIA terms, download progress, and ready
    state.
-9. Starting and stopping a batch, including what completed files are retained.
-10. Individual results appearing as each video completes.
-11. The displayed output-folder field and the same folder opened in Explorer.
-12. Native `*_clean` masters and representative direct/chained NVIDIA
+8. Starting and stopping a batch, including what completed files are retained.
+9. Individual results appearing as each video completes.
+10. The output-folder rule and where results are saved, explained in text; do
+    not capture the user's Explorer window, internal folder structure, or a
+    machine-private absolute path.
+11. Native `*_clean` masters and representative direct/chained NVIDIA
     derivatives using the naming matrix below.
-13. The manual **Recover interrupted batch** panel, Resume, Dismiss, and the
+12. The manual **Recover interrupted batch** panel, Resume, Dismiss, and the
     most common recovery/log messages.
-14. The portable CLI help, representative `process` command, default
+13. The portable CLI help, representative `process` command, default
     `user_data\cli_outputs\processed_<timestamp>_<id>` directory, and
     `recover`/`doctor`/`licenses` commands.
 
 Use only short, verified-benign, user-owned demonstration clips; do not fetch
 random public videos for documentation. Redact usernames, unrelated files,
 browser accounts, access tokens, and machine-specific private details. Add
-concise alt text and a caption to every screenshot.
+concise alt text and a caption to every screenshot. Do not use Explorer or
+internal-directory screenshots in published documentation.
 
 ## Output locations and naming
 
@@ -347,7 +356,7 @@ gate must never be presented as a universal guarantee.
 - Matching output-location and troubleshooting language in all maintained
   translations.
 - A final link and screenshot check against the published release assets.
-- The six current `images/rc9/` screenshots, with matching entries in
+- The six current `images/rc12/` screenshots, with matching entries in
   `ASSET_PROVENANCE.json`, retained unchanged after the UI freeze.
 - After all gates pass, verify that the exact RC.12 tag, ZIP, `.sha256`, commit,
   GitHub digest, and fork relationship match. Only then replace

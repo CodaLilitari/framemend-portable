@@ -89,6 +89,25 @@ function Assert-PathUnderRoot {
     return $fullPath
 }
 
+function Get-Sha256Hex {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    $stream = [IO.File]::Open(
+        $Path,
+        [IO.FileMode]::Open,
+        [IO.FileAccess]::Read,
+        [IO.FileShare]::Read
+    )
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        return ([BitConverter]::ToString(
+            $sha.ComputeHash($stream)
+        )).Replace("-", "").ToLowerInvariant()
+    } finally {
+        $sha.Dispose()
+        $stream.Dispose()
+    }
+}
+
 function Remove-PortableDirectory {
     param([Parameter(Mandatory = $true)][string]$Path)
     $safePath = Assert-PathUnderRoot -Path $Path
@@ -121,6 +140,104 @@ function Remove-PortableDirectory {
     }
 }
 
+function Restore-PromotedPortableDirectory {
+    param(
+        [Parameter(Mandatory = $true)][string]$CurrentPath,
+        [Parameter()][AllowEmptyString()][string]$BackupPath = "",
+        [Parameter(Mandatory = $true)][string]$Label
+    )
+
+    $safeCurrent = Assert-PathUnderRoot -Path $CurrentPath
+    $safeBackup = $null
+    if (-not [string]::IsNullOrWhiteSpace($BackupPath)) {
+        $safeBackup = Assert-PathUnderRoot -Path $BackupPath
+    }
+    if (
+        $null -ne $safeBackup -and
+        -not (Test-Path -LiteralPath $safeBackup -PathType Container)
+    ) {
+        throw "$Label rollback backup is missing: $safeBackup"
+    }
+    if (Test-Path -LiteralPath $safeCurrent) {
+        Remove-PortableDirectory -Path $safeCurrent
+    }
+    if ($null -ne $safeBackup) {
+        Move-Item -LiteralPath $safeBackup -Destination $safeCurrent
+    }
+}
+
+function Restore-PromotedRuntimeSet {
+    param(
+        [Parameter(Mandatory = $true)][bool]$PythonPromoted,
+        [Parameter(Mandatory = $true)][string]$PythonPath,
+        [Parameter()][AllowEmptyString()][string]$PythonBackupPath = "",
+        [Parameter(Mandatory = $true)][bool]$FfmpegPromoted,
+        [Parameter(Mandatory = $true)][string]$FfmpegPath,
+        [Parameter()][AllowEmptyString()][string]$FfmpegBackupPath = ""
+    )
+
+    $rollbackErrors = New-Object 'Collections.Generic.List[string]'
+    if ($FfmpegPromoted) {
+        try {
+            Restore-PromotedPortableDirectory `
+                -CurrentPath $FfmpegPath `
+                -BackupPath $FfmpegBackupPath `
+                -Label "FFmpeg runtime"
+        } catch {
+            $rollbackErrors.Add("FFmpeg runtime: $($_.Exception.Message)")
+        }
+    }
+    if ($PythonPromoted) {
+        try {
+            Restore-PromotedPortableDirectory `
+                -CurrentPath $PythonPath `
+                -BackupPath $PythonBackupPath `
+                -Label "Private Python runtime"
+        } catch {
+            $rollbackErrors.Add("Private Python runtime: $($_.Exception.Message)")
+        }
+    }
+    if ($rollbackErrors.Count -gt 0) {
+        throw ($rollbackErrors -join " | ")
+    }
+}
+
+function Write-RuntimeMarkerAtomically {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)]$Marker
+    )
+
+    $safePath = Assert-PathUnderRoot -Path $Path
+    $temporary = Assert-PathUnderRoot -Path (
+        $safePath + ".tmp." + [Guid]::NewGuid().ToString("N")
+    )
+    $replaceBackup = Assert-PathUnderRoot -Path (
+        $safePath + ".replace-backup"
+    )
+    try {
+        $Marker |
+            ConvertTo-Json |
+            Set-Content -LiteralPath $temporary -Encoding UTF8
+        if (Test-Path -LiteralPath $safePath -PathType Leaf) {
+            [IO.File]::Replace($temporary, $safePath, $replaceBackup, $true)
+            Remove-Item `
+                -LiteralPath $replaceBackup `
+                -Force `
+                -ErrorAction SilentlyContinue
+        } else {
+            [IO.File]::Move($temporary, $safePath)
+        }
+    } finally {
+        if (Test-Path -LiteralPath $temporary) {
+            Remove-Item `
+                -LiteralPath $temporary `
+                -Force `
+                -ErrorAction SilentlyContinue
+        }
+    }
+}
+
 function Get-VerifiedDownload {
     param(
         [Parameter(Mandatory = $true)][string]$Uri,
@@ -133,7 +250,7 @@ function Get-VerifiedDownload {
     $expectedHash = $Sha256.ToLowerInvariant()
     if (Test-Path -LiteralPath $destinationPath -PathType Leaf) {
         $existing = Get-Item -LiteralPath $destinationPath
-        $existingHash = (Get-FileHash -LiteralPath $destinationPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        $existingHash = Get-Sha256Hex -Path $destinationPath
         if (
             $existingHash -eq $expectedHash -and
             ($ExpectedSize -eq 0 -or $existing.Length -eq $ExpectedSize)
@@ -155,7 +272,7 @@ function Get-VerifiedDownload {
             "User-Agent" = "FrameMend-Portable"
         }
         $download = Get-Item -LiteralPath $partialPath
-        $downloadHash = (Get-FileHash -LiteralPath $partialPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        $downloadHash = Get-Sha256Hex -Path $partialPath
         if ($downloadHash -ne $expectedHash) {
             throw "SHA-256 mismatch for $($download.Name): $downloadHash"
         }
@@ -350,9 +467,7 @@ function Get-RuntimeContractStatus {
             }
         }
         $runtimeFile = Get-Item -LiteralPath $runtimePath
-        $runtimeHash = (
-            Get-FileHash -LiteralPath $runtimePath -Algorithm SHA256
-        ).Hash.ToLowerInvariant()
+        $runtimeHash = Get-Sha256Hex -Path $runtimePath
         if (
             $runtimeFile.Length -ne [long]$spec.size -or
             $runtimeHash -cne [string]$spec.sha256
@@ -381,9 +496,7 @@ function Install-AppLocalRuntime {
             throw "The pinned scikit-learn wheel did not contain $runtimeName."
         }
         $sourceFile = Get-Item -LiteralPath $sourcePath
-        $sourceHash = (
-            Get-FileHash -LiteralPath $sourcePath -Algorithm SHA256
-        ).Hash.ToLowerInvariant()
+        $sourceHash = Get-Sha256Hex -Path $sourcePath
         if (
             $sourceFile.Length -ne [long]$spec.size -or
             $sourceHash -ne [string]$spec.sha256
@@ -437,9 +550,7 @@ $torchvisionVersion = Get-LockedRequirementVersion `
     -LockPath $requirements `
     -Distribution "torchvision"
 $torchIndex = Get-LockedTorchIndex -LockPath $requirements
-$requirementsSha256 = (
-    Get-FileHash -LiteralPath $requirements -Algorithm SHA256
-).Hash.ToLowerInvariant()
+$requirementsSha256 = Get-Sha256Hex -Path $requirements
 
 if ($CheckCurrent) {
     $status = Get-RuntimeContractStatus -RequirementsSha256 $requirementsSha256
@@ -519,6 +630,12 @@ if (
     }
 }
 
+$pythonBackupPath = $null
+$ffmpegBackupPath = $null
+$pythonPromoted = $false
+$ffmpegPromoted = $false
+$runtimeCommitCompleted = $false
+try {
 if (-not $runtimeCurrent) {
     $pythonArchive = Join-Path $downloadRoot $pythonArchiveName
     $pipWheel = Join-Path $downloadRoot $pipWheelName
@@ -556,7 +673,6 @@ if (-not $runtimeCurrent) {
         -PythonDirectory $pythonInstalling `
         -IncludeApplicationRoot
 
-    $pythonBackupPath = $null
     if (Test-Path -LiteralPath $pythonRoot) {
         $backupName = (
             "python.previous." +
@@ -571,6 +687,7 @@ if (-not $runtimeCurrent) {
     }
     try {
         Move-Item -LiteralPath $pythonInstalling -Destination $pythonRoot
+        $pythonPromoted = $true
     } catch {
         $promotionError = $_
         if (
@@ -627,7 +744,6 @@ if ($installFfmpeg) {
     Copy-Item -LiteralPath $licenseFiles[0].FullName -Destination (Join-Path $ffmpegInstalling "FFMPEG-LICENSE.txt")
     Remove-PortableDirectory -Path $ffmpegExtracted
 
-    $ffmpegBackupPath = $null
     if (Test-Path -LiteralPath $ffmpegRoot) {
         $ffmpegBackupName = (
             "ffmpeg.previous." +
@@ -641,6 +757,7 @@ if ($installFfmpeg) {
     }
     try {
         Move-Item -LiteralPath $ffmpegInstalling -Destination $ffmpegRoot
+        $ffmpegPromoted = $true
     } catch {
         $promotionError = $_
         if (
@@ -659,16 +776,6 @@ if ($installFfmpeg) {
             }
         }
         throw "FFmpeg promotion failed; the previous runtime was restored: $promotionError"
-    }
-    if ($null -ne $ffmpegBackupPath) {
-        try {
-            Remove-PortableDirectory -Path $ffmpegBackupPath
-        } catch {
-            Write-Warning (
-                "The previous FFmpeg backup could not be removed and remains " +
-                "at ${ffmpegBackupPath}: $_"
-            )
-        }
     }
 }
 
@@ -704,7 +811,43 @@ $newMarker = [ordered]@{
     app_local_vcomp140_size = [long]$appLocalRuntimeSpecs["vcomp140.dll"].size
     app_local_vcomp140_sha256 = $appLocalRuntimeSpecs["vcomp140.dll"].sha256
 }
-$newMarker | ConvertTo-Json | Set-Content -LiteralPath $runtimeMarker -Encoding UTF8
+Write-RuntimeMarkerAtomically -Path $runtimeMarker -Marker $newMarker
+$runtimeCommitCompleted = $true
+} catch {
+    $runtimeFailure = $_
+    try {
+        Restore-PromotedRuntimeSet `
+            -PythonPromoted $pythonPromoted `
+            -PythonPath $pythonRoot `
+            -PythonBackupPath $(
+                if ($null -eq $pythonBackupPath) { "" } else { $pythonBackupPath }
+            ) `
+            -FfmpegPromoted $ffmpegPromoted `
+            -FfmpegPath $ffmpegRoot `
+            -FfmpegBackupPath $(
+                if ($null -eq $ffmpegBackupPath) { "" } else { $ffmpegBackupPath }
+            )
+    } catch {
+        throw (
+            "Portable runtime migration failed: " +
+            $runtimeFailure.Exception.Message +
+            ". Automatic runtime rollback also failed: " +
+            $_.Exception.Message
+        )
+    }
+    throw $runtimeFailure
+}
+
+if ($runtimeCommitCompleted -and $null -ne $ffmpegBackupPath) {
+    try {
+        Remove-PortableDirectory -Path $ffmpegBackupPath
+    } catch {
+        Write-Warning (
+            "The previous FFmpeg backup could not be removed and remains " +
+            "at ${ffmpegBackupPath}: $_"
+        )
+    }
+}
 
 Write-Host ""
 Write-Host "Portable runtime is ready." -ForegroundColor Green

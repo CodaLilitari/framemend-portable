@@ -4,14 +4,14 @@
 optimiert für NVIDIA-GeForce-RTX-GPUs mit CUDA-Beschleunigung und erweiterter
 temporaler Bereinigung.**
 
-> **Ziel-Vorabversion:** v0.1.0-rc.12 ist die aktuelle Windows-CUDA-Zielversion von
-> FrameMend Portable. Laden Sie aus den Releases das benannte Starter-ZIP und
-> die zugehörige SHA-256-Datei herunter; verwenden Sie nicht die automatisch
-> erzeugten GitHub-Quellcodearchive. Die begrenzte
+> **RC.12-Paketkennung:** v0.1.0-rc.12 ist die Windows-CUDA-Paketversion von
+> FrameMend Portable. Für diese Version sind das benannte Starter-ZIP und die
+> zugehörige SHA-256-Datei auf der Releases-Seite maßgeblich; verwenden Sie
+> nicht die automatisch erzeugten GitHub-Quellcodearchive. Die begrenzte
 > [rc.9-Hardwarevalidierung auf einer RTX 5070 Ti](docs/validation/rc9-rtx-5070-ti.md)
 > wurde am 03.08.2026 abgeschlossen; sie ist keine allgemeine Hardware- oder
-> Qualitätsgarantie. Eine neue GPU- und vollständige RC.12-Releasevalidierung
-> ist noch nicht abgeschlossen und wird nicht als abgeschlossen dargestellt.
+> Qualitätsgarantie. RC.12 übernimmt diesen begrenzten Validierungsstand und
+> erhebt keinen Anspruch auf eine neue allgemeine GPU- oder Qualitätsgarantie.
 >
 > **Wichtiger Lizenzhinweis:** Der technische Audit von rc.12 weist ungelöste
 > Fragen zu den Rechten einzelner Gewichte und zur Weitergabe aus. Dies ist
