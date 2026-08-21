@@ -39,10 +39,20 @@ binaries, while the portable runtime is pinned and gated at 3.13.15.
 The refreshed Windows lock resolves PyTorch 2.13.0+cu130, TorchVision
 0.28.0+cu130, Gradio 6.25.0, FastAPI 0.141.1, Starlette 1.6.0, Pillow 12.3.0,
 and Requests 2.34.2. The bootstrap installs pip 26.2.1 separately from its
-verified wheel. Diffusers 0.39.0 and Transformers 5.14.1 remain unchanged; the
+verified wheel. Diffusers 0.40.0 includes upstream validation of shard names
+before any sharded-checkpoint file is opened; Transformers 5.14.1 remains at
+the tested integration version. The
 bootstrap pins retained stable FFmpeg `n8.1.2-34-g9b6c8969e0` from BtbN's
 month-end release rather than a short-retention daily or mutable `latest`
 asset.
+
+The Diffusers update addresses the upstream path-traversal and arbitrary
+out-of-directory read issue documented in
+[Diffusers 0.40.0](https://github.com/huggingface/diffusers/releases/tag/v0.40.0)
+and [PR #14182](https://github.com/huggingface/diffusers/pull/14182).
+FrameMend's permitted model artifacts are additionally revision-pinned,
+size-checked, and SHA-256-checked. That controlled model boundary is defense in
+depth, not a substitute for the upstream loader fix.
 
 ## Web UI
 
@@ -295,9 +305,10 @@ provenance, changelog history, or recovery migration fixtures.
 
 ## Distribution boundary
 
-Only the lean starter ZIP and its SHA-256 file are intended public RC.13 release
-assets after the release gates pass. This local source candidate does not claim
-that either asset has been published.
+Only the lean starter ZIP and its SHA-256 file are eligible public RC.13 release
+assets. Their canonical names and links do not by themselves prove current
+availability; verify the immutable release record and checksum on the Releases
+page.
 It excludes NVIDIA wheels, NVIDIA DLLs, model weights, the private Python
 runtime, FFmpeg binaries, `user_data`, and developer-local FullOffline output.
 Large components are downloaded only after the applicable terms and warnings

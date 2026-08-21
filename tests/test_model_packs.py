@@ -330,7 +330,7 @@ class ModelPackTests(unittest.TestCase):
 
         self.assertNotIn("torch", normalized_names)
         self.assertNotIn("torchvision", normalized_names)
-        self.assertIn("diffusers==0.39.0", requirements)
+        self.assertIn("diffusers==0.40.0", requirements)
         self.assertIn("transformers==5.14.1", requirements)
         self.assertIn("accelerate==1.14.0", requirements)
         self.assertIn("peft==0.19.1", requirements)

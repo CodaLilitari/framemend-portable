@@ -14,7 +14,7 @@ license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "licenses/**"]
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "accelerate==1.14.0",
-    "diffusers==0.39.0",
+    "diffusers==0.40.0",
     "einops==0.8.2",
     "fastapi==0.141.1",
     "ffmpeg-python==0.2.0",

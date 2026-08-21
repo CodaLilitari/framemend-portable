@@ -4,17 +4,19 @@
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > by the FrameMend Portable fork; see [CHANGELOG.md](CHANGELOG.md).
 >
-> **RC.13 local candidate / RC.13 本地候选版本:** the intended tag is
+> **RC.13 prerelease identity / RC.13 预发行版本标识:** the release tag is
 > `windows-cuda-v0.1.0-rc.13`, with
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` and its adjacent
-> `.zip.sha256` as the only intended public binary assets. This source
-> candidate does not claim that the tag or files are published. The bounded
+> `.zip.sha256` as the only eligible public binary assets. This guide does not
+> by itself prove current availability; verify the immutable release record and
+> checksum on the Releases page. The bounded
 > evidence and its limits are in the
-> [RC.13 candidate notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md).
-> 计划标签为 `windows-cuda-v0.1.0-rc.13`，计划公开的二进制文件仅包括
+> [RC.13 release notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md).
+> 预发行标签为 `windows-cuda-v0.1.0-rc.13`，允许公开的二进制文件仅包括
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` 及相邻的
-> `.zip.sha256`；此源码候选并不表示标签或文件已经发布。验证范围与限制记录在
-> [RC.13 候选发行说明](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)中。
+> `.zip.sha256`。本指南本身不能证明文件当前可用；请在 Releases 页面核对不可变
+> 发行记录与校验和。验证范围与限制记录在
+> [RC.13 发行说明](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)中。
 >
 > **Technical license warning / 技术许可证警告:** unresolved detector-weight
 > and PCM-weight rights remain. This is not legal advice, and RC.13 is not
@@ -29,7 +31,7 @@
 **More documentation:** [Windows quick start](docs/windows-quick-start.md) ·
 [CLI reference](docs/cli-reference.md) ·
 [Developer guide](docs/developer-guide.md) ·
-[RC.13 candidate notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)
+[RC.13 release notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)
 
 FrameMend Portable is an independent Windows-portable Sora watermark remover
 fork of
@@ -65,18 +67,18 @@ NVIDIA 均无隶属关系，也未获得其认可或背书。项目保留原作�
 
 ## Download | 下载
 
-After publication and independent verification, use the intended
+Verify the prerelease on the Releases page, then use the canonical
 [`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
 and adjacent
 [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
-Until then, those are intended asset URLs, not a claim that files are
-available. Do not use GitHub's automatically generated source archives.
+Those URLs do not by themselves prove that the files are available. Do not use
+GitHub's automatically generated source archives.
 
-请从
+请先在
 [FrameMend Portable Releases 页面](https://github.com/andreipemberton/framemend-portable/releases)
-发布并独立验证后下载 rc.13 启动文件
+验证预发行记录，再下载 rc.13 启动文件
 `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` 及相邻的 `.zip.sha256`。
-正式发布前，这些只是计划名称，并不表示文件已经可用。不要使用 GitHub 自动生成的源码压缩包。
+上述链接本身不能证明文件可用；请核对不可变发行记录和校验和。不要使用 GitHub 自动生成的源码压缩包。
 
 The recommended **starter ZIP** contains only the application and its verified
 bootstrap metadata. On first launch, `run.bat` downloads and installs verified
@@ -89,9 +91,9 @@ NVIDIA's separate terms. Nothing is installed system-wide, and Windows PowerShel
 5.1 is sufficient.
 
 The refreshed runtime also pins Gradio 6.25.0, FastAPI 0.141.1, Starlette
-1.6.0, Pillow 12.3.0, and Requests 2.34.2. The tested Diffusers 0.39.0 and
-Transformers 5.14.1 remain unchanged. FFmpeg uses the retained month-end
-stable build `n8.1.2-34-g9b6c8969e0`. If an application
+1.6.0, Pillow 12.3.0, Requests 2.34.2, and security-updated Diffusers 0.40.0.
+Transformers 5.14.1 remains at the tested integration version. FFmpeg uses the
+retained month-end stable build `n8.1.2-34-g9b6c8969e0`. If an application
 update requires a private-runtime rebuild, the launcher preserves a valid
 existing Gradio upload-cache hash seed so compatible interrupted-batch recovery
 records remain verifiable; source-content checks are not relaxed.
@@ -105,8 +107,8 @@ records remain verifiable; source-content checks are not relaxed.
 Windows PowerShell 5.1 即可使用。
 
 更新后的运行时还固定 Gradio 6.25.0、FastAPI 0.141.1、Starlette 1.6.0、
- Pillow 12.3.0 和 Requests 2.34.2；经过验证的 Diffusers 0.39.0、Transformers
-5.14.1 保持不变；FFmpeg 使用保留的月末稳定版 `n8.1.2-34-g9b6c8969e0`。
+Pillow 12.3.0、Requests 2.34.2 和包含安全修复的 Diffusers 0.40.0；Transformers
+5.14.1 保持经过验证的集成版本；FFmpeg 使用保留的月末稳定版 `n8.1.2-34-g9b6c8969e0`。
 如果应用更新需要重建私有运行时，启动程序会保留
 现有且有效的 Gradio 上传缓存哈希种子，使兼容的中断批次恢复记录继续可验证，同时
 不会放宽源文件内容校验。

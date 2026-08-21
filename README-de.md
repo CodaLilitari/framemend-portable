@@ -4,13 +4,15 @@
 optimiert für NVIDIA-GeForce-RTX-GPUs mit CUDA-Beschleunigung und erweiterter
 temporaler Bereinigung.**
 
-> **Lokaler RC.13-Kandidat:** v0.1.0-rc.13 ist die vorgesehene Windows-CUDA-
-> Paketversion von FrameMend Portable. Vorgesehen sind das benannte Starter-ZIP
-> und die zugehörige SHA-256-Datei; dieser Quellkandidat behauptet nicht, dass
-> Tag oder Dateien bereits veröffentlicht sind. Verwenden Sie nicht die
+> **RC.13-Prerelease-Identität:** v0.1.0-rc.13 ist die Windows-CUDA-
+> Prerelease-Version von FrameMend Portable. Als öffentliche Binärdateien sind
+> ausschließlich das benannte Starter-ZIP und die zugehörige SHA-256-Datei
+> zulässig. Dieser Text allein belegt nicht ihre aktuelle Verfügbarkeit;
+> prüfen Sie den unveränderlichen Release-Eintrag und die Prüfsumme auf der
+> Releases-Seite. Verwenden Sie nicht die
 > automatisch erzeugten GitHub-Quellcodearchive. Umfang und Grenzen der Prüfung
 > stehen in den
-> [RC.13-Kandidatenhinweisen](docs/release-notes/windows-cuda-v0.1.0-rc.13.md);
+> [RC.13-Versionshinweisen](docs/release-notes/windows-cuda-v0.1.0-rc.13.md);
 > sie sind keine allgemeine Hardware-, Stabilitäts- oder Qualitätsgarantie.
 >
 > **Wichtiger Lizenzhinweis:** Der technische Audit von rc.13 weist ungelöste
@@ -78,9 +80,15 @@ KI-Entwicklungspartnerin Lilitari.
   der RTX-50-Serie (`sm_120`)
 - Abgestimmte Sicherheitsaktualisierung der Laufzeit auf pip 26.2.1, Gradio
   6.25.0, FastAPI 0.141.1, Starlette 1.6.0, Pillow 12.3.0 und Requests 2.34.2;
-  die geprüften Versionen Diffusers 0.39.0 und Transformers 5.14.1 bleiben
-  erhalten; FFmpeg verwendet den langfristig verfügbaren stabilen Build
+  Diffusers 0.40.0 enthält die upstream-seitige Prüfung von Pfaden in
+  Shard-Indexdateien, während Transformers 5.14.1 auf dem geprüften
+  Integrationsstand bleibt; FFmpeg verwendet den langfristig verfügbaren
+  stabilen Build
   `n8.1.2-34-g9b6c8969e0`
+- Der unten beschriebene begrenzte DiffuEraser-Test wurde unter Diffusers
+  0.40.0 wiederholt: Der synthetische CUDA-Test mit 22×264×264 bestand auf einer
+  RTX 5070 Ti mit exakt erhaltenen Pixeln außerhalb der Maske. Dies belegt nur
+  diesen begrenzten Test in der endgültigen Laufzeit, nicht reale Videos
 - Mehrfachauswahl über den Dateidialog, wiederholtes Hinzufügen weiterer
   Dateigruppen und Drag-and-drop
 - Unabhängige Bedienelemente für **Wasserzeichen entfernen**, optionale
@@ -160,9 +168,11 @@ ohne die Inhaltsprüfung der Quelldateien abzuschwächen.
 
 ### Start
 
-1. Laden Sie nach Veröffentlichung und unabhängiger Prüfung [das schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
+1. Prüfen Sie die Vorabversion auf der Releases-Seite und laden Sie dann [das kanonische schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
    und [die zugehörige SHA-256-Datei](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
-   Bis dahin sind dies vorgesehene URLs, keine Bestätigung verfügbarer Dateien.
+   Diese kanonischen URLs belegen für sich allein keine Verfügbarkeit;
+   bestätigen Sie vor der Verwendung den unveränderlichen Release-Eintrag und
+   die Prüfsumme.
 2. Entpacken Sie das vollständige ZIP in einen normalen, beschreibbaren Ordner.
 3. Doppelklicken Sie auf **`run.bat`**.
 4. Lassen Sie das Fenster beim ersten Start geöffnet, während die private
@@ -289,11 +299,11 @@ es werden absichtlich keine ZIP-Datei, Prüfsumme, kein Update-Manifest und kein
 `launcher.dat` erstellt. Dieser Stand darf nicht veröffentlicht werden.
 
 **FullOffline ist ausschließlich ein lokales Entwicklerwerkzeug.** Release-
-und CI-Skripte dürfen es nicht als öffentlichen Artefakt hochladen. Die
-vorgesehene öffentliche Ausgabe von rc.13 enthält nur das schlanke Starter-ZIP
-und dessen
-SHA-256, solange korrespondierender FFmpeg-Quellcode, Laufzeit-SBOM, Rechte an
-Microsoft-DLLs und sämtliche Modelllizenzen nicht geklärt sind.
+und CI-Skripte dürfen es nicht als öffentlichen Artefakt hochladen. Der
+öffentliche Umfang von rc.13 ist auf das schlanke Starter-ZIP und dessen
+SHA-256-Datei beschränkt, solange korrespondierender FFmpeg-Quellcode,
+Laufzeit-SBOM, Rechte an Microsoft-DLLs und sämtliche Modelllizenzen nicht
+geklärt sind.
 
 ## Bereinigungsmodi
 
@@ -348,14 +358,18 @@ Offloading macht die Verarbeitung extrem langsam.
 
 **Validierungsstatus:** Manifeste, fortsetzbare Downloads,
 Abhängigkeitsisolation, Clipgrenzen und Offloading-Verkabelung sind automatisch
-getestet. Eine begrenzte synthetische CUDA-Inferenz bestand auf einer RTX 5070
-Ti mit der kleinsten unterstützten Ausschnittgröße über 256 Pixeln: 22 Frames
-mit 264×264 und zweistufigem PCM. Pixel außerhalb der Maske stimmten exakt
-überein; die maximale von PyTorch zugewiesene/reservierte Speichermenge betrug
-ungefähr **5,72/5,98 GB**. Dies war nur ein synthetischer Test mit der kleinsten
-zulässigen Eingabe, keine repräsentative Qualitäts-, Laufzeit- oder
-Stabilitätsvalidierung mit realem Video. DiffuEraser bleibt experimentell und
-extrem langsam; verwenden Sie E2FGVI-HQ oder ProPainter für verlässliche Arbeit.
+getestet. Unter Diffusers 0.40.0 bestand eine begrenzte synthetische
+CUDA-Inferenz auf einer RTX 5070 Ti mit der kleinsten unterstützten
+Ausschnittgröße über 256 Pixeln: 22 Frames mit 264×264 und zweistufigem PCM.
+Das Laden dauerte 24,643 Sekunden, die Inferenz 19,186 Sekunden. Pixel außerhalb
+der Maske stimmten exakt überein; die maximale von PyTorch zugewiesene bzw.
+reservierte Speichermenge betrug **5.716.349.440/5.989.466.112 Bytes**. Nach dem
+Abbau lagen beide Zähler wieder bei 33.554.432 Bytes. Die vom Treiber gemeldete
+Gesamtbelegung betrug vor dem Test 5.093 MiB und danach 4.969 MiB. Dies war nur
+ein synthetischer Test mit der kleinsten zulässigen Eingabe, keine
+repräsentative Qualitäts-, Laufzeit- oder Stabilitätsvalidierung mit realem
+Video. DiffuEraser bleibt experimentell und extrem langsam; verwenden Sie
+E2FGVI-HQ oder ProPainter für verlässliche Arbeit.
 
 ## Maskenabdeckung und temporale Stabilisierung
 

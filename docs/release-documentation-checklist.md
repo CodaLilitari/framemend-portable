@@ -3,13 +3,13 @@
 Complete this documentation pass after the feature set and Web UI layout are
 frozen, before promoting the Windows CUDA build from a prerelease.
 
-> **Current state:** RC.13 is a locally validated source candidate. Its bounded
-> runtime, GPU, NVENC, NVIDIA VFX, and two-item recovery evidence is recorded
-> in the RC.13 candidate release notes, but no tag, ZIP, or checksum is claimed
-> as published until the exact clean candidate passes the gates below.
+> **Release-preparation state:** RC.13's bounded runtime, GPU, NVENC, NVIDIA
+> VFX, and two-item recovery evidence is recorded in the RC.13 release notes.
+> This checklist does not by itself establish that a tag, ZIP, or checksum is
+> publicly available; verify the exact immutable GitHub release record.
 > This is not a universal hardware, quality, stability, or compatibility
 > guarantee. The target release tag is
-> `windows-cuda-v0.1.0-rc.13`; the intended public files are
+> `windows-cuda-v0.1.0-rc.13`; the only eligible public binary files are
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` and its adjacent
 > `.zip.sha256`. Do not mark the publication checklist complete until the
 > exact clean tagged commit, final archive, tests, attached checksum, GitHub

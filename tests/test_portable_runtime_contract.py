@@ -1422,6 +1422,7 @@ class PortableRuntimeContractTests(unittest.TestCase):
             return versions
 
         expected_direct = {
+            "diffusers": "0.40.0",
             "fastapi": "0.141.1",
             "gradio": "6.25.0",
             "pillow": "12.3.0",

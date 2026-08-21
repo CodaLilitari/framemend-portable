@@ -486,7 +486,7 @@ _COMBINED_DIFFUERASER_MODEL_PACK = ModelPack(
             "==0.28.0+cu130",
             installer_managed=False,
         ),
-        RuntimeRequirement("diffusers", "==0.39.0"),
+        RuntimeRequirement("diffusers", "==0.40.0"),
         RuntimeRequirement("transformers", "==5.14.1"),
         RuntimeRequirement("accelerate", "==1.14.0"),
         RuntimeRequirement("peft", "==0.19.1"),

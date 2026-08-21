@@ -9,11 +9,13 @@ not affiliated with or endorsed by linkedlist771, OpenAI, or NVIDIA.
 This guide leads with the browser-based interface. The portable command line
 uses the same batch pipeline and is covered later.
 
-> **Local candidate status:** this guide targets v0.1.0-rc.13 and the intended
-> tag `windows-cuda-v0.1.0-rc.13`. It does not claim that the tag, lean starter
-> ZIP, or checksum has been published. The screenshots remain unchanged RC.12
+> **RC.13 prerelease identity:** this guide targets v0.1.0-rc.13 and tag
+> `windows-cuda-v0.1.0-rc.13`. The only eligible public binary assets are the
+> canonical lean starter ZIP and adjacent checksum. This guide does not by
+> itself establish their current availability; verify the immutable release
+> record and checksum on the Releases page. The screenshots remain unchanged RC.12
 > control-only captures; current bounded RC.13 evidence is in the
-> [candidate release notes](release-notes/windows-cuda-v0.1.0-rc.13.md).
+> [release notes](release-notes/windows-cuda-v0.1.0-rc.13.md).
 
 ## Before you start
 
@@ -60,12 +62,12 @@ prevents avoidable failures without renaming your original videos.
 
 ## Install and first launch
 
-1. After publication and independent verification, download the intended
+1. Verify the prerelease on the Releases page, then download the canonical
    [`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
    and adjacent
    [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
-   Until publication, those URLs are intended identities rather than evidence
-   that files are available. Do not use GitHub's automatically generated
+   Those URLs do not by themselves prove that the files are available. Do not
+   use GitHub's automatically generated
    **Source code** archives.
 2. Verify the published SHA-256 checksum before extraction.
 3. Extract the ZIP to a short drive-root path.

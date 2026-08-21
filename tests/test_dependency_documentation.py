@@ -285,7 +285,11 @@ class DependencyDocumentationTests(unittest.TestCase):
                     *localized,
                 ):
                     self.assertIn(value, section_text)
-                self.assertRegex(section_text, r"5[,.]72/5[,.]98 (?:GB|ГБ)")
+                self.assertRegex(
+                    section_text,
+                    r"5(?:[ ., ])716(?:[ ., ])349(?:[ ., ])440/"
+                    r"5(?:[ ., ])989(?:[ ., ])466(?:[ ., ])112",
+                )
                 self.assertIn("22×264×264", table_row)
                 self.assertIn("RTX 5070 Ti", table_row)
                 for obsolete in obsolete_claims:
@@ -304,7 +308,7 @@ class DependencyDocumentationTests(unittest.TestCase):
     def test_rc13_changelog_records_runtime_boundary(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         self.assertLess(
-            changelog.index("## v0.1.0-rc.13 — 2026-08-20"),
+            changelog.index("## v0.1.0-rc.13 — 2026-08-21"),
             changelog.index("## v0.1.0-rc.12"),
         )
         rc13 = changelog.split("## v0.1.0-rc.12", 1)[0]
@@ -364,10 +368,10 @@ class DependencyDocumentationTests(unittest.TestCase):
         self.assertTrue(all(CURRENT_TAG in text for text in current_docs))
         self.assertTrue(all(CURRENT_ARCHIVE_ROOT in text for text in current_docs))
         self.assertIn(
-            "does **not** claim that the tag or assets have been published",
-            notes,
+            "does not by itself establish that the tag or assets are currently available",
+            " ".join(notes.split()),
         )
-        self.assertIn("403 passed, 1 skipped, and 415", notes)
+        self.assertIn("403 passed, 1 skipped, and 416", notes)
         self.assertIn("91 distributions", notes)
         self.assertIn("`.fmold`", notes)
         self.assertIn("two-item cancel/recover rehearsal", notes)

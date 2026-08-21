@@ -3,11 +3,12 @@
 **面向 Windows 的 Sora 水印移除工具——独立便携分支，针对 NVIDIA GeForce RTX
 GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 
-> **RC.13 本地候选版本：** v0.1.0-rc.13 是 FrameMend Portable 计划发布的
-> Windows CUDA 软件包版本。计划文件为指定的启动 ZIP 及其 SHA-256 文件；此源码
-> 候选并不表示标签或文件已经发布。请勿使用 GitHub 自动生成的“Source code”压缩包。
+> **RC.13 预发行版本标识：** v0.1.0-rc.13 是 FrameMend Portable 的 Windows
+> CUDA 预发行版本。允许公开的二进制文件仅包括指定的启动 ZIP 及其 SHA-256 文件。
+> 本文档本身不能证明这些文件当前可用；请在 Releases 页面核对不可变发行记录和
+> 校验和。请勿使用 GitHub 自动生成的“Source code”压缩包。
 > 已完成验证的范围与限制记录在
-> [RC.13 候选发行说明](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)中；这些结果
+> [RC.13 发行说明](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)中；这些结果
 > 不构成对所有硬件兼容性、稳定性或画质的普遍保证。
 >
 > **重要许可证提示：** rc.13 技术审计仍列有部分权重权利与再分发条件未解决。
@@ -43,9 +44,13 @@ GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
   模型、缓存和输出都保存在解压目录中
 - 原生支持 RTX 50 系显卡的 `sm_120`
 - 运行时安全更新同时固定 pip 26.2.1、Gradio 6.25.0、FastAPI 0.141.1、
-  Starlette 1.6.0、Pillow 12.3.0 和 Requests 2.34.2；经过验证的 Diffusers
-  0.39.0 与 Transformers 5.14.1 保持不变；FFmpeg 使用长期保留的稳定版
+  Starlette 1.6.0、Pillow 12.3.0 和 Requests 2.34.2，并升级到包含分片检查点
+  索引路径验证的 Diffusers 0.40.0；Transformers 5.14.1 保持经过验证的集成版本；
+  FFmpeg 使用长期保留的稳定版
   `n8.1.2-34-g9b6c8969e0`
+- 下文所述的有界 DiffuEraser 测试已在 Diffusers 0.40.0 下重跑：RTX 5070 Ti
+  通过了 22×264×264 合成 CUDA 探针，且遮罩外像素完全一致。这仅验证了最终运行时
+  下的该有界探针，并不代表真实视频验证
 - 支持点击浏览多选、重复追加选择和拖放多个视频
 - 水印移除、NVIDIA 同分辨率降噪、去模糊和 NVIDIA 放大均为独立选项；只有所有
   处理步骤都关闭时才会拒绝批次
@@ -92,9 +97,9 @@ GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 要求：64 位 Windows 10 22H2 或 Windows 11、首次启动可联网、可写入的解压目录。
 E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 
-1. 发布并独立验证后，[下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)，
+1. 请先在 Releases 页面验证该预发行版本，然后[下载指定的精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)，
    并下载[对应的 SHA-256 文件](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256)。
-   在正式发布前，这些只是计划地址，并不表示文件已经可用。
+   这些指定网址本身不能证明文件可用；使用前请确认不可变发行记录并核对校验和。
 2. 完整解压到普通文件夹。
 3. 双击 **`run.bat`**。
 4. 首次启动时保持窗口打开，等待私有运行时准备完成。
@@ -188,7 +193,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 
 **FullOffline 仅供开发者在本机使用。** 发布脚本与 CI 不得把它作为公共资产
 上传。在解决 FFmpeg 对应源码、运行时 SBOM、Microsoft DLL 权利与所有模型许可
-之前，rc.13 计划公开范围仅包含精简启动 ZIP 及其 SHA-256。
+之前，rc.13 的公开范围仅限精简启动 ZIP 及其 SHA-256。
 
 ## 修复模式
 
@@ -228,11 +233,13 @@ DiffuEraser 在 ProPainter 先验结果上进行扩散细化。它自身再增�
 ```
 
 **验证状态：**清单、可续传下载、依赖隔离、片段边界与卸载接线有自动化测试。
-RTX 5070 Ti 已在后端支持的最小 `>256` 裁剪尺寸上通过一次有界合成 CUDA 推理：
-22 帧、264×264、两步 PCM。遮罩外像素完全一致；PyTorch 峰值分配/保留显存约为
-**5.72/5.98 GB**。这只是满足最小输入条件的合成探针，不是对真实视频画质、时长或
-稳定性的代表性验证。DiffuEraser 仍属实验性功能，且速度极慢；如需可靠工作流程，
-请使用 E2FGVI-HQ 或 ProPainter。
+在 Diffusers 0.40.0 下，RTX 5070 Ti 已在后端支持的最小 `>256` 裁剪尺寸上通过一次
+有界合成 CUDA 推理：22 帧、264×264、两步 PCM。模型加载耗时 24.643 秒，推理耗时
+19.186 秒。遮罩外像素完全一致；PyTorch 峰值分配/保留显存为
+**5,716,349,440/5,989,466,112 字节**，拆卸后两个计数器均回到 33,554,432 字节。
+驱动报告的总占用在探针前为 5,093 MiB，结束后为 4,969 MiB。这只是满足最小输入
+条件的合成探针，不是对真实视频画质、时长或稳定性的代表性验证。DiffuEraser
+仍属实验性功能，且速度极慢；如需可靠工作流程，请使用 E2FGVI-HQ 或 ProPainter。
 
 ## 可选 NVIDIA 清理与放大（rc.9）
 

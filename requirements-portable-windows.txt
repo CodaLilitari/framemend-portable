@@ -463,9 +463,9 @@ cycler==0.12.1 \
     --hash=sha256:88bb128f02ba341da8ef447245a9e138fae777f6a23943da4540077d3601eb1c
     # via matplotlib
     # from https://pypi.org/simple
-diffusers==0.39.0 \
-    --hash=sha256:14bb1d98c85a0e463d734c99aaa73b480a7bc9bad22af30fbf730ef8f09c1d67 \
-    --hash=sha256:912aca51b5787365110806e984d5555735bf8a461073bb8459029d0bca7870ef
+diffusers==0.40.0 \
+    --hash=sha256:49f112ce52ff6d332ab68afec01f79a53e6489b42cb69104444c98b4a2f64af8 \
+    --hash=sha256:5b5da7c3ddb62152fa4afc577f02e050af688c797375c34fb2d01006da3f3541
     # via -r requirements-portable-windows.in
     # from https://pypi.org/simple
 einops==0.8.2 \

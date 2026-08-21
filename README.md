@@ -8,16 +8,17 @@
 for NVIDIA GeForce RTX GPUs with CUDA acceleration and expanded temporal
 cleanup.**
 
-> **RC.13 local prerelease candidate:** the intended release tag is
+> **RC.13 prerelease identity:** the release tag is
 > `windows-cuda-v0.1.0-rc.13`, with
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` and its adjacent
-> `.zip.sha256` file as the only intended public binary assets. This source
-> candidate does not claim that the tag or files are published. After a
-> verified release, download the named files from the
+> `.zip.sha256` file as the only eligible public binary assets. When available,
+> download those exact named files from the
 > [Releases page](https://github.com/andreipemberton/framemend-portable/releases);
 > do not use GitHub's automatically generated source-code archives as the
-> portable app. The bounded RC.13 evidence is recorded in the
-> [candidate release notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md);
+> portable app. This document does not by itself establish that an asset is
+> currently available; verify the immutable release record and checksum on the
+> Releases page. The bounded RC.13 evidence is recorded in the
+> [release notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md);
 > it does not establish universal hardware, stability, compatibility, or
 > visual-quality guarantees.
 >
@@ -37,7 +38,7 @@ cleanup.**
 [Detailed one-click portable guide](one-click-portable.md) ·
 [CLI reference](docs/cli-reference.md) ·
 [Source, Python, and Web interfaces](docs/developer-guide.md) ·
-[RC.13 candidate notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)
+[RC.13 release notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)
 
 > **Independent-fork notice:** FrameMend Portable is an independent fork of
 > [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner),
@@ -95,8 +96,13 @@ by Andrei Pemberton with AI collaborator Lilitari.
   50-series (`sm_120`) support
 - A coordinated runtime security refresh to pip 26.2.1, Gradio 6.25.0,
   FastAPI 0.141.1, Starlette 1.6.0, Pillow 12.3.0, and Requests 2.34.2,
-  while retaining the tested Diffusers 0.39.0 and Transformers 5.14.1 and
+  plus Diffusers 0.40.0's sharded-checkpoint path-validation fix, while
+  retaining tested Transformers 5.14.1 and
   moving FFmpeg to retained stable build `n8.1.2-34-g9b6c8969e0`
+- The bounded DiffuEraser gate described below was repeated under Diffusers
+  0.40.0: the 22×264×264 synthetic CUDA probe passed on an RTX 5070 Ti with
+  exact outside-mask pixels. This is final-runtime evidence for that bounded
+  probe only, not representative real-video validation
 - Click-to-browse multi-video selection, repeated add-more selection, and
   drag-and-drop
 - An independent **Remove watermarks** toggle plus optional NVIDIA
@@ -182,12 +188,12 @@ uploads; it does not weaken source-content validation.
 
 ### Start it
 
-1. After RC.13 is published and independently verified, download the
+1. Verify RC.13 on the Releases page, then download the
    [`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
    starter and its adjacent
    [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
-   Until publication, those are intended asset URLs, not a claim that files
-   are available.
+   Those canonical URLs do not by themselves prove availability; confirm the
+   immutable release record and checksum before use.
 2. Extract the complete ZIP to a normal writable folder.
 3. Double-click **`run.bat`**.
 4. Leave the first-launch window open while the private runtime is prepared.
@@ -370,10 +376,13 @@ offload so a 16 GB GPU has a feasible path, but offload makes it extremely slow.
 
 **Validation status:** model manifests, resumable downloads, dependency
 isolation, adapter imports, clip boundaries, and CPU/offload wiring have
-automated coverage. A bounded synthetic CUDA inference passed on an RTX 5070
-Ti at the backend's minimum supported crop above 256 pixels: 22 frames at
-264×264 with two-step PCM. Pixels outside the mask matched exactly, and peak
-PyTorch allocation/reservation was approximately **5.72/5.98 GB**. This was a
+automated coverage. Under Diffusers 0.40.0, a bounded synthetic CUDA inference
+passed on an RTX 5070 Ti at the backend's minimum supported crop above 256
+pixels: 22 frames at 264×264 with two-step PCM. Model load took 24.643 seconds
+and inference took 19.186 seconds. Pixels outside the mask matched exactly;
+peak PyTorch allocation/reservation was **5,716,349,440/5,989,466,112 bytes**,
+and both counters returned to 33,554,432 bytes after teardown. Driver-reported
+total use was 5,093 MiB before and 4,969 MiB after the probe. This was a
 minimum-compliant synthetic probe, not representative real-video visual-quality,
 duration, or stability validation. DiffuEraser remains experimental and
 extremely slow; use E2FGVI-HQ or ProPainter for dependable work.

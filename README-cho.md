@@ -4,12 +4,13 @@
 GeForce RTX GPU micha CUDA acceleration isht optimized, micha expanded temporal
 cleanup eshi.**
 
-> **Local RC.13 candidate identity:** v0.1.0-rc.13 yʋt intended FrameMend
-> Portable Windows CUDA prerelease package. Named starter ZIP micha SHA-256
-> file yʋt intended public files bano; source candidate ilʋppa yʋt tag ki̱ma
-> file publish tuk hosh ik anumpulo kiyo. GitHub im automatic source-code
+> **RC.13 prerelease identity:** v0.1.0-rc.13 yʋt FrameMend Portable Windows
+> CUDA prerelease package. Named starter ZIP micha SHA-256 file yʋt public
+> binary files bano. Holisso ilʋppa haknip hosh file available hosh ik
+> anumpulo kiyo; immutable release record micha checksum yʋt Releases page
+> anu̱ka pisa. GitHub im automatic source-code
 > archive a̱ ik ishi kiyo. Bounded evidence micha limitation yʋt
-> [RC.13 candidate notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)
+> [RC.13 release notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)
 > anu̱ka a̱sha; hardware, stability, ki̱ma visual quality moma im guarantee kiyo.
 >
 > **License warning / A̱lhpisa ikbi anumpa:** Rc.13 technical audit yʋt model
@@ -78,9 +79,13 @@ Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
   `sm_120` a̱ isht toksʋli.
 - Runtime ilʋppa a̱ achukmʋlichi hosh pip 26.2.1, Gradio 6.25.0, FastAPI
   0.141.1, Starlette 1.6.0, Pillow 12.3.0, micha Requests 2.34.2 version moma
-  yʋt exact isht ʋlhpisa. Diffusers 0.39.0 micha Transformers 5.14.1 yʋt ik
-  inlʋcho kiyo; FFmpeg yʋt retained stable build
+  yʋt exact isht ʋlhpisa. Diffusers 0.40.0 yʋt sharded-checkpoint path
+  validation security fix a̱ ishi; Transformers 5.14.1 yʋt tested integration
+  hosh ik inlʋcho kiyo; FFmpeg yʋt retained stable build
   `n8.1.2-34-g9b6c8969e0` a̱ ishi.
+- DiffuEraser bounded 22×264×264 synthetic CUDA probe yʋt Diffusers 0.40.0
+  micha RTX 5070 Ti pakna pass tuk; mask im outside pixel moma exact match.
+  Ilʋppʋt bounded final-runtime evidence bano, real-video validation kiyo.
 - **Browse and add videos** yʋt Windows multi-file picker a̱ tiwwi;
   Ctrl/Shift isht video lawa a̱ atokoli, button a̱ falamʋt click hosh file
   inla a̱ ibani, ki̱ma drag-and-drop isht ibani.
@@ -157,9 +162,10 @@ a̱ ʋlhpisa, source content validation a̱ ik shali kiyo.
 
 ### Ishtia — Start
 
-1. Publish micha independently verify tuklo, [Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
+1. Releases page anu̱ka prerelease a̱ verify tuklo, [canonical Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
    micha [SHA-256 file a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
-   Publish keyu ma̱ URL ilʋppa yʋt intended bano; file available hosh ik anumpulo kiyo.
+   Canonical URL ilʋppa yʋt file available hosh ilap ik anumpulo kiyo;
+   ishi biniili hopaki immutable release record micha checksum a̱ confirm.
 2. ZIP moma a̱ normal writable folder anu̱ka extract.
 3. **`run.bat`** a̱ double-click.
 4. Ʋmmona launch window a̱ ik akʋmmo; private runtime yʋt atahli achi̱.
@@ -273,8 +279,8 @@ development folder ʋlla ikbi; ZIP, checksum, update manifest, micha
 
 **FullOffline yʋt developer-local tooling bano.** Release script micha CI yʋt
 public asset hosh a̱ ik upload kiyo. FFmpeg corresponding source, runtime SBOM,
-Microsoft DLL rights, micha model license moma ik lushomo keyu, intended public
-rc.13 boundary yʋt lean starter ZIP micha im SHA-256 bano a̱ ishi.
+Microsoft DLL rights, micha model license moma ik lushomo keyu, rc.13 public
+boundary yʋt lean starter ZIP micha im SHA-256 bano a̱ ishi.
 
 ## Kashuffi mode
 
@@ -326,15 +332,17 @@ offload yʋt sʋlaha fehna.
 ```
 
 > **Validation / Ʋlhpisa:** Manifest, resumable download, dependency isolation,
-> clip boundary, micha offload wiring yʋt automated test eshi. RTX 5070 Ti pakna
-> bounded synthetic CUDA inference yʋt backend im minimum supported crop 256
-> pixel a̱ bilika — 22 frames, 264×264, micha two-step PCM — isht pass tuk.
-> Mask im outside pixel moma yʋt exact match; peak PyTorch
-> allocation/reservation yʋt approximately **5.72/5.98 GB**. Ilʋppʋt
-> minimum-compliant synthetic probe bano; representative real-video quality,
-> duration, ki̱ma stability validation kiyo. DiffuEraser yʋt experimental micha
-> sʋlaha fehna bano a̱sha; dependable work ka E2FGVI-HQ ki̱ma ProPainter a̱
-> ishi.
+> clip boundary, micha offload wiring yʋt automated test eshi. Diffusers 0.40.0
+> micha RTX 5070 Ti pakna bounded synthetic CUDA inference yʋt backend im
+> minimum supported crop 256 pixel a̱ bilika — 22 frames, 264×264, micha
+> two-step PCM — isht pass tuk. Model load yʋt 24.643 seconds, inference yʋt
+> 19.186 seconds. Mask im outside pixel moma yʋt exact match; peak PyTorch
+> allocation/reservation yʋt **5,716,349,440/5,989,466,112 bytes**. Teardown
+> ilappat counter yamma 33,554,432 bytes ma̱ falama. Driver total use yʋt probe
+> aiimma 5,093 MiB, probe ilappat 4,969 MiB. Ilʋppʋt minimum-compliant synthetic
+> probe bano; representative real-video quality, duration, ki̱ma stability
+> validation kiyo. DiffuEraser yʋt experimental micha sʋlaha fehna bano a̱sha;
+> dependable work ka E2FGVI-HQ ki̱ma ProPainter a̱ ishi.
 
 ## Mask coverage micha temporal smoothing
 

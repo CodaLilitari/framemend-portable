@@ -13,15 +13,14 @@ Maintained README languages:
 [Українська](README-uk.md) · [Deutsch](README-de.md) ·
 [Chahta Anumpa](README-cho.md) · [中文](README-zh.md).
 
-## v0.1.0-rc.13 — 2026-08-20
+## v0.1.0-rc.13 — 2026-08-21
 
-> Local prerelease candidate: `windows-cuda-v0.1.0-rc.13`. The intended public
-> assets are the lean
+> Prerelease identity: `windows-cuda-v0.1.0-rc.13`. The only eligible public
+> binary assets are the lean
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` and adjacent
-> `.zip.sha256`, but this entry does not claim that the tag or assets are
-> published. Publication remains gated on an exact clean-commit build, archive
-> audit, checksum verification, public re-download, immutable-release state,
-> and maintainer approval.
+> `.zip.sha256`. Their names do not by themselves prove current availability;
+> verify the immutable GitHub release record, public re-download, and checksum
+> before use.
 
 - Refreshed the portable interpreter baseline from CPython 3.12.10 to the
   official CPython 3.13.15 Windows embeddable package and updated the separately
@@ -35,9 +34,9 @@ Maintained README languages:
   downloads, model loading, and CUDA initialization.
 - Advanced the Windows GPU runtime to PyTorch 2.13.0 and TorchVision 0.28.0
   from the official CUDA 13.0 wheel index while retaining native RTX 50-series
-  `sm_120` code. Diffusers 0.39.0, Transformers 5.14.1, and NVIDIA VFX 0.1.0.1
-  remain at their previously tested versions rather than being upgraded as
-  part of the security refresh.
+  `sm_120` code. Diffusers 0.40.0 adds upstream validation against malicious
+  sharded-checkpoint path entries; Transformers 5.14.1 and NVIDIA VFX 0.1.0.1
+  remain at their previously tested integration versions.
 - Replaced the expired short-retention BtbN FFmpeg daily asset with the exact
   stable n8.1 build `n8.1.2-34-g9b6c8969e0-20260731` from retained month-end
   release `autobuild-2026-07-31-14-10`. The bootstrap pins its 167,405,723-byte
@@ -83,11 +82,19 @@ Maintained README languages:
 - Completed a bounded local RC.13 gate on an RTX 5070 Ti with the fresh schema-9
   runtime: synthetic YOLO, LaMa, E2FGVI-HQ, ProPainter, DiffuEraser, real H.264
   and HEVC NVENC, and an NVIDIA VFX Denoise → Deblur → UHD upscale probe passed.
-  A manual two-item cancel/recover rehearsal preserved the first output and
-  processed only the pending second item; VRAM returned to baseline and no
-  worker remained. The complete source suite reported 403 passed, 1 skipped,
-  and 415 subtests. These bounded checks do not claim broad real-video visual
-  quality or universal hardware and stability guarantees.
+  After the final Diffusers 0.40.0 security update, the full source suite again
+  reported 403 passed, 1 skipped, 1 warning, and 416 subtests, and a fresh
+  two-frame 128×128 ProPainter CUDA probe passed with exact outside-mask pixels
+  and PyTorch counters returning to 32 MiB after teardown. The exact
+  22×264×264 DiffuEraser gate was then repeated under Diffusers 0.40.0: load took
+  24.643 seconds, inference took 19.186 seconds, outside-mask pixels matched
+  exactly, peak PyTorch allocation/reservation was
+  5,716,349,440/5,989,466,112 bytes, and both counters returned to 33,554,432
+  bytes after teardown. Driver-reported total use was 5,093 MiB before and
+  4,969 MiB after the probe. A manual two-item cancel/recover rehearsal
+  preserved the first output and processed only the pending second item; no
+  worker remained. These bounded synthetic checks do not claim broad real-video
+  visual quality or universal hardware and stability guarantees.
 
 ## v0.1.0-rc.12 — 2026-08-15
 

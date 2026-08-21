@@ -12,13 +12,14 @@ The FrameMend fork is maintained and released by **Andrei Pemberton**
 collaboration from **Lilitari**, the project's AI coding collaborator. Lilitari
 is a credit name, not a GitHub account or repository owner.
 
-> **RC.13 local-candidate status:** the intended tag is
-> `windows-cuda-v0.1.0-rc.13`, and the intended binary files are
+> **RC.13 prerelease identity:** the release tag is
+> `windows-cuda-v0.1.0-rc.13`, and the only eligible public binary files are
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` plus its adjacent
-> `.zip.sha256`. This source candidate does not claim that the tag or files are
-> published. Its bounded runtime, GPU, NVENC, NVIDIA VFX, and two-item recovery
-> evidence is recorded in the
-> [RC.13 candidate notes](release-notes/windows-cuda-v0.1.0-rc.13.md); it is
+> `.zip.sha256`. This guide does not by itself establish that either asset is
+> currently available; verify the immutable release record and checksum on the
+> Releases page. Its bounded runtime, GPU, NVENC, NVIDIA VFX, and two-item
+> recovery evidence is recorded in the
+> [RC.13 release notes](release-notes/windows-cuda-v0.1.0-rc.13.md); it is
 > not a universal hardware, visual-quality, stability, or compatibility
 > guarantee. The screenshots below remain the unchanged RC.12 captures from
 > the local Web UI using short, locally generated,
@@ -46,12 +47,12 @@ the [source, Python, and Web guide](developer-guide.md).
 
 ## 1. Download and fully extract
 
-After publication and independent verification, download the intended
+Verify the prerelease on the Releases page, then download the canonical
 [`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
 and adjacent
 [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
-Until publication, those are intended asset URLs rather than a statement that
-files are available. Use the adjacent SHA-256 file to verify the download. Do
+Those URLs do not by themselves prove that the files are available. Use the
+adjacent SHA-256 file to verify the download. Do
 not use GitHub's automatically generated **Source code** archives as the
 portable app.
 
@@ -121,8 +122,8 @@ Leave the first-launch window open. The lean starter prepares verified CPython
 0.28.0+cu130, and retained stable FFmpeg `n8.1.2-34-g9b6c8969e0` inside the
 extracted folder. The refreshed private
 runtime also pins Gradio 6.25.0, FastAPI 0.141.1, Starlette 1.6.0, Pillow
-12.3.0, and Requests 2.34.2 while retaining Diffusers 0.39.0, Transformers
-5.14.1. Detector and cleaning-model files download
+12.3.0, Requests 2.34.2, and security-updated Diffusers 0.40.0 while retaining
+Transformers 5.14.1. Detector and cleaning-model files download
 and verify only when first needed. Python, Git, FFmpeg, the CUDA Toolkit, and
 ComfyUI do not need to be installed system-wide.
 

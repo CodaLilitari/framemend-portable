@@ -310,13 +310,36 @@ fixed runtime to preserve native RTX 50-series (`sm_120`) support.
 ## Gradio and other Python packages
 
 The refreshed private runtime pins Gradio 6.25.0, FastAPI 0.141.1, Starlette
-1.6.0, Pillow 12.3.0, and Requests 2.34.2. It intentionally retains the tested
-Diffusers 0.39.0 and Transformers 5.14.1 integrations. It also contains their
+1.6.0, Pillow 12.3.0, Requests 2.34.2, and Diffusers 0.40.0. Diffusers 0.40.0
+includes upstream validation against path traversal and arbitrary
+out-of-directory reads through malicious sharded-checkpoint index entries; see
+the [0.40.0 release notes](https://github.com/huggingface/diffusers/releases/tag/v0.40.0)
+and [upstream fix PR #14182](https://github.com/huggingface/diffusers/pull/14182).
+Transformers 5.14.1 remains at the tested integration version. The runtime also contains their
 transitive dependencies plus OpenCV, NumPy, pandas, scikit-learn, ruptures,
 ffmpeg-python, Loguru, and tqdm. Their metadata and license files are installed
 alongside the packages under `python/Lib/site-packages`.
+
+FrameMend's model packs restrict downloads to exact revision-pinned,
+size-checked, and SHA-256-checked artifacts. That controlled boundary reduces
+exposure to untrusted checkpoint indexes but does not replace upstream security
+fixes. Accelerate 1.14.0 remains the newest published Accelerate release. Its
+generic arbitrary sharded-checkpoint loading helpers have a reported path-
+validation issue, but FrameMend does not call those helpers and does not accept
+arbitrary checkpoint folders. The project will monitor
+[Accelerate issue #4067](https://github.com/huggingface/accelerate/issues/4067)
+for an official patched release rather than adopting an unmerged patch during
+the RC.13 freeze. This bounded reachability assessment is not a claim that an
+automated dependency audit can detect every advisory.
 
 The hash lock currently pins 91 distributions. `framemend.compliance`
 inventories every locked installed distribution and reports ambiguous or
 absent metadata without guessing. A legally reviewed redistributable runtime
 SBOM is not complete; only the lean starter is a public release asset.
+
+Fresh `pip-audit` 2.10.1 against this lock reported no known vulnerabilities
+among auditable packages. The scanner skipped the CUDA-local
+`torch==2.13.0+cu130` and `torchvision==0.28.0+cu130` versions because they are
+not represented on PyPI; their official wheel identities and published
+advisories were reviewed separately. This technical scan does not establish
+legal clearance or prove that every vulnerability database maps every package.
