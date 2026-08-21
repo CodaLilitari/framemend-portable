@@ -8,21 +8,21 @@
 for NVIDIA GeForce RTX GPUs with CUDA acceleration and expanded temporal
 cleanup.**
 
-> **RC.13 prerelease identity:** the release tag is
-> `windows-cuda-v0.1.0-rc.13`, with
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` and its adjacent
+> **RC.14 prerelease identity:** the release tag is
+> `windows-cuda-v0.1.0-rc.14`, with
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip` and its adjacent
 > `.zip.sha256` file as the only eligible public binary assets. When available,
 > download those exact named files from the
 > [Releases page](https://github.com/andreipemberton/framemend-portable/releases);
 > do not use GitHub's automatically generated source-code archives as the
 > portable app. This document does not by itself establish that an asset is
 > currently available; verify the immutable release record and checksum on the
-> Releases page. The bounded RC.13 evidence is recorded in the
-> [release notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md);
+> Releases page. The bounded RC.14 evidence is recorded in the
+> [release notes](docs/release-notes/windows-cuda-v0.1.0-rc.14.md);
 > it does not establish universal hardware, stability, compatibility, or
 > visual-quality guarantees.
 >
-> **Technical license warning:** RC.13's audit still contains unresolved model-
+> **Technical license warning:** RC.14's audit still contains unresolved model-
 > rights and redistribution entries, including the detector weights and PCM
 > weights. This is not legal advice, and this build is not represented as fully
 > license-cleared. Acknowledging a warning records that it was reviewed; it
@@ -38,7 +38,7 @@ cleanup.**
 [Detailed one-click portable guide](one-click-portable.md) ·
 [CLI reference](docs/cli-reference.md) ·
 [Source, Python, and Web interfaces](docs/developer-guide.md) ·
-[RC.13 release notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)
+[RC.14 release notes](docs/release-notes/windows-cuda-v0.1.0-rc.14.md)
 
 > **Independent-fork notice:** FrameMend Portable is an independent fork of
 > [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner),
@@ -188,25 +188,22 @@ uploads; it does not weaken source-content validation.
 
 ### Start it
 
-1. Verify RC.13 on the Releases page, then download the
-   [`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
+1. Verify RC.14 on the Releases page, then download the
+   [`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.14/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip)
    starter and its adjacent
-   [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
+   [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.14/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip.sha256).
    Those canonical URLs do not by themselves prove availability; confirm the
    immutable release record and checksum before use.
-2. Extract the complete ZIP to a normal writable folder.
-3. Double-click **`run.bat`**.
+2. Extract the complete ZIP so the app is at **`C:\FrameMend`**.
+3. Double-click **`C:\FrameMend\run.bat`**.
 4. Leave the first-launch window open while the private runtime is prepared.
 5. The app opens in your browser; select one video or a whole batch in the
    same queue.
 
-For the shortest and most predictable Windows paths, fully extract to a
-drive-root folder such as
-`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\` or
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\`. Do not run the app from
-inside the ZIP. The
-application also uses short, collision-safe staging names, so enabling the
-system-wide Windows long-path policy is not required.
+The ZIP contains one short top-level folder named `FrameMend`. Do not run the
+app from inside the ZIP. `C:\FrameMend` plus the application's short,
+collision-safe staging names avoids the known third-party path limits without
+requiring the system-wide Windows long-path policy.
 
 The small starter ZIP intentionally omits the multi-gigabyte runtime and model
 weights. Its first launch downloads verified **CPython 3.13.15** and **pip
@@ -238,6 +235,17 @@ described above. After that one-time transition, `run.bat` checks at startup
 for a newer release on the configured channel. The update prompt defaults to
 **No**: no update ZIP is downloaded and no managed application file is changed
 unless the user explicitly agrees.
+
+RC.14 is also a one-time manual upgrade boundary. The RC.12/RC.13 checker could
+not correctly enumerate a GitHub response containing multiple releases, and
+those packages expected a versioned folder inside every update ZIP. Install
+RC.14 manually at `C:\FrameMend`; RC.14 fixes the release parser and adopts the
+permanent short archive root used by later automatic updates. Do not extract it
+over a running installation. Keep the old folder until the new installation
+has started successfully. Copy only finished user-owned outputs or settings
+that you explicitly need, and let model packs revalidate or reinstall. Do not
+merge `python`, `ffmpeg`, updater transactions, temporary/cache files, or
+pending recovery state from the old installation.
 
 An offline computer, timeout, GitHub API limit, malformed response, mutable
 release, or failed verification never blocks normal startup; FrameMend records
@@ -317,7 +325,7 @@ only an unpacked `-DEVELOPMENT-LOCAL-ONLY` starter stage; it deliberately emits
 no ZIP, checksum, update manifest, or `launcher.dat` and must not be published.
 
 **FullOffline is developer-local tooling only.** CI and release scripts must
-not upload it. The intended RC.13 public release boundary is the lean starter
+not upload it. The intended RC.14 public release boundary is the lean starter
 ZIP plus its SHA-256 file only, until FFmpeg corresponding-source handling, a runtime
 SBOM, Microsoft DLL redistribution rights, and every model-license entry are
 resolved.
@@ -748,7 +756,7 @@ The original author published the labelled detector dataset on
 ## License and notices
 
 > **Technical compliance audit, not legal advice.** Unresolved entries remain
-> unresolved; FrameMend Portable RC.13 is not represented as fully
+> unresolved; FrameMend Portable RC.14 is not represented as fully
 > license-cleared. Accepting terms or acknowledging a warning does not grant
 > permission and does not replace a rights review for the intended use and
 > redistribution.

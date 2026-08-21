@@ -12,14 +12,14 @@ The FrameMend fork is maintained and released by **Andrei Pemberton**
 collaboration from **Lilitari**, the project's AI coding collaborator. Lilitari
 is a credit name, not a GitHub account or repository owner.
 
-> **RC.13 prerelease identity:** the release tag is
-> `windows-cuda-v0.1.0-rc.13`, and the only eligible public binary files are
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` plus its adjacent
+> **RC.14 prerelease identity:** the release tag is
+> `windows-cuda-v0.1.0-rc.14`, and the only eligible public binary files are
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip` plus its adjacent
 > `.zip.sha256`. This guide does not by itself establish that either asset is
 > currently available; verify the immutable release record and checksum on the
 > Releases page. Its bounded runtime, GPU, NVENC, NVIDIA VFX, and two-item
 > recovery evidence is recorded in the
-> [RC.13 release notes](release-notes/windows-cuda-v0.1.0-rc.13.md); it is
+> [RC.14 release notes](release-notes/windows-cuda-v0.1.0-rc.14.md); it is
 > not a universal hardware, visual-quality, stability, or compatibility
 > guarantee. The screenshots below remain the unchanged RC.12 captures from
 > the local Web UI using short, locally generated,
@@ -48,19 +48,18 @@ the [source, Python, and Web guide](developer-guide.md).
 ## 1. Download and fully extract
 
 Verify the prerelease on the Releases page, then download the canonical
-[`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
+[`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.14/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip)
 and adjacent
-[`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
+[`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.14/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip.sha256).
 Those URLs do not by themselves prove that the files are available. Use the
 adjacent SHA-256 file to verify the download. Do
 not use GitHub's automatically generated **Source code** archives as the
 portable app.
 
-Fully extract the ZIP beneath a short local drive-root path, for example:
+The ZIP has one short top-level folder. Extract it so the app is at:
 
 ```text
-C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\
-D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\
+C:\FrameMend
 ```
 
 Do not launch the application from inside the ZIP. Avoid a deeply nested
@@ -68,12 +67,10 @@ Downloads or Desktop folder, a cloud-synced folder, or a network drive for the
 first test. The short path is defense in depth for Python packages, model
 caches, and temporary files. FrameMend also uses short collision-safe staging
 names, so enabling the system-wide Windows long-path policy is not required.
-For this pinned runtime, the complete folder path before the trailing slash must
-be no more than 52 characters. Setup checks that limit before creating caches
-or downloading anything and gives drive-root move guidance if the folder is too
-deeply nested; it does not change Windows policy or create a mapped drive.
+Setup checks its path budget before creating caches or downloading anything;
+it does not change Windows policy or create a mapped drive.
 
-Double-click `run.bat` in the extracted folder.
+Double-click `C:\FrameMend\run.bat`.
 
 ### First updater-enabled transition
 
@@ -82,6 +79,14 @@ update checker or apply protocol. After that transition, portable Web launches
 through `run.bat` check at most once per day for a newer eligible release. The
 prompt is opt-in and defaults to **No**. Normal CLI commands never prompt for
 or install updates.
+
+RC.14 is another one-time manual boundary: the RC.12/RC.13 Windows PowerShell
+5.1 checker mishandled GitHub responses containing multiple releases, and its
+archive contract required a versioned top-level folder. Install RC.14 cleanly
+at `C:\FrameMend`. Its updater schema 2 fixes the parser and establishes the
+fixed `FrameMend` archive root used by later automatic updates. Keep the prior
+folder as rollback; copy only finished user-owned outputs or settings, and do
+not merge runtimes, updater transactions, caches, or pending recovery state.
 
 Automatic apply is restricted to one exact newer immutable release from
 `andreipemberton/framemend-portable`. GitHub API metadata must identify the
@@ -111,7 +116,7 @@ hash seed into the staged runtime. This preserves authentication of compatible
 cached uploads used by interrupted-batch recovery; it does not accept a changed
 source or weaken the saved source fingerprint.
 
-The intended RC.13 public-release boundary remains the lean starter ZIP and
+The intended RC.14 public-release boundary remains the lean starter ZIP and
 separate `.sha256` only. FullOffline remains local developer tooling and must
 not be uploaded by release scripts or CI.
 
@@ -266,7 +271,7 @@ recoverable schema-1 or schema-2 manifest remains loadable and upgrades
 atomically on its next write without discarding completed outputs.
 
 - **Resume selected batch** restores the saved settings, revalidates existing
-  files, and retries only pending or interrupted work. RC.13 stores a strong
+  files, and retries only pending or interrupted work. RC.14 stores a strong
   source digest and can safely accept a timestamp-only rewrite only after the
   current bytes still prove the saved content identity. Its legacy Gradio
   compatibility path is restricted to a configured, content-addressed Gradio

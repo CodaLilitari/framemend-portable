@@ -1,23 +1,23 @@
-# FrameMend Portable RC.13 documentation and release gate
+# FrameMend Portable RC.14 documentation and release gate
 
 Complete this documentation pass after the feature set and Web UI layout are
 frozen, before promoting the Windows CUDA build from a prerelease.
 
-> **Release-preparation state:** RC.13's bounded runtime, GPU, NVENC, NVIDIA
-> VFX, and two-item recovery evidence is recorded in the RC.13 release notes.
+> **Release-preparation state:** RC.14's bounded evidence must be recorded in
+> the RC.14 release notes before publication.
 > This checklist does not by itself establish that a tag, ZIP, or checksum is
 > publicly available; verify the exact immutable GitHub release record.
 > This is not a universal hardware, quality, stability, or compatibility
 > guarantee. The target release tag is
-> `windows-cuda-v0.1.0-rc.13`; the only eligible public binary files are
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` and its adjacent
+> `windows-cuda-v0.1.0-rc.14`; the only eligible public binary files are
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip` and its adjacent
 > `.zip.sha256`. Do not mark the publication checklist complete until the
 > exact clean tagged commit, final archive, tests, attached checksum, GitHub
 > asset digest, and fork relationship are verified.
 >
 > **Technical compliance warning:** unresolved detector-weight and PCM-weight
 > entries remain. This checklist is not legal advice. Acknowledgment does not
-> create permission, resolve a license, or make RC.13 fully license-cleared.
+> create permission, resolve a license, or make RC.14 fully license-cleared.
 
 **Maintained language documents:** [English](../README.md) ·
 [Русский](../README-ru.md) · [Українська](../README-uk.md) ·
@@ -46,7 +46,7 @@ frozen, before promoting the Windows CUDA build from a prerelease.
   `THIRD_PARTY_NOTICES.md`, and applicable complete third-party license texts.
 - Use `https://github.com/andreipemberton/framemend-portable` for current
   fork-owned repository links. Keep upstream and model URLs unchanged.
-- Preserve historical tag names and archive filenames. Add direct RC.13 asset
+- Preserve historical tag names and archive filenames. Add direct RC.14 asset
   links only after the matching ZIP and SHA-256 exist and are independently
   verified.
 
@@ -95,12 +95,10 @@ Python, Git, FFmpeg, CUDA Toolkit installation, or ComfyUI.
 
 ## Windows extraction guidance
 
-Recommend fully extracting the ZIP directly beneath a local drive letter, for
-example:
+Recommend one exact short path:
 
 ```text
-C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\
-D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\
+C:\FrameMend
 ```
 
 Explain that users must not run the application from inside the ZIP. A short,
@@ -116,6 +114,11 @@ folders, and network drives for the first test.
 
 - State plainly that RC.12 is the first updater-aware release and must itself
   be installed manually because RC.11 and earlier have no updater.
+- State plainly that RC.14 is a second one-time manual boundary because the
+  RC.12/RC.13 Windows PowerShell 5.1 release parser and versioned archive-root
+  contract cannot accept RC.14's fixed `FrameMend` archive root. Require a
+  clean `C:\FrameMend` install and warn against merging runtimes, caches,
+  updater transactions, or pending recovery state.
 - Document only the portable Web-launch path: after RC.12, `run.bat` checks at
   most once per day and shows an opt-in prompt with **No** as the default.
   Normal CLI commands never prompt for or implicitly apply updates.
@@ -304,9 +307,10 @@ gate must never be presented as a universal guarantee.
   under `models/`, `python/`, `ffmpeg/`, and `user_data/` before and after both
   success and rollback. Include completed outputs, logs, accepted-term markers,
   and a pending schema-3 recovery manifest among those sentinels.
-- Confirm the exact clean RC.13 archive contains schema-6
-  `PORTABLE_BUILD.json`, strict schema-1 `UPDATE_MANIFEST.json`, and schema-1
-  `launcher.dat`; independently recompute every managed size/SHA-256 and the
+- Confirm the exact clean RC.14 archive contains schema-6
+  `PORTABLE_BUILD.json`, strict schema-1 `UPDATE_MANIFEST.json`, updater schema
+  2, fixed `FrameMend` archive root, and schema-1 `launcher.dat`; independently
+  recompute every managed size/SHA-256 and the
   launcher's final manifest digest. GitHub must mark the promoted release
   immutable and expose the matching asset digest before automatic apply is
   described as available.
@@ -358,7 +362,7 @@ gate must never be presented as a universal guarantee.
 - A final link and screenshot check against the published release assets.
 - The six current `images/rc12/` screenshots, with matching entries in
   `ASSET_PROVENANCE.json`, retained unchanged after the UI freeze.
-- After all gates pass, verify that the exact RC.13 tag, ZIP, `.sha256`, commit,
+- After all gates pass, verify that the exact RC.14 tag, ZIP, `.sha256`, commit,
   GitHub digest, and fork relationship match. Only then replace
   release-target wording with published-release wording and add direct asset
   links.

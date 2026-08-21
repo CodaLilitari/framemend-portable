@@ -3,15 +3,15 @@
 **面向 Windows 的 Sora 水印移除工具——独立便携分支，针对 NVIDIA GeForce RTX
 GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 
-> **RC.13 预发行版本标识：** v0.1.0-rc.13 是 FrameMend Portable 的 Windows
+> **RC.14 预发行版本标识：** v0.1.0-rc.14 是 FrameMend Portable 的 Windows
 > CUDA 预发行版本。允许公开的二进制文件仅包括指定的启动 ZIP 及其 SHA-256 文件。
 > 本文档本身不能证明这些文件当前可用；请在 Releases 页面核对不可变发行记录和
 > 校验和。请勿使用 GitHub 自动生成的“Source code”压缩包。
 > 已完成验证的范围与限制记录在
-> [RC.13 发行说明](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)中；这些结果
+> [RC.14 发行说明](docs/release-notes/windows-cuda-v0.1.0-rc.14.md)中；这些结果
 > 不构成对所有硬件兼容性、稳定性或画质的普遍保证。
 >
-> **重要许可证提示：** rc.13 技术审计仍列有部分权重权利与再分发条件未解决。
+> **重要许可证提示：** rc.14 技术审计仍列有部分权重权利与再分发条件未解决。
 > 这不是法律意见，本构建也不宣称已获得完整法律许可。明确确认警告只表示你已阅读
 > 该警告，并不会授予许可、授权或其他权利。
 >
@@ -97,20 +97,16 @@ GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 要求：64 位 Windows 10 22H2 或 Windows 11、首次启动可联网、可写入的解压目录。
 E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 
-1. 请先在 Releases 页面验证该预发行版本，然后[下载指定的精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)，
-   并下载[对应的 SHA-256 文件](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256)。
+1. 请先在 Releases 页面验证该预发行版本，然后[下载指定的精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.14/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip)，
+   并下载[对应的 SHA-256 文件](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.14/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip.sha256)。
    这些指定网址本身不能证明文件可用；使用前请确认不可变发行记录并核对校验和。
 2. 完整解压到普通文件夹。
 3. 双击 **`run.bat`**。
 4. 首次启动时保持窗口打开，等待私有运行时准备完成。
 5. 浏览器打开后，可在同一个队列中选择单个视频或一批视频。
 
-为了让 Windows 路径尽量短且可预测，请把 ZIP 完整解压到本地磁盘根目录，例如
-`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\` 或
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\`。不要直接在 ZIP
-内部运行程序。首次测试时请避免层级很深的 Downloads/桌面目录、云同步目录和网络
-驱动器。程序还会使用短且不会冲突的暂存名称，因此无需启用 Windows
-全局长路径策略。
+ZIP 文件名保留版本号，但内部只有 `FrameMend` 文件夹。请将它解压为
+`C:\FrameMend`，不要直接在 ZIP 内运行程序。
 
 小型启动 ZIP 有意不包含数 GiB 的运行时和模型。首次运行会下载并校验嵌入式
 **CPython 3.13.15** 与 **pip 26.2.1**、哈希锁定的 **PyTorch
@@ -139,6 +135,11 @@ Releases 页面手动下载并完整解压一次 RC.12。完成这次过渡后�
 网页界面前每天至多检查一次是否有符合条件的新版本。更新提示是可选的，并默认选择
 **否**；只有用户明确同意后才会开始下载和安装。普通 CLI 命令永远不会显示此提示，
 也不会隐式安装更新。
+
+> **RC.14 一次性全新安装边界：** RC.12 和 RC.13 的更新程序无法正确处理 GitHub
+> 返回的多个发行版，并且要求旧的带版本号 ZIP 根目录。因此请将 RC.14 手动全新安装到
+> `C:\FrameMend`，并保留原文件夹以便回退。只复制已完成的输出和所需设置；不要合并
+> `python/`、`ffmpeg/`、更新事务、缓存或待处理的恢复状态。
 
 自动更新只允许使用 `andreipemberton/framemend-portable` 中唯一确定、版本更新且
 不可变的发行版。GitHub API 必须验证指定 ZIP 的 SHA-256；内部
@@ -193,7 +194,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 
 **FullOffline 仅供开发者在本机使用。** 发布脚本与 CI 不得把它作为公共资产
 上传。在解决 FFmpeg 对应源码、运行时 SBOM、Microsoft DLL 权利与所有模型许可
-之前，rc.13 的公开范围仅限精简启动 ZIP 及其 SHA-256。
+之前，rc.14 的公开范围仅限精简启动 ZIP 及其 SHA-256。
 
 ## 修复模式
 
@@ -445,7 +446,7 @@ cleaner.run(Path("input.mp4"), Path("cleaned.mp4"))
 ## 许可证
 
 > **技术合规审计，不是法律意见。** 未解决项目仍然未解决；FrameMend Portable
-> rc.13 不宣称已经完整获得法律许可。接受条款或确认警告不会授予权限，也不能替代
+> rc.14 不宣称已经完整获得法律许可。接受条款或确认警告不会授予权限，也不能替代
 > 针对预期使用与再分发场景的权利审查。
 
 FrameMend Portable 仍是 linkedlist771 的 SoraWatermarkCleaner 的 Apache-2.0

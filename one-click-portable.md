@@ -4,25 +4,25 @@
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > by the FrameMend Portable fork; see [CHANGELOG.md](CHANGELOG.md).
 >
-> **RC.13 prerelease identity / RC.13 预发行版本标识:** the release tag is
-> `windows-cuda-v0.1.0-rc.13`, with
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` and its adjacent
+> **RC.14 prerelease identity / RC.14 预发行版本标识:** the release tag is
+> `windows-cuda-v0.1.0-rc.14`, with
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip` and its adjacent
 > `.zip.sha256` as the only eligible public binary assets. This guide does not
 > by itself prove current availability; verify the immutable release record and
 > checksum on the Releases page. The bounded
 > evidence and its limits are in the
-> [RC.13 release notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md).
-> 预发行标签为 `windows-cuda-v0.1.0-rc.13`，允许公开的二进制文件仅包括
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` 及相邻的
+> [RC.14 release notes](docs/release-notes/windows-cuda-v0.1.0-rc.14.md).
+> 预发行标签为 `windows-cuda-v0.1.0-rc.14`，允许公开的二进制文件仅包括
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip` 及相邻的
 > `.zip.sha256`。本指南本身不能证明文件当前可用；请在 Releases 页面核对不可变
 > 发行记录与校验和。验证范围与限制记录在
-> [RC.13 发行说明](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)中。
+> [RC.14 发行说明](docs/release-notes/windows-cuda-v0.1.0-rc.14.md)中。
 >
 > **Technical license warning / 技术许可证警告:** unresolved detector-weight
-> and PCM-weight rights remain. This is not legal advice, and RC.13 is not
+> and PCM-weight rights remain. This is not legal advice, and RC.14 is not
 > represented as fully license-cleared. Acknowledgment is not permission or a
 > license grant. 检测器权重和 PCM 权重权利仍未解决；这不是法律意见，也不表示
-> rc.13 已获得完整法律许可。确认警告不会授予许可或权限。
+> rc.14 已获得完整法律许可。确认警告不会授予许可或权限。
 
 **Languages:** [English](README.md) · [Русский](README-ru.md) ·
 [Українська](README-uk.md) · [Deutsch](README-de.md) ·
@@ -31,7 +31,7 @@
 **More documentation:** [Windows quick start](docs/windows-quick-start.md) ·
 [CLI reference](docs/cli-reference.md) ·
 [Developer guide](docs/developer-guide.md) ·
-[RC.13 release notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)
+[RC.14 release notes](docs/release-notes/windows-cuda-v0.1.0-rc.14.md)
 
 FrameMend Portable is an independent Windows-portable Sora watermark remover
 fork of
@@ -68,16 +68,16 @@ NVIDIA 均无隶属关系，也未获得其认可或背书。项目保留原作�
 ## Download | 下载
 
 Verify the prerelease on the Releases page, then use the canonical
-[`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
+[`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.14/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip)
 and adjacent
-[`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
+[`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.14/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip.sha256).
 Those URLs do not by themselves prove that the files are available. Do not use
 GitHub's automatically generated source archives.
 
 请先在
 [FrameMend Portable Releases 页面](https://github.com/andreipemberton/framemend-portable/releases)
-验证预发行记录，再下载 rc.13 启动文件
-`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` 及相邻的 `.zip.sha256`。
+验证预发行记录，再下载 rc.14 启动文件
+`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip` 及相邻的 `.zip.sha256`。
 上述链接本身不能证明文件可用；请核对不可变发行记录和校验和。不要使用 GitHub 自动生成的源码压缩包。
 
 The recommended **starter ZIP** contains only the application and its verified
@@ -122,6 +122,14 @@ release before opening the Web UI. The prompt defaults to **No** and no update
 is downloaded or installed without the user's explicit agreement. Normal CLI
 commands never show an update prompt and never apply one implicitly.
 
+RC.14 is a one-time manual clean-install boundary. The RC.12/RC.13 Windows
+PowerShell 5.1 checker mishandled GitHub responses containing multiple releases
+and required the old versioned ZIP root. Install RC.14 at `C:\FrameMend` and
+keep the prior folder as rollback. Copy only finished user-owned outputs or
+settings; do not merge `python`, `ffmpeg`, updater transactions, caches, or
+pending recovery state. RC.14's updater schema 2 then supports the fixed
+`FrameMend` root for later automatic updates.
+
 Offline use remains supported after the required components are installed. A
 network timeout, API limit, malformed response, mutable GitHub release, digest
 mismatch, or invalid archive does not block startup: FrameMend opens the
@@ -157,6 +165,12 @@ Releases 页面手动下载并解压 RC.12。此后，`run.bat` 可在打开网�
 以及输出、恢复记录、模型和私有运行时。只有不可变 GitHub 发行版、资产摘要、内部清单和
 最终 `launcher.dat` 标记全部一致时，FrameMend 才会自动应用更新。
 
+RC.14 也是一次性手动全新安装边界。RC.12/RC.13 的 Windows PowerShell 5.1
+检查器无法正确处理包含多个发行版的 GitHub 响应，并且只接受旧的带版本号 ZIP 根目录。
+请把 RC.14 全新安装到 `C:\FrameMend`，并保留旧目录作为回退。只复制明确需要的已完成
+输出或设置；不要合并 `python`、`ffmpeg`、更新事务、缓存或待恢复批次状态。RC.14 的
+更新器架构 2 会在后续自动更新中使用固定的 `FrameMend` 根目录。
+
 用户接受应用更新后，启动器会在导入 Python 或 PyTorch、以及初始化 CUDA 之前，检查
 私有运行时的精确契约，其中包括架构版本、组件版本和新发行版哈希锁定依赖文件的
 SHA-256。完全匹配的运行时会直接复用；过期或不匹配的运行时会根据新发行版锁定文件
@@ -188,13 +202,9 @@ DiffuEraser 上游固定的旧版 Torch。
 
 ## Usage | 使用方法
 
-1. Download and fully extract the release starter ZIP. For the shortest paths,
-   use a drive-root folder such as
-   `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\` or
-   `D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\`. Do not run it inside the ZIP; a short local path
-   avoids third-party cache/path problems without requiring the system-wide
-   Windows long-path policy.
-2. Double-click `run.bat`.
+1. Extract the ZIP so the app is at **`C:\FrameMend`**. The archive contains
+   that one short top-level folder. Do not run it inside the ZIP.
+2. Double-click **`C:\FrameMend\run.bat`**.
 3. Leave the first-launch window open while the verified private runtime,
    and FFmpeg are prepared. The selected detector and cleaning model are
    downloaded and verified when first used.
@@ -455,7 +465,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\scripts\portable\build_windows_portable.ps1
 ```
 
-For RC.13 the clean starter stage also receives schema-6
+For RC.14 the clean starter stage also receives schema-6
 `PORTABLE_BUILD.json`, strict `UPDATE_MANIFEST.json` file hashes/sizes, and the
 manifest-bound `launcher.dat` commit marker. The archive creator recomputes
 that inventory and refuses a missing updater script, private runtime/model
@@ -474,7 +484,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 ```
 
 **FullOffline is developer-local tooling only and must not be uploaded by
-release scripts or CI.** The intended RC.13 public boundary is only the lean starter ZIP
+release scripts or CI.** The intended RC.14 public boundary is only the lean starter ZIP
 and its SHA-256 file, pending FFmpeg corresponding-source handling, a runtime
 SBOM, Microsoft DLL redistribution rights, and resolution of all model-license
 entries.
@@ -482,7 +492,7 @@ entries.
 构建脚本默认创建体积较小、首次运行时自举的**启动版**。仅在本地开发测试时，
 可使用 `-FullOffline -RequireCuda` 创建包含私有运行时、FFmpeg 和三个核心模型
 文件的完整离线版。**FullOffline 仅是开发者本地工具，发布脚本和 CI 不得上传。**
-rc.13 计划公开范围仅为精简启动 ZIP 及其 SHA-256。
+rc.14 计划公开范围仅为精简启动 ZIP 及其 SHA-256。
 
 ## License audit boundary | 许可证审计边界
 

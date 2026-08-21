@@ -2,7 +2,7 @@
 
 FrameMend Portable is an independent fork of
 [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner).
-The supported RC.13 batch workflow lives in `framemend.pipeline`; the Web UI and
+The supported RC.14 batch workflow lives in `framemend.pipeline`; the Web UI and
 command line are adapters over that same service.
 
 The FrameMend fork is maintained and released by **Andrei Pemberton**
@@ -305,7 +305,7 @@ provenance, changelog history, or recovery migration fixtures.
 
 ## Distribution boundary
 
-Only the lean starter ZIP and its SHA-256 file are eligible public RC.13 release
+Only the lean starter ZIP and its SHA-256 file are eligible public RC.14 release
 assets. Their canonical names and links do not by themselves prove current
 availability; verify the immutable release record and checksum on the Releases
 page.

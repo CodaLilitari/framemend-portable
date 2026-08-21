@@ -30,17 +30,18 @@ CURRENT_RUNTIME_DOCS = (
     "THIRD_PARTY_NOTICES.md",
 )
 
-CURRENT_VERSION = "0.1.0-rc.13"
-CURRENT_PACKAGE_VERSION = "0.1.0rc13"
-CURRENT_TAG = "windows-cuda-v0.1.0-rc.13"
-CURRENT_ARCHIVE_ROOT = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13"
+CURRENT_VERSION = "0.1.0-rc.14"
+CURRENT_PACKAGE_VERSION = "0.1.0rc14"
+CURRENT_TAG = "windows-cuda-v0.1.0-rc.14"
+CURRENT_ARCHIVE_ROOT = "FrameMend"
+CURRENT_ARCHIVE_NAME = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip"
 CURRENT_IDENTITY_DOCS = (
     *MAINTAINED_READMES,
     "one-click-portable.md",
     "docs/windows-quick-start.md",
     "docs/windows-user-guide.md",
     "docs/release-documentation-checklist.md",
-    "docs/release-notes/windows-cuda-v0.1.0-rc.13.md",
+    "docs/release-notes/windows-cuda-v0.1.0-rc.14.md",
 )
 
 
@@ -361,20 +362,28 @@ class DependencyDocumentationTests(unittest.TestCase):
         self.assertIn(f'$releaseTag = "{CURRENT_TAG}"', builder)
         self.assertIn(CURRENT_ARCHIVE_ROOT, builder)
         self.assertIn(
-            '"docs\\release-notes\\windows-cuda-v0.1.0-rc.13.md"',
+            '"docs\\release-notes\\windows-cuda-v0.1.0-rc.14.md"',
             builder,
         )
         self.assertTrue(all(CURRENT_VERSION in text for text in current_docs))
         self.assertTrue(all(CURRENT_TAG in text for text in current_docs))
-        self.assertTrue(all(CURRENT_ARCHIVE_ROOT in text for text in current_docs))
+        self.assertTrue(all(CURRENT_ARCHIVE_NAME in text for text in current_docs))
+        self.assertTrue(all(r"C:\FrameMend" in text for text in current_docs))
+        self.assertTrue(
+            all(
+                rf"C:\FrameMend-Portable-Windows-CUDA-v{CURRENT_VERSION}"
+                not in text
+                for text in current_docs
+            )
+        )
         self.assertIn(
             "does not by itself establish that the tag or assets are currently available",
             " ".join(notes.split()),
         )
-        self.assertIn("403 passed, 1 skipped, and 416", notes)
+        self.assertIn("fixed `FrameMend` archive root", notes)
+        self.assertIn("Windows PowerShell 5.1", notes)
+        self.assertIn("manual upgrade boundary", notes)
         self.assertIn("91 distributions", notes)
-        self.assertIn("`.fmold`", notes)
-        self.assertIn("two-item cancel/recover rehearsal", notes)
 
 
 if __name__ == "__main__":

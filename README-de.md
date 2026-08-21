@@ -4,7 +4,7 @@
 optimiert für NVIDIA-GeForce-RTX-GPUs mit CUDA-Beschleunigung und erweiterter
 temporaler Bereinigung.**
 
-> **RC.13-Prerelease-Identität:** v0.1.0-rc.13 ist die Windows-CUDA-
+> **RC.14-Prerelease-Identität:** v0.1.0-rc.14 ist die Windows-CUDA-
 > Prerelease-Version von FrameMend Portable. Als öffentliche Binärdateien sind
 > ausschließlich das benannte Starter-ZIP und die zugehörige SHA-256-Datei
 > zulässig. Dieser Text allein belegt nicht ihre aktuelle Verfügbarkeit;
@@ -12,10 +12,10 @@ temporaler Bereinigung.**
 > Releases-Seite. Verwenden Sie nicht die
 > automatisch erzeugten GitHub-Quellcodearchive. Umfang und Grenzen der Prüfung
 > stehen in den
-> [RC.13-Versionshinweisen](docs/release-notes/windows-cuda-v0.1.0-rc.13.md);
+> [RC.14-Versionshinweisen](docs/release-notes/windows-cuda-v0.1.0-rc.14.md);
 > sie sind keine allgemeine Hardware-, Stabilitäts- oder Qualitätsgarantie.
 >
-> **Wichtiger Lizenzhinweis:** Der technische Audit von rc.13 weist ungelöste
+> **Wichtiger Lizenzhinweis:** Der technische Audit von rc.14 weist ungelöste
 > Fragen zu den Rechten einzelner Gewichte und zur Weitergabe aus. Dies ist
 > keine Rechtsberatung, und der Build wird nicht als vollständig rechtlich
 > freigegeben dargestellt. Eine ausdrückliche Bestätigung bedeutet nur, dass
@@ -168,8 +168,8 @@ ohne die Inhaltsprüfung der Quelldateien abzuschwächen.
 
 ### Start
 
-1. Prüfen Sie die Vorabversion auf der Releases-Seite und laden Sie dann [das kanonische schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
-   und [die zugehörige SHA-256-Datei](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
+1. Prüfen Sie die Vorabversion auf der Releases-Seite und laden Sie dann [das kanonische schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.14/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip)
+   und [die zugehörige SHA-256-Datei](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.14/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip.sha256).
    Diese kanonischen URLs belegen für sich allein keine Verfügbarkeit;
    bestätigen Sie vor der Verwendung den unveränderlichen Release-Eintrag und
    die Prüfsumme.
@@ -180,15 +180,9 @@ ohne die Inhaltsprüfung der Quelldateien abzuschwächen.
 5. Die Anwendung öffnet sich im Browser; wählen Sie ein einzelnes Video oder
    einen vollständigen Stapel in derselben Warteschlange.
 
-Für möglichst kurze und berechenbare Windows-Pfade entpacken Sie das ZIP
-vollständig direkt unter einem lokalen Laufwerk, zum Beispiel nach
-`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\` oder
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\`. Starten Sie die
-Anwendung nicht innerhalb des ZIP-Archivs. Vermeiden Sie beim ersten Test tief
-verschachtelte Downloads-/Desktop-Ordner, Cloud-Synchronisierung und
-Netzlaufwerke. Die Anwendung verwendet zusätzlich kurze, kollisionssichere
-Zwischennamen; die systemweite Windows-Richtlinie für lange Pfade muss daher
-nicht aktiviert werden.
+Das ZIP behält seinen Versionsnamen, enthält aber den Ordner `FrameMend`.
+Entpacken Sie es so, dass die Anwendung unter `C:\FrameMend` liegt, und starten
+Sie sie nicht direkt aus dem ZIP.
 
 Das kleine Starter-ZIP lässt die mehrere Gigabyte große Laufzeit und Gewichte
 bewusst weg. Beim ersten Start werden die geprüften Artefakte für **CPython
@@ -223,6 +217,14 @@ geeignete neuere Version. Die optionale Abfrage steht standardmäßig auf
 **Nein**; Download und Installation beginnen nur nach ausdrücklicher
 Zustimmung. Normale CLI-Befehle zeigen diese Abfrage nie an und installieren
 keine Aktualisierung stillschweigend.
+
+> **Einmalige saubere Installation für RC.14:** Die Updater von RC.12 und RC.13
+> verarbeiteten GitHub-Antworten mit mehreren Releases falsch und erwarteten
+> noch den alten, versionsbezogenen ZIP-Stammordner. Installieren Sie RC.14
+> deshalb manuell neu unter `C:\FrameMend` und behalten Sie den bisherigen
+> Ordner als Rückfallkopie. Kopieren Sie nur fertige Ausgaben und gewünschte
+> Einstellungen; führen Sie `python/`, `ffmpeg/`, Updater-Transaktionen, Caches
+> oder ausstehende Wiederherstellungsdaten nicht zusammen.
 
 Automatisch angewendet werden darf nur eine eindeutig bestimmte, neuere und
 unveränderliche Veröffentlichung aus `andreipemberton/framemend-portable`.
@@ -300,7 +302,7 @@ es werden absichtlich keine ZIP-Datei, Prüfsumme, kein Update-Manifest und kein
 
 **FullOffline ist ausschließlich ein lokales Entwicklerwerkzeug.** Release-
 und CI-Skripte dürfen es nicht als öffentlichen Artefakt hochladen. Der
-öffentliche Umfang von rc.13 ist auf das schlanke Starter-ZIP und dessen
+öffentliche Umfang von rc.14 ist auf das schlanke Starter-ZIP und dessen
 SHA-256-Datei beschränkt, solange korrespondierender FFmpeg-Quellcode,
 Laufzeit-SBOM, Rechte an Microsoft-DLLs und sämtliche Modelllizenzen nicht
 geklärt sind.
@@ -726,7 +728,7 @@ veröffentlicht.
 ## Lizenz und Hinweise
 
 > **Technischer Compliance-Audit, keine Rechtsberatung.** Ungelöste Einträge
-> bleiben ungelöst; FrameMend Portable rc.13 wird nicht als vollständig
+> bleiben ungelöst; FrameMend Portable rc.14 wird nicht als vollständig
 > rechtlich freigegeben dargestellt. Zustimmung zu Bedingungen oder
 > Bestätigung einer Warnung erteilt keine Erlaubnis und ersetzt keine Prüfung
 > der Rechte für die beabsichtigte Nutzung und Weitergabe.

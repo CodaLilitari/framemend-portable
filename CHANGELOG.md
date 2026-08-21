@@ -13,6 +13,36 @@ Maintained README languages:
 [Українська](README-uk.md) · [Deutsch](README-de.md) ·
 [Chahta Anumpa](README-cho.md) · [中文](README-zh.md).
 
+## v0.1.0-rc.14 — 2026-08-21
+
+> Local corrective candidate identity: `windows-cuda-v0.1.0-rc.14`. The
+> intended public files are
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip` and its adjacent
+> `.zip.sha256`; this entry does not claim that either asset is published.
+
+- Shortened the ZIP's sole top-level folder to `FrameMend` and made
+  `C:\FrameMend` the one concise recommended Windows install path. The
+  descriptive GitHub asset and checksum filenames remain versioned.
+- Advanced updater capability to schema 2 for the changed archive-root
+  contract while retaining the schema-1 manifest and launcher JSON shapes.
+  Archive creation, metadata generation, Python inspection, PowerShell
+  inspection, and transactional apply now bind the fixed root consistently.
+- Fixed the Windows PowerShell 5.1 GitHub release enumerator by assigning the
+  REST response before wrapping it as an array. The former direct expression
+  could preserve a multi-release response as one nested object array and turn
+  scalar Boolean fields into arrays.
+- Marked RC.14 as an explicit one-time manual upgrade boundary. Immutable
+  RC.12/RC.13 packages contain both the release-enumeration defect and the old
+  versioned-root validator; RC.14 cannot safely retrofit either contract into
+  those existing assets.
+- Added regression coverage for distinct versioned asset/fixed archive-root
+  identities, the real Windows PowerShell multi-release path, and transition
+  from a realistic updater-schema-1 RC.13 ownership manifest to a schema-2
+  short-root payload.
+- Retained RC.13's 91-distribution private-runtime dependency lock unchanged;
+  RC.14 is a packaging, updater, and documentation correction rather than a
+  package refresh.
+
 ## v0.1.0-rc.13 — 2026-08-21
 
 > Prerelease identity: `windows-cuda-v0.1.0-rc.13`. The only eligible public

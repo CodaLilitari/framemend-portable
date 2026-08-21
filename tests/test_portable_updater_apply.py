@@ -23,8 +23,8 @@ from scripts.portable.generate_update_metadata import (
     generate_update_metadata,
 )
 
-OLD_VERSION = "0.1.0-rc.12"
-NEW_VERSION = "0.1.0-rc.13"
+OLD_VERSION = "0.1.0-rc.13"
+NEW_VERSION = "0.1.0-rc.14"
 OLD_COMMIT = "1" * 40
 NEW_COMMIT = "2" * 40
 PRODUCT = "framemend-portable"
@@ -48,11 +48,16 @@ def _write_portable_stage(
     version: str,
     source_commit: str,
     payloads: Mapping[str, str | bytes] | None = None,
+    legacy_versioned_root: bool = False,
 ) -> tuple[bytes, bytes]:
     """Create a minimal but genuine updater-aware starter-stage inventory."""
 
     release_tag = f"windows-cuda-v{version}"
-    expected_name = f"FrameMend-Portable-Windows-CUDA-v{version}"
+    expected_name = (
+        f"FrameMend-Portable-Windows-CUDA-v{version}"
+        if legacy_versioned_root
+        else "FrameMend"
+    )
     if stage.name != expected_name:
         raise AssertionError(f"test stage must be named {expected_name}")
     stage.mkdir(parents=True, exist_ok=True)
@@ -64,7 +69,7 @@ def _write_portable_stage(
         "source_commit": source_commit,
         "package_flavor": "starter",
         "release_eligible": True,
-        "updater_schema": 1,
+        "updater_schema": 1 if legacy_versioned_root else 2,
         "updater_aware": True,
         "update_channel": "preview",
         "update_repository": "andreipemberton/framemend-portable",
@@ -86,12 +91,53 @@ def _write_portable_stage(
     for relative, value in (payloads or {}).items():
         _write_file(stage / Path(*relative.split("/")), value)
 
-    manifest_path, launcher_path = generate_update_metadata(
-        stage,
-        application_version=version,
-        release_tag=release_tag,
-        source_commit=source_commit,
-    )
+    if legacy_versioned_root:
+        records = []
+        for path in sorted(
+            candidate for candidate in stage.rglob("*") if candidate.is_file()
+        ):
+            relative = path.relative_to(stage).as_posix()
+            payload = path.read_bytes()
+            records.append(
+                {
+                    "path": relative,
+                    "size": len(payload),
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                }
+            )
+        manifest = {
+            "schema": 1,
+            "product": PRODUCT,
+            "version": version,
+            "release_tag": release_tag,
+            "source_commit": source_commit,
+            "archive_root": expected_name,
+            "minimum_updater_schema": 1,
+            "files": records,
+            "delete": [],
+        }
+        manifest_path = stage / "UPDATE_MANIFEST.json"
+        manifest_path.write_bytes(_json_bytes(manifest))
+        launcher = {
+            "schema": 1,
+            "product": PRODUCT,
+            "application_version": version,
+            "release_tag": release_tag,
+            "source_commit": source_commit,
+            "update_manifest_sha256": hashlib.sha256(
+                manifest_path.read_bytes()
+            ).hexdigest(),
+            "updater_schema": 1,
+        }
+        launcher_path = stage / "launcher.dat"
+        launcher_path.write_bytes(_json_bytes(launcher))
+    else:
+        manifest_path, launcher_path = generate_update_metadata(
+            stage,
+            application_version=version,
+            release_tag=release_tag,
+            source_commit=source_commit,
+        )
     return manifest_path.read_bytes(), launcher_path.read_bytes()
 
 
@@ -151,6 +197,7 @@ class PortableUpdaterApplyIntegrationTests(unittest.TestCase):
             version=OLD_VERSION,
             source_commit=OLD_COMMIT,
             payloads=payloads,
+            legacy_versioned_root=True,
         )
         return root
 
@@ -165,7 +212,7 @@ class PortableUpdaterApplyIntegrationTests(unittest.TestCase):
         stage = (
             transaction
             / "python-staged"
-            / f"FrameMend-Portable-Windows-CUDA-v{NEW_VERSION}"
+            / "FrameMend"
         )
         _write_portable_stage(
             stage,
@@ -237,6 +284,47 @@ class PortableUpdaterApplyIntegrationTests(unittest.TestCase):
         )
         result.process_id = process.pid
         return result
+
+    def test_schema2_short_root_updates_to_a_later_short_root(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir) / "FrameMend"
+            _write_portable_stage(
+                root,
+                version="0.1.0-rc.14",
+                source_commit="4" * 40,
+                payloads={"framemend/current.py": "VALUE = 'rc14'\n"},
+            )
+            private = _add_private_sentinels(root)
+            transaction = root / "user_data" / "updates" / "rc15"
+            stage = transaction / "python-staged" / "FrameMend"
+            _write_portable_stage(
+                stage,
+                version="0.1.0-rc.15",
+                source_commit="5" * 40,
+                payloads={"framemend/current.py": "VALUE = 'rc15'\n"},
+            )
+
+            result = self._run_apply(
+                root,
+                transaction=transaction,
+                stage=stage,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertEqual(
+                (root / "framemend" / "current.py").read_text(encoding="utf-8"),
+                "VALUE = 'rc15'\n",
+            )
+            installed_manifest = json.loads(
+                (root / "UPDATE_MANIFEST.json").read_text(encoding="utf-8")
+            )
+            installed_launcher = json.loads(
+                (root / "launcher.dat").read_text(encoding="utf-8")
+            )
+            self.assertEqual(installed_manifest["archive_root"], "FrameMend")
+            self.assertEqual(installed_manifest["minimum_updater_schema"], 2)
+            self.assertEqual(installed_launcher["updater_schema"], 2)
+            _assert_files_equal(self, root, private)
 
     def test_successful_apply_relaunches_once_into_committed_new_contract(self) -> None:
         """Exercise the real post-transaction ``run.bat`` relaunch path.
@@ -434,6 +522,23 @@ exit /b %ERRORLEVEL%
                     "framemend/new_feature.py": "ENABLED = True\n",
                 },
             )
+            old_manifest = json.loads(
+                (root / "UPDATE_MANIFEST.json").read_text(encoding="utf-8")
+            )
+            old_launcher = json.loads(
+                (root / "launcher.dat").read_text(encoding="utf-8")
+            )
+            incoming_manifest = json.loads(
+                (stage / "UPDATE_MANIFEST.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(
+                old_manifest["archive_root"],
+                f"FrameMend-Portable-Windows-CUDA-v{OLD_VERSION}",
+            )
+            self.assertEqual(old_manifest["minimum_updater_schema"], 1)
+            self.assertEqual(old_launcher["updater_schema"], 1)
+            self.assertEqual(incoming_manifest["archive_root"], "FrameMend")
+            self.assertEqual(incoming_manifest["minimum_updater_schema"], 2)
 
             result = self._run_apply(
                 root,

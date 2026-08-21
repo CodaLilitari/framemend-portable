@@ -60,11 +60,12 @@ if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
 }
 $outputRoot = [IO.Path]::GetFullPath($OutputDirectory).TrimEnd("\")
 $outputPrefix = $outputRoot + "\"
-$applicationVersion = "0.1.0-rc.13"
-$releaseTag = "windows-cuda-v0.1.0-rc.13"
+$applicationVersion = "0.1.0-rc.14"
+$releaseTag = "windows-cuda-v0.1.0-rc.14"
 $updateChannel = "preview"
-$updaterSchema = 1
-$releaseStageName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13"
+$updaterSchema = 2
+$releaseStageName = "FrameMend"
+$releaseArchiveName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip"
 $fullOfflineStageName = "FrameMend-Full-LOCAL"
 $developmentStageName = "FrameMend-Dev-LOCAL"
 $stageName = $(
@@ -94,7 +95,7 @@ $missingUpdaterSources = @(
 )
 if ($missingUpdaterSources.Count -gt 0) {
     throw (
-        "Updater-aware RC.13 build is incomplete. Missing required source " +
+        "Updater-aware RC.14 build is incomplete. Missing required source " +
         "files: " + ($missingUpdaterSources -join ", ")
     )
 }
@@ -195,7 +196,8 @@ try {
         "docs\developer-guide.md",
         "docs\validation\rc9-rtx-5070-ti.md",
         "docs\release-notes\windows-cuda-v0.1.0-rc.12.md",
-        "docs\release-notes\windows-cuda-v0.1.0-rc.13.md"
+        "docs\release-notes\windows-cuda-v0.1.0-rc.13.md",
+        "docs\release-notes\windows-cuda-v0.1.0-rc.14.md"
     )
     $documentationTarget = Join-Path $stageRoot "docs"
     New-Item -ItemType Directory -Path $documentationTarget -Force | Out-Null
@@ -477,7 +479,7 @@ Do not upload, publish, or use this folder as an automatic update.
         $systemPython = Get-Command python.exe -ErrorAction SilentlyContinue
         if ($null -eq $systemPython) {
             throw (
-                "Python is required to generate the immutable RC.13 update " +
+                "Python is required to generate the immutable RC.14 update " +
                 "inventory. Install Python or build from a prepared source checkout."
             )
         }
@@ -492,7 +494,7 @@ Do not upload, publish, or use this folder as an automatic update.
     )
     & $metadataPython @metadataArguments
     if ($LASTEXITCODE -ne 0) {
-        throw "Could not generate the immutable RC.13 update inventory."
+        throw "Could not generate the immutable RC.14 update inventory."
     }
 
     $forbiddenStarterFiles = @(
@@ -534,7 +536,7 @@ Do not upload, publish, or use this folder as an automatic update.
         )
     }
 
-    $archivePath = Join-Path $outputRoot ($stageName + ".zip")
+    $archivePath = Join-Path $outputRoot $releaseArchiveName
     if (Test-Path -LiteralPath $archivePath) {
         Remove-Item -LiteralPath $archivePath -Force
     }

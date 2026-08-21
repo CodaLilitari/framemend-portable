@@ -21,10 +21,11 @@ from typing import Any
 UPDATE_MANIFEST_NAME = "UPDATE_MANIFEST.json"
 LAUNCHER_STATE_NAME = "launcher.dat"
 UPDATE_MANIFEST_SCHEMA = 1
-UPDATER_SCHEMA = 1
+UPDATER_SCHEMA = 2
 PRODUCT = "framemend-portable"
 UPDATE_CHANNEL = "preview"
 UPDATE_REPOSITORY = "andreipemberton/framemend-portable"
+PORTABLE_ARCHIVE_ROOT = "FrameMend"
 PRIVATE_ROOTS = ("user_data", "models", "python", "ffmpeg")
 LAUNCHER_FILES = (
     "run.bat",
@@ -191,7 +192,7 @@ def generate_update_metadata(
         raise RuntimeError(
             f"Release tag must be {expected_tag!r}, found {release_tag!r}"
         )
-    expected_root = f"FrameMend-Portable-Windows-CUDA-v{application_version}"
+    expected_root = PORTABLE_ARCHIVE_ROOT
     if root.name != expected_root:
         raise RuntimeError(
             f"Portable archive root must be {expected_root!r}, found {root.name!r}"

@@ -40,6 +40,7 @@ PRIVATE_ROOT_AUDIT = ["user_data", "models", "python", "ffmpeg"]
 UPDATE_METADATA_FILES = {"UPDATE_MANIFEST.json", "launcher.dat"}
 UPDATE_CHANNEL = "preview"
 UPDATE_REPOSITORY = "andreipemberton/framemend-portable"
+PORTABLE_ARCHIVE_ROOT = "FrameMend"
 REQUIRED_LAUNCHER_FILES = (
     "run.bat",
     "framemend-cli.bat",
@@ -148,7 +149,7 @@ def _validate_release_stage(source: Path) -> None:
         manifest.get("build_schema") != 6
         or manifest.get("package_flavor") != "starter"
         or manifest.get("release_eligible") is not True
-        or manifest.get("updater_schema") != 1
+        or manifest.get("updater_schema") != 2
         or manifest.get("updater_aware") is not True
         or manifest.get("update_channel") != UPDATE_CHANNEL
         or manifest.get("update_repository") != UPDATE_REPOSITORY
@@ -241,8 +242,7 @@ def _validate_release_stage(source: Path) -> None:
         or _VERSION_RE.fullmatch(expected_version) is None
         or expected_tag != f"windows-cuda-v{expected_version}"
         or _COMMIT_RE.fullmatch(str(expected_commit)) is None
-        or source.name
-        != f"FrameMend-Portable-Windows-CUDA-v{expected_version}"
+        or source.name != PORTABLE_ARCHIVE_ROOT
     ):
         raise RuntimeError("Portable build release identity is not canonical")
     if (
@@ -250,7 +250,7 @@ def _validate_release_stage(source: Path) -> None:
         or update_manifest.get("version") != expected_version
         or update_manifest.get("release_tag") != expected_tag
         or update_manifest.get("source_commit") != expected_commit
-        or update_manifest.get("minimum_updater_schema") != 1
+        or update_manifest.get("minimum_updater_schema") != 2
         or update_manifest.get("delete") != []
     ):
         raise RuntimeError("Update manifest disagrees with PORTABLE_BUILD.json")
@@ -259,7 +259,7 @@ def _validate_release_stage(source: Path) -> None:
         or launcher.get("application_version") != expected_version
         or launcher.get("release_tag") != expected_tag
         or launcher.get("source_commit") != expected_commit
-        or launcher.get("updater_schema") != 1
+        or launcher.get("updater_schema") != 2
     ):
         raise RuntimeError("Launcher state disagrees with PORTABLE_BUILD.json")
     if update_manifest.get("archive_root") != source.name:

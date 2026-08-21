@@ -17,9 +17,10 @@ E2FGVI_LICENSE_SHA256 = (
     "14a453bf4b3d9c39719c93a36e8f341e281b30660e0982cfaf4768915a0e8358"
 )
 TEST_COMMIT = "a" * 40
-TEST_VERSION = "0.1.0-rc.13"
-TEST_TAG = "windows-cuda-v0.1.0-rc.13"
-TEST_ARCHIVE_ROOT = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13"
+TEST_VERSION = "0.1.0-rc.14"
+TEST_TAG = "windows-cuda-v0.1.0-rc.14"
+TEST_ARCHIVE_ROOT = "FrameMend"
+TEST_ARCHIVE_NAME = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip"
 
 
 def _write_release_stage_metadata(stage: Path) -> None:
@@ -32,7 +33,7 @@ def _write_release_stage_metadata(stage: Path) -> None:
                 "source_commit": TEST_COMMIT,
                 "package_flavor": "starter",
                 "release_eligible": True,
-                "updater_schema": 1,
+                "updater_schema": 2,
                 "updater_aware": True,
                 "update_channel": "preview",
                 "update_repository": "andreipemberton/framemend-portable",
@@ -90,7 +91,11 @@ class PortableScriptTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
 
         self.assertIn(
-            '$releaseStageName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13"',
+            '$releaseStageName = "FrameMend"',
+            builder,
+        )
+        self.assertIn(
+            f'$releaseArchiveName = "{TEST_ARCHIVE_NAME}"',
             builder,
         )
         default_output = Path(r"C:\SoraWatermarkCleaner\dist")
@@ -164,6 +169,7 @@ class PortableScriptTests(unittest.TestCase):
             "docs\\validation\\rc9-rtx-5070-ti.md",
             "docs\\release-notes\\windows-cuda-v0.1.0-rc.12.md",
             "docs\\release-notes\\windows-cuda-v0.1.0-rc.13.md",
+            "docs\\release-notes\\windows-cuda-v0.1.0-rc.14.md",
         ):
             self.assertIn(f'"{documentation_file}"', builder)
         self.assertIn('$screenshotDirectories = @("rc12")', builder)
@@ -189,7 +195,7 @@ class PortableScriptTests(unittest.TestCase):
             "scripts\\portable\\generate_update_metadata.py",
         ):
             self.assertIn(f'"{updater_file}"', builder)
-        self.assertIn("Updater-aware RC.13 build is incomplete", builder)
+        self.assertIn("Updater-aware RC.14 build is incomplete", builder)
         self.assertIn("build_schema = 6", builder)
         self.assertIn('$updateChannel = "preview"', builder)
         self.assertIn('update_channel = $updateChannel', builder)
@@ -813,7 +819,7 @@ class PortableScriptTests(unittest.TestCase):
             "64-bit Windows 10 22H2 or Windows 11",
             "Internet access during first launch",
             "FRAMEMEND_DATA_DIR",
-            "Do not extract RC.13 over a running older installation",
+            "Do not extract RC.14 over a running older installation",
             "supported constant-frame-rate (CFR) input",
             "accepts SDR 8-bit input only",
             "E2FGVI-HQ, ProPainter, or DiffuEraser",

@@ -12,6 +12,7 @@ from framemend.updater import (
     CHANNEL_PREVIEW,
     CHANNEL_STABLE,
     PRODUCT,
+    UPDATER_SCHEMA,
     UPDATE_MANIFEST_FILENAME,
     ArchiveLimits,
     FrameMendVersion,
@@ -98,7 +99,7 @@ def _manifest_payload(
         "release_tag": release_tag_for(version),
         "source_commit": "a" * 40,
         "archive_root": archive_root_for(version),
-        "minimum_updater_schema": 1,
+        "minimum_updater_schema": UPDATER_SCHEMA,
         "files": [
             {
                 "path": path,
@@ -128,7 +129,7 @@ def _write_archive(
         "application_version": payload["version"],
         "release_tag": payload["release_tag"],
         "source_commit": payload["source_commit"],
-        "updater_schema": 1,
+        "updater_schema": UPDATER_SCHEMA,
         "update_manifest_sha256": _sha256(raw_manifest),
     }
     launcher.update(launcher_overrides or {})
@@ -148,6 +149,17 @@ def _write_archive(
 
 
 class VersionAndReleasePolicyTests(unittest.TestCase):
+    def test_versioned_asset_uses_a_fixed_short_archive_root(self):
+        version = FrameMendVersion.parse("0.1.0-rc.14")
+
+        self.assertEqual(
+            asset_name_for(version),
+            "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip",
+        )
+        self.assertEqual(archive_root_for(version), "FrameMend")
+        with self.assertRaises(ReleasePolicyError):
+            archive_root_for("0.1.0-rc.014")
+
     def test_strict_versions_sort_semantically(self):
         rc9 = FrameMendVersion.parse("0.1.0-rc.9")
         rc10 = FrameMendVersion.parse("0.1.0-rc.10")
@@ -419,7 +431,8 @@ class UpdateManifestTests(unittest.TestCase):
             "tag": ("release_tag", "windows-cuda-v0.1.0-rc.99"),
             "root": ("archive_root", "FrameMend-Wrong"),
             "commit": ("source_commit", "not-a-commit"),
-            "updater": ("minimum_updater_schema", 2),
+            "updater": ("minimum_updater_schema", UPDATER_SCHEMA + 1),
+            "older-updater": ("minimum_updater_schema", UPDATER_SCHEMA - 1),
         }
         for label, (key, value) in mutations.items():
             payload, _ = _manifest_payload()
@@ -508,7 +521,7 @@ class LauncherMetadataTests(unittest.TestCase):
             "application_version": payload["version"],
             "release_tag": payload["release_tag"],
             "source_commit": payload["source_commit"],
-            "updater_schema": 1,
+            "updater_schema": UPDATER_SCHEMA,
             "update_manifest_sha256": _sha256(raw_manifest),
         }
 
@@ -532,7 +545,7 @@ class LauncherMetadataTests(unittest.TestCase):
             "application_version": payload["version"],
             "release_tag": payload["release_tag"],
             "source_commit": payload["source_commit"],
-            "updater_schema": 1,
+            "updater_schema": UPDATER_SCHEMA,
             "update_manifest_sha256": _sha256(raw_manifest),
         }
         mutations = {
@@ -541,7 +554,7 @@ class LauncherMetadataTests(unittest.TestCase):
             "version": ("application_version", "0.1.0-rc.99"),
             "tag": ("release_tag", "windows-cuda-v0.1.0-rc.99"),
             "commit": ("source_commit", "b" * 40),
-            "updater": ("updater_schema", 2),
+            "updater": ("updater_schema", UPDATER_SCHEMA + 1),
             "manifest-hash": ("update_manifest_sha256", "0" * 64),
         }
         for label, (key, value) in mutations.items():

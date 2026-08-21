@@ -13,6 +13,7 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version 2.0
 
 $product = "framemend-portable"
+$updaterSchema = 2
 $requiredPrivateRoots = @(
     ".git", ".fm-py", ".fmold", ".framemend-ffmpeg.installing",
     ".framemend-python.installing",
@@ -628,10 +629,10 @@ try {
     )
     if (
         [int]$manifest.schema -ne 1 -or
-        [int]$manifest.minimum_updater_schema -ne 1 -or
+        [int]$manifest.minimum_updater_schema -ne $updaterSchema -or
         [string]$manifest.product -cne $product -or
         [int]$launcher.schema -ne 1 -or
-        [int]$launcher.updater_schema -ne 1 -or
+        [int]$launcher.updater_schema -ne $updaterSchema -or
         [string]$launcher.product -cne $product -or
         [string]$launcher.application_version -cne [string]$manifest.version -or
         [string]$launcher.release_tag -cne [string]$manifest.release_tag -or
@@ -733,10 +734,13 @@ try {
         } finally { $oldSha.Dispose() }
         if (
             [int]$oldManifest.schema -ne 1 -or
-            [int]$oldManifest.minimum_updater_schema -ne 1 -or
+            [int]$oldManifest.minimum_updater_schema -lt 1 -or
+            [int]$oldManifest.minimum_updater_schema -gt $updaterSchema -or
             [string]$oldManifest.product -cne $product -or
             [int]$oldLauncher.schema -ne 1 -or
-            [int]$oldLauncher.updater_schema -ne 1 -or
+            [int]$oldLauncher.updater_schema -lt
+                [int]$oldManifest.minimum_updater_schema -or
+            [int]$oldLauncher.updater_schema -gt $updaterSchema -or
             [string]$oldLauncher.product -cne $product -or
             [string]$oldLauncher.application_version -cne [string]$oldManifest.version -or
             [string]$oldLauncher.release_tag -cne [string]$oldManifest.release_tag -or

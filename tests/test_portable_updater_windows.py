@@ -53,8 +53,8 @@ def _write_metadata(
         "version": version,
         "release_tag": release_tag,
         "source_commit": "a" * 40,
-        "archive_root": f"FrameMend-Portable-Windows-CUDA-v{version}",
-        "minimum_updater_schema": 1,
+        "archive_root": "FrameMend",
+        "minimum_updater_schema": 2,
         "files": records,
         "delete": list(delete),
     }
@@ -66,7 +66,7 @@ def _write_metadata(
         "application_version": version,
         "release_tag": release_tag,
         "source_commit": "a" * 40,
-        "updater_schema": 1,
+        "updater_schema": 2,
         "update_manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
     }
     (root / "launcher.dat").write_bytes(_json_bytes(launcher))
@@ -97,7 +97,7 @@ def _write_portable_build(root: Path, *, version: str) -> None:
                 "application_version": version,
                 "release_tag": f"windows-cuda-v{version}",
                 "update_channel": "prerelease",
-                "updater_schema": 1,
+                "updater_schema": 2,
                 "updater_aware": True,
                 "update_repository": "andreipemberton/framemend-portable",
                 "immutable_release_required": True,
@@ -122,6 +122,83 @@ class PortableUpdaterWindowsTests(unittest.TestCase):
             )
             result = _powershell("-Command", command)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_checker_enumerates_a_nested_multi_release_response(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            portable = Path(temporary) / "FrameMend"
+            portable.mkdir(parents=True)
+            _write_metadata(
+                portable,
+                version="0.1.0-rc.14",
+                files={"app.txt": b"installed app"},
+            )
+            _write_portable_build(portable, version="0.1.0-rc.14")
+            (portable / "python").mkdir()
+            (portable / "python" / "python.exe").write_bytes(b"test")
+            (portable / "framemend").mkdir()
+            (portable / "framemend" / "updater.py").write_text(
+                "# test updater\n",
+                encoding="utf-8",
+            )
+
+            checker = str(CHECKER).replace("'", "''")
+            root = str(portable).replace("'", "''")
+            command = rf"""
+$env:FRAMEMEND_UPDATE_CHECK = 'always'
+function Get-CimInstance {{
+    [CmdletBinding()]
+    param(
+        [Parameter(Position = 0)][string]$ClassName,
+        [string]$Filter
+    )
+    return @()
+}}
+function Invoke-RestMethod {{
+    [CmdletBinding()]
+    param(
+        [switch]$UseBasicParsing,
+        [string]$Uri,
+        [int]$TimeoutSec,
+        [hashtable]$Headers
+    )
+    Write-Host '__MOCK_MULTI_RELEASE_REACHED__'
+    $items = [object[]]@(
+        [pscustomobject]@{{
+            draft = $false
+            prerelease = $true
+            immutable = $true
+            tag_name = 'windows-cuda-v0.1.0-rc.14'
+            assets = @()
+        }},
+        [pscustomobject]@{{
+            draft = $false
+            prerelease = $true
+            immutable = $true
+            tag_name = 'windows-cuda-v0.1.0-rc.13'
+            assets = @()
+        }}
+    )
+    Write-Output -NoEnumerate $items
+}}
+& '{checker}' -Root '{root}'
+exit $LASTEXITCODE
+"""
+            result = _powershell("-Command", command)
+            combined = result.stdout + result.stderr
+
+            self.assertEqual(result.returncode, 0, combined)
+            self.assertIn("__MOCK_MULTI_RELEASE_REACHED__", combined)
+            self.assertNotIn("malformed", combined.lower())
+            update_log = portable / "user_data" / "updates" / "update.log"
+            self.assertFalse(
+                update_log.exists(),
+                update_log.read_text(encoding="utf-8-sig")
+                if update_log.exists()
+                else "",
+            )
+            self.assertTrue(
+                (portable / "user_data" / "updates" / "check-state.json").is_file()
+            )
 
     def test_recovery_only_accepts_bound_installed_commit_marker(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -163,7 +240,7 @@ class PortableUpdaterWindowsTests(unittest.TestCase):
             staged = (
                 transaction
                 / "python-staged"
-                / "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13"
+                / "FrameMend"
             )
             portable.mkdir(parents=True)
             staged.mkdir(parents=True)

@@ -4,16 +4,16 @@
 GeForce RTX GPU micha CUDA acceleration isht optimized, micha expanded temporal
 cleanup eshi.**
 
-> **RC.13 prerelease identity:** v0.1.0-rc.13 yʋt FrameMend Portable Windows
+> **RC.14 prerelease identity:** v0.1.0-rc.14 yʋt FrameMend Portable Windows
 > CUDA prerelease package. Named starter ZIP micha SHA-256 file yʋt public
 > binary files bano. Holisso ilʋppa haknip hosh file available hosh ik
 > anumpulo kiyo; immutable release record micha checksum yʋt Releases page
 > anu̱ka pisa. GitHub im automatic source-code
 > archive a̱ ik ishi kiyo. Bounded evidence micha limitation yʋt
-> [RC.13 release notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)
+> [RC.14 release notes](docs/release-notes/windows-cuda-v0.1.0-rc.14.md)
 > anu̱ka a̱sha; hardware, stability, ki̱ma visual quality moma im guarantee kiyo.
 >
-> **License warning / A̱lhpisa ikbi anumpa:** Rc.13 technical audit yʋt model
+> **License warning / A̱lhpisa ikbi anumpa:** Rc.14 technical audit yʋt model
 > weight rights micha redistribution condition ik lushomo kanchi. Ilʋppʋt legal
 > advice kiyo, micha build yʋt fully legally cleared hosh ik anumpulo kiyo.
 > Warning a̱ acknowledge ma̱ ish read tuk bano hʋshi̱ kanchi; permission,
@@ -162,8 +162,8 @@ a̱ ʋlhpisa, source content validation a̱ ik shali kiyo.
 
 ### Ishtia — Start
 
-1. Releases page anu̱ka prerelease a̱ verify tuklo, [canonical Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
-   micha [SHA-256 file a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
+1. Releases page anu̱ka prerelease a̱ verify tuklo, [canonical Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.14/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip)
+   micha [SHA-256 file a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.14/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip.sha256).
    Canonical URL ilʋppa yʋt file available hosh ilap ik anumpulo kiyo;
    ishi biniili hopaki immutable release record micha checksum a̱ confirm.
 2. ZIP moma a̱ normal writable folder anu̱ka extract.
@@ -172,13 +172,9 @@ a̱ ʋlhpisa, source content validation a̱ ik shali kiyo.
 5. App yʋt browser anu̱ka tiwa; video achʋffa ki̱ma video lawa a̱ queue
    achʋffa anu̱ka atokoli.
 
-Windows path yʋt iskitini micha clear a̱ bano ka, ZIP moma a̱ local drive-root
-folder, example `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\` ki̱ma
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\`,
-anu̱ka extract. ZIP anu̱ka direct app a̱ ishtia iksho. Ʋmmona test ka,
-Downloads/Desktop folder path lawa, cloud-synced folder, micha network drive
-a̱ yimmi. App yʋt short, collision-safe staging hochefo a̱ ishi; yohmi hosh
-Windows long-path policy a̱ system-wide enable poiyulla kiyo.
+ZIP hochefo yʋt version a̱ ishi, yɔmmakosh anu̱ka `FrameMend` folder bano
+a̱sha. App yʋt `C:\FrameMend` anu̱ka a̱sha hosh extract; ZIP anu̱ka direct
+app a̱ ishtia iksho.
 
 Starter ZIP iskitini yʋt runtime micha model holisso lawa a̱ ik ishi kiyo.
 Ʋmmona launch yʋt verified **CPython 3.13.15** micha **pip 26.2.1** artifact,
@@ -211,6 +207,13 @@ nittak achʋffa bano, newer eligible release a̱ check. Opt-in prompt yʋt
 default **No**; user yʋt clear hosh Yes pimmo keyu ma̱ download ki̱ma install
 ik toksʋlo. Normal CLI command moma yʋt update prompt a̱ ik show kiyo micha
 update a̱ hidden hosh ik install kiyo.
+
+> **RC.14 one-time clean install:** RC.12 micha RC.13 updater yʋt GitHub
+> multi-release response a̱ correctly ik handle kiyo, micha old versioned ZIP
+> root a̱ require. RC.14 a̱ manual hosh `C:\FrameMend` anu̱ka clean install,
+> micha previous folder a̱ rollback iksho hosh keep. Finished output micha
+> setting bano a̱ copy; `python/`, `ffmpeg/`, updater transaction, cache, ki̱ma
+> pending recovery state a̱ ik merge kiyo.
 
 Automatic apply yʋt `andreipemberton/framemend-portable` illi exact newer
 immutable release bano. GitHub API yʋt exact ZIP im SHA-256 a̱ verify poiyulla;
@@ -279,7 +282,7 @@ development folder ʋlla ikbi; ZIP, checksum, update manifest, micha
 
 **FullOffline yʋt developer-local tooling bano.** Release script micha CI yʋt
 public asset hosh a̱ ik upload kiyo. FFmpeg corresponding source, runtime SBOM,
-Microsoft DLL rights, micha model license moma ik lushomo keyu, rc.13 public
+Microsoft DLL rights, micha model license moma ik lushomo keyu, rc.14 public
 boundary yʋt lean starter ZIP micha im SHA-256 bano a̱ ishi.
 
 ## Kashuffi mode
@@ -673,7 +676,7 @@ pakna publish tuk.
 ## License micha notices
 
 > **Technical compliance audit bano; legal advice kiyo.** Unresolved entry yʋt
-> unresolved bano kanchi. FrameMend Portable rc.13 yʋt fully legally cleared
+> unresolved bano kanchi. FrameMend Portable rc.14 yʋt fully legally cleared
 > hosh ik anumpulo kiyo. Terms accept ki̱ma warning acknowledge ma̱ permission
 > a̱ ik abini kiyo, micha intended use/redistribution rights review a̱ ik
 > taloa kiyo.

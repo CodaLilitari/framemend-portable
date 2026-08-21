@@ -1,4 +1,4 @@
-# FrameMend Portable RC.13 Windows user guide
+# FrameMend Portable RC.14 Windows user guide
 
 FrameMend Portable is a Windows CUDA fork of
 [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner).
@@ -9,13 +9,13 @@ not affiliated with or endorsed by linkedlist771, OpenAI, or NVIDIA.
 This guide leads with the browser-based interface. The portable command line
 uses the same batch pipeline and is covered later.
 
-> **RC.13 prerelease identity:** this guide targets v0.1.0-rc.13 and tag
-> `windows-cuda-v0.1.0-rc.13`. The only eligible public binary assets are the
+> **RC.14 prerelease identity:** this guide targets v0.1.0-rc.14 and tag
+> `windows-cuda-v0.1.0-rc.14`. The only eligible public binary assets are the
 > canonical lean starter ZIP and adjacent checksum. This guide does not by
 > itself establish their current availability; verify the immutable release
 > record and checksum on the Releases page. The screenshots remain unchanged RC.12
-> control-only captures; current bounded RC.13 evidence is in the
-> [release notes](release-notes/windows-cuda-v0.1.0-rc.13.md).
+> control-only captures; current bounded RC.14 evidence is in the
+> [release notes](release-notes/windows-cuda-v0.1.0-rc.14.md).
 
 ## Before you start
 
@@ -43,16 +43,10 @@ upgrade.
 
 ### Use a short extraction path
 
-Extract the portable folder directly under a drive letter whenever practical:
+Extract the portable folder directly under a drive letter:
 
 ```text
-C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\
-```
-
-or:
-
-```text
-E:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\
+C:\FrameMend
 ```
 
 This is recommended even when Windows long-path support is enabled. FFmpeg,
@@ -63,23 +57,26 @@ prevents avoidable failures without renaming your original videos.
 ## Install and first launch
 
 1. Verify the prerelease on the Releases page, then download the canonical
-   [`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
+   [`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.14/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip)
    and adjacent
-   [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
+   [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.14/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip.sha256).
    Those URLs do not by themselves prove that the files are available. Do not
    use GitHub's automatically generated
    **Source code** archives.
 2. Verify the published SHA-256 checksum before extraction.
-3. Extract the ZIP to a short drive-root path.
-4. Double-click `run.bat`.
+3. Extract the ZIP so the app is at `C:\FrameMend`.
+4. Double-click `C:\FrameMend\run.bat`.
 5. Leave the launcher running while it prepares the private runtime.
 
-Do not extract RC.13 over a running older installation. Do not move an
+Do not extract RC.14 over a running older installation. Do not move an
 installation while a batch is active or still needs recovery; its manifest
-contains exact paths. For a manual upgrade, stop the old app, extract RC.13 to
-a separate folder, and preserve the older installation's `user_data`, models,
-runtime, and outputs until the new version has been validated. Never run the
-application from inside the ZIP.
+contains exact paths. RC.14 is a one-time manual upgrade boundary because the
+RC.12/RC.13 checker could not enumerate a multi-release GitHub response and
+expected a versioned archive root. Stop the old app, install RC.14 cleanly at
+`C:\FrameMend`, and keep the old folder as rollback. Copy only finished
+user-owned outputs or settings; do not merge `python`, `ffmpeg`, updater
+transactions, caches, or pending recovery state. Let model packs revalidate or
+reinstall. Never run the application from inside the ZIP.
 
 On a fresh installation, the launcher downloads or reuses exact pinned
 artifacts, builds a private Python runtime, installs the release-locked PyTorch
@@ -456,7 +453,7 @@ Resume one exact manifest:
 
 ```powershell
 .\framemend-cli.bat recover `
-  "E:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\user_data\gradio_outputs\processed_...\batch_state.json" `
+  "C:\FrameMend\user_data\gradio_outputs\processed_...\batch_state.json" `
   --accept-noncommercial-terms `
   --accept-nvidia-terms `
   --accept-unresolved-licenses
@@ -485,7 +482,7 @@ For the complete command matrix, see [CLI reference](cli-reference.md).
 ### Recovery appears idle
 
 - Give completed-output validation time to hash large prior files.
-- Read the visible recovery status; RC.13 reports validation progress.
+- Read the visible recovery status; RC.14 reports validation progress.
 - Check `user_data\logs\runs\<run-id>\activity.json` for the current phase.
 - Check `events.jsonl`, `console.log`, `faults.log`, and `gpu.csv` in the same
   run directory.

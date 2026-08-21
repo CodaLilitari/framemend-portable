@@ -16,6 +16,7 @@ $busyExitCode = 77
 $product = "framemend-portable"
 $repository = "andreipemberton/framemend-portable"
 $tagPrefix = "windows-cuda-v"
+$updaterSchema = 2
 $maxAssetBytes = 512MB
 $maxChecksumBytes = 1MB
 $maxArchiveFiles = 10000
@@ -254,19 +255,19 @@ function Assert-InstalledCommit {
     $expectedCommit = [string]$Build.source_commit
     if (
         [int]$Build.build_schema -ne 6 -or
-        [int]$Build.updater_schema -ne 1 -or
+        [int]$Build.updater_schema -ne $updaterSchema -or
         $Build.updater_aware -ne $true -or
         [string]$Build.update_repository -cne $repository -or
         [string]$Build.update_manifest -cne "UPDATE_MANIFEST.json" -or
         [string]$Build.commit_marker_file -cne "launcher.dat" -or
         [int]$manifest.schema -ne 1 -or
-        [int]$manifest.minimum_updater_schema -ne 1 -or
+        [int]$manifest.minimum_updater_schema -ne $updaterSchema -or
         [string]$manifest.product -cne $product -or
         [string]$manifest.version -cne $expectedVersion -or
         [string]$manifest.release_tag -cne $expectedTag -or
         [string]$manifest.source_commit -cne $expectedCommit -or
         [int]$launcher.schema -ne 1 -or
-        [int]$launcher.updater_schema -ne 1 -or
+        [int]$launcher.updater_schema -ne $updaterSchema -or
         [string]$launcher.product -cne $product -or
         [string]$launcher.application_version -cne $expectedVersion -or
         [string]$launcher.release_tag -cne $expectedTag -or
@@ -432,7 +433,7 @@ function Assert-ArchiveContract {
         [Parameter(Mandatory = $true)][string]$ExpectedTag
     )
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $expectedRoot = "FrameMend-Portable-Windows-CUDA-v$ExpectedVersion"
+    $expectedRoot = "FrameMend"
     $zip = [IO.Compression.ZipFile]::OpenRead($ArchivePath)
     try {
         $entries = @($zip.Entries | Where-Object { $_.Name -ne "" })
@@ -478,7 +479,7 @@ function Assert-ArchiveContract {
         )
         if (
             [int]$manifest.schema -ne 1 -or
-            [int]$manifest.minimum_updater_schema -ne 1 -or
+            [int]$manifest.minimum_updater_schema -ne $updaterSchema -or
             [string]$manifest.product -cne $product -or
             [string]$manifest.version -cne $ExpectedVersion -or
             [string]$manifest.release_tag -cne $ExpectedTag -or
@@ -488,7 +489,7 @@ function Assert-ArchiveContract {
         $manifestSha = Get-Sha256Bytes -Bytes $manifestBytes
         if (
             [int]$launcher.schema -ne 1 -or
-            [int]$launcher.updater_schema -ne 1 -or
+            [int]$launcher.updater_schema -ne $updaterSchema -or
             [string]$launcher.product -cne $product -or
             [string]$launcher.application_version -cne $ExpectedVersion -or
             [string]$launcher.release_tag -cne $ExpectedTag -or
@@ -559,7 +560,7 @@ function Assert-ArchiveContract {
             $portable.release_eligible -ne $true -or
             [string]$portable.application_version -cne $ExpectedVersion -or
             [string]$portable.release_tag -cne $ExpectedTag -or
-            [int]$portable.updater_schema -ne 1 -or
+            [int]$portable.updater_schema -ne $updaterSchema -or
             [string]$portable.update_repository -cne $repository -or
             $portable.immutable_release_required -ne $true -or
             [string]$portable.update_manifest -cne "UPDATE_MANIFEST.json" -or
@@ -790,8 +791,7 @@ try {
     $installedText = Get-InstalledVersion -Build $build
     $installed = ConvertTo-AppVersion -Value $installedText
     try {
-        $releases = @(
-            Invoke-RestMethod `
+        $releaseResponse = Invoke-RestMethod `
                 -UseBasicParsing `
                 -Uri "https://api.github.com/repos/$repository/releases?per_page=30" `
                 -TimeoutSec 10 `
@@ -800,7 +800,7 @@ try {
                     "User-Agent" = "FrameMend-Portable-Updater"
                     "X-GitHub-Api-Version" = "2026-03-10"
                 }
-        )
+        $releases = @($releaseResponse)
     } catch {
         Write-Warning "Could not check for a FrameMend update; continuing offline."
         Write-UpdateLog -Outcome "network-error" -Message "GitHub release check failed."

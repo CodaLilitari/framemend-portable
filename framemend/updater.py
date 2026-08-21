@@ -34,12 +34,13 @@ REPOSITORY_OWNER = "andreipemberton"
 REPOSITORY_NAME = "framemend-portable"
 RELEASE_TAG_PREFIX = "windows-cuda-v"
 PORTABLE_ARCHIVE_PREFIX = "FrameMend-Portable-Windows-CUDA-v"
+PORTABLE_ARCHIVE_ROOT = "FrameMend"
 UPDATE_MANIFEST_FILENAME = "UPDATE_MANIFEST.json"
 LAUNCHER_METADATA_FILENAME = "launcher.dat"
 UPDATE_MANIFEST_SCHEMA = 1
 LAUNCHER_METADATA_SCHEMA = 1
 UPDATE_STATE_SCHEMA = 1
-UPDATER_SCHEMA = 1
+UPDATER_SCHEMA = 2
 
 CHANNEL_STABLE = "stable"
 CHANNEL_PREVIEW = "preview"
@@ -192,12 +193,13 @@ def release_tag_for(version: FrameMendVersion | str) -> str:
 
 
 def archive_root_for(version: FrameMendVersion | str) -> str:
-    parsed = _coerce_version(version)
-    return f"{PORTABLE_ARCHIVE_PREFIX}{parsed}"
+    _coerce_version(version)
+    return PORTABLE_ARCHIVE_ROOT
 
 
 def asset_name_for(version: FrameMendVersion | str) -> str:
-    return f"{archive_root_for(version)}.zip"
+    parsed = _coerce_version(version)
+    return f"{PORTABLE_ARCHIVE_PREFIX}{parsed}.zip"
 
 
 def _coerce_version(value: FrameMendVersion | str) -> FrameMendVersion:
@@ -682,6 +684,10 @@ def validate_update_manifest(
         label="minimum_updater_schema",
         error_type=UpdateManifestError,
     )
+    if minimum_schema != UPDATER_SCHEMA:
+        raise UpdateManifestError(
+            "Update manifest requires an obsolete updater capability"
+        )
 
     raw_files = payload["files"]
     if not isinstance(raw_files, Sequence) or isinstance(raw_files, (str, bytes)):
