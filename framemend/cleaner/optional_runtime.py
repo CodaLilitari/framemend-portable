@@ -835,14 +835,14 @@ def _diffueraser_source_root(propainter_root: Path) -> Path:
 
 def _bgr_frames_to_pil(frames_bgr: Sequence[np.ndarray]) -> list[Image.Image]:
     return [
-        Image.fromarray(np.ascontiguousarray(frame[:, :, ::-1]), mode="RGB")
+        Image.fromarray(np.ascontiguousarray(frame[:, :, ::-1]))
         for frame in frames_bgr
     ]
 
 
 def _masks_to_pil(masks: Sequence[np.ndarray]) -> list[Image.Image]:
     return [
-        Image.fromarray((mask > 127).astype(np.uint8) * 255, mode="L")
+        Image.fromarray((mask > 127).astype(np.uint8) * 255)
         for mask in masks
     ]
 

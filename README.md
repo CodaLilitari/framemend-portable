@@ -8,19 +8,20 @@
 for NVIDIA GeForce RTX GPUs with CUDA acceleration and expanded temporal
 cleanup.**
 
-> **RC.12 prerelease:** the release tag is
-> `windows-cuda-v0.1.0-rc.12`, with
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and its adjacent
-> `.zip.sha256` file as the only public binary assets. Download the named files
-> from the [Releases page](https://github.com/andreipemberton/framemend-portable/releases);
+> **RC.13 local prerelease candidate:** the intended release tag is
+> `windows-cuda-v0.1.0-rc.13`, with
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` and its adjacent
+> `.zip.sha256` file as the only intended public binary assets. This source
+> candidate does not claim that the tag or files are published. After a
+> verified release, download the named files from the
+> [Releases page](https://github.com/andreipemberton/framemend-portable/releases);
 > do not use GitHub's automatically generated source-code archives as the
-> portable app. RC.12 carries forward RC.9's
-> [bounded RTX 5070 Ti validation](docs/validation/rc9-rtx-5070-ti.md) on
-> 2026-08-03 and does not claim a new GPU-quality result. That earlier bounded
-> result is not a universal hardware, stability, compatibility, or quality
-> guarantee.
+> portable app. The bounded RC.13 evidence is recorded in the
+> [candidate release notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md);
+> it does not establish universal hardware, stability, compatibility, or
+> visual-quality guarantees.
 >
-> **Technical license warning:** RC.12's audit still contains unresolved model-
+> **Technical license warning:** RC.13's audit still contains unresolved model-
 > rights and redistribution entries, including the detector weights and PCM
 > weights. This is not legal advice, and this build is not represented as fully
 > license-cleared. Acknowledging a warning records that it was reviewed; it
@@ -35,7 +36,8 @@ cleanup.**
 [Visual Windows quick start](docs/windows-quick-start.md) ·
 [Detailed one-click portable guide](one-click-portable.md) ·
 [CLI reference](docs/cli-reference.md) ·
-[Source, Python, and Web interfaces](docs/developer-guide.md)
+[Source, Python, and Web interfaces](docs/developer-guide.md) ·
+[RC.13 candidate notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)
 
 > **Independent-fork notice:** FrameMend Portable is an independent fork of
 > [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner),
@@ -88,8 +90,13 @@ by Andrei Pemberton with AI collaborator Lilitari.
   later eligible releases can be offered at Web startup and are applied only
   after immutable GitHub release metadata, the exact ZIP digest, the internal
   managed-file inventory, and the final `launcher.dat` commit marker agree
-- A private Python 3.12 runtime and FFmpeg kept inside the extracted folder
-- Stable CUDA 13.2 PyTorch with native RTX 50-series (`sm_120`) support
+- A private CPython 3.13.15 runtime and FFmpeg kept inside the extracted folder
+- PyTorch 2.13.0 and TorchVision 0.28.0 on CUDA 13.0, with native RTX
+  50-series (`sm_120`) support
+- A coordinated runtime security refresh to pip 26.2.1, Gradio 6.25.0,
+  FastAPI 0.141.1, Starlette 1.6.0, Pillow 12.3.0, and Requests 2.34.2,
+  while retaining the tested Diffusers 0.39.0 and Transformers 5.14.1 and
+  moving FFmpeg to retained stable build `n8.1.2-34-g9b6c8969e0`
 - Click-to-browse multi-video selection, repeated add-more selection, and
   drag-and-drop
 - An independent **Remove watermarks** toggle plus optional NVIDIA
@@ -145,17 +152,24 @@ by Andrei Pemberton with AI collaborator Lilitari.
 | **LaMa (Fast)** | NVIDIA CUDA recommended, not mandatory | Has a much slower CPU fallback |
 | **E2FGVI-HQ (Temporal Quality)** | **NVIDIA GPU with working CUDA driver required** | Established temporal option; model downloads on demand |
 | **ProPainter (High Quality)** | **NVIDIA CUDA required** | Optional ~0.19 GiB non-commercial model pack |
-| **DiffuEraser (Experimental)** | **NVIDIA CUDA required** | Adds ~8.86 GiB after ProPainter; extremely slow and not GPU-output validated on this machine |
+| **DiffuEraser (Experimental)** | **NVIDIA CUDA required** | Adds ~8.86 GiB after ProPainter; extremely slow; one bounded 22×264×264 synthetic CUDA probe passed on an RTX 5070 Ti, not representative real-video validation |
 | **NVIDIA Denoise/Deblur and Video Super Resolution (optional)** | **NVIDIA CUDA required** | Pinned NVIDIA VFX 0.1.0.1; first use requires NVIDIA-terms acceptance and downloads about 468 MiB |
 | **High-quality output** | Compatible NVIDIA driver/GPU recommended | NVENC P7/CQ16; automatically falls back to x264 |
 | **Lossless master** | CPU FFV1 encoder included | Very large MKV; intended for archival/editing |
 
-The bootstrap fixes the runtime at **PyTorch 2.12.1+cu132** and TorchVision
-0.27.1+cu132, with native `sm_120` support. Users do **not** need to install the
+The bootstrap fixes the runtime at **PyTorch 2.13.0+cu130** and TorchVision
+0.28.0+cu130, with native `sm_120` support. Users do **not** need to install the
 CUDA Toolkit, system Python, Git, FFmpeg, or modify `PATH`. They do need a
 current NVIDIA display driver for CUDA modes. Do not install an optional
 backend's upstream requirements over this runtime: DiffuEraser's upstream pins
 an older Torch build that would remove the proven RTX 50-series path.
+
+The refreshed private runtime uses **CPython 3.13.15** and **pip 26.2.1**.
+Gradio 6.25.0, FastAPI 0.141.1, Starlette 1.6.0, Pillow 12.3.0, and Requests
+2.34.2 replace the preceding Web/runtime stack. During a verified runtime
+rebuild, the launcher preserves a valid existing Gradio upload-cache hash seed
+so interrupted-batch recovery can continue to authenticate compatible cached
+uploads; it does not weaken source-content validation.
 
 ## One-click portable Windows use
 
@@ -168,10 +182,12 @@ an older Torch build that would remove the proven RTX 50-series path.
 
 ### Start it
 
-1. Download the RC.12 starter
-   `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and its adjacent
-   `.zip.sha256` file from the
-   [Releases page](https://github.com/andreipemberton/framemend-portable/releases).
+1. After RC.13 is published and independently verified, download the
+   [`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
+   starter and its adjacent
+   [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
+   Until publication, those are intended asset URLs, not a claim that files
+   are available.
 2. Extract the complete ZIP to a normal writable folder.
 3. Double-click **`run.bat`**.
 4. Leave the first-launch window open while the private runtime is prepared.
@@ -180,16 +196,17 @@ an older Torch build that would remove the proven RTX 50-series path.
 
 For the shortest and most predictable Windows paths, fully extract to a
 drive-root folder such as
-`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\` or
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\`. Do not run the app from
+`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\` or
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\`. Do not run the app from
 inside the ZIP. The
 application also uses short, collision-safe staging names, so enabling the
 system-wide Windows long-path policy is not required.
 
 The small starter ZIP intentionally omits the multi-gigabyte runtime and model
-weights. Its first launch downloads a verified CPython embedded runtime, the
-hash-locked **PyTorch 2.12.1+cu132** wheels, and pinned FFmpeg
-`N-125773-g7002e01c19`. The detector and cleaning-model packs remain on demand,
+weights. Its first launch downloads verified **CPython 3.13.15** and **pip
+26.2.1** artifacts, the hash-locked **PyTorch 2.13.0+cu130** and TorchVision
+0.28.0+cu130 wheels, and pinned FFmpeg
+`n8.1.2-34-g9b6c8969e0`. The detector and cleaning-model packs remain on demand,
 are checked by exact size and SHA-256, and stay inside the portable folder.
 NVIDIA VFX is also omitted. After explicit acceptance of NVIDIA's separate
 terms, selecting the post-process downloads and verifies the pinned official
@@ -240,11 +257,15 @@ contract check runs before private Python, PyTorch, or CUDA. It compares the
 release's runtime schema and exact requirements digest plus the pinned Python,
 pip, PyTorch, TorchVision, FFmpeg, and app-local runtime identities. A matching
 runtime is reused. A stale runtime is rebuilt from the new release's hash-locked
-dependencies first, while the previous `python/` folder is preserved as
-`python.previous.<timestamp>`. This is how a later release can upgrade PyTorch
-without bundling or directly overwriting the multi-gigabyte private runtime in
-the lean updater ZIP. The portable release's dependency pins are authoritative;
-custom dependency versions are supported through source installations with a
+dependencies first, while the last committed `python/` folder is moved to the
+fixed `.fmold` rollback folder. FrameMend retains exactly one immediate previous
+runtime generation; the fixed six-character name keeps the verified Windows
+path budget deterministic. If setup is interrupted after promotion but before
+the new runtime marker is committed, the next launch restores the validated
+`.fmold` generation. This is how a later release can upgrade PyTorch without
+bundling or directly overwriting the multi-gigabyte private runtime in the lean
+updater ZIP. The portable release's dependency pins are authoritative; custom
+dependency versions are supported through source installations with a
 separately managed environment, not by modifying the portable private runtime.
 
 ### Crash diagnostics
@@ -290,8 +311,8 @@ only an unpacked `-DEVELOPMENT-LOCAL-ONLY` starter stage; it deliberately emits
 no ZIP, checksum, update manifest, or `launcher.dat` and must not be published.
 
 **FullOffline is developer-local tooling only.** CI and release scripts must
-not upload it. The RC.12 public release boundary is the lean starter ZIP plus
-its SHA-256 file only, until FFmpeg corresponding-source handling, a runtime
+not upload it. The intended RC.13 public release boundary is the lean starter
+ZIP plus its SHA-256 file only, until FFmpeg corresponding-source handling, a runtime
 SBOM, Microsoft DLL redistribution rights, and every model-license entry are
 resolved.
 
@@ -349,9 +370,13 @@ offload so a 16 GB GPU has a feasible path, but offload makes it extremely slow.
 
 **Validation status:** model manifests, resumable downloads, dependency
 isolation, adapter imports, clip boundaries, and CPU/offload wiring have
-automated coverage. An actual DiffuEraser CUDA output render has **not** been
-validated on this machine; keep it experimental and use E2FGVI-HQ or ProPainter
-for dependable work until a representative GPU render passes.
+automated coverage. A bounded synthetic CUDA inference passed on an RTX 5070
+Ti at the backend's minimum supported crop above 256 pixels: 22 frames at
+264×264 with two-step PCM. Pixels outside the mask matched exactly, and peak
+PyTorch allocation/reservation was approximately **5.72/5.98 GB**. This was a
+minimum-compliant synthetic probe, not representative real-video visual-quality,
+duration, or stability validation. DiffuEraser remains experimental and
+extremely slow; use E2FGVI-HQ or ProPainter for dependable work.
 
 ## Mask coverage and temporal stabilization
 
@@ -376,7 +401,7 @@ temporal recovery and expands the masks around retained detections.
 
 RC.9 separates NVIDIA Denoise, Deblur, and upscaling into independent controls. It
 runs inside this PyTorch/Gradio portable app; **ComfyUI is not required**.
-Every NVIDIA stage requires 64-bit Windows, the bundled CPython 3.12 runtime,
+Every NVIDIA stage requires 64-bit Windows, the bundled CPython 3.13.15 runtime,
 an NVIDIA GeForce RTX GPU with working CUDA support, and a compatible current
 NVIDIA driver. Either Studio or Game Ready drivers can work; Studio is the
 conservative recommendation for long creator workloads, but driver branch
@@ -647,9 +672,10 @@ instead install from source with [uv](https://docs.astral.sh/uv/):
 uv sync
 ```
 
-On supported Windows/Linux x86-64 systems, this project selects PyTorch 2.12.1
-with CUDA 13.2. FFmpeg must be installed or placed in `ffmpeg/` for a manual
-source environment.
+The reproducible source baseline is CPython 3.13.15. On supported
+Windows/Linux x86-64 systems, this project selects PyTorch 2.13.0 with CUDA
+13.0. FFmpeg must be installed or placed in `ffmpeg/` for a manual source
+environment.
 
 Run the supported Web command without opening a browser:
 
@@ -713,7 +739,7 @@ The original author published the labelled detector dataset on
 ## License and notices
 
 > **Technical compliance audit, not legal advice.** Unresolved entries remain
-> unresolved; FrameMend Portable RC.12 is not represented as fully
+> unresolved; FrameMend Portable RC.13 is not represented as fully
 > license-cleared. Accepting terms or acknowledging a warning does not grant
 > permission and does not replace a rights review for the intended use and
 > redistribution.

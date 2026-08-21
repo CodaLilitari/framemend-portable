@@ -4,23 +4,23 @@
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > by the FrameMend Portable fork; see [CHANGELOG.md](CHANGELOG.md).
 >
-> **RC.12 package identity / RC.12 软件包标识:** RC.12 uses the release tag
-> `windows-cuda-v0.1.0-rc.12`, with
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and its adjacent
-> `.zip.sha256` file as its only designated public binary assets. RC.12 carries forward RC.9's
-> [bounded RTX 5070 Ti validation](docs/validation/rc9-rtx-5070-ti.md) on
-> 2026-08-03; this is not a universal hardware or quality guarantee.
-> RC.12 使用发布标签 `windows-cuda-v0.1.0-rc.12`，指定的公开二进制资产仅包括
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` 及相邻的
-> `.zip.sha256`。rc.9 已于 2026-08-03 完成
-> [RTX 5070 Ti 有界验证](docs/validation/rc9-rtx-5070-ti.md)，但这不构成普遍的
-> 硬件兼容性或质量保证。
+> **RC.13 local candidate / RC.13 本地候选版本:** the intended tag is
+> `windows-cuda-v0.1.0-rc.13`, with
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` and its adjacent
+> `.zip.sha256` as the only intended public binary assets. This source
+> candidate does not claim that the tag or files are published. The bounded
+> evidence and its limits are in the
+> [RC.13 candidate notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md).
+> 计划标签为 `windows-cuda-v0.1.0-rc.13`，计划公开的二进制文件仅包括
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` 及相邻的
+> `.zip.sha256`；此源码候选并不表示标签或文件已经发布。验证范围与限制记录在
+> [RC.13 候选发行说明](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)中。
 >
 > **Technical license warning / 技术许可证警告:** unresolved detector-weight
-> and PCM-weight rights remain. This is not legal advice, and RC.12 is not
+> and PCM-weight rights remain. This is not legal advice, and RC.13 is not
 > represented as fully license-cleared. Acknowledgment is not permission or a
 > license grant. 检测器权重和 PCM 权重权利仍未解决；这不是法律意见，也不表示
-> rc.12 已获得完整法律许可。确认警告不会授予许可或权限。
+> rc.13 已获得完整法律许可。确认警告不会授予许可或权限。
 
 **Languages:** [English](README.md) · [Русский](README-ru.md) ·
 [Українська](README-uk.md) · [Deutsch](README-de.md) ·
@@ -28,7 +28,8 @@
 
 **More documentation:** [Windows quick start](docs/windows-quick-start.md) ·
 [CLI reference](docs/cli-reference.md) ·
-[Developer guide](docs/developer-guide.md)
+[Developer guide](docs/developer-guide.md) ·
+[RC.13 candidate notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)
 
 FrameMend Portable is an independent Windows-portable Sora watermark remover
 fork of
@@ -64,30 +65,51 @@ NVIDIA 均无隶属关系，也未获得其认可或背书。项目保留原作�
 
 ## Download | 下载
 
-Use these RC.12 release assets:
-`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and its adjacent
-`.zip.sha256` from the
-[FrameMend Portable Releases page](https://github.com/andreipemberton/framemend-portable/releases).
-Do not use GitHub's automatically generated source archives.
+After publication and independent verification, use the intended
+[`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
+and adjacent
+[`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
+Until then, those are intended asset URLs, not a claim that files are
+available. Do not use GitHub's automatically generated source archives.
 
 请从
 [FrameMend Portable Releases 页面](https://github.com/andreipemberton/framemend-portable/releases)
-发布后下载 rc.12 启动文件 `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` 及相邻的
-`.zip.sha256`，不要使用 GitHub 自动生成的源码压缩包。
+发布并独立验证后下载 rc.13 启动文件
+`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` 及相邻的 `.zip.sha256`。
+正式发布前，这些只是计划名称，并不表示文件已经可用。不要使用 GitHub 自动生成的源码压缩包。
 
 The recommended **starter ZIP** contains only the application and its verified
-bootstrap metadata. On first launch, `run.bat` downloads and installs the
-pinned **PyTorch 2.12.1+cu132** private runtime and FFmpeg inside the extracted
-folder. Detector and cleaning-model weights download only when first needed.
+bootstrap metadata. On first launch, `run.bat` downloads and installs verified
+**CPython 3.13.15** and **pip 26.2.1**, the pinned **PyTorch 2.13.0+cu130** and
+TorchVision 0.28.0+cu130 private runtime, and retained stable FFmpeg
+`n8.1.2-34-g9b6c8969e0` inside the extracted folder.
+Detector and cleaning-model weights download only when first needed.
 The optional NVIDIA VFX runtime downloads only after explicit acceptance of
 NVIDIA's separate terms. Nothing is installed system-wide, and Windows PowerShell
 5.1 is sufficient.
 
+The refreshed runtime also pins Gradio 6.25.0, FastAPI 0.141.1, Starlette
+1.6.0, Pillow 12.3.0, and Requests 2.34.2. The tested Diffusers 0.39.0 and
+Transformers 5.14.1 remain unchanged. FFmpeg uses the retained month-end
+stable build `n8.1.2-34-g9b6c8969e0`. If an application
+update requires a private-runtime rebuild, the launcher preserves a valid
+existing Gradio upload-cache hash seed so compatible interrupted-batch recovery
+records remain verifiable; source-content checks are not relaxed.
+
 推荐使用的**启动版 ZIP**只包含应用程序和经过验证的自举元数据。首次运行时，
-`run.bat` 会在解压目录内下载并安装固定的 **PyTorch 2.12.1+cu132** 私有运行时和 FFmpeg。
+`run.bat` 会在解压目录内下载并安装经过验证的 **CPython 3.13.15** 与 **pip
+26.2.1**、固定的 **PyTorch 2.13.0+cu130** 和 TorchVision 0.28.0+cu130 私有
+运行时，以及保留的稳定版 FFmpeg `n8.1.2-34-g9b6c8969e0`。
 检测器和清理模型权重仅在首次需要时下载。不会在系统范围内安装任何内容。
 可选 NVIDIA VFX 仅在明确接受 NVIDIA 条款后下载约 468 MiB。
 Windows PowerShell 5.1 即可使用。
+
+更新后的运行时还固定 Gradio 6.25.0、FastAPI 0.141.1、Starlette 1.6.0、
+ Pillow 12.3.0 和 Requests 2.34.2；经过验证的 Diffusers 0.39.0、Transformers
+5.14.1 保持不变；FFmpeg 使用保留的月末稳定版 `n8.1.2-34-g9b6c8969e0`。
+如果应用更新需要重建私有运行时，启动程序会保留
+现有且有效的 Gradio 上传缓存哈希种子，使兼容的中断批次恢复记录继续可验证，同时
+不会放宽源文件内容校验。
 
 ## Portable updates | 便携版更新
 
@@ -117,9 +139,13 @@ After an accepted application update, the launcher checks the exact private
 runtime contract before importing Python or PyTorch or initializing CUDA. That
 contract includes its schema, component versions, and the SHA-256 of the new
 release's hash-locked dependency file. An exact match is reused. A stale or
-different runtime is rebuilt from the new release lock, with the former folder
-first retained as `python.previous.<timestamp>`. Portable release pins are
-authoritative; custom dependency environments belong to source installations.
+different runtime is rebuilt from the new release lock, with the last committed
+`python/` folder first moved to the fixed `.fmold` rollback folder. Exactly one
+immediate previous generation is retained. The deterministic six-character
+name preserves the verified Windows path budget, and an interrupted promotion
+restores the committed `.fmold` generation on the next launch. Portable release
+pins are authoritative; custom dependency environments belong to source
+installations.
 
 RC.12 是首个支持更新提示的版本；RC.11 及更早版本不含更新检查器，因此需要先从
 Releases 页面手动下载并解压 RC.12。此后，`run.bat` 可在打开网页界面前检查符合条件的
@@ -132,8 +158,11 @@ Releases 页面手动下载并解压 RC.12。此后，`run.bat` 可在打开网�
 用户接受应用更新后，启动器会在导入 Python 或 PyTorch、以及初始化 CUDA 之前，检查
 私有运行时的精确契约，其中包括架构版本、组件版本和新发行版哈希锁定依赖文件的
 SHA-256。完全匹配的运行时会直接复用；过期或不匹配的运行时会根据新发行版锁定文件
-重新构建，旧目录会先保存为 `python.previous.<timestamp>`。便携版发行包固定的依赖版本
-具有最终优先级；自定义依赖环境应通过源码安装自行管理。
+重新构建，并先把最后一个已确认的 `python/` 目录移入固定回滚目录 `.fmold`。
+FrameMend 只保留一个紧邻的上一代运行时；固定的六字符目录名可使已验证的 Windows
+路径长度预算保持确定。如果切换运行时后、提交新标记前发生中断，下次启动会恢复已确认
+的 `.fmold`。便携版发行包固定的依赖版本具有最终优先级；自定义依赖环境应通过源码安装
+自行管理。
 
 ## Requirements | 要求
 
@@ -145,13 +174,13 @@ SHA-256。完全匹配的运行时会直接复用；过期或不匹配的运行�
 LaMa has a slower CPU fallback. E2FGVI-HQ, ProPainter, and DiffuEraser require
 a working NVIDIA CUDA GPU. Every NVIDIA VFX stage—same-resolution cleanup and
 Video Super Resolution—also requires CUDA and Windows x64 with the bundled
-CPython 3.12 runtime. It is configured for the fixed RTX 50-series portable
+CPython 3.13.15 runtime. It is configured for the fixed RTX 50-series portable
 runtime. The CUDA Toolkit is not required. Do not install DiffuEraser's
 upstream requirements over that runtime.
 
 LaMa 可以使用较慢的 CPU 回退模式；三种时序引擎必须使用可用的 NVIDIA CUDA GPU。
 所有 NVIDIA VFX 步骤（同分辨率清理与 Video Super Resolution）同样必须使用
-CUDA、64 位 Windows 和内置 CPython 3.12。
+CUDA、64 位 Windows 和内置 CPython 3.13.15。
 私有运行时已经包含支持 CUDA 的 PyTorch，无需另行安装 CUDA Toolkit，也不要覆盖安装
 DiffuEraser 上游固定的旧版 Torch。
 
@@ -159,8 +188,8 @@ DiffuEraser 上游固定的旧版 Torch。
 
 1. Download and fully extract the release starter ZIP. For the shortest paths,
    use a drive-root folder such as
-   `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\` or
-   `D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\`. Do not run it inside the ZIP; a short local path
+   `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\` or
+   `D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\`. Do not run it inside the ZIP; a short local path
    avoids third-party cache/path problems without requiring the system-wide
    Windows long-path policy.
 2. Double-click `run.bat`.
@@ -424,7 +453,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\scripts\portable\build_windows_portable.ps1
 ```
 
-For RC.12 the clean starter stage also receives schema-6
+For RC.13 the clean starter stage also receives schema-6
 `PORTABLE_BUILD.json`, strict `UPDATE_MANIFEST.json` file hashes/sizes, and the
 manifest-bound `launcher.dat` commit marker. The archive creator recomputes
 that inventory and refuses a missing updater script, private runtime/model
@@ -443,7 +472,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 ```
 
 **FullOffline is developer-local tooling only and must not be uploaded by
-release scripts or CI.** The RC.12 public boundary is only the lean starter ZIP
+release scripts or CI.** The intended RC.13 public boundary is only the lean starter ZIP
 and its SHA-256 file, pending FFmpeg corresponding-source handling, a runtime
 SBOM, Microsoft DLL redistribution rights, and resolution of all model-license
 entries.
@@ -451,7 +480,7 @@ entries.
 构建脚本默认创建体积较小、首次运行时自举的**启动版**。仅在本地开发测试时，
 可使用 `-FullOffline -RequireCuda` 创建包含私有运行时、FFmpeg 和三个核心模型
 文件的完整离线版。**FullOffline 仅是开发者本地工具，发布脚本和 CI 不得上传。**
-rc.12 公共资产边界仅为精简启动 ZIP 及其 SHA-256。
+rc.13 计划公开范围仅为精简启动 ZIP 及其 SHA-256。
 
 ## License audit boundary | 许可证审计边界
 

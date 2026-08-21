@@ -6,9 +6,15 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
+
+from packaging.markers import default_environment
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
 
 ROOT = Path(__file__).resolve().parent.parent
 BOOTSTRAP = ROOT / "scripts" / "portable" / "bootstrap_windows.ps1"
@@ -35,8 +41,8 @@ class PortableRuntimeContractTests(unittest.TestCase):
         requirements = (ROOT / "requirements-portable-windows.txt").read_bytes()
         (root / "requirements-portable-windows.txt").write_bytes(requirements)
         (python_root / "python.exe").write_bytes(b"not-a-real-python-runtime")
-        (python_root / "python312._pth").write_text(
-            "python312.zip\n.\n..\nLib\\site-packages\nimport site\n",
+        (python_root / "python313._pth").write_text(
+            "python313.zip\n.\n..\nLib\\site-packages\nimport site\n",
             encoding="ascii",
         )
         for name in ("ffmpeg.exe", "ffprobe.exe", "FFMPEG-LICENSE.txt"):
@@ -82,26 +88,30 @@ class PortableRuntimeContractTests(unittest.TestCase):
         bootstrap.write_text(bootstrap_text, encoding="utf-8")
 
         marker = {
-            "runtime_schema": 8,
+            "runtime_schema": 9,
             "created_utc": "2026-08-08T12:00:00.0000000Z",
-            "python": "3.12.10",
-            "python_archive": "python-3.12.10-embed-amd64.zip",
+            "python": "3.13.15",
+            "python_archive": "python-3.13.15-embed-amd64.zip",
             "python_archive_sha256": (
-                "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3"
+                "d1f04d990aee1253d8569e8e5104e30fa9f5fa830899f14843448872d936a2cf"
             ),
-            "pip": "26.1.2",
-            "pip_wheel": "pip-26.1.2-py3-none-any.whl",
+            "pip": "26.2.1",
+            "pip_wheel": "pip-26.2.1-py3-none-any.whl",
+            "pip_wheel_size": 1816632,
             "pip_wheel_sha256": (
-                "382ff9f685ee3bc25864f820aa50505825f10f5458ffff07e30a6d96e5715cab"
+                "71138adf1f4ca900cdb7d289c21b7494329f2332b6d85f0e1c42108c0384ed3e"
             ),
-            "torch": "2.12.1+cu132",
-            "torchvision": "0.27.1+cu132",
-            "torch_index": "https://download.pytorch.org/whl/cu132",
+            "torch": "2.13.0+cu130",
+            "torchvision": "0.28.0+cu130",
+            "torch_index": "https://download.pytorch.org/whl/cu130",
             "requirements_sha256": _sha256_bytes(requirements),
-            "ffmpeg_asset": "ffmpeg-N-125773-g7002e01c19-win64-gpl.zip",
-            "ffmpeg_asset_size": 168740859,
+            "ffmpeg_asset": (
+                "ffmpeg-n8.1.2-34-g9b6c8969e0-win64-gpl-8.1.zip"
+            ),
+            "ffmpeg_asset_size": 167405723,
             "ffmpeg_digest": (
-                "sha256:7b4bba1c917d2eb6528726cd1c1c4002af6e0c5b5a68271ed703fe28f15626a7"
+                "sha256:cc4156d51387566ea8ba653fc3a04897"
+                "bdf812fddf652428d9030bbf7ae24835"
             ),
             "app_local_msvcp140_size": len(runtime_files["msvcp140.dll"]),
             "app_local_msvcp140_sha256": _sha256_bytes(
@@ -138,6 +148,23 @@ class PortableRuntimeContractTests(unittest.TestCase):
             check=False,
         )
 
+    @staticmethod
+    def _write_committed_runtime_marker(
+        python_directory: Path,
+        *,
+        created_utc: str = "2026-08-08T12:00:00Z",
+    ) -> None:
+        marker = {
+            "runtime_schema": 9,
+            "created_utc": created_utc,
+            "python": "3.13.15",
+            "requirements_sha256": "a" * 64,
+        }
+        (python_directory / ".framemend-portable-runtime.json").write_text(
+            json.dumps(marker),
+            encoding="utf-8",
+        )
+
     def _run_runtime_transaction_helpers(
         self,
         root: Path,
@@ -153,6 +180,11 @@ class PortableRuntimeContractTests(unittest.TestCase):
             "if($errors.Count){throw ($errors|Out-String)};"
             "$wanted=@("
             "'Assert-PathUnderRoot','Remove-PortableDirectory',"
+            "'Test-CommittedRuntimeMarker',"
+            "'Restore-InterruptedPreviousRuntime',"
+            "'Preserve-ImmediatePreviousRuntime',"
+            "'Preserve-GradioHashSeed',"
+            "'Find-ByteSequenceOffsets','Repair-StagedConsoleLaunchers',"
             "'Restore-PromotedPortableDirectory',"
             "'Restore-PromotedRuntimeSet','Write-RuntimeMarkerAtomically'"
             ");"
@@ -193,6 +225,112 @@ class PortableRuntimeContractTests(unittest.TestCase):
             check=False,
         )
 
+    def _run_path_budget_helper(
+        self,
+        root_value: str,
+    ) -> subprocess.CompletedProcess[str]:
+        command = (
+            "$ErrorActionPreference='Stop';"
+            "$tokens=$null;$errors=$null;"
+            "$ast=[Management.Automation.Language.Parser]::ParseFile("
+            "$env:FM_BOOTSTRAP,[ref]$tokens,[ref]$errors);"
+            "if($errors.Count){throw ($errors|Out-String)};"
+            "$functions=@($ast.FindAll({param($node) "
+            "$node -is "
+            "[Management.Automation.Language.FunctionDefinitionAst] "
+            "-and $node.Name -ceq 'Assert-PortableRootPathBudget'},$true));"
+            "if($functions.Count -ne 1){"
+            "throw 'Expected one path-budget function'};"
+            "Invoke-Expression ([string]$functions[0].Extent.Text);"
+            "Assert-PortableRootPathBudget -Path $env:FM_TEST_ROOT"
+        )
+        return subprocess.run(
+            [
+                "powershell.exe",
+                "-NoLogo",
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                command,
+            ],
+            env={
+                **os.environ,
+                "FM_BOOTSTRAP": str(BOOTSTRAP),
+                "FM_TEST_ROOT": root_value,
+            },
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=20,
+            check=False,
+        )
+
+    def test_portable_root_path_budget_uses_measured_torch_inventory(self):
+        at_limit = "C:\\" + ("a" * 49)
+        over_limit = "C:\\" + ("a" * 50)
+        longest_tail = (
+            "\\Lib\\site-packages\\torch-2.13.0+cu130.dist-info\\licenses\\"
+            "third_party\\kineto\\libkineto\\third_party\\dynolog\\third_party\\"
+            "prometheus-cpp\\3rdparty\\civetweb\\src\\third_party\\"
+            "duktape-1.5.2\\LICENSE.txt"
+        )
+        for runtime_name in ("python", ".fm-py", ".fmold"):
+            with self.subTest(runtime_name=runtime_name):
+                relative = runtime_name + longest_tail
+                self.assertEqual(len(relative), 198)
+                self.assertEqual(259 - (len(at_limit) + 1 + len(relative)), 8)
+
+        accepted = self._run_path_budget_helper(at_limit)
+        self.assertEqual(accepted.returncode, 0, accepted.stdout + accepted.stderr)
+
+        rejected = self._run_path_budget_helper(over_limit)
+        self.assertNotEqual(rejected.returncode, 0)
+        message = (rejected.stdout + rejected.stderr).lower()
+        self.assertIn("maximum 52", message)
+        self.assertIn("directly under a drive root", message)
+        self.assertIn("c:\\framemend-portable-windows-cuda", message)
+
+    def test_overbudget_root_fails_before_staging_or_network(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            suffix = "x" * max(1, 53 - len(str(base)) - 1)
+            root = base / suffix
+            root.mkdir()
+            (root / "requirements-portable-windows.txt").write_bytes(
+                (ROOT / "requirements-portable-windows.txt").read_bytes()
+            )
+
+            result = subprocess.run(
+                [
+                    "powershell.exe",
+                    "-NoLogo",
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    str(BOOTSTRAP),
+                    "-Root",
+                    str(root),
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=20,
+                check=False,
+            )
+
+            self.assertGreater(len(str(root)), 52)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(
+                "portable folder path is too long",
+                (result.stdout + result.stderr).lower(),
+            )
+            self.assertFalse((root / "user_data").exists())
+            self.assertFalse((root / ".fm-py").exists())
+            self.assertFalse((root / "python").exists())
+
     def test_check_current_is_no_python_and_detects_schema_and_lock_changes(self):
         with tempfile.TemporaryDirectory() as temp:
             root, bootstrap = self._make_runtime(Path(temp))
@@ -203,20 +341,32 @@ class PortableRuntimeContractTests(unittest.TestCase):
 
             marker_path = root / "python" / ".framemend-portable-runtime.json"
             marker = json.loads(marker_path.read_text(encoding="utf-8"))
-            marker["runtime_schema"] = 7
+            marker["runtime_schema"] = 8
             marker_path.write_text(json.dumps(marker), encoding="utf-8")
             stale_schema = self._check(root, bootstrap)
             self.assertEqual(stale_schema.returncode, STALE_EXIT_CODE)
             self.assertIn("runtime_schema", stale_schema.stdout)
 
-            marker["runtime_schema"] = 8
+            marker["runtime_schema"] = 9
+            marker_path.write_text(json.dumps(marker), encoding="utf-8")
+            marker["ffmpeg_asset"] = (
+                "ffmpeg-N-125773-g7002e01c19-win64-gpl.zip"
+            )
+            marker_path.write_text(json.dumps(marker), encoding="utf-8")
+            stale_ffmpeg = self._check(root, bootstrap)
+            self.assertEqual(stale_ffmpeg.returncode, STALE_EXIT_CODE)
+            self.assertIn("ffmpeg_asset", stale_ffmpeg.stdout)
+
+            marker["ffmpeg_asset"] = (
+                "ffmpeg-n8.1.2-34-g9b6c8969e0-win64-gpl-8.1.zip"
+            )
             marker_path.write_text(json.dumps(marker), encoding="utf-8")
             lock_path = root / "requirements-portable-windows.txt"
             lock_text = lock_path.read_text(encoding="utf-8")
-            self.assertIn("torch==2.12.1+cu132", lock_text)
+            self.assertIn("torch==2.13.0+cu130", lock_text)
             lock_path.write_text(
                 lock_text.replace(
-                    "torch==2.12.1+cu132",
+                    "torch==2.13.0+cu130",
                     "torch==9.0.1+cu999",
                     1,
                 ),
@@ -297,11 +447,529 @@ class PortableRuntimeContractTests(unittest.TestCase):
                     )
                     self.assertEqual(result.stdout, expected)
 
+    def test_runtime_refresh_preserves_valid_gradio_recovery_hash_seed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "portable"
+            existing_python = root / "python"
+            staged_python = root / ".fm-py"
+            old_seed = (
+                existing_python
+                / "Lib"
+                / "site-packages"
+                / "gradio"
+                / "hash_seed.txt"
+            )
+            new_seed = (
+                staged_python
+                / "Lib"
+                / "site-packages"
+                / "gradio"
+                / "hash_seed.txt"
+            )
+            old_seed.parent.mkdir(parents=True)
+            new_seed.parent.mkdir(parents=True)
+            old_seed.write_bytes(b"0123456789abcdef0123456789abcdef")
+            new_seed.write_bytes(b"fedcba9876543210fedcba9876543210")
+
+            result = self._run_runtime_transaction_helpers(
+                root,
+                "$preserved=Preserve-GradioHashSeed "
+                "-ExistingPythonDirectory $env:FM_EXISTING_PYTHON "
+                "-StagedPythonDirectory $env:FM_STAGED_PYTHON;"
+                "if(-not $preserved){throw 'Expected seed preservation'}",
+                environment={
+                    "FM_EXISTING_PYTHON": str(existing_python),
+                    "FM_STAGED_PYTHON": str(staged_python),
+                },
+            )
+
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(
+                new_seed.read_bytes(),
+                b"0123456789abcdef0123456789abcdef",
+            )
+
+            old_seed.write_bytes(b"not-a-valid-gradio-hash-seed!!")
+            new_seed.write_bytes(b"fedcba9876543210fedcba9876543210")
+            invalid = self._run_runtime_transaction_helpers(
+                root,
+                "Preserve-GradioHashSeed "
+                "-ExistingPythonDirectory $env:FM_EXISTING_PYTHON "
+                "-StagedPythonDirectory $env:FM_STAGED_PYTHON",
+                environment={
+                    "FM_EXISTING_PYTHON": str(existing_python),
+                    "FM_STAGED_PYTHON": str(staged_python),
+                },
+            )
+            self.assertNotEqual(invalid.returncode, 0)
+            self.assertIn(
+                "unsafe file identity",
+                (invalid.stdout + invalid.stderr).lower(),
+            )
+            self.assertEqual(
+                new_seed.read_bytes(),
+                b"fedcba9876543210fedcba9876543210",
+            )
+
+    def test_gradio_hash_seed_preservation_refuses_reparse_source(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp_path = Path(temp)
+            root = temp_path / "portable"
+            existing_python = root / "python"
+            staged_python = root / ".fm-py"
+            source_parent = existing_python / "Lib" / "site-packages"
+            source_parent.mkdir(parents=True)
+            destination = (
+                staged_python
+                / "Lib"
+                / "site-packages"
+                / "gradio"
+                / "hash_seed.txt"
+            )
+            destination.parent.mkdir(parents=True)
+            destination.write_bytes(b"fedcba9876543210fedcba9876543210")
+            external = temp_path / "external-gradio"
+            external.mkdir()
+            sentinel = external / "hash_seed.txt"
+            sentinel.write_bytes(b"0123456789abcdef0123456789abcdef")
+            link = source_parent / "gradio"
+            junction = subprocess.run(
+                [
+                    "powershell.exe",
+                    "-NoLogo",
+                    "-NoProfile",
+                    "-Command",
+                    (
+                        "$ErrorActionPreference='Stop'; "
+                        "New-Item -ItemType Junction -Path $env:FM_TEST_LINK "
+                        "-Target $env:FM_TEST_TARGET | Out-Null"
+                    ),
+                ],
+                env={
+                    **os.environ,
+                    "FM_TEST_LINK": str(link),
+                    "FM_TEST_TARGET": str(external),
+                },
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=20,
+                check=False,
+            )
+            if junction.returncode != 0:
+                self.skipTest("Windows junction creation is unavailable")
+            try:
+                refused = self._run_runtime_transaction_helpers(
+                    root,
+                    "Preserve-GradioHashSeed "
+                    "-ExistingPythonDirectory $env:FM_EXISTING_PYTHON "
+                    "-StagedPythonDirectory $env:FM_STAGED_PYTHON",
+                    environment={
+                        "FM_EXISTING_PYTHON": str(existing_python),
+                        "FM_STAGED_PYTHON": str(staged_python),
+                    },
+                )
+                self.assertNotEqual(refused.returncode, 0)
+                self.assertIn(
+                    "reparse point",
+                    (refused.stdout + refused.stderr).lower(),
+                )
+                self.assertEqual(
+                    destination.read_bytes(),
+                    b"fedcba9876543210fedcba9876543210",
+                )
+                self.assertEqual(
+                    sentinel.read_bytes(),
+                    b"0123456789abcdef0123456789abcdef",
+                )
+            finally:
+                link.rmdir()
+
+    def test_physical_drive_console_launcher_is_rebound_before_promotion(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "portable"
+            staged_python = root / ".fm-py"
+            final_python = root / "python"
+            scripts = staged_python / "Scripts"
+            scripts.mkdir(parents=True)
+            final_python.mkdir()
+            old_runtime = final_python / "sentinel.txt"
+            old_runtime.write_bytes(b"old runtime must remain untouched")
+
+            staged_executable = str(staged_python / "python.exe").encode("utf-8")
+            final_executable = str(final_python / "python.exe").encode("utf-8")
+            self.assertEqual(len(staged_executable), len(final_executable))
+            prefix = b"MZ\x00FrameMend-launcher-stub\x00"
+            suffix = b"\nPK\x03\x04zip-payload\x00\xff"
+            launcher = scripts / "gradio.exe"
+            original = prefix + b"#!" + staged_executable + suffix
+            launcher.write_bytes(original)
+            native = scripts / "ruff.exe"
+            native_payload = b"MZ\x00native-executable-without-launcher-shebang"
+            native.write_bytes(native_payload)
+
+            result = self._run_runtime_transaction_helpers(
+                root,
+                "$count=Repair-StagedConsoleLaunchers "
+                "-StagedPythonDirectory $env:FM_STAGED_PYTHON "
+                "-FinalPythonDirectory $env:FM_FINAL_PYTHON;"
+                "if($count -ne 1){throw \"Unexpected repair count: $count\"}",
+                environment={
+                    "FM_STAGED_PYTHON": str(staged_python),
+                    "FM_FINAL_PYTHON": str(final_python),
+                },
+            )
+
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            rebound = launcher.read_bytes()
+            self.assertEqual(len(rebound), len(original))
+            self.assertNotIn(staged_executable, rebound)
+            self.assertEqual(rebound.count(final_executable), 1)
+            self.assertEqual(
+                rebound,
+                prefix + b"#!" + final_executable + suffix,
+            )
+            self.assertEqual(native.read_bytes(), native_payload)
+            self.assertEqual(
+                old_runtime.read_bytes(),
+                b"old runtime must remain untouched",
+            )
+
+    def test_console_launcher_rebind_fails_closed_without_touching_old_runtime(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "portable"
+            staged_python = root / ".fm-py"
+            final_python = root / "python"
+            scripts = staged_python / "Scripts"
+            scripts.mkdir(parents=True)
+            final_python.mkdir()
+            old_runtime = final_python / "sentinel.txt"
+            old_runtime.write_bytes(b"old runtime")
+
+            staged_executable = str(staged_python / "python.exe").encode("utf-8")
+            signature = b"#!" + staged_executable + b"\nPK"
+            malformed = scripts / "gradio.exe"
+            original = b"MZ" + signature + b"first" + signature + b"second"
+            malformed.write_bytes(original)
+
+            result = self._run_runtime_transaction_helpers(
+                root,
+                "Repair-StagedConsoleLaunchers "
+                "-StagedPythonDirectory $env:FM_STAGED_PYTHON "
+                "-FinalPythonDirectory $env:FM_FINAL_PYTHON",
+                environment={
+                    "FM_STAGED_PYTHON": str(staged_python),
+                    "FM_FINAL_PYTHON": str(final_python),
+                },
+            )
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(
+                "one exact shebang/archive binding",
+                result.stdout + result.stderr,
+            )
+            self.assertEqual(malformed.read_bytes(), original)
+            self.assertEqual(old_runtime.read_bytes(), b"old runtime")
+
+    def test_console_launcher_rebind_refuses_reparse_scripts_directory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp_path = Path(temp)
+            root = temp_path / "portable"
+            staged_python = root / ".fm-py"
+            final_python = root / "python"
+            staged_python.mkdir(parents=True)
+            final_python.mkdir()
+            external_scripts = temp_path / "external-scripts"
+            external_scripts.mkdir()
+            sentinel = external_scripts / "sentinel.exe"
+            sentinel.write_bytes(b"must-not-be-touched")
+            scripts_link = staged_python / "Scripts"
+            junction = subprocess.run(
+                [
+                    "powershell.exe",
+                    "-NoLogo",
+                    "-NoProfile",
+                    "-Command",
+                    (
+                        "$ErrorActionPreference='Stop'; "
+                        "New-Item -ItemType Junction -Path $env:FM_TEST_LINK "
+                        "-Target $env:FM_TEST_TARGET | Out-Null"
+                    ),
+                ],
+                env={
+                    **os.environ,
+                    "FM_TEST_LINK": str(scripts_link),
+                    "FM_TEST_TARGET": str(external_scripts),
+                },
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=20,
+                check=False,
+            )
+            if junction.returncode != 0:
+                self.skipTest("Windows junction creation is unavailable")
+            try:
+                result = self._run_runtime_transaction_helpers(
+                    root,
+                    "Repair-StagedConsoleLaunchers "
+                    "-StagedPythonDirectory $env:FM_STAGED_PYTHON "
+                    "-FinalPythonDirectory $env:FM_FINAL_PYTHON",
+                    environment={
+                        "FM_STAGED_PYTHON": str(staged_python),
+                        "FM_FINAL_PYTHON": str(final_python),
+                    },
+                )
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(
+                    "reparse point",
+                    (result.stdout + result.stderr).lower(),
+                )
+                self.assertEqual(sentinel.read_bytes(), b"must-not-be-touched")
+            finally:
+                scripts_link.rmdir()
+
+    def test_immediate_previous_runtime_rotates_once_and_restores_after_crash(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "portable"
+            current = root / "python"
+            previous = root / ".fmold"
+            current.mkdir(parents=True)
+            previous.mkdir()
+            (current / "identity.txt").write_bytes(b"current-generation")
+            (previous / "identity.txt").write_bytes(b"older-generation")
+            self._write_committed_runtime_marker(current)
+
+            rotated = self._run_runtime_transaction_helpers(
+                root,
+                "$path=Preserve-ImmediatePreviousRuntime "
+                "-CurrentPath $env:FM_CURRENT "
+                "-PreviousPath $env:FM_PREVIOUS;"
+                "if($path -cne $env:FM_PREVIOUS){throw 'Unexpected backup path'}",
+                environment={
+                    "FM_CURRENT": str(current),
+                    "FM_PREVIOUS": str(previous),
+                },
+            )
+
+            self.assertEqual(rotated.returncode, 0, rotated.stdout + rotated.stderr)
+            self.assertFalse(current.exists())
+            self.assertEqual(
+                (previous / "identity.txt").read_bytes(),
+                b"current-generation",
+            )
+
+            restored = self._run_runtime_transaction_helpers(
+                root,
+                "$restored=Restore-InterruptedPreviousRuntime "
+                "-CurrentPath $env:FM_CURRENT "
+                "-PreviousPath $env:FM_PREVIOUS;"
+                "if(-not $restored){throw 'Expected interrupted restore'}",
+                environment={
+                    "FM_CURRENT": str(current),
+                    "FM_PREVIOUS": str(previous),
+                },
+            )
+
+            self.assertEqual(restored.returncode, 0, restored.stdout + restored.stderr)
+            self.assertFalse(previous.exists())
+            self.assertEqual(
+                (current / "identity.txt").read_bytes(),
+                b"current-generation",
+            )
+
+    def test_previous_runtime_rotation_refuses_reparse_before_touching_current(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp_path = Path(temp)
+            root = temp_path / "portable"
+            current = root / "python"
+            current.mkdir(parents=True)
+            current_sentinel = current / "identity.txt"
+            current_sentinel.write_bytes(b"current-must-survive")
+            self._write_committed_runtime_marker(current)
+            external = temp_path / "external-old-runtime"
+            external.mkdir()
+            external_sentinel = external / "identity.txt"
+            external_sentinel.write_bytes(b"external-must-survive")
+            previous = root / ".fmold"
+            junction = subprocess.run(
+                [
+                    "powershell.exe",
+                    "-NoLogo",
+                    "-NoProfile",
+                    "-Command",
+                    (
+                        "$ErrorActionPreference='Stop'; "
+                        "New-Item -ItemType Junction -Path $env:FM_TEST_LINK "
+                        "-Target $env:FM_TEST_TARGET | Out-Null"
+                    ),
+                ],
+                env={
+                    **os.environ,
+                    "FM_TEST_LINK": str(previous),
+                    "FM_TEST_TARGET": str(external),
+                },
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=20,
+                check=False,
+            )
+            if junction.returncode != 0:
+                self.skipTest("Windows junction creation is unavailable")
+            try:
+                refused = self._run_runtime_transaction_helpers(
+                    root,
+                    "Preserve-ImmediatePreviousRuntime "
+                    "-CurrentPath $env:FM_CURRENT "
+                    "-PreviousPath $env:FM_PREVIOUS",
+                    environment={
+                        "FM_CURRENT": str(current),
+                        "FM_PREVIOUS": str(previous),
+                    },
+                )
+
+                self.assertNotEqual(refused.returncode, 0)
+                self.assertIn(
+                    "reparse point",
+                    (refused.stdout + refused.stderr).lower(),
+                )
+                self.assertEqual(
+                    current_sentinel.read_bytes(),
+                    b"current-must-survive",
+                )
+                self.assertEqual(
+                    external_sentinel.read_bytes(),
+                    b"external-must-survive",
+                )
+            finally:
+                previous.rmdir()
+
+    def test_interrupted_promotion_restores_last_good_over_uncommitted_current(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "portable"
+            current = root / "python"
+            previous = root / ".fmold"
+            current.mkdir(parents=True)
+            previous.mkdir()
+            (current / "identity.txt").write_bytes(b"uncommitted-promotion")
+            (previous / "identity.txt").write_bytes(b"last-known-good")
+            self._write_committed_runtime_marker(previous)
+
+            restored = self._run_runtime_transaction_helpers(
+                root,
+                "$restored=Restore-InterruptedPreviousRuntime "
+                "-CurrentPath $env:FM_CURRENT "
+                "-PreviousPath $env:FM_PREVIOUS;"
+                "if(-not $restored){throw 'Expected interrupted restore'}",
+                environment={
+                    "FM_CURRENT": str(current),
+                    "FM_PREVIOUS": str(previous),
+                },
+            )
+
+            self.assertEqual(restored.returncode, 0, restored.stdout + restored.stderr)
+            self.assertFalse(previous.exists())
+            self.assertEqual(
+                (current / "identity.txt").read_bytes(),
+                b"last-known-good",
+            )
+            self.assertTrue(
+                (current / ".framemend-portable-runtime.json").is_file()
+            )
+
+    def test_stale_but_committed_current_is_not_treated_as_interrupted(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "portable"
+            current = root / "python"
+            previous = root / ".fmold"
+            current.mkdir(parents=True)
+            previous.mkdir()
+            (current / "identity.txt").write_bytes(b"committed-current")
+            (previous / "identity.txt").write_bytes(b"older-rollback")
+            self._write_committed_runtime_marker(
+                current,
+                created_utc="2026-08-08T13:00:00Z",
+            )
+            # The older rollback marker may even be damaged. A committed current
+            # runtime remains authoritative until normal dependency rotation.
+            (previous / ".framemend-portable-runtime.json").write_text(
+                "not-json",
+                encoding="utf-8",
+            )
+
+            result = self._run_runtime_transaction_helpers(
+                root,
+                "$restored=Restore-InterruptedPreviousRuntime "
+                "-CurrentPath $env:FM_CURRENT "
+                "-PreviousPath $env:FM_PREVIOUS;"
+                "if($restored){throw 'Committed current was incorrectly restored'}",
+                environment={
+                    "FM_CURRENT": str(current),
+                    "FM_PREVIOUS": str(previous),
+                },
+            )
+
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(
+                (current / "identity.txt").read_bytes(),
+                b"committed-current",
+            )
+            self.assertEqual(
+                (previous / "identity.txt").read_bytes(),
+                b"older-rollback",
+            )
+
+    def test_invalid_previous_marker_cannot_replace_uncommitted_current(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "portable"
+            current = root / "python"
+            previous = root / ".fmold"
+            current.mkdir(parents=True)
+            previous.mkdir()
+            current_sentinel = current / "identity.txt"
+            previous_sentinel = previous / "identity.txt"
+            current_sentinel.write_bytes(b"uncommitted-current-must-survive")
+            previous_sentinel.write_bytes(b"invalid-previous-must-survive")
+            (previous / ".framemend-portable-runtime.json").write_text(
+                "{}",
+                encoding="utf-8",
+            )
+
+            refused = self._run_runtime_transaction_helpers(
+                root,
+                "Restore-InterruptedPreviousRuntime "
+                "-CurrentPath $env:FM_CURRENT "
+                "-PreviousPath $env:FM_PREVIOUS",
+                environment={
+                    "FM_CURRENT": str(current),
+                    "FM_PREVIOUS": str(previous),
+                },
+            )
+
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertIn(
+                "rollback marker is not valid",
+                (refused.stdout + refused.stderr).lower(),
+            )
+            self.assertEqual(
+                current_sentinel.read_bytes(),
+                b"uncommitted-current-must-survive",
+            )
+            self.assertEqual(
+                previous_sentinel.read_bytes(),
+                b"invalid-previous-must-survive",
+            )
+
     def test_runtime_transaction_helpers_restore_both_roots_and_commit_marker(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "portable"
             python_root = root / "python"
-            python_backup = root / "python.previous.fixture"
+            python_backup = root / ".fmold"
             ffmpeg_root = root / "ffmpeg"
             ffmpeg_backup = root / "ffmpeg.previous.fixture"
             fresh_root = root / "fresh-runtime"
@@ -383,7 +1051,7 @@ class PortableRuntimeContractTests(unittest.TestCase):
             root.mkdir()
             python_root = root / "python"
             python_root.write_bytes(b"not-a-directory")
-            python_backup = root / "python.previous.fixture"
+            python_backup = root / ".fmold"
             python_backup.mkdir()
             (python_backup / "identity.txt").write_bytes(b"old-python")
             ffmpeg_root = root / "ffmpeg"
@@ -456,14 +1124,33 @@ class PortableRuntimeContractTests(unittest.TestCase):
 
     def test_runtime_commit_and_rollback_order_is_explicit(self):
         bootstrap = BOOTSTRAP.read_text(encoding="utf-8")
+        budget_check = bootstrap.index(
+            "[void](Assert-PortableRootPathBudget -Path $rootPath)"
+        )
+        first_directory_create = bootstrap.index(
+            "New-Item -ItemType Directory -Path $safeDirectory",
+            budget_check,
+        )
         transaction_start = bootstrap.index("$pythonBackupPath = $null")
+        rotation = bootstrap.index(
+            "$pythonBackupPath = Preserve-ImmediatePreviousRuntime",
+            transaction_start,
+        )
+        promotion = bootstrap.index(
+            "Move-Item -LiteralPath $pythonInstalling -Destination $pythonRoot",
+            rotation,
+        )
         preflight = bootstrap.index(
             "Invoke-Checked -Executable $finalPython",
             transaction_start,
         )
+        launcher_smoke = bootstrap.index(
+            'Join-Path $pythonRoot "Scripts\\gradio.exe"',
+            preflight,
+        )
         marker_commit = bootstrap.index(
             "Write-RuntimeMarkerAtomically -Path $runtimeMarker",
-            preflight,
+            launcher_smoke,
         )
         committed = bootstrap.index(
             "$runtimeCommitCompleted = $true",
@@ -477,8 +1164,13 @@ class PortableRuntimeContractTests(unittest.TestCase):
             "if ($runtimeCommitCompleted -and $null -ne $ffmpegBackupPath)",
             rollback,
         )
+        self.assertLess(budget_check, first_directory_create)
+        self.assertLess(first_directory_create, transaction_start)
+        self.assertLess(transaction_start, rotation)
+        self.assertLess(rotation, promotion)
         self.assertLess(transaction_start, preflight)
-        self.assertLess(preflight, marker_commit)
+        self.assertLess(preflight, launcher_smoke)
+        self.assertLess(launcher_smoke, marker_commit)
         self.assertLess(marker_commit, committed)
         self.assertLess(committed, rollback)
         self.assertLess(rollback, ffmpeg_cleanup)
@@ -489,6 +1181,21 @@ class PortableRuntimeContractTests(unittest.TestCase):
         self.assertNotIn(
             "Remove-PortableDirectory -Path $pythonBackupPath",
             bootstrap,
+        )
+
+        rotation_start = bootstrap.index(
+            "function Preserve-ImmediatePreviousRuntime"
+        )
+        rotation_end = bootstrap.index(
+            "function Restore-PromotedPortableDirectory",
+            rotation_start,
+        )
+        rotation_function = bootstrap[rotation_start:rotation_end]
+        self.assertLess(
+            rotation_function.index("Remove-PortableDirectory -Path $safePrevious"),
+            rotation_function.index(
+                "Move-Item -LiteralPath $safeCurrent -Destination $safePrevious"
+            ),
         )
 
         restore_start = bootstrap.index("function Restore-PromotedRuntimeSet")
@@ -675,12 +1382,12 @@ class PortableRuntimeContractTests(unittest.TestCase):
 
         self.assertIn("Get-LockedRequirementVersion", bootstrap)
         self.assertIn("Get-LockedTorchIndex", bootstrap)
-        self.assertNotIn('$torchVersion = "2.12.1"', bootstrap)
-        self.assertNotIn('$torchvisionVersion = "0.27.1"', bootstrap)
+        self.assertNotIn('$torchVersion = "2.13.0"', bootstrap)
+        self.assertNotIn('$torchvisionVersion = "0.28.0"', bootstrap)
         self.assertIn("_cuda_version_from_torch_build", preflight)
         self.assertNotIn("PACKAGE_VERSIONS", preflight)
-        self.assertNotIn('startswith("2.12.1")', preflight)
-        self.assertNotIn('startswith(\n        "0.27.1"', preflight)
+        self.assertNotIn('startswith("2.13.0")', preflight)
+        self.assertNotIn('startswith(\n        "0.28.0"', preflight)
 
     def test_every_direct_portable_requirement_is_resolved_by_the_lock(self):
         pattern = re.compile(r"^([A-Za-z0-9_.-]+)==([^\\\s]+)")
@@ -701,6 +1408,140 @@ class PortableRuntimeContractTests(unittest.TestCase):
             with self.subTest(distribution=name):
                 self.assertIn(name, locked)
                 self.assertEqual(locked[name].split("+", 1)[0], version)
+
+    def test_security_refresh_targets_are_explicit_and_exact(self):
+        pattern = re.compile(r"^([A-Za-z0-9_.-]+)==([^\\\s]+)")
+
+        def parse_lines(lines: list[str]) -> dict[str, str]:
+            versions: dict[str, str] = {}
+            for line in lines:
+                match = pattern.match(line)
+                if match is not None:
+                    normalized = re.sub(r"[-_.]+", "-", match.group(1)).lower()
+                    versions[normalized] = match.group(2)
+            return versions
+
+        expected_direct = {
+            "fastapi": "0.141.1",
+            "gradio": "6.25.0",
+            "pillow": "12.3.0",
+            "requests": "2.34.2",
+            "setuptools": "84.0.0",
+            "starlette": "1.6.0",
+            "torch": "2.13.0",
+            "torchvision": "0.28.0",
+        }
+        direct = parse_lines(
+            (ROOT / "requirements-portable-windows.in")
+            .read_text(encoding="utf-8")
+            .splitlines()
+        )
+        locked = parse_lines(
+            (ROOT / "requirements-portable-windows.txt")
+            .read_text(encoding="utf-8")
+            .splitlines()
+        )
+        project = tomllib.loads(
+            (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        )
+        project_dependencies = parse_lines(project["project"]["dependencies"])
+        self.assertEqual(project["project"]["requires-python"], ">=3.12,<3.14")
+        self.assertEqual(
+            (ROOT / ".python-version").read_text(encoding="utf-8").strip(),
+            "3.13.15",
+        )
+        bootstrap = BOOTSTRAP.read_text(encoding="utf-8")
+        preflight = (ROOT / "scripts" / "portable" / "preflight.py").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('$pythonVersion = "3.13.15"', bootstrap)
+        self.assertIn("sys.version_info[:3] != (3, 13, 15)", preflight)
+
+        for name, version in expected_direct.items():
+            with self.subTest(distribution=name):
+                self.assertEqual(direct.get(name), version)
+                self.assertEqual(project_dependencies.get(name), version)
+                self.assertEqual(locked[name].split("+", 1)[0], version)
+
+        self.assertEqual(locked["torch"], "2.13.0+cu130")
+        self.assertEqual(locked["torchvision"], "0.28.0+cu130")
+
+    @unittest.skipUnless(shutil.which("uv"), "uv is required for lock parity")
+    def test_uv_and_portable_locks_match_for_windows_python_313(self):
+        exported = subprocess.run(
+            [
+                shutil.which("uv") or "uv",
+                "export",
+                "--frozen",
+                "--no-hashes",
+                "--no-header",
+                "--no-emit-project",
+                "--no-dev",
+                "--python",
+                sys.executable,
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=60,
+            check=False,
+        )
+        self.assertEqual(
+            exported.returncode,
+            0,
+            exported.stdout + exported.stderr,
+        )
+
+        marker_environment = default_environment()
+        marker_environment.update(
+            {
+                "implementation_name": "cpython",
+                "implementation_version": "3.13.15",
+                "os_name": "nt",
+                "platform_machine": "AMD64",
+                "platform_python_implementation": "CPython",
+                "platform_system": "Windows",
+                "python_full_version": "3.13.15",
+                "python_version": "3.13",
+                "sys_platform": "win32",
+                "extra": "",
+            }
+        )
+        source_versions: dict[str, str] = {}
+        for line in exported.stdout.splitlines():
+            if not line or line[0].isspace() or line.startswith("#"):
+                continue
+            requirement = Requirement(line)
+            if (
+                requirement.marker is not None
+                and not requirement.marker.evaluate(marker_environment)
+            ):
+                continue
+            exact_versions = [
+                specifier.version
+                for specifier in requirement.specifier
+                if specifier.operator == "=="
+            ]
+            self.assertEqual(exact_versions, exact_versions[:1], line)
+            self.assertEqual(len(exact_versions), 1, line)
+            name = canonicalize_name(requirement.name)
+            if name in source_versions:
+                self.assertEqual(source_versions[name], exact_versions[0], line)
+            source_versions[name] = exact_versions[0]
+
+        portable_versions: dict[str, str] = {}
+        portable_pattern = re.compile(r"^([A-Za-z0-9_.-]+)==([^\\\s]+)")
+        for line in (
+            ROOT / "requirements-portable-windows.txt"
+        ).read_text(encoding="utf-8").splitlines():
+            match = portable_pattern.match(line)
+            if match is not None:
+                portable_versions[canonicalize_name(match.group(1))] = match.group(2)
+
+        self.assertEqual(len(portable_versions), 91)
+        self.assertEqual(source_versions, portable_versions)
 
 
 if __name__ == "__main__":

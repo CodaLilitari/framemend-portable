@@ -14,7 +14,6 @@ from pathlib import Path
 from uuid import uuid4
 
 import gradio as gr
-import gradio.routes as gradio_routes
 from gradio_client import utils as gradio_client_utils
 
 from framemend.batch_recovery import (
@@ -58,8 +57,13 @@ from framemend.web_i18n import (
 VIDEO_FILE_TYPES = [".mp4", ".mov", ".avi", ".mkv"]
 _WINDOWS_UPLOAD_PATH_BUDGET = 240
 _GRADIO_UPLOAD_HASH_LENGTH = 64
-_ORIGINAL_GRADIO_FILENAME_SANITIZER = (
+_ACTIVE_GRADIO_FILENAME_SANITIZER = (
     gradio_client_utils.strip_invalid_filename_characters
+)
+_ORIGINAL_GRADIO_FILENAME_SANITIZER = getattr(
+    _ACTIVE_GRADIO_FILENAME_SANITIZER,
+    "_framemend_original_sanitizer",
+    _ACTIVE_GRADIO_FILENAME_SANITIZER,
 )
 _CUDA_REQUIRED_CLEANERS = frozenset(
     {
@@ -96,9 +100,14 @@ def _truncate_utf16(value: str, maximum_units: int) -> str:
 def _windows_safe_gradio_upload_name(
     filename: str,
     cache_root: str | Path | None = None,
+    *,
+    max_bytes: int = 200,
 ) -> str:
     """Keep Gradio upload destinations below legacy Windows MAX_PATH."""
-    cleaned = _ORIGINAL_GRADIO_FILENAME_SANITIZER(filename)
+    cleaned = _ORIGINAL_GRADIO_FILENAME_SANITIZER(
+        filename,
+        max_bytes=max_bytes,
+    )
     if os.name != "nt" and cache_root is None:
         return cleaned
 
@@ -152,28 +161,38 @@ def _windows_safe_gradio_upload_name(
 
 
 def _configure_windows_gradio_upload_safety() -> None:
-    """Apply the filename guard used by Gradio's local upload endpoint."""
+    """Apply the filename guard used by Gradio's local upload endpoint.
+
+    Gradio 6 routes uploads through ``gradio.route_utils.upload_fn`` (and may
+    re-export that function from its static-server module). Those paths retain
+    a reference to the shared ``gradio_client.utils`` module, so wrapping the
+    sanitizer on that module covers both the normal FastAPI route and optional
+    static workers. Replacing only ``gradio.routes.client_utils`` covered the
+    Gradio 5 route but no longer reaches the Gradio 6 upload implementation.
+    """
     if os.name != "nt":
         return
     _windows_safe_gradio_upload_name("upload.mp4")
-    current = gradio_routes.client_utils
+    current = gradio_client_utils.strip_invalid_filename_characters
     if getattr(current, "_framemend_windows_path_guard", False):
         return
 
-    class _RoutesClientUtilsProxy:
-        _framemend_windows_path_guard = True
+    def _framemend_windows_upload_name(
+        filename: str,
+        max_bytes: int = 200,
+    ) -> str:
+        return _windows_safe_gradio_upload_name(
+            filename,
+            max_bytes=max_bytes,
+        )
 
-        def __init__(self, wrapped):
-            self._wrapped = wrapped
-
-        def __getattr__(self, name: str):
-            return getattr(self._wrapped, name)
-
-        @staticmethod
-        def strip_invalid_filename_characters(filename: str) -> str:
-            return _windows_safe_gradio_upload_name(filename)
-
-    gradio_routes.client_utils = _RoutesClientUtilsProxy(current)
+    _framemend_windows_upload_name._framemend_windows_path_guard = True
+    _framemend_windows_upload_name._framemend_original_sanitizer = (
+        _ORIGINAL_GRADIO_FILENAME_SANITIZER
+    )
+    gradio_client_utils.strip_invalid_filename_characters = (
+        _framemend_windows_upload_name
+    )
 
 
 _configure_windows_gradio_upload_safety()
@@ -1653,9 +1672,11 @@ def update_ui_language(
     )
 
 
+_APP_THEME = gr.themes.Soft()
+
+
 with gr.Blocks(
     title="FrameMend Portable — Sora Watermark Remover",
-    theme=gr.themes.Soft(),
 ) as demo:
     with gr.Row():
         language = gr.Dropdown(
@@ -1878,7 +1899,7 @@ with gr.Blocks(
             value=str(GRADIO_OUTPUT_DIR.resolve()),
             label=tr(DEFAULT_LANGUAGE, "output_folder_label"),
             interactive=False,
-            show_copy_button=True,
+            buttons=["copy"],
             lines=2,
             scale=2,
         )
@@ -2265,6 +2286,7 @@ def main() -> None:
         quiet=False,
         inbrowser=open_browser,
         allowed_paths=[str(GRADIO_OUTPUT_DIR.resolve())],
+        theme=_APP_THEME,
     )
 
 

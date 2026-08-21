@@ -597,6 +597,38 @@ class GradioAppTests(unittest.TestCase):
             gradio_app.main()
 
         self.assertFalse(launch.call_args.kwargs["inbrowser"])
+        self.assertIs(
+            launch.call_args.kwargs["theme"],
+            gradio_app._APP_THEME,
+        )
+
+    def test_gradio_six_copy_button_uses_buttons_api(self):
+        components = gradio_app.demo.get_config_file()["components"]
+        output_folders = [
+            component
+            for component in components
+            if component["type"] == "textbox"
+            and component["props"].get("label") == "Output folder"
+        ]
+
+        self.assertEqual(len(output_folders), 1)
+        self.assertEqual(output_folders[0]["props"]["buttons"], ["copy"])
+
+    @unittest.skipUnless(os.name == "nt", "Windows path regression")
+    def test_gradio_six_upload_modules_share_windows_path_guard(self):
+        from gradio import route_utils, static_server
+        from gradio_client import utils as client_utils
+
+        sanitizer = client_utils.strip_invalid_filename_characters
+        self.assertIs(route_utils.client_utils, client_utils)
+        self.assertIs(static_server.client_utils, client_utils)
+        self.assertTrue(
+            getattr(sanitizer, "_framemend_windows_path_guard", False)
+        )
+        self.assertIs(
+            getattr(sanitizer, "_framemend_original_sanitizer", None),
+            gradio_app._ORIGINAL_GRADIO_FILENAME_SANITIZER,
+        )
 
     def test_framemend_branding_retains_sora_function_and_fork_credit(self):
         canonical_url = (

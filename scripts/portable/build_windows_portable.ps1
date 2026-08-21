@@ -60,16 +60,18 @@ if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
 }
 $outputRoot = [IO.Path]::GetFullPath($OutputDirectory).TrimEnd("\")
 $outputPrefix = $outputRoot + "\"
-$applicationVersion = "0.1.0-rc.12"
-$releaseTag = "windows-cuda-v0.1.0-rc.12"
+$applicationVersion = "0.1.0-rc.13"
+$releaseTag = "windows-cuda-v0.1.0-rc.13"
 $updateChannel = "preview"
 $updaterSchema = 1
-$releaseStageName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12"
+$releaseStageName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13"
+$fullOfflineStageName = "FrameMend-Full-LOCAL"
+$developmentStageName = "FrameMend-Dev-LOCAL"
 $stageName = $(
     if ($FullOffline) {
-        $releaseStageName + "-FullOffline-LOCAL-ONLY"
+        $fullOfflineStageName
     } elseif ($AllowDirty) {
-        $releaseStageName + "-DEVELOPMENT-LOCAL-ONLY"
+        $developmentStageName
     } else {
         $releaseStageName
     }
@@ -92,7 +94,7 @@ $missingUpdaterSources = @(
 )
 if ($missingUpdaterSources.Count -gt 0) {
     throw (
-        "Updater-aware RC.12 build is incomplete. Missing required source " +
+        "Updater-aware RC.13 build is incomplete. Missing required source " +
         "files: " + ($missingUpdaterSources -join ", ")
     )
 }
@@ -192,7 +194,8 @@ try {
         "docs\cli-reference.md",
         "docs\developer-guide.md",
         "docs\validation\rc9-rtx-5070-ti.md",
-        "docs\release-notes\windows-cuda-v0.1.0-rc.12.md"
+        "docs\release-notes\windows-cuda-v0.1.0-rc.12.md",
+        "docs\release-notes\windows-cuda-v0.1.0-rc.13.md"
     )
     $documentationTarget = Join-Path $stageRoot "docs"
     New-Item -ItemType Directory -Path $documentationTarget -Force | Out-Null
@@ -474,7 +477,7 @@ Do not upload, publish, or use this folder as an automatic update.
         $systemPython = Get-Command python.exe -ErrorAction SilentlyContinue
         if ($null -eq $systemPython) {
             throw (
-                "Python is required to generate the immutable RC.12 update " +
+                "Python is required to generate the immutable RC.13 update " +
                 "inventory. Install Python or build from a prepared source checkout."
             )
         }
@@ -489,7 +492,7 @@ Do not upload, publish, or use this folder as an automatic update.
     )
     & $metadataPython @metadataArguments
     if ($LASTEXITCODE -ne 0) {
-        throw "Could not generate the immutable RC.12 update inventory."
+        throw "Could not generate the immutable RC.13 update inventory."
     }
 
     $forbiddenStarterFiles = @(

@@ -22,7 +22,8 @@ $maxArchiveFiles = 10000
 $maxExpandedBytes = 512MB
 $installedIntegrityConfirmed = $false
 $privateRoots = @(
-    ".git", ".framemend-ffmpeg.installing", ".framemend-python.installing",
+    ".git", ".fm-py", ".fmold", ".framemend-ffmpeg.installing",
+    ".framemend-python.installing",
     ".idea", ".pytest_cache", ".ruff_cache", ".streamlit", ".venv",
     "data", "datasets", "dist", "ffmpeg", "gradio_outputs", "logs", "mds",
     "models", "output", "outputs", "python", "user_data", "version",
@@ -69,7 +70,12 @@ function Test-PrivateRelativePath {
         $privateRoots -contains $first -or
         $first.StartsWith("python.previous.", [StringComparison]::OrdinalIgnoreCase) -or
         $first.StartsWith("ffmpeg.previous.", [StringComparison]::OrdinalIgnoreCase) -or
-        $first -in @(".framemend-python.installing", ".framemend-ffmpeg.installing")
+        $first -in @(
+            ".fm-py",
+            ".fmold",
+            ".framemend-python.installing",
+            ".framemend-ffmpeg.installing"
+        )
     )
 }
 

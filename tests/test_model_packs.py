@@ -612,7 +612,7 @@ class ModelPackTests(unittest.TestCase):
         self.assertIn("--accept-noncommercial", message)
         self.assertIn("--accept-unresolved-licenses", message)
         self.assertIn("pinned runtime and model-pack installer", message)
-        self.assertIn("CUDA 13.2/RTX 50", message)
+        self.assertIn("CUDA 13.0/RTX 50", message)
 
     def test_unresolved_marker_gate_is_persisted_and_enforced(self):
         pack, content = make_tiny_pack("unresolved", unresolved=True)

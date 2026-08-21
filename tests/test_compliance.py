@@ -86,6 +86,7 @@ class ComplianceManifestTests(unittest.TestCase):
             "openmmlab-spynet",
             "sora-watermark-detector-weight",
             "ultralytics",
+            "ultralytics-thop",
             "portable-python-lock",
             "microsoft-app-local-runtime",
         }
@@ -197,7 +198,7 @@ class ComplianceManifestTests(unittest.TestCase):
     def test_every_locked_distribution_is_inventoryable(self):
         requirements = locked_runtime_requirements()
         artifacts = locked_runtime_artifacts()
-        self.assertEqual(len(requirements), 93)
+        self.assertEqual(len(requirements), 91)
         self.assertEqual(set(requirements), set(artifacts))
         self.assertTrue(
             all(record["sha256"] for record in artifacts.values())

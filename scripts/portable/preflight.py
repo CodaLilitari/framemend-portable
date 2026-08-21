@@ -89,7 +89,7 @@ def _locked_versions(lock_path: Path) -> dict[str, str]:
 
 
 def _cuda_version_from_torch_build(version: str) -> str | None:
-    """Translate a locked local build suffix such as ``+cu132`` to ``13.2``."""
+    """Translate a locked local build suffix such as ``+cu130`` to ``13.0``."""
     match = re.search(r"\+cu([0-9]{2,3})$", version)
     if match is None:
         return None
@@ -141,9 +141,9 @@ def main() -> int:
     except Exception as exc:
         failures.append(f"compliance manifest validation failed: {exc}")
 
-    if sys.version_info[:3] != (3, 12, 10):
+    if sys.version_info[:3] != (3, 13, 15):
         failures.append(
-            f"expected private Python 3.12.10, found {sys.version.split()[0]}"
+            f"expected private Python 3.13.15, found {sys.version.split()[0]}"
         )
     if not _inside(Path(sys.executable), root):
         failures.append(f"Python is not inside the portable folder: {sys.executable}")

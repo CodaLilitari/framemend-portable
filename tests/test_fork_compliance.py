@@ -33,6 +33,18 @@ MAINTAINED_READMES = (
     "README-zh.md",
 )
 
+# These project-machine metadata formats cannot carry a human-readable
+# modification banner without changing or invalidating their consumers.  They
+# remain covered by the diff-derived audit below, but their fork notice lives
+# in the maintained README/changelog instead of inside the generated/semantic
+# payload itself.
+NOTICE_CONSTRAINED_METADATA = frozenset(
+    {
+        ".python-version",
+        "uv.lock",
+    }
+)
+
 
 def canonical_lf_bytes(path: Path) -> bytes:
     return path.read_bytes().replace(b"\r\n", b"\n")
@@ -205,6 +217,8 @@ class ForkComplianceTests(unittest.TestCase):
         modified_files = modified_upstream_text_files()
         self.assertTrue(modified_files)
         for relative_path in modified_files:
+            if relative_path in NOTICE_CONSTRAINED_METADATA:
+                continue
             path = ROOT / relative_path
             opening = "\n".join(
                 path.read_text(encoding="utf-8-sig").splitlines()[:24]
@@ -223,6 +237,25 @@ class ForkComplianceTests(unittest.TestCase):
             [],
             "Missing prominent upstream modification notice: "
             + ", ".join(missing),
+        )
+
+    def test_notice_constrained_metadata_exceptions_are_diff_derived(self):
+        modified_files = set(modified_upstream_text_files())
+
+        self.assertLessEqual(
+            NOTICE_CONSTRAINED_METADATA,
+            modified_files,
+            "A notice exception no longer corresponds to a modified "
+            "upstream-origin file",
+        )
+        self.assertEqual(
+            (ROOT / ".python-version").read_text(encoding="utf-8").strip(),
+            "3.13.15",
+        )
+        self.assertTrue(
+            (ROOT / "uv.lock").read_text(encoding="utf-8").startswith(
+                'version = 1\n'
+            )
         )
 
     def test_all_maintained_readmes_retain_upstream_citation(self):

@@ -201,7 +201,7 @@ class ModelPackStatus:
             f"`python\\python.exe -m framemend.model_packs install "
             f"{self.pack.name}{acceptance_flag}` from the portable folder. "
             "Use only this app's pinned runtime and model-pack installer so its "
-            "CUDA 13.2/RTX 50 support and verified artifacts remain intact."
+            "CUDA 13.0/RTX 50 support and verified artifacts remain intact."
         )
         return (
             f"{self.pack.display_name} is not ready ({'; '.join(details)}). "
@@ -480,17 +480,17 @@ _COMBINED_DIFFUERASER_MODEL_PACK = ModelPack(
         ),
     ),
     requirements=(
-        RuntimeRequirement("torch", "==2.12.1+cu132", installer_managed=False),
+        RuntimeRequirement("torch", "==2.13.0+cu130", installer_managed=False),
         RuntimeRequirement(
             "torchvision",
-            "==0.27.1+cu132",
+            "==0.28.0+cu130",
             installer_managed=False,
         ),
         RuntimeRequirement("diffusers", "==0.39.0"),
         RuntimeRequirement("transformers", "==5.14.1"),
         RuntimeRequirement("accelerate", "==1.14.0"),
         RuntimeRequirement("peft", "==0.19.1"),
-        RuntimeRequirement("huggingface-hub", "==1.24.0"),
+        RuntimeRequirement("huggingface-hub", "==1.28.0"),
         RuntimeRequirement("tokenizers", "==0.22.2"),
         RuntimeRequirement("safetensors", "==0.8.0"),
         RuntimeRequirement("einops", "==0.8.2"),
@@ -541,10 +541,10 @@ PROPAINTER_MODEL_PACK = ModelPack(
         ),
     ),
     requirements=(
-        RuntimeRequirement("torch", "==2.12.1+cu132", installer_managed=False),
+        RuntimeRequirement("torch", "==2.13.0+cu130", installer_managed=False),
         RuntimeRequirement(
             "torchvision",
-            "==0.27.1+cu132",
+            "==0.28.0+cu130",
             installer_managed=False,
         ),
         RuntimeRequirement("einops", "==0.8.2"),

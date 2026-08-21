@@ -387,6 +387,8 @@ class UpdateManifestTests(unittest.TestCase):
         for relative in (
             "python.previous.20260808/python.exe",
             "ffmpeg.previous.20260808/ffmpeg.exe",
+            ".fm-py/python.exe",
+            ".fmold/python.exe",
             ".framemend-python.installing/python.exe",
             ".framemend-ffmpeg.installing/ffmpeg.exe",
         ):

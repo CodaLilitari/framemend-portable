@@ -2,7 +2,7 @@
 
 FrameMend Portable is an independent fork of
 [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner).
-The supported RC.12 batch workflow lives in `framemend.pipeline`; the Web UI and
+The supported RC.13 batch workflow lives in `framemend.pipeline`; the Web UI and
 command line are adapters over that same service.
 
 The FrameMend fork is maintained and released by **Andrei Pemberton**
@@ -20,8 +20,8 @@ is a credit name, not a GitHub account or repository owner.
 
 ## Install from source
 
-Python 3.12 is the supported interpreter. With
-[uv](https://docs.astral.sh/uv/) installed:
+CPython 3.13.15 is the reproducible tested source baseline and the version in
+`.python-version`. With [uv](https://docs.astral.sh/uv/) installed:
 
 ```powershell
 git clone https://github.com/andreipemberton/framemend-portable.git
@@ -31,6 +31,18 @@ uv sync
 
 The Windows portable distribution installs a private, pinned interpreter and
 runtime instead. Portable users should not install packages over that runtime.
+The project metadata continues to permit CPython 3.12 for separately managed
+source installations, but 3.12 is not the Windows portable release baseline:
+CPython 3.12.10 was the final upstream 3.12 release with official Windows
+binaries, while the portable runtime is pinned and gated at 3.13.15.
+
+The refreshed Windows lock resolves PyTorch 2.13.0+cu130, TorchVision
+0.28.0+cu130, Gradio 6.25.0, FastAPI 0.141.1, Starlette 1.6.0, Pillow 12.3.0,
+and Requests 2.34.2. The bootstrap installs pip 26.2.1 separately from its
+verified wheel. Diffusers 0.39.0 and Transformers 5.14.1 remain unchanged; the
+bootstrap pins retained stable FFmpeg `n8.1.2-34-g9b6c8969e0` from BtbN's
+month-end release rather than a short-retention daily or mutable `latest`
+asset.
 
 ## Web UI
 
@@ -69,6 +81,13 @@ CLI help/version paths remain ahead of this check and therefore never bootstrap
 or download dependencies. The portable lock is authoritative and intentionally
 has no in-place dependency override. Developers who need alternate versions
 must use a source installation with a separately managed environment.
+
+Before the staged runtime is promoted, the bootstrap preserves a valid
+32-character lowercase-hex `gradio/hash_seed.txt` from the existing private
+runtime. This keeps legacy content-addressed Gradio uploads usable by the
+narrow interrupted-batch recovery compatibility path. Missing seeds are not
+invented, unsafe or malformed seed identities fail closed, and source path,
+size, and content validation remain unchanged.
 
 ## Command line
 
@@ -276,8 +295,9 @@ provenance, changelog history, or recovery migration fixtures.
 
 ## Distribution boundary
 
-Only the lean starter ZIP and its SHA-256 file are intended public RC.12 release
-assets after the release gates pass.
+Only the lean starter ZIP and its SHA-256 file are intended public RC.13 release
+assets after the release gates pass. This local source candidate does not claim
+that either asset has been published.
 It excludes NVIDIA wheels, NVIDIA DLLs, model weights, the private Python
 runtime, FFmpeg binaries, `user_data`, and developer-local FullOffline output.
 Large components are downloaded only after the applicable terms and warnings

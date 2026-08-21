@@ -4,14 +4,15 @@
 GeForce RTX GPU micha CUDA acceleration isht optimized, micha expanded temporal
 cleanup eshi.**
 
-> **RC.12 package identity:** v0.1.0-rc.12 yʋt FrameMend Portable Windows CUDA
-> prerelease package. RC.12 im designated public files yʋt named starter ZIP
-> micha SHA-256 file bano; GitHub
-> im automatic source-code archive a̱ ik ishi kiyo. Rc.9 im
-> [bounded RTX 5070 Ti hardware validation](docs/validation/rc9-rtx-5070-ti.md)
-> yʋt 2026-08-03 taha tuk; hardware moma ki̱ma quality moma im guarantee kiyo.
+> **Local RC.13 candidate identity:** v0.1.0-rc.13 yʋt intended FrameMend
+> Portable Windows CUDA prerelease package. Named starter ZIP micha SHA-256
+> file yʋt intended public files bano; source candidate ilʋppa yʋt tag ki̱ma
+> file publish tuk hosh ik anumpulo kiyo. GitHub im automatic source-code
+> archive a̱ ik ishi kiyo. Bounded evidence micha limitation yʋt
+> [RC.13 candidate notes](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)
+> anu̱ka a̱sha; hardware, stability, ki̱ma visual quality moma im guarantee kiyo.
 >
-> **License warning / A̱lhpisa ikbi anumpa:** Rc.10 technical audit yʋt model
+> **License warning / A̱lhpisa ikbi anumpa:** Rc.13 technical audit yʋt model
 > weight rights micha redistribution condition ik lushomo kanchi. Ilʋppʋt legal
 > advice kiyo, micha build yʋt fully legally cleared hosh ik anumpulo kiyo.
 > Warning a̱ acknowledge ma̱ ish read tuk bano hʋshi̱ kanchi; permission,
@@ -71,10 +72,15 @@ Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
 
 - Windows launcher yʋt ilet bootstrap micha folder katimma ho̱kia isht
   toksʋli.
-- Private Python 3.12 runtime micha FFmpeg yʋt extracted folder anu̱ka
+- Private CPython 3.13.15 runtime micha FFmpeg yʋt extracted folder anu̱ka
   a̱sha.
-- PyTorch CUDA 13.2 yʋt stable micha RTX 50-series `sm_120` a̱ isht
-  toksʋli.
+- PyTorch 2.13.0 micha TorchVision 0.28.0 yʋt CUDA 13.0 micha RTX 50-series
+  `sm_120` a̱ isht toksʋli.
+- Runtime ilʋppa a̱ achukmʋlichi hosh pip 26.2.1, Gradio 6.25.0, FastAPI
+  0.141.1, Starlette 1.6.0, Pillow 12.3.0, micha Requests 2.34.2 version moma
+  yʋt exact isht ʋlhpisa. Diffusers 0.39.0 micha Transformers 5.14.1 yʋt ik
+  inlʋcho kiyo; FFmpeg yʋt retained stable build
+  `n8.1.2-34-g9b6c8969e0` a̱ ishi.
 - **Browse and add videos** yʋt Windows multi-file picker a̱ tiwwi;
   Ctrl/Shift isht video lawa a̱ atokoli, button a̱ falamʋt click hosh file
   inla a̱ ibani, ki̱ma drag-and-drop isht ibani.
@@ -124,16 +130,21 @@ Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
 | **LaMa (Pʋlhki / Fast)** | NVIDIA CUDA yʋt achukma, amba poiyulla kiyo — **NVIDIA CUDA recommended, not mandatory** | CPU fallback eshi, amba sʋlaha fehna |
 | **E2FGVI-HQ (Temporal achukma / Quality)** | **NVIDIA GPU micha working CUDA driver yʋt poiyulla — required** | Temporal option; model yʋt need ma̱ download |
 | **ProPainter (High quality)** | **NVIDIA CUDA yʋt poiyulla** | Optional non-commercial model pack ~0.19 GiB |
-| **DiffuEraser (Experimental)** | **NVIDIA CUDA yʋt poiyulla** | ProPainter okla̱ ~8.86 GiB inla; sʋlaha fehna; machine ilʋppa CUDA output ik ʋlhpiso kiyo |
+| **DiffuEraser (Experimental)** | **NVIDIA CUDA yʋt poiyulla** | ProPainter okla̱ ~8.86 GiB inla; sʋlaha fehna; bounded synthetic CUDA probe 22×264×264 yʋt RTX 5070 Ti pakna pass tuk, real-video validation kiyo |
 | **NVIDIA Denoise/Deblur micha Video Super Resolution (Optional)** | **NVIDIA CUDA yʋt poiyulla** | NVIDIA VFX 0.1.0.1; terms accept tukosh ~468 MiB download |
 | **High-quality output** | Compatible NVIDIA driver/GPU yʋt achukma | NVENC P7/CQ16; NVENC toksʋli kiyo ma̱ x264 a̱ ilet atokoli |
 | **Lossless master** | CPU FFV1 encoder yʋt portable runtime anu̱ka a̱sha | MKV file yʋt holisso fehna; archive micha editing isht ikbi |
 
-Bootstrap yʋt **PyTorch 2.12.1+cu132** micha TorchVision 0.27.1+cu132
+Bootstrap yʋt **PyTorch 2.13.0+cu130** micha TorchVision 0.28.0+cu130
 `sm_120` isht ʋlhpisa. User yʋt CUDA Toolkit, system Python, Git, FFmpeg
 install, ki̱ma `PATH` inlʋchi a̱ poiyulla kiyo. DiffuEraser upstream
 `requirements.txt` a̱ ik install kiyo; Torch sipokni a̱ atokoli hosh RTX
 50-series path a̱ tibʋlli hinla.
+
+Private runtime ilʋppa yʋt **CPython 3.13.15** micha **pip 26.2.1** a̱ ishi.
+Runtime a̱ verified rebuild ma̱ launcher yʋt valid Gradio upload-cache hash
+seed sipokni a̱ kanchi; interrupted-batch recovery yʋt compatible cached file
+a̱ ʋlhpisa, source content validation a̱ ik shali kiyo.
 
 ## Windows one-click portable isht toksʋli
 
@@ -146,8 +157,9 @@ install, ki̱ma `PATH` inlʋchi a̱ poiyulla kiyo. DiffuEraser upstream
 
 ### Ishtia — Start
 
-1. Publish tuklo, [Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.12/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip)
-   micha [SHA-256 file a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.12/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip.sha256).
+1. Publish micha independently verify tuklo, [Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
+   micha [SHA-256 file a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
+   Publish keyu ma̱ URL ilʋppa yʋt intended bano; file available hosh ik anumpulo kiyo.
 2. ZIP moma a̱ normal writable folder anu̱ka extract.
 3. **`run.bat`** a̱ double-click.
 4. Ʋmmona launch window a̱ ik akʋmmo; private runtime yʋt atahli achi̱.
@@ -155,17 +167,18 @@ install, ki̱ma `PATH` inlʋchi a̱ poiyulla kiyo. DiffuEraser upstream
    achʋffa anu̱ka atokoli.
 
 Windows path yʋt iskitini micha clear a̱ bano ka, ZIP moma a̱ local drive-root
-folder, example `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\` ki̱ma
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\`,
+folder, example `C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\` ki̱ma
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\`,
 anu̱ka extract. ZIP anu̱ka direct app a̱ ishtia iksho. Ʋmmona test ka,
 Downloads/Desktop folder path lawa, cloud-synced folder, micha network drive
 a̱ yimmi. App yʋt short, collision-safe staging hochefo a̱ ishi; yohmi hosh
 Windows long-path policy a̱ system-wide enable poiyulla kiyo.
 
 Starter ZIP iskitini yʋt runtime micha model holisso lawa a̱ ik ishi kiyo.
-Ʋmmona launch yʋt verified CPython embedded runtime,
-**PyTorch 2.12.1+cu132** hash-locked wheels, micha pinned FFmpeg
-`N-125773-g7002e01c19` Windows build a̱ download. Detector micha cleaning
+Ʋmmona launch yʋt verified **CPython 3.13.15** micha **pip 26.2.1** artifact,
+**PyTorch 2.13.0+cu130** micha TorchVision 0.28.0+cu130 hash-locked wheels,
+micha pinned FFmpeg
+`n8.1.2-34-g9b6c8969e0` Windows build a̱ download. Detector micha cleaning
 model pack yʋt need ma̱ download micha exact size/SHA-256 isht ʋlhpisa.
 NVIDIA VFX yʋt starter ZIP anu̱ka iksho. NVIDIA terms a̱ accept tukosh app yʋt
 official pinned `nvidia-vfx` 0.1.0.1 wheel **~468 MiB** a̱ download micha
@@ -209,9 +222,13 @@ Accepted app update taha ma̱, launcher yʋt Python ki̱ma PyTorch a̱ import b�
 ʋpa micha CUDA a̱ initialize bʋnna ʋpa exact private-runtime contract — schema,
 version moma, micha new release im hash-locked dependency file im SHA-256 — a̱
 check. Runtime yʋt exact match ma̱ reuse; stale ki̱ma mismatch ma̱ new release
-lock illi rebuild, micha old folder a̱ `python.previous.<timestamp>` hochefo hosh
-ʋpa ilatoba. Portable release im dependency pins yʋt authoritative. Custom
-dependency environment bʋnna ma̱ source installation isht toksʋli poiyulla.
+lock illi rebuild. Last committed `python/` folder yʋt fixed rollback folder
+`.fmold` ma̱ ʋpa ilatoba. FrameMend yʋt immediate previous runtime achʋffa
+akaniohmi; six-character hochefo yʋt Windows path budget a̱ ikhana. Setup yʋt
+promotion ilappa taha, new marker a̱ commit bʋnna ʋpa interrupted ma̱, next launch
+yʋt verified `.fmold` a̱ restore. Portable release im dependency pins yʋt
+authoritative. Custom dependency environment bʋnna ma̱ source installation isht
+toksʋli poiyulla.
 
 ### Crash diagnostics
 
@@ -256,8 +273,8 @@ development folder ʋlla ikbi; ZIP, checksum, update manifest, micha
 
 **FullOffline yʋt developer-local tooling bano.** Release script micha CI yʋt
 public asset hosh a̱ ik upload kiyo. FFmpeg corresponding source, runtime SBOM,
-Microsoft DLL rights, micha model license moma ik lushomo keyu, public rc.12
-release yʋt lean starter ZIP micha im SHA-256 bano a̱ ishi.
+Microsoft DLL rights, micha model license moma ik lushomo keyu, intended public
+rc.13 boundary yʋt lean starter ZIP micha im SHA-256 bano a̱ ishi.
 
 ## Kashuffi mode
 
@@ -309,9 +326,15 @@ offload yʋt sʋlaha fehna.
 ```
 
 > **Validation / Ʋlhpisa:** Manifest, resumable download, dependency isolation,
-> clip boundary, micha offload wiring yʋt automated test eshi. Machine ilʋppa
-> actual DiffuEraser CUDA output render **ik ʋlhpiso kiyo**. Mode yʋt
-> experimental bano a̱sha.
+> clip boundary, micha offload wiring yʋt automated test eshi. RTX 5070 Ti pakna
+> bounded synthetic CUDA inference yʋt backend im minimum supported crop 256
+> pixel a̱ bilika — 22 frames, 264×264, micha two-step PCM — isht pass tuk.
+> Mask im outside pixel moma yʋt exact match; peak PyTorch
+> allocation/reservation yʋt approximately **5.72/5.98 GB**. Ilʋppʋt
+> minimum-compliant synthetic probe bano; representative real-video quality,
+> duration, ki̱ma stability validation kiyo. DiffuEraser yʋt experimental micha
+> sʋlaha fehna bano a̱sha; dependable work ka E2FGVI-HQ ki̱ma ProPainter a̱
+> ishi.
 
 ## Mask coverage micha temporal smoothing
 
@@ -337,7 +360,7 @@ mask a̱ atokoli.
 
 Rc.9 yʋt NVIDIA Denoise, Deblur, micha Upscale controls a̱ independent ikbi. Portable
 PyTorch/Gradio app ilʋppa anu̱ka isht toksʋli; **ComfyUI a̱ poiyulla kiyo**.
-NVIDIA stage moma ka Windows x64, bundled CPython 3.12, working CUDA eshi
+NVIDIA stage moma ka Windows x64, bundled CPython 3.13.15, working CUDA eshi
 NVIDIA GeForce RTX GPU, micha current compatible NVIDIA driver yʋt poiyulla.
 Studio micha Game Ready driver tuklo a̱ toksʋli hinla; long creator workload
 isht Studio yʋt conservative recommendation.
@@ -572,9 +595,10 @@ Windows user yʋt portable launcher a̱ isht toksʋli na achukma. Developer yʋt
 uv sync
 ```
 
-Supported Windows/Linux x86-64 system anu̱ka project yʋt PyTorch 2.12.1
-micha CUDA 13.2 a̱ atokoli. Manual source environment ka, FFmpeg a̱ install
-ki̱ma `ffmpeg/` anu̱ka talali.
+Source installation im reproducible baseline yʋt CPython 3.13.15. Supported
+Windows/Linux x86-64 system anu̱ka project yʋt PyTorch 2.13.0 micha CUDA 13.0
+a̱ atokoli. Manual source environment ka, FFmpeg a̱ install ki̱ma `ffmpeg/`
+anu̱ka talali.
 
 Supported web command a̱ ishtia; browser yʋt automatic ik tiwa kiyo:
 
@@ -641,7 +665,7 @@ pakna publish tuk.
 ## License micha notices
 
 > **Technical compliance audit bano; legal advice kiyo.** Unresolved entry yʋt
-> unresolved bano kanchi. FrameMend Portable rc.12 yʋt fully legally cleared
+> unresolved bano kanchi. FrameMend Portable rc.13 yʋt fully legally cleared
 > hosh ik anumpulo kiyo. Terms accept ki̱ma warning acknowledge ma̱ permission
 > a̱ ik abini kiyo, micha intended use/redistribution rights review a̱ ik
 > taloa kiyo.

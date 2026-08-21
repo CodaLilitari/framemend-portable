@@ -12,19 +12,18 @@ The FrameMend fork is maintained and released by **Andrei Pemberton**
 collaboration from **Lilitari**, the project's AI coding collaborator. Lilitari
 is a credit name, not a GitHub account or repository owner.
 
-> **RC.12 status:** RC.12 is the first updater-aware portable prerelease. It
-> carries forward the RC.11 recovery fixes and the bounded RC.9 RTX 5070 Ti
-> release gate from the documented test machine. It does not claim a new GPU
-> quality result, and the earlier bounded gate is not a universal hardware,
-> quality, stability, or compatibility guarantee. The release tag is
-> `windows-cuda-v0.1.0-rc.12`, and the public binary files are
-> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` plus its adjacent
-> `.zip.sha256`. The RC.12 screenshots below were captured from the local Web
-> UI using short, locally generated, verified-benign synthetic clips. The
-> published captures show controls and synthetic-only filenames, never video
-> frames or machine-private paths. See the
-> [bounded validation report](validation/rc9-rtx-5070-ti.md) for the tested
-> scope and limitations.
+> **RC.13 local-candidate status:** the intended tag is
+> `windows-cuda-v0.1.0-rc.13`, and the intended binary files are
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` plus its adjacent
+> `.zip.sha256`. This source candidate does not claim that the tag or files are
+> published. Its bounded runtime, GPU, NVENC, NVIDIA VFX, and two-item recovery
+> evidence is recorded in the
+> [RC.13 candidate notes](release-notes/windows-cuda-v0.1.0-rc.13.md); it is
+> not a universal hardware, visual-quality, stability, or compatibility
+> guarantee. The screenshots below remain the unchanged RC.12 captures from
+> the local Web UI using short, locally generated,
+> verified-benign synthetic clips. They show controls and synthetic-only
+> filenames, never video frames or machine-private paths.
 >
 > **Technical license warning:** detector-weight and PCM-weight rights remain
 > unresolved. Ultralytics is temporarily distributed under AGPL-3.0 with its
@@ -47,18 +46,20 @@ the [source, Python, and Web guide](developer-guide.md).
 
 ## 1. Download and fully extract
 
-Download
-`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip` and its adjacent
-`.zip.sha256` from the
-[FrameMend Portable releases page](https://github.com/andreipemberton/framemend-portable/releases).
-Use the adjacent SHA-256 file to verify the download. Do not use GitHub's
-automatically generated **Source code** archives as the portable app.
+After publication and independent verification, download the intended
+[`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
+and adjacent
+[`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
+Until publication, those are intended asset URLs rather than a statement that
+files are available. Use the adjacent SHA-256 file to verify the download. Do
+not use GitHub's automatically generated **Source code** archives as the
+portable app.
 
 Fully extract the ZIP beneath a short local drive-root path, for example:
 
 ```text
-C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\
-D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\
+C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\
+D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\
 ```
 
 Do not launch the application from inside the ZIP. Avoid a deeply nested
@@ -66,6 +67,10 @@ Downloads or Desktop folder, a cloud-synced folder, or a network drive for the
 first test. The short path is defense in depth for Python packages, model
 caches, and temporary files. FrameMend also uses short collision-safe staging
 names, so enabling the system-wide Windows long-path policy is not required.
+For this pinned runtime, the complete folder path before the trailing slash must
+be no more than 52 characters. Setup checks that limit before creating caches
+or downloading anything and gives drive-root move guidance if the folder is too
+deeply nested; it does not change Windows policy or create a mapped drive.
 
 Double-click `run.bat` in the extracted folder.
 
@@ -93,21 +98,33 @@ batch recovery data remain in the extracted folder.
 When an accepted update changes the pinned Python/PyTorch dependency contract,
 the reopened launcher detects that mismatch entirely in PowerShell before it
 runs private Python or initializes CUDA. It prepares the new verified runtime,
-keeps the preceding one under `python.previous.<timestamp>`, validates the
-replacement, and only then starts FrameMend. A current matching runtime is
-reused without reinstalling it.
+moves the last committed runtime into the fixed `.fmold` rollback folder,
+validates the replacement, and only then starts FrameMend. Exactly one immediate
+previous generation is retained; the deterministic six-character folder name
+preserves the verified Windows path budget. If promotion is interrupted before
+the new marker is committed, the next launch restores the validated `.fmold`
+generation. A current matching runtime is reused without reinstalling it.
 
-The RC.12 public-release boundary remains the lean starter ZIP and separate
-`.sha256` only. FullOffline remains local developer tooling and must not be
-uploaded by release scripts or CI.
+When rebuilding, the launcher also copies a valid existing Gradio upload-cache
+hash seed into the staged runtime. This preserves authentication of compatible
+cached uploads used by interrupted-batch recovery; it does not accept a changed
+source or weaken the saved source fingerprint.
+
+The intended RC.13 public-release boundary remains the lean starter ZIP and
+separate `.sha256` only. FullOffline remains local developer tooling and must
+not be uploaded by release scripts or CI.
 
 ## 2. Let the first launch finish
 
-Leave the first-launch window open. The lean starter prepares a verified
-private CPython 3.12/PyTorch CUDA runtime and FFmpeg inside the extracted
-folder. Detector and cleaning-model files download and verify only when first
-needed. Python, Git, FFmpeg, the CUDA Toolkit, and ComfyUI do not need to be
-installed system-wide.
+Leave the first-launch window open. The lean starter prepares verified CPython
+3.13.15 and pip 26.2.1 artifacts, PyTorch 2.13.0+cu130 and TorchVision
+0.28.0+cu130, and retained stable FFmpeg `n8.1.2-34-g9b6c8969e0` inside the
+extracted folder. The refreshed private
+runtime also pins Gradio 6.25.0, FastAPI 0.141.1, Starlette 1.6.0, Pillow
+12.3.0, and Requests 2.34.2 while retaining Diffusers 0.39.0, Transformers
+5.14.1. Detector and cleaning-model files download
+and verify only when first needed. Python, Git, FFmpeg, the CUDA Toolkit, and
+ComfyUI do not need to be installed system-wide.
 
 When preparation finishes, the local Web UI opens on `127.0.0.1`. A later
 launch reuses the prepared private runtime when its exact release contract is
@@ -248,7 +265,7 @@ recoverable schema-1 or schema-2 manifest remains loadable and upgrades
 atomically on its next write without discarding completed outputs.
 
 - **Resume selected batch** restores the saved settings, revalidates existing
-  files, and retries only pending or interrupted work. RC.12 stores a strong
+  files, and retries only pending or interrupted work. RC.13 stores a strong
   source digest and can safely accept a timestamp-only rewrite only after the
   current bytes still prove the saved content identity. Its legacy Gradio
   compatibility path is restricted to a configured, content-addressed Gradio

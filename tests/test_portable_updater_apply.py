@@ -102,8 +102,10 @@ def _add_private_sentinels(root: Path) -> dict[str, bytes]:
         "models/detector/weights.pt": b"private model",
         "python/python.exe": b"private embedded Python",
         "python.previous.20260808/python.exe": b"previous private Python",
+        ".fmold/python.exe": b"immediate previous Python",
         "ffmpeg/bin/ffmpeg.exe": b"private FFmpeg",
         "ffmpeg.previous.20260808/ffmpeg.exe": b"previous private FFmpeg",
+        ".fm-py/staged.txt": b"current Python staging",
         ".framemend-python.installing/staged.txt": b"unfinished Python staging",
         ".framemend-ffmpeg.installing/staged.txt": b"unfinished FFmpeg staging",
     }

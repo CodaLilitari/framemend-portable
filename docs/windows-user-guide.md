@@ -1,4 +1,4 @@
-# FrameMend Portable RC.12 Windows user guide
+# FrameMend Portable RC.13 Windows user guide
 
 FrameMend Portable is a Windows CUDA fork of
 [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner).
@@ -8,6 +8,12 @@ not affiliated with or endorsed by linkedlist771, OpenAI, or NVIDIA.
 
 This guide leads with the browser-based interface. The portable command line
 uses the same batch pipeline and is covered later.
+
+> **Local candidate status:** this guide targets v0.1.0-rc.13 and the intended
+> tag `windows-cuda-v0.1.0-rc.13`. It does not claim that the tag, lean starter
+> ZIP, or checksum has been published. The screenshots remain unchanged RC.12
+> control-only captures; current bounded RC.13 evidence is in the
+> [candidate release notes](release-notes/windows-cuda-v0.1.0-rc.13.md).
 
 ## Before you start
 
@@ -38,13 +44,13 @@ upgrade.
 Extract the portable folder directly under a drive letter whenever practical:
 
 ```text
-C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\
+C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\
 ```
 
 or:
 
 ```text
-E:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\
+E:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\
 ```
 
 This is recommended even when Windows long-path support is enabled. FFmpeg,
@@ -54,16 +60,21 @@ prevents avoidable failures without renaming your original videos.
 
 ## Install and first launch
 
-1. Download the lean starter ZIP from the exact FrameMend GitHub release asset.
-   Do not use GitHub's automatically generated **Source code** archives.
+1. After publication and independent verification, download the intended
+   [`FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)
+   and adjacent
+   [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256).
+   Until publication, those URLs are intended identities rather than evidence
+   that files are available. Do not use GitHub's automatically generated
+   **Source code** archives.
 2. Verify the published SHA-256 checksum before extraction.
 3. Extract the ZIP to a short drive-root path.
 4. Double-click `run.bat`.
 5. Leave the launcher running while it prepares the private runtime.
 
-Do not extract RC.12 over a running older installation. Do not move an
+Do not extract RC.13 over a running older installation. Do not move an
 installation while a batch is active or still needs recovery; its manifest
-contains exact paths. For a manual upgrade, stop the old app, extract RC.12 to
+contains exact paths. For a manual upgrade, stop the old app, extract RC.13 to
 a separate folder, and preserve the older installation's `user_data`, models,
 runtime, and outputs until the new version has been validated. Never run the
 application from inside the ZIP.
@@ -75,10 +86,14 @@ preflight before starting the local Web UI.
 
 If a newer FrameMend release changes its dependency lock, the launcher detects
 the stale runtime **before starting private Python or CUDA**, builds the new
-runtime in a staging directory, verifies it, retains the old runtime as a
-rollback, and only then starts the updated app. Users do not inherit an older
-installation's PyTorch or dependency versions unless they deliberately replace
-managed release files.
+runtime in the short `.fm-py` staging directory, verifies it, moves the last
+committed runtime into the fixed `.fmold` rollback directory, and only then
+starts the updated app. FrameMend retains exactly one immediate previous runtime
+generation. The fixed six-character staging and rollback names keep the
+verified Windows path budget deterministic; an interrupted promotion restores
+the committed `.fmold` generation before another rebuild. Users do not inherit
+an older installation's PyTorch or dependency versions unless they deliberately
+replace managed release files.
 
 After the first updater-aware release is installed manually, `run.bat` may
 check GitHub for a newer eligible release at most once per day. The prompt
@@ -439,7 +454,7 @@ Resume one exact manifest:
 
 ```powershell
 .\framemend-cli.bat recover `
-  "E:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\user_data\gradio_outputs\processed_...\batch_state.json" `
+  "E:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\user_data\gradio_outputs\processed_...\batch_state.json" `
   --accept-noncommercial-terms `
   --accept-nvidia-terms `
   --accept-unresolved-licenses
@@ -468,7 +483,7 @@ For the complete command matrix, see [CLI reference](cli-reference.md).
 ### Recovery appears idle
 
 - Give completed-output validation time to hash large prior files.
-- Read the visible recovery status; RC.12 reports validation progress.
+- Read the visible recovery status; RC.13 reports validation progress.
 - Check `user_data\logs\runs\<run-id>\activity.json` for the current phase.
 - Check `events.jsonl`, `console.log`, `faults.log`, and `gpu.csv` in the same
   run directory.

@@ -13,6 +13,82 @@ Maintained README languages:
 [Українська](README-uk.md) · [Deutsch](README-de.md) ·
 [Chahta Anumpa](README-cho.md) · [中文](README-zh.md).
 
+## v0.1.0-rc.13 — 2026-08-20
+
+> Local prerelease candidate: `windows-cuda-v0.1.0-rc.13`. The intended public
+> assets are the lean
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip` and adjacent
+> `.zip.sha256`, but this entry does not claim that the tag or assets are
+> published. Publication remains gated on an exact clean-commit build, archive
+> audit, checksum verification, public re-download, immutable-release state,
+> and maintainer approval.
+
+- Refreshed the portable interpreter baseline from CPython 3.12.10 to the
+  official CPython 3.13.15 Windows embeddable package and updated the separately
+  verified bootstrap wheel from pip 26.1.2 to pip 26.2.1. The runtime contract
+  binds the exact archive names, sizes, and SHA-256 identities and rebuilds a
+  stale private runtime transactionally instead of modifying it in place.
+- Migrated the local Web stack from Gradio 5.49.1 to Gradio 6.25.0 and refreshed
+  FastAPI to 0.141.1, Starlette to 1.6.0, Pillow to 12.3.0, and Requests to
+  2.34.2 as one coordinated security update. The application remains bound to
+  local `127.0.0.1` by default, and CLI help/version paths still avoid Gradio,
+  downloads, model loading, and CUDA initialization.
+- Advanced the Windows GPU runtime to PyTorch 2.13.0 and TorchVision 0.28.0
+  from the official CUDA 13.0 wheel index while retaining native RTX 50-series
+  `sm_120` code. Diffusers 0.39.0, Transformers 5.14.1, and NVIDIA VFX 0.1.0.1
+  remain at their previously tested versions rather than being upgraded as
+  part of the security refresh.
+- Replaced the expired short-retention BtbN FFmpeg daily asset with the exact
+  stable n8.1 build `n8.1.2-34-g9b6c8969e0-20260731` from retained month-end
+  release `autobuild-2026-07-31-14-10`. The bootstrap pins its 167,405,723-byte
+  ZIP and SHA-256
+  `cc4156d51387566ea8ba653fc3a04897bdf812fddf652428d9030bbf7ae24835`;
+  inspection confirmed the included GPLv3-or-later text, CUDA acceleration, and
+  working H.264/HEVC NVENC on the RTX 5070 Ti. Mutable `latest` and ordinary
+  daily assets remain disallowed.
+- Preserved a valid existing Gradio upload-cache hash seed when rebuilding the
+  private runtime, so the narrow legacy recovery path can continue to verify
+  compatible content-addressed uploads after the Gradio migration. Missing,
+  malformed, linked, or otherwise unsafe seed identities are not adopted, and
+  source path, size, digest, and completed-output validation remain unchanged.
+- Shortened only the transactional Python staging directory to `.fm-py` after
+  the complete pinned Torch wheel inventory exposed a classic-Windows path
+  overflow in the former staging name. Setup now rejects portable roots longer
+  than 52 characters before creating caches or downloading artifacts, explains
+  how to move the complete folder directly under a drive root, and continues to
+  recognize and safely remove the legacy staging directory during a rebuild.
+  The updater and archive audits protect both staging names and the fixed
+  six-character `.fmold` rollback directory. FrameMend retains one immediate
+  previous committed Python runtime, restores it when promotion is interrupted
+  before the new atomic marker commit, and no longer creates unbounded
+  `python.previous.<timestamp>` directories; legacy timestamped rollback roots
+  remain protected. Final, staging, and rollback trees therefore share the same
+  measured path bound. FrameMend does not enable Windows long paths or create a
+  `SUBST` drive. The nonredistributable developer FullOffline stage now uses the
+  short physical folder
+  `FrameMend-Full-LOCAL`, and dirty development stages use
+  `FrameMend-Dev-LOCAL`, while retaining version and release-tag identity in
+  `PORTABLE_BUILD.json`; public starter naming is unchanged.
+- Rebound pip-generated Windows console launchers from the equal-length private
+  staging interpreter path to the final `python` path before promotion. The
+  repair is restricted to exact nonlinked `#!<python>\nPK` launcher structures,
+  fails closed on duplicates or residual staging bytes, leaves native tools
+  untouched, and smoke-tests `gradio.exe --help` before committing the runtime
+  marker. FrameMend's supported public launchers remain `run.bat`,
+  `framemend-cli.bat`, and `python\python.exe -m framemend`.
+- Updated the six maintained runtime guides, Windows quick-start and developer
+  documentation, Web UI requirement messages, third-party notices, and
+  machine-readable component inventory for the new pinned runtime. Historical
+  release notes and validation records remain unchanged.
+- Completed a bounded local RC.13 gate on an RTX 5070 Ti with the fresh schema-9
+  runtime: synthetic YOLO, LaMa, E2FGVI-HQ, ProPainter, DiffuEraser, real H.264
+  and HEVC NVENC, and an NVIDIA VFX Denoise → Deblur → UHD upscale probe passed.
+  A manual two-item cancel/recover rehearsal preserved the first output and
+  processed only the pending second item; VRAM returned to baseline and no
+  worker remained. The complete source suite reported 403 passed, 1 skipped,
+  and 415 subtests. These bounded checks do not claim broad real-video visual
+  quality or universal hardware and stability guarantees.
+
 ## v0.1.0-rc.12 — 2026-08-15
 
 > Prerelease tag: `windows-cuda-v0.1.0-rc.12`. The public binary assets are the

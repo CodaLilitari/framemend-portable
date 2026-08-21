@@ -17,9 +17,9 @@ E2FGVI_LICENSE_SHA256 = (
     "14a453bf4b3d9c39719c93a36e8f341e281b30660e0982cfaf4768915a0e8358"
 )
 TEST_COMMIT = "a" * 40
-TEST_VERSION = "0.1.0-rc.12"
-TEST_TAG = "windows-cuda-v0.1.0-rc.12"
-TEST_ARCHIVE_ROOT = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12"
+TEST_VERSION = "0.1.0-rc.13"
+TEST_TAG = "windows-cuda-v0.1.0-rc.13"
+TEST_ARCHIVE_ROOT = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13"
 
 
 def _write_release_stage_metadata(stage: Path) -> None:
@@ -90,9 +90,24 @@ class PortableScriptTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
 
         self.assertIn(
-            '$releaseStageName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12"',
+            '$releaseStageName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13"',
             builder,
         )
+        default_output = Path(r"C:\SoraWatermarkCleaner\dist")
+        full_offline_root = default_output / "FrameMend-Full-LOCAL"
+        development_root = default_output / "FrameMend-Dev-LOCAL"
+        self.assertLessEqual(len(str(full_offline_root)), 52)
+        self.assertLessEqual(len(str(development_root)), 52)
+        self.assertIn(
+            '$fullOfflineStageName = "FrameMend-Full-LOCAL"',
+            builder,
+        )
+        self.assertIn(
+            '$developmentStageName = "FrameMend-Dev-LOCAL"',
+            builder,
+        )
+        self.assertIn("application_version = $applicationVersion", builder)
+        self.assertIn("release_tag = $releaseTag", builder)
         self.assertIn(
             "Starting FrameMend Portable - Sora watermark remover",
             launcher,
@@ -148,6 +163,7 @@ class PortableScriptTests(unittest.TestCase):
             "docs\\cli-reference.md",
             "docs\\validation\\rc9-rtx-5070-ti.md",
             "docs\\release-notes\\windows-cuda-v0.1.0-rc.12.md",
+            "docs\\release-notes\\windows-cuda-v0.1.0-rc.13.md",
         ):
             self.assertIn(f'"{documentation_file}"', builder)
         self.assertIn('$screenshotDirectories = @("rc12")', builder)
@@ -173,7 +189,7 @@ class PortableScriptTests(unittest.TestCase):
             "scripts\\portable\\generate_update_metadata.py",
         ):
             self.assertIn(f'"{updater_file}"', builder)
-        self.assertIn("Updater-aware RC.12 build is incomplete", builder)
+        self.assertIn("Updater-aware RC.13 build is incomplete", builder)
         self.assertIn("build_schema = 6", builder)
         self.assertIn('$updateChannel = "preview"', builder)
         self.assertIn('update_channel = $updateChannel', builder)
@@ -243,7 +259,7 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn("if ($FullOffline) {", builder)
         self.assertIn("FULL_OFFLINE_LOCAL_ONLY.txt", builder)
         self.assertIn("No ZIP or SHA-256 release asset was created", builder)
-        self.assertIn("-DEVELOPMENT-LOCAL-ONLY", builder)
+        self.assertIn('$developmentStageName = "FrameMend-Dev-LOCAL"', builder)
         self.assertIn("DEVELOPMENT_LOCAL_ONLY.txt", builder)
         self.assertIn("No ZIP, SHA-256, UPDATE_MANIFEST.json, or launcher.dat", builder)
         self.assertIn("if ($AllowDirty) {", builder)
@@ -457,6 +473,8 @@ class PortableScriptTests(unittest.TestCase):
         for relative in (
             "python.previous.20260808/python.exe",
             "ffmpeg.previous.20260808/ffmpeg.exe",
+            ".fm-py/python.exe",
+            ".fmold/python.exe",
             ".framemend-python.installing/python.exe",
             ".framemend-ffmpeg.installing/ffmpeg.exe",
         ):
@@ -605,6 +623,8 @@ class PortableScriptTests(unittest.TestCase):
         for relative in (
             "python.previous.20260808/python.exe",
             "ffmpeg.previous.20260808/ffmpeg.exe",
+            ".fm-py/python.exe",
+            ".fmold/python.exe",
             ".framemend-python.installing/python.exe",
             ".framemend-ffmpeg.installing/ffmpeg.exe",
         ):
@@ -637,7 +657,7 @@ class PortableScriptTests(unittest.TestCase):
             repository_root / "scripts" / "portable" / "bootstrap_windows.ps1"
         ).read_text(encoding="utf-8")
 
-        self.assertIn("$runtimeSchema = 8", bootstrap)
+        self.assertIn("$runtimeSchema = 9", bootstrap)
         self.assertIn("[switch]$CheckCurrent", bootstrap)
         self.assertIn("Get-RuntimeContractStatus", bootstrap)
         self.assertIn("requirements_sha256 = $RequirementsSha256", bootstrap)
@@ -649,10 +669,35 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn("--require-hashes", bootstrap)
         self.assertNotIn("--no-binary=antlr4-python3-runtime", bootstrap)
         self.assertNotIn("$setuptoolsWheel", bootstrap)
-        self.assertIn("autobuild-2026-07-26-13-28", bootstrap)
+        self.assertIn("autobuild-2026-07-31-14-10", bootstrap)
+        self.assertIn(
+            "ffmpeg-n8.1.2-34-g9b6c8969e0-win64-gpl-8.1.zip",
+            bootstrap,
+        )
+        self.assertIn(
+            "cc4156d51387566ea8ba653fc3a04897"
+            "bdf812fddf652428d9030bbf7ae24835",
+            bootstrap,
+        )
+        self.assertIn("$ffmpegSize = 167405723", bootstrap)
         self.assertIn("Install-AppLocalRuntime", bootstrap)
         self.assertIn("Set-EmbeddedPythonPath", bootstrap)
         self.assertIn("-IncludeApplicationRoot", bootstrap)
+        self.assertIn(
+            '$pythonInstalling = Join-Path $rootPath ".fm-py"',
+            bootstrap,
+        )
+        self.assertIn(
+            '$pythonBackupRoot = Join-Path $rootPath ".fmold"',
+            bootstrap,
+        )
+        self.assertIn(
+            '$legacyPythonInstalling = Join-Path $rootPath '
+            '".framemend-python.installing"',
+            bootstrap,
+        )
+        self.assertIn("Assert-PortableRootPathBudget -Path $rootPath", bootstrap)
+        self.assertNotRegex(bootstrap, r"(?i)\bsubst(?:\.exe)?\b")
         self.assertNotIn("releases/latest", bootstrap)
 
         preflight = (
@@ -728,6 +773,7 @@ class PortableScriptTests(unittest.TestCase):
         cli_reference = (
             repository_root / "docs" / "cli-reference.md"
         ).read_text(encoding="utf-8")
+        normalized_quick_start = " ".join(quick_start.split())
 
         expected_figures = (
             "02-web-ui-home.jpg",
@@ -747,8 +793,8 @@ class PortableScriptTests(unittest.TestCase):
         self.assertNotIn("images/rc9/", quick_start)
         self.assertNotIn("images/rc12-draft/", quick_start)
         self.assertNotIn("is reserved for", quick_start)
-        self.assertIn("RC.12 screenshots below", quick_start)
-        self.assertIn("verified-benign synthetic clips", quick_start)
+        self.assertIn("unchanged RC.12 captures", quick_start)
+        self.assertIn("verified-benign synthetic clips", normalized_quick_start)
         self.assertIn("SYNTHETIC_ONLY_…", quick_start)
         self.assertIn("never video", quick_start)
         self.assertIn("machine-private paths", quick_start)
@@ -767,7 +813,7 @@ class PortableScriptTests(unittest.TestCase):
             "64-bit Windows 10 22H2 or Windows 11",
             "Internet access during first launch",
             "FRAMEMEND_DATA_DIR",
-            "Do not extract RC.12 over a running older installation",
+            "Do not extract RC.13 over a running older installation",
             "supported constant-frame-rate (CFR) input",
             "accepts SDR 8-bit input only",
             "E2FGVI-HQ, ProPainter, or DiffuEraser",

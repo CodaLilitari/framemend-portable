@@ -58,6 +58,8 @@ _HASH_CHUNK_BYTES = 1024 * 1024
 PRIVATE_INSTALL_ROOTS = frozenset(
     {
         ".git",
+        ".fm-py",
+        ".fmold",
         ".framemend-ffmpeg.installing",
         ".framemend-python.installing",
         ".idea",

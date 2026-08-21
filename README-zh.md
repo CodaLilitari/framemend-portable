@@ -3,13 +3,14 @@
 **面向 Windows 的 Sora 水印移除工具——独立便携分支，针对 NVIDIA GeForce RTX
 GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 
-> **RC.12 软件包标识：** v0.1.0-rc.12 是 FrameMend Portable 的 Windows CUDA
-> 软件包版本。此版本在 Releases 中的指定文件是启动 ZIP 及其 SHA-256 文件；不要
-> 使用 GitHub 自动生成的“Source code”压缩包。rc.9 已于 2026-08-03 完成
-> [RTX 5070 Ti 有界硬件验证](docs/validation/rc9-rtx-5070-ti.md)；该结果不代表
-> 对所有硬件兼容性或输出质量的普遍保证；RC.12 也不据此声称新的普遍保证。
+> **RC.13 本地候选版本：** v0.1.0-rc.13 是 FrameMend Portable 计划发布的
+> Windows CUDA 软件包版本。计划文件为指定的启动 ZIP 及其 SHA-256 文件；此源码
+> 候选并不表示标签或文件已经发布。请勿使用 GitHub 自动生成的“Source code”压缩包。
+> 已完成验证的范围与限制记录在
+> [RC.13 候选发行说明](docs/release-notes/windows-cuda-v0.1.0-rc.13.md)中；这些结果
+> 不构成对所有硬件兼容性、稳定性或画质的普遍保证。
 >
-> **重要许可证提示：** rc.12 技术审计仍列有部分权重权利与再分发条件未解决。
+> **重要许可证提示：** rc.13 技术审计仍列有部分权重权利与再分发条件未解决。
 > 这不是法律意见，本构建也不宣称已获得完整法律许可。明确确认警告只表示你已阅读
 > 该警告，并不会授予许可、授权或其他权利。
 >
@@ -38,8 +39,13 @@ GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 ## 本分支的改进
 
 - 双击 `run.bat` 即可启动，不依赖系统 Python、Git、FFmpeg 或 `PATH`
-- Python、CUDA 13.2 PyTorch、FFmpeg、模型、缓存和输出都保存在解压目录中
+- CPython 3.13.15、PyTorch 2.13.0、TorchVision 0.28.0、CUDA 13.0、FFmpeg、
+  模型、缓存和输出都保存在解压目录中
 - 原生支持 RTX 50 系显卡的 `sm_120`
+- 运行时安全更新同时固定 pip 26.2.1、Gradio 6.25.0、FastAPI 0.141.1、
+  Starlette 1.6.0、Pillow 12.3.0 和 Requests 2.34.2；经过验证的 Diffusers
+  0.39.0 与 Transformers 5.14.1 保持不变；FFmpeg 使用长期保留的稳定版
+  `n8.1.2-34-g9b6c8969e0`
 - 支持点击浏览多选、重复追加选择和拖放多个视频
 - 水印移除、NVIDIA 同分辨率降噪、去模糊和 NVIDIA 放大均为独立选项；只有所有
   处理步骤都关闭时才会拒绝批次
@@ -67,37 +73,44 @@ GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 | **LaMa（快速）** | 建议 NVIDIA CUDA，但不是强制 | 可使用 CPU，但速度会慢很多 |
 | **E2FGVI-HQ（时序质量）** | **必须使用支持 CUDA 的 NVIDIA GPU 和驱动** | 已建立的时序方案；模型按需下载 |
 | **ProPainter（高质量）** | **必须使用 NVIDIA CUDA** | 可选非商业模型包约 0.19 GiB |
-| **DiffuEraser（实验性）** | **必须使用 NVIDIA CUDA** | 在 ProPainter 之外再增加约 8.86 GiB；极慢，尚未在本机验证 CUDA 输出 |
+| **DiffuEraser（实验性）** | **必须使用 NVIDIA CUDA** | 在 ProPainter 之外再增加约 8.86 GiB；极慢；RTX 5070 Ti 已通过一次有界的 22×264×264 合成 CUDA 测试，但不代表真实视频验证 |
 | **NVIDIA 降噪/去模糊与 Video Super Resolution（可选）** | **必须使用 NVIDIA CUDA** | NVIDIA VFX 0.1.0.1；接受 NVIDIA 条款后首次下载约 468 MiB |
 | **高质量输出** | 建议支持 NVENC 的 NVIDIA GPU/驱动 | P7/CQ16；不可用时自动使用 x264 |
 | **无损母版** | 内置 CPU FFV1 编码器 | MKV 文件非常大，适合归档或后期编辑 |
 
-引导程序将运行时固定为 **PyTorch 2.12.1+cu132** 与 TorchVision
-0.27.1+cu132，并保留 `sm_120` 支持，因此不需要另行安装 CUDA Toolkit。
+引导程序将运行时固定为 **PyTorch 2.13.0+cu130** 与 TorchVision
+0.28.0+cu130，并保留 `sm_120` 支持，因此不需要另行安装 CUDA Toolkit。
 不要覆盖安装 DiffuEraser 上游 `requirements.txt`；其中固定的旧版 Torch 会破坏
 已验证的 RTX 50 系运行路径。
+
+更新后的私有运行时使用 **CPython 3.13.15** 与 **pip 26.2.1**。在经过验证的
+运行时重建中，启动程序会保留现有且有效的 Gradio 上传缓存哈希种子，使中断批次
+恢复仍能验证兼容的缓存文件，同时不会放宽源文件内容校验。
 
 ## Windows 一键便携使用
 
 要求：64 位 Windows 10 22H2 或 Windows 11、首次启动可联网、可写入的解压目录。
 E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 
-1. 发布后[下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.12/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip)，
-   并下载[对应的 SHA-256 文件](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.12/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip.sha256)。
+1. 发布并独立验证后，[下载精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip)，
+   并下载[对应的 SHA-256 文件](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.13/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13.zip.sha256)。
+   在正式发布前，这些只是计划地址，并不表示文件已经可用。
 2. 完整解压到普通文件夹。
 3. 双击 **`run.bat`**。
 4. 首次启动时保持窗口打开，等待私有运行时准备完成。
 5. 浏览器打开后，可在同一个队列中选择单个视频或一批视频。
 
 为了让 Windows 路径尽量短且可预测，请把 ZIP 完整解压到本地磁盘根目录，例如
-`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\` 或
-`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12\`。不要直接在 ZIP
+`C:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\` 或
+`D:\FrameMend-Portable-Windows-CUDA-v0.1.0-rc.13\`。不要直接在 ZIP
 内部运行程序。首次测试时请避免层级很深的 Downloads/桌面目录、云同步目录和网络
 驱动器。程序还会使用短且不会冲突的暂存名称，因此无需启用 Windows
 全局长路径策略。
 
-小型启动 ZIP 有意不包含数 GiB 的运行时和模型。首次运行会下载并校验 CPython
-嵌入式运行时、哈希锁定的 **PyTorch 2.12.1+cu132** wheel 和固定版本 FFmpeg。
+小型启动 ZIP 有意不包含数 GiB 的运行时和模型。首次运行会下载并校验嵌入式
+**CPython 3.13.15** 与 **pip 26.2.1**、哈希锁定的 **PyTorch
+2.13.0+cu130** 和 TorchVision 0.28.0+cu130 wheel，以及固定版本 FFmpeg
+`n8.1.2-34-g9b6c8969e0`。
 检测器与模型包按需下载，并按精确大小和 SHA-256 校验。准备完成后，整个目录可以
 移动到其他目录或磁盘，无需安装全局软件。
 NVIDIA VFX 也不包含在启动 ZIP 中。明确接受 NVIDIA 的单独条款后，应用会下载并
@@ -135,8 +148,11 @@ Releases 页面手动下载并完整解压一次 RC.12。完成这次过渡后�
 用户接受应用更新后，启动器会在导入 Python 或 PyTorch、以及初始化 CUDA 之前，
 检查私有运行时的精确契约，包括架构版本、组件版本和新发行版哈希锁定依赖文件的
 SHA-256。完全匹配的运行时会直接复用；过期或不匹配的运行时会依据新发行版的锁定
-文件重新构建，旧目录会先保存为 `python.previous.<timestamp>`。便携版发行包固定的
-依赖版本具有最终优先级；如需使用自定义依赖版本，请采用源码安装并自行管理环境。
+文件重新构建，并先把最后一个已确认的 `python/` 目录移入固定回滚目录 `.fmold`。
+FrameMend 只保留一个紧邻的上一代运行时；固定的六字符目录名可使已验证的 Windows
+路径长度预算保持确定。如果安装在切换运行时之后、提交新运行时标记之前中断，下次
+启动会恢复已验证的 `.fmold`。便携版发行包固定的依赖版本具有最终优先级；如需使用
+自定义依赖版本，请采用源码安装并自行管理环境。
 
 ### 崩溃诊断
 
@@ -172,7 +188,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 
 **FullOffline 仅供开发者在本机使用。** 发布脚本与 CI 不得把它作为公共资产
 上传。在解决 FFmpeg 对应源码、运行时 SBOM、Microsoft DLL 权利与所有模型许可
-之前，rc.12 公共发布仅包含精简启动 ZIP 及其 SHA-256。
+之前，rc.13 计划公开范围仅包含精简启动 ZIP 及其 SHA-256。
 
 ## 修复模式
 
@@ -211,14 +227,18 @@ DiffuEraser 在 ProPainter 先验结果上进行扩散细化。它自身再增�
 .\python\python.exe -m framemend.model_packs install diffueraser --accept-noncommercial
 ```
 
-**验证状态：**清单、可续传下载、依赖隔离、片段边界与卸载接线有自动化测试；
-本机尚未实际验证 DiffuEraser 的 CUDA 输出渲染，因此该模式仍是实验性功能。
+**验证状态：**清单、可续传下载、依赖隔离、片段边界与卸载接线有自动化测试。
+RTX 5070 Ti 已在后端支持的最小 `>256` 裁剪尺寸上通过一次有界合成 CUDA 推理：
+22 帧、264×264、两步 PCM。遮罩外像素完全一致；PyTorch 峰值分配/保留显存约为
+**5.72/5.98 GB**。这只是满足最小输入条件的合成探针，不是对真实视频画质、时长或
+稳定性的代表性验证。DiffuEraser 仍属实验性功能，且速度极慢；如需可靠工作流程，
+请使用 E2FGVI-HQ 或 ProPainter。
 
 ## 可选 NVIDIA 清理与放大（rc.9）
 
 rc.9 将 NVIDIA 降噪、去模糊与放大拆分为独立控件。所有步骤均直接在便携
 PyTorch/Gradio 应用中运行，**不需要 ComfyUI**。每个 NVIDIA 步骤都需要
-64 位 Windows、内置 CPython 3.12、支持 CUDA 的 NVIDIA GeForce RTX GPU 与
+64 位 Windows、内置 CPython 3.13.15、支持 CUDA 的 NVIDIA GeForce RTX GPU 与
 兼容的当前 NVIDIA 驱动。Studio 和 Game Ready 均可能正常工作；长时间创作
 任务更保守地建议使用 Studio 驱动。
 
@@ -418,7 +438,7 @@ cleaner.run(Path("input.mp4"), Path("cleaned.mp4"))
 ## 许可证
 
 > **技术合规审计，不是法律意见。** 未解决项目仍然未解决；FrameMend Portable
-> rc.12 不宣称已经完整获得法律许可。接受条款或确认警告不会授予权限，也不能替代
+> rc.13 不宣称已经完整获得法律许可。接受条款或确认警告不会授予权限，也不能替代
 > 针对预期使用与再分发场景的权利审查。
 
 FrameMend Portable 仍是 linkedlist771 的 SoraWatermarkCleaner 的 Apache-2.0

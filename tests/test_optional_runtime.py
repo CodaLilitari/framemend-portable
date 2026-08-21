@@ -1,12 +1,42 @@
 import hashlib
 import json
 import unittest
+import warnings
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from zipfile import ZipFile
 
 from framemend.cleaner import optional_runtime
+
+
+class OptionalRuntimeImageConversionTests(unittest.TestCase):
+    def test_pillow_conversion_preserves_modes_pixels_without_deprecations(self):
+        np = optional_runtime.np
+        frame_bgr = np.array(
+            [
+                [[1, 2, 3], [4, 5, 6]],
+                [[7, 8, 9], [10, 11, 12]],
+            ],
+            dtype=np.uint8,
+        )
+        mask = np.array([[0, 127], [128, 255]], dtype=np.uint8)
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", DeprecationWarning)
+            frame = optional_runtime._bgr_frames_to_pil([frame_bgr])[0]
+            mask_image = optional_runtime._masks_to_pil([mask])[0]
+
+        self.assertEqual(frame.mode, "RGB")
+        self.assertEqual(mask_image.mode, "L")
+        np.testing.assert_array_equal(
+            np.asarray(frame),
+            frame_bgr[:, :, ::-1],
+        )
+        np.testing.assert_array_equal(
+            np.asarray(mask_image),
+            np.array([[0, 0], [255, 255]], dtype=np.uint8),
+        )
 
 
 class OptionalRuntimeExtractionTests(unittest.TestCase):

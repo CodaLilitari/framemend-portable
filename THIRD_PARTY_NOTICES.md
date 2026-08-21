@@ -214,19 +214,21 @@ The historical source revision has not been pinned independently and the audit
 has not confirmed that the repository license expressly covers the hosted
 checkpoint. Its checkpoint redistribution status is therefore **unresolved**.
 
-## Ultralytics
+## Ultralytics runtime packages
 
-- Project: [ultralytics/ultralytics](https://github.com/ultralytics/ultralytics)
-- Python package used by the detector: `ultralytics`
-- Open-source license: AGPL-3.0
+- Detector runtime: `ultralytics` **8.3.213**, from
+  [ultralytics/ultralytics](https://github.com/ultralytics/ultralytics)
+- Profiling dependency: `ultralytics-thop` **2.1.6**, from
+  [ultralytics/thop](https://github.com/ultralytics/thop)
+- Installed package metadata declares AGPL-3.0 for both distributions
 - Complete AGPL-3.0 text:
   [`licenses/Ultralytics-AGPL-3.0.txt`](licenses/Ultralytics-AGPL-3.0.txt)
 - Alternative commercial terms: available from Ultralytics
 
-The detector runtime depends on the Ultralytics package. FrameMend has not
-established that its distribution and service behavior satisfies AGPL-3.0 and
-has not established that commercial terms were obtained. This remains
-**unresolved**; an acknowledgment is not a substitute for compliance.
+The detector runtime depends on both Ultralytics distributions. FrameMend has
+not established that its distribution and service behavior satisfies
+AGPL-3.0 and has not established that commercial terms were obtained. This
+remains **unresolved**; an acknowledgment is not a substitute for compliance.
 
 ## Sora watermark detector weight
 
@@ -240,23 +242,39 @@ starter does not redistribute the weight.
 
 - FFmpeg: [ffmpeg.org](https://ffmpeg.org/)
 - Binary build project: [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds)
-- Portable asset: `ffmpeg-N-125773-g7002e01c19-win64-gpl.zip`
+- Retained release: [`autobuild-2026-07-31-14-10`](https://github.com/BtbN/FFmpeg-Builds/releases/tag/autobuild-2026-07-31-14-10)
+- Portable asset: `ffmpeg-n8.1.2-34-g9b6c8969e0-win64-gpl-8.1.zip`
+- FFmpeg source revision: [`9b6c8969e05b4f0b29f0f85cd501be6b3e582e6b`](https://github.com/FFmpeg/FFmpeg/commit/9b6c8969e05b4f0b29f0f85cd501be6b3e582e6b)
+- Exact size: 167,405,723 bytes
+- SHA-256: `cc4156d51387566ea8ba653fc3a04897bdf812fddf652428d9030bbf7ae24835`
 - Build license class: GPLv3-or-later (`ffmpeg -L` reports version 3 or, at
   the user's option, any later version)
 - Complete GPLv3 text:
   [`licenses/FFmpeg-GPL-3.0.txt`](licenses/FFmpeg-GPL-3.0.txt)
 
-The bootstrap pins the dated `autobuild-2026-07-26-13-28` release, verifies its
-committed SHA-256 and exact size, and preserves the included FFmpeg license
-file. The public starter does not include the binaries. A preassembled
-redistribution would also need to satisfy corresponding-source obligations;
-FullOffline therefore remains a local stage and emits no ZIP.
+The bootstrap pins BtbN's last build of July 2026 rather than a short-retention
+daily build or the mutable `latest` URL. BtbN's published retention policy keeps
+the last build of each month for two years while retaining only the most recent
+14 daily builds. FrameMend verifies the exact size and SHA-256 published both in
+the GitHub asset metadata and the release's `checksums.sha256`, then preserves
+the included FFmpeg license file. The inspected static build reports
+`n8.1.2-34-g9b6c8969e0-20260731`, `--enable-gpl --enable-version3`, CUDA
+hardware acceleration, and H.264, HEVC, and AV1 NVENC encoders. The public
+starter does not include the binaries. A preassembled redistribution would also
+need to satisfy corresponding-source obligations; FullOffline therefore
+remains a local stage and emits no ZIP.
 
 ## CPython
 
 - Project: [Python](https://www.python.org/)
-- Portable asset: official CPython 3.12.10 Windows embeddable package
+- Portable asset: official CPython 3.13.15 Windows embeddable package
+- Artifact: `python-3.13.15-embed-amd64.zip` (11,009,825 bytes)
+- SHA-256: `d1f04d990aee1253d8569e8e5104e30fa9f5fa830899f14843448872d936a2cf`
 - License: Python Software Foundation License
+
+The bootstrap also installs pip 26.2.1 from a separately pinned and verified
+wheel. pip is licensed under the MIT License; its installed metadata and
+license file remain in the private runtime.
 
 ## Microsoft Visual C++ runtime
 
@@ -272,21 +290,33 @@ which is another reason a preassembled FullOffline runtime is not released.
 
 ## PyTorch and TorchVision
 
-- Project: [PyTorch](https://pytorch.org/)
-- Portable wheels: PyTorch **2.12.1+cu132** and TorchVision
-  **0.27.1+cu132** from the official CUDA 13.2 wheel index
-- License: BSD-style licenses; see the packages' included license files
+- PyTorch **2.13.0+cu130**: official source
+  [pytorch/pytorch](https://github.com/pytorch/pytorch); the installed wheel's
+  `METADATA` declares `License-Expression: Apache-2.0 AND Apache-2.0 WITH
+  LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND MIT`.
+- TorchVision **0.28.0+cu130**: official source
+  [pytorch/vision](https://github.com/pytorch/vision); the installed wheel's
+  `METADATA` declares `License: BSD`.
+- Both portable wheels come from PyTorch's official CUDA 13.0 wheel index.
+
+These are the exact declarations of the installed distributions, not one
+blanket license for all bundled source or transitive components. Their included
+license and notice files remain installed in the private runtime and define the
+detailed component boundaries.
 
 The optional engines do not install their upstream Torch pins. They reuse this
 fixed runtime to preserve native RTX 50-series (`sm_120`) support.
 
 ## Gradio and other Python packages
 
-The private runtime also contains Gradio and its transitive dependencies, plus
-OpenCV, NumPy, pandas, scikit-learn, ruptures, ffmpeg-python, requests, Loguru,
-and tqdm. Their metadata and license files are installed alongside the packages
-under `python/Lib/site-packages`. The hash lock currently pins 93
-distributions. `framemend.compliance` inventories every locked installed
-distribution and reports ambiguous or absent metadata without guessing. A
-legally reviewed redistributable runtime SBOM is not complete; only the lean
-starter is a public release asset.
+The refreshed private runtime pins Gradio 6.25.0, FastAPI 0.141.1, Starlette
+1.6.0, Pillow 12.3.0, and Requests 2.34.2. It intentionally retains the tested
+Diffusers 0.39.0 and Transformers 5.14.1 integrations. It also contains their
+transitive dependencies plus OpenCV, NumPy, pandas, scikit-learn, ruptures,
+ffmpeg-python, Loguru, and tqdm. Their metadata and license files are installed
+alongside the packages under `python/Lib/site-packages`.
+
+The hash lock currently pins 91 distributions. `framemend.compliance`
+inventories every locked installed distribution and reports ambiguous or
+absent metadata without guessing. A legally reviewed redistributable runtime
+SBOM is not complete; only the lean starter is a public release asset.

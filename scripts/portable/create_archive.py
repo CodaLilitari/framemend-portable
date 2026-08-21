@@ -59,7 +59,12 @@ def _is_private_stage_root(name: str) -> bool:
         folded in PRIVATE_STAGE_ROOTS
         or folded.startswith(("python.previous.", "ffmpeg.previous."))
         or folded
-        in {".framemend-python.installing", ".framemend-ffmpeg.installing"}
+        in {
+            ".fm-py",
+            ".fmold",
+            ".framemend-python.installing",
+            ".framemend-ffmpeg.installing",
+        }
     )
 
 

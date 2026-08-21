@@ -1097,7 +1097,7 @@ _POSTPROCESS_TRANSLATIONS = {
         ),
         "postprocess_nvidia_unavailable": (
             "NVIDIA video processing unavailable "
-            "(Windows x64, portable CPython 3.12, NVIDIA CUDA required)"
+            "(Windows x64, portable CPython 3.13.15, NVIDIA CUDA required)"
         ),
         "phase_release_cleaner": "Releasing watermark-removal models",
         "phase_prepare_upscaler": "Preparing NVIDIA video processing",
@@ -1344,7 +1344,7 @@ _POSTPROCESS_TRANSLATIONS = {
         ),
         "postprocess_nvidia_unavailable": (
             "Обработка видео NVIDIA недоступна "
-            "(нужны Windows x64, portable CPython 3.12 и NVIDIA CUDA)"
+            "(нужны Windows x64, portable CPython 3.13.15 и NVIDIA CUDA)"
         ),
         "phase_release_cleaner": "Выгрузка моделей удаления водяного знака",
         "phase_prepare_upscaler": "Подготовка обработки видео NVIDIA",
@@ -1597,7 +1597,7 @@ _POSTPROCESS_TRANSLATIONS = {
         ),
         "postprocess_nvidia_unavailable": (
             "Обробка відео NVIDIA недоступна "
-            "(потрібні Windows x64, portable CPython 3.12 і NVIDIA CUDA)"
+            "(потрібні Windows x64, portable CPython 3.13.15 і NVIDIA CUDA)"
         ),
         "phase_release_cleaner": "Вивантаження моделей видалення водяного знака",
         "phase_prepare_upscaler": "Підготовка обробки відео NVIDIA",
@@ -1851,7 +1851,7 @@ _POSTPROCESS_TRANSLATIONS = {
         ),
         "postprocess_nvidia_unavailable": (
             "NVIDIA-Videoverarbeitung nicht verfügbar "
-            "(Windows x64, portables CPython 3.12 und NVIDIA CUDA erforderlich)"
+            "(Windows x64, portables CPython 3.13.15 und NVIDIA CUDA erforderlich)"
         ),
         "phase_release_cleaner": "Modelle zur Wasserzeichenentfernung entladen",
         "phase_prepare_upscaler": "NVIDIA-Videoverarbeitung vorbereiten",
@@ -2110,7 +2110,7 @@ _POSTPROCESS_TRANSLATIONS = {
         ),
         "postprocess_nvidia_unavailable": (
             "NVIDIA video processing ik achukmo "
-            "(Windows x64, portable CPython 3.12, NVIDIA CUDA a̱ poiyohmi)"
+            "(Windows x64, portable CPython 3.13.15, NVIDIA CUDA a̱ poiyohmi)"
         ),
         "phase_release_cleaner": "Watermark-removal model moma release",
         "phase_prepare_upscaler": "NVIDIA video processing isht hoponi",

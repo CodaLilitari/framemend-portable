@@ -18,25 +18,26 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version 2.0
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$runtimeSchema = 8
+$runtimeSchema = 9
 $runtimeStaleExitCode = 10
-$pythonVersion = "3.12.10"
-$pythonArchiveName = "python-3.12.10-embed-amd64.zip"
-$pythonUrl = "https://www.python.org/ftp/python/3.12.10/$pythonArchiveName"
-$pythonSha256 = "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3"
+$pythonVersion = "3.13.15"
+$pythonArchiveName = "python-3.13.15-embed-amd64.zip"
+$pythonUrl = "https://www.python.org/ftp/python/3.13.15/$pythonArchiveName"
+$pythonSha256 = "d1f04d990aee1253d8569e8e5104e30fa9f5fa830899f14843448872d936a2cf"
 
-$pipVersion = "26.1.2"
-$pipWheelName = "pip-26.1.2-py3-none-any.whl"
-$pipUrl = "https://files.pythonhosted.org/packages/5d/95/6b5cb3461ea5673ba0995989746db58eb18b91b54dbf331e72f569540946/$pipWheelName"
-$pipSha256 = "382ff9f685ee3bc25864f820aa50505825f10f5458ffff07e30a6d96e5715cab"
+$pipVersion = "26.2.1"
+$pipWheelName = "pip-26.2.1-py3-none-any.whl"
+$pipUrl = "https://files.pythonhosted.org/packages/f3/6e/1736e5b4ae2b778ef2f81c47d797de9f891d4d8acb047a24ca37a60294dd/$pipWheelName"
+$pipSha256 = "71138adf1f4ca900cdb7d289c21b7494329f2332b6d85f0e1c42108c0384ed3e"
+$pipSize = 1816632
 
-$ffmpegAssetName = "ffmpeg-N-125773-g7002e01c19-win64-gpl.zip"
+$ffmpegAssetName = "ffmpeg-n8.1.2-34-g9b6c8969e0-win64-gpl-8.1.zip"
 $ffmpegUrl = (
     "https://github.com/BtbN/FFmpeg-Builds/releases/download/" +
-    "autobuild-2026-07-26-13-28/$ffmpegAssetName"
+    "autobuild-2026-07-31-14-10/$ffmpegAssetName"
 )
-$ffmpegSha256 = "7b4bba1c917d2eb6528726cd1c1c4002af6e0c5b5a68271ed703fe28f15626a7"
-$ffmpegSize = 168740859
+$ffmpegSha256 = "cc4156d51387566ea8ba653fc3a04897bdf812fddf652428d9030bbf7ae24835"
+$ffmpegSize = 167405723
 $appLocalRuntimeSpecs = [ordered]@{
     "msvcp140.dll" = @{
         size = 557728
@@ -53,6 +54,61 @@ if ([string]::IsNullOrWhiteSpace($Root)) {
 }
 $rootPath = [IO.Path]::GetFullPath($Root).TrimEnd("\")
 $rootPrefix = $rootPath + "\"
+
+function Assert-PortableRootPathBudget {
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    # Measured from the complete Windows Python 3.13 / torch 2.13.0+cu130
+    # staged inventory on 2026-08-20.  Keep the transaction and immediate
+    # rollback names the same length as the final "python" directory so a safe
+    # final tree is also safe while staged or retained for rollback.  The
+    # eight-character reserve protects classic Win32 callers even when the
+    # machine-wide long-path policy is disabled.
+    $stageDirectoryName = ".fm-py"
+    $rollbackDirectoryName = ".fmold"
+    $finalDirectoryName = "python"
+    $longestPackagedRelativePath = (
+        "python\Lib\site-packages\torch-2.13.0+cu130.dist-info\licenses\" +
+        "third_party\kineto\libkineto\third_party\dynolog\third_party\" +
+        "prometheus-cpp\3rdparty\civetweb\src\third_party\" +
+        "duktape-1.5.2\LICENSE.txt"
+    )
+    $classicMaximumFilePathChars = 259
+    $safetyMarginChars = 8
+    $stageRelativePath = (
+        $stageDirectoryName +
+        $longestPackagedRelativePath.Substring($finalDirectoryName.Length)
+    )
+    $rollbackRelativePath = (
+        $rollbackDirectoryName +
+        $longestPackagedRelativePath.Substring($finalDirectoryName.Length)
+    )
+    if (
+        $stageRelativePath.Length -ne $longestPackagedRelativePath.Length -or
+        $rollbackRelativePath.Length -ne $longestPackagedRelativePath.Length
+    ) {
+        throw "The portable Python path-budget invariant is invalid."
+    }
+
+    $maximumRootChars = (
+        $classicMaximumFilePathChars -
+        1 -
+        $longestPackagedRelativePath.Length -
+        $safetyMarginChars
+    )
+    $fullPath = [IO.Path]::GetFullPath($Path).TrimEnd("\")
+    if ($fullPath.Length -gt $maximumRootChars) {
+        throw (
+            "The FrameMend portable folder path is too long for the pinned " +
+            "Windows CUDA runtime when Windows long paths are disabled " +
+            "($($fullPath.Length) characters; maximum $maximumRootChars). " +
+            "Extract or move the complete FrameMend folder directly under a " +
+            "drive root, for example C:\FrameMend-Portable-Windows-CUDA, " +
+            "then rerun setup. FrameMend will not change system-wide Windows " +
+            "long-path settings automatically."
+        )
+    }
+}
 
 function Assert-PathUnderRoot {
     param([Parameter(Mandatory = $true)][string]$Path)
@@ -138,6 +194,146 @@ function Remove-PortableDirectory {
         }
         Remove-Item -LiteralPath $safePath -Recurse -Force
     }
+}
+
+function Test-CommittedRuntimeMarker {
+    param([Parameter(Mandatory = $true)][string]$PythonDirectory)
+
+    $safeDirectory = Assert-PathUnderRoot -Path $PythonDirectory
+    if (-not (Test-Path -LiteralPath $safeDirectory -PathType Container)) {
+        return $false
+    }
+    $markerPath = Assert-PathUnderRoot -Path (
+        Join-Path $safeDirectory ".framemend-portable-runtime.json"
+    )
+    if (-not (Test-Path -LiteralPath $markerPath -PathType Leaf)) {
+        return $false
+    }
+    $markerFile = Get-Item -LiteralPath $markerPath -Force
+    if (
+        ($markerFile.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or
+        $markerFile.Length -le 0 -or
+        $markerFile.Length -gt 64KB
+    ) {
+        return $false
+    }
+    try {
+        $marker = Get-Content -LiteralPath $markerPath -Raw | ConvertFrom-Json
+        if ([int]$marker.runtime_schema -lt 1) { return $false }
+        [void][DateTimeOffset]::Parse([string]$marker.created_utc)
+        if ([string]$marker.python -notmatch "^[0-9]+\.[0-9]+\.[0-9]+$") {
+            return $false
+        }
+        if ([string]$marker.requirements_sha256 -cnotmatch "^[0-9a-f]{64}$") {
+            return $false
+        }
+    } catch {
+        return $false
+    }
+    return $true
+}
+
+function Restore-InterruptedPreviousRuntime {
+    param(
+        [Parameter(Mandatory = $true)][string]$CurrentPath,
+        [Parameter(Mandatory = $true)][string]$PreviousPath
+    )
+
+    $safeCurrent = Assert-PathUnderRoot -Path $CurrentPath
+    $safePrevious = Assert-PathUnderRoot -Path $PreviousPath
+    $expectedCurrent = [IO.Path]::GetFullPath(
+        (Join-Path $script:rootPath "python")
+    )
+    $expectedPrevious = [IO.Path]::GetFullPath(
+        (Join-Path $script:rootPath ".fmold")
+    )
+    if (
+        -not $safeCurrent.Equals(
+            $expectedCurrent,
+            [StringComparison]::OrdinalIgnoreCase
+        ) -or
+        -not $safePrevious.Equals(
+            $expectedPrevious,
+            [StringComparison]::OrdinalIgnoreCase
+        )
+    ) {
+        throw "Interrupted runtime recovery is restricted to FrameMend paths."
+    }
+    if (-not (Test-Path -LiteralPath $safePrevious)) { return $false }
+    if (-not (Test-Path -LiteralPath $safePrevious -PathType Container)) {
+        throw "The immediate previous-runtime rollback path is not a directory."
+    }
+    if (Test-CommittedRuntimeMarker -PythonDirectory $safeCurrent) {
+        # A stale-but-committed runtime is a normal dependency-upgrade source,
+        # not an interrupted promotion. Keep it current until rotation; the
+        # older rollback tree is not trusted or removed during this recovery
+        # check because the known-current tree is still authoritative.
+        return $false
+    }
+    if (-not (Test-CommittedRuntimeMarker -PythonDirectory $safePrevious)) {
+        throw "The immediate previous-runtime rollback marker is not valid."
+    }
+    if (Test-Path -LiteralPath $safeCurrent) {
+        # Promotion happened but its atomic marker commit did not. The verified
+        # immediate previous generation is the only trusted rollback source.
+        Remove-PortableDirectory -Path $safeCurrent
+    }
+    Write-Host "Restoring the immediate previous runtime after an interrupted setup." -ForegroundColor Yellow
+    Move-Item -LiteralPath $safePrevious -Destination $safeCurrent
+    return $true
+}
+
+function Preserve-ImmediatePreviousRuntime {
+    param(
+        [Parameter(Mandatory = $true)][string]$CurrentPath,
+        [Parameter(Mandatory = $true)][string]$PreviousPath
+    )
+
+    $safeCurrent = Assert-PathUnderRoot -Path $CurrentPath
+    $safePrevious = Assert-PathUnderRoot -Path $PreviousPath
+    $expectedCurrent = [IO.Path]::GetFullPath(
+        (Join-Path $script:rootPath "python")
+    )
+    $expectedPrevious = [IO.Path]::GetFullPath(
+        (Join-Path $script:rootPath ".fmold")
+    )
+    if (
+        -not $safeCurrent.Equals(
+            $expectedCurrent,
+            [StringComparison]::OrdinalIgnoreCase
+        ) -or
+        -not $safePrevious.Equals(
+            $expectedPrevious,
+            [StringComparison]::OrdinalIgnoreCase
+        )
+    ) {
+        throw "Previous-runtime rotation is restricted to FrameMend paths."
+    }
+    if (-not (Test-Path -LiteralPath $safeCurrent -PathType Container)) {
+        throw "The current private Python runtime is not a directory."
+    }
+    if (-not (Test-CommittedRuntimeMarker -PythonDirectory $safeCurrent)) {
+        if (Test-Path -LiteralPath $safePrevious) {
+            throw (
+                "Refusing to replace a previous rollback runtime with an " +
+                "uncommitted current runtime."
+            )
+        }
+        # A failed first installation can leave an uncommitted promoted tree
+        # with no predecessor. The new stage has already passed installation
+        # checks, so discard only that uncommitted tree rather than retaining it
+        # as rollback material.
+        Remove-PortableDirectory -Path $safeCurrent
+        return
+    }
+    if (Test-Path -LiteralPath $safePrevious) {
+        # Remove an older generation while the known-current runtime is still
+        # untouched. A removal failure therefore aborts safely before rotation.
+        Remove-PortableDirectory -Path $safePrevious
+    }
+    Write-Host "Preserving one immediate previous runtime at .fmold" -ForegroundColor Yellow
+    Move-Item -LiteralPath $safeCurrent -Destination $safePrevious
+    return $safePrevious
 }
 
 function Restore-PromotedPortableDirectory {
@@ -345,8 +541,8 @@ function Set-EmbeddedPythonPath {
         [Parameter()][switch]$IncludeApplicationRoot
     )
 
-    $pathFile = Join-Path $PythonDirectory "python312._pth"
-    $pathEntries = @("python312.zip", ".")
+    $pathFile = Join-Path $PythonDirectory "python313._pth"
+    $pathEntries = @("python313.zip", ".")
     if ($IncludeApplicationRoot) {
         $pathEntries += ".."
     }
@@ -355,12 +551,210 @@ function Set-EmbeddedPythonPath {
     $pathEntries | Set-Content -LiteralPath $pathFile -Encoding ASCII
 }
 
+function Preserve-GradioHashSeed {
+    param(
+        [Parameter(Mandatory = $true)][string]$ExistingPythonDirectory,
+        [Parameter(Mandatory = $true)][string]$StagedPythonDirectory
+    )
+
+    $sourcePath = Assert-PathUnderRoot -Path (
+        Join-Path `
+            $ExistingPythonDirectory `
+            "Lib\site-packages\gradio\hash_seed.txt"
+    )
+    if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) {
+        return $false
+    }
+
+    $destinationPath = Assert-PathUnderRoot -Path (
+        Join-Path `
+            $StagedPythonDirectory `
+            "Lib\site-packages\gradio\hash_seed.txt"
+    )
+    $destinationDirectory = Assert-PathUnderRoot -Path (
+        [IO.Path]::GetDirectoryName($destinationPath)
+    )
+    if (-not (Test-Path -LiteralPath $destinationDirectory -PathType Container)) {
+        throw "The staged Gradio package is missing its package directory."
+    }
+
+    $source = Get-Item -LiteralPath $sourcePath -Force
+    if (
+        ($source.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or
+        $source.Length -ne 32
+    ) {
+        throw "The existing Gradio hash seed has an unsafe file identity."
+    }
+    $seed = [IO.File]::ReadAllText($sourcePath, [Text.Encoding]::ASCII)
+    if ($seed -cnotmatch "^[0-9a-f]{32}$") {
+        throw "The existing Gradio hash seed has an invalid format."
+    }
+
+    if (Test-Path -LiteralPath $destinationPath) {
+        $destination = Get-Item -LiteralPath $destinationPath -Force
+        if (
+            $destination.PSIsContainer -or
+            ($destination.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0
+        ) {
+            throw "The staged Gradio hash seed destination is unsafe."
+        }
+    }
+    [IO.File]::WriteAllText(
+        $destinationPath,
+        $seed,
+        [Text.UTF8Encoding]::new($false)
+    )
+    Write-Host "Preserved the existing Gradio recovery hash seed."
+    return $true
+}
+
+function Find-ByteSequenceOffsets {
+    param(
+        [Parameter(Mandatory = $true)][byte[]]$Data,
+        [Parameter(Mandatory = $true)][byte[]]$Needle
+    )
+
+    if ($Needle.Length -eq 0) {
+        throw "Cannot search for an empty launcher byte sequence."
+    }
+    $offset = 0
+    while ($offset -le ($Data.Length - $Needle.Length)) {
+        $candidate = [Array]::IndexOf(
+            $Data,
+            [byte]$Needle[0],
+            $offset
+        )
+        if ($candidate -lt 0) { break }
+        if ($candidate + $Needle.Length -gt $Data.Length) { break }
+        $matches = $true
+        for ($index = 1; $index -lt $Needle.Length; $index++) {
+            if ($Data[$candidate + $index] -ne $Needle[$index]) {
+                $matches = $false
+                break
+            }
+        }
+        if ($matches) {
+            Write-Output $candidate
+            $offset = $candidate + $Needle.Length
+        } else {
+            $offset = $candidate + 1
+        }
+    }
+}
+
+function Repair-StagedConsoleLaunchers {
+    param(
+        [Parameter(Mandatory = $true)][string]$StagedPythonDirectory,
+        [Parameter(Mandatory = $true)][string]$FinalPythonDirectory
+    )
+
+    $safeStaged = Assert-PathUnderRoot -Path $StagedPythonDirectory
+    $safeFinal = Assert-PathUnderRoot -Path $FinalPythonDirectory
+    $expectedStaged = [IO.Path]::GetFullPath(
+        (Join-Path $script:rootPath ".fm-py")
+    )
+    $expectedFinal = [IO.Path]::GetFullPath(
+        (Join-Path $script:rootPath "python")
+    )
+    if (
+        -not $safeStaged.Equals(
+            $expectedStaged,
+            [StringComparison]::OrdinalIgnoreCase
+        ) -or
+        -not $safeFinal.Equals(
+            $expectedFinal,
+            [StringComparison]::OrdinalIgnoreCase
+        )
+    ) {
+        throw "Console launcher repair is restricted to FrameMend runtime paths."
+    }
+
+    $scriptsDirectory = Assert-PathUnderRoot -Path (
+        Join-Path $safeStaged "Scripts"
+    )
+    if (-not (Test-Path -LiteralPath $scriptsDirectory -PathType Container)) {
+        throw "The staged Python Scripts directory is missing."
+    }
+    $stagedPython = Join-Path $safeStaged "python.exe"
+    $finalPython = Join-Path $safeFinal "python.exe"
+    $encoding = [Text.UTF8Encoding]::new($false, $true)
+    $stagedPathBytes = $encoding.GetBytes($stagedPython)
+    $finalPathBytes = $encoding.GetBytes($finalPython)
+    if ($stagedPathBytes.Length -ne $finalPathBytes.Length) {
+        throw "Staged and final launcher interpreter paths must be equal length."
+    }
+    $stagedSignature = $encoding.GetBytes("#!$stagedPython`nPK")
+    $finalSignature = $encoding.GetBytes("#!$finalPython`nPK")
+    if ($stagedSignature.Length -ne $finalSignature.Length) {
+        throw "Staged and final launcher signatures must be equal length."
+    }
+
+    $repairedCount = 0
+    foreach ($launcher in @(
+        Get-ChildItem -LiteralPath $scriptsDirectory -Filter "*.exe" -File
+    )) {
+        $safeLauncher = Assert-PathUnderRoot -Path $launcher.FullName
+        $launcherItem = Get-Item -LiteralPath $safeLauncher -Force
+        if (
+            $launcherItem.PSIsContainer -or
+            ($launcherItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0
+        ) {
+            throw "Refusing an unsafe staged console launcher: $safeLauncher"
+        }
+        $bytes = [IO.File]::ReadAllBytes($safeLauncher)
+        $pathOffsets = @(
+            Find-ByteSequenceOffsets -Data $bytes -Needle $stagedPathBytes
+        )
+        $signatureOffsets = @(
+            Find-ByteSequenceOffsets -Data $bytes -Needle $stagedSignature
+        )
+        if ($pathOffsets.Count -eq 0 -and $signatureOffsets.Count -eq 0) {
+            continue
+        }
+        if ($pathOffsets.Count -ne 1 -or $signatureOffsets.Count -ne 1) {
+            throw (
+                "Staged console launcher does not have one exact shebang/archive " +
+                "binding: $safeLauncher"
+            )
+        }
+        [Array]::Copy(
+            $finalSignature,
+            0,
+            $bytes,
+            [int]$signatureOffsets[0],
+            $finalSignature.Length
+        )
+        if (@(
+            Find-ByteSequenceOffsets -Data $bytes -Needle $stagedPathBytes
+        ).Count -ne 0) {
+            throw "Staged interpreter bytes remain in launcher: $safeLauncher"
+        }
+        if (
+            @(
+                Find-ByteSequenceOffsets -Data $bytes -Needle $finalSignature
+            ).Count -ne 1 -or
+            @(
+                Find-ByteSequenceOffsets -Data $bytes -Needle $finalPathBytes
+            ).Count -ne 1
+        ) {
+            throw "Rebound console launcher failed validation: $safeLauncher"
+        }
+        [IO.File]::WriteAllBytes($safeLauncher, $bytes)
+        $repairedCount++
+    }
+    if ($repairedCount -lt 1) {
+        throw "No generated staged console launchers were safely rebound."
+    }
+    Write-Host "Rebound $repairedCount generated console launchers."
+    return $repairedCount
+}
+
 function Get-RuntimeContractStatus {
     param([Parameter(Mandatory = $true)][string]$RequirementsSha256)
 
     $pythonExecutable = Join-Path $script:pythonRoot "python.exe"
     $markerPath = Join-Path $script:pythonRoot ".framemend-portable-runtime.json"
-    $pathFile = Join-Path $script:pythonRoot "python312._pth"
+    $pathFile = Join-Path $script:pythonRoot "python313._pth"
     foreach ($requiredFile in @(
         $pythonExecutable,
         $markerPath,
@@ -393,6 +787,7 @@ function Get-RuntimeContractStatus {
         python_archive_sha256 = $script:pythonSha256
         pip = $script:pipVersion
         pip_wheel = $script:pipWheelName
+        pip_wheel_size = $script:pipSize
         pip_wheel_sha256 = $script:pipSha256
         torch = $script:torchVersion
         torchvision = $script:torchvisionVersion
@@ -437,7 +832,7 @@ function Get-RuntimeContractStatus {
     }
 
     $expectedPathEntries = @(
-        "python312.zip",
+        "python313.zip",
         ".",
         "..",
         "Lib\site-packages",
@@ -523,7 +918,9 @@ $downloadRoot = Join-Path $cacheRoot "bootstrap"
 $modelRoot = Join-Path $rootPath "models"
 $tempRoot = Join-Path $dataRoot "temp"
 $pythonRoot = Join-Path $rootPath "python"
-$pythonInstalling = Join-Path $rootPath ".framemend-python.installing"
+$pythonInstalling = Join-Path $rootPath ".fm-py"
+$pythonBackupRoot = Join-Path $rootPath ".fmold"
+$legacyPythonInstalling = Join-Path $rootPath ".framemend-python.installing"
 $ffmpegRoot = Join-Path $rootPath "ffmpeg"
 $ffmpegInstalling = Join-Path $rootPath ".framemend-ffmpeg.installing"
 $requirements = Join-Path $rootPath "requirements-portable-windows.txt"
@@ -538,6 +935,8 @@ foreach ($portablePath in @(
     $tempRoot,
     $pythonRoot,
     $pythonInstalling,
+    $pythonBackupRoot,
+    $legacyPythonInstalling,
     $ffmpegRoot,
     $ffmpegInstalling
 )) {
@@ -558,6 +957,11 @@ if ($CheckCurrent) {
     if ($status.Current) { exit 0 }
     exit $runtimeStaleExitCode
 }
+
+[void](Assert-PortableRootPathBudget -Path $rootPath)
+[void](Restore-InterruptedPreviousRuntime `
+    -CurrentPath $pythonRoot `
+    -PreviousPath $pythonBackupRoot)
 
 foreach ($directory in @(
     $dataRoot,
@@ -624,7 +1028,18 @@ if (
         -PythonDirectory $pythonRoot `
         -IncludeApplicationRoot
     & $existingPython $preflight --root $rootPath
-    if ($pipCheckPassed -and $LASTEXITCODE -eq 0) {
+    $preflightPassed = $LASTEXITCODE -eq 0
+    $existingLauncherPassed = $false
+    $existingGradioLauncher = Join-Path $pythonRoot "Scripts\gradio.exe"
+    if (Test-Path -LiteralPath $existingGradioLauncher -PathType Leaf) {
+        try {
+            & $existingGradioLauncher --help *> $null
+            $existingLauncherPassed = $LASTEXITCODE -eq 0
+        } catch {
+            $existingLauncherPassed = $false
+        }
+    }
+    if ($pipCheckPassed -and $preflightPassed -and $existingLauncherPassed) {
         Write-Host "Adopting the fully validated existing private runtime." -ForegroundColor Green
         $runtimeCurrent = $true
     }
@@ -640,8 +1055,13 @@ if (-not $runtimeCurrent) {
     $pythonArchive = Join-Path $downloadRoot $pythonArchiveName
     $pipWheel = Join-Path $downloadRoot $pipWheelName
     Get-VerifiedDownload -Uri $pythonUrl -Destination $pythonArchive -Sha256 $pythonSha256
-    Get-VerifiedDownload -Uri $pipUrl -Destination $pipWheel -Sha256 $pipSha256
+    Get-VerifiedDownload `
+        -Uri $pipUrl `
+        -Destination $pipWheel `
+        -Sha256 $pipSha256 `
+        -ExpectedSize $pipSize
 
+    Remove-PortableDirectory -Path $legacyPythonInstalling
     Remove-PortableDirectory -Path $pythonInstalling
     New-Item -ItemType Directory -Path $pythonInstalling -Force | Out-Null
     Expand-Archive -LiteralPath $pythonArchive -DestinationPath $pythonInstalling -Force
@@ -655,7 +1075,7 @@ if (-not $runtimeCurrent) {
         "-m", "zipfile", "-e", $pipWheel, $sitePackages
     ) -FailureMessage "Could not bootstrap pip"
 
-    Write-Host "Installing the hash-locked PyTorch CUDA 13.2 and application runtime..." -ForegroundColor Cyan
+    Write-Host "Installing the hash-locked PyTorch CUDA 13.0 and application runtime..." -ForegroundColor Cyan
     Invoke-Checked -Executable $installingPython -Arguments @(
         "-m", "pip", "--isolated", "install",
         "--disable-pip-version-check",
@@ -668,22 +1088,21 @@ if (-not $runtimeCurrent) {
     Invoke-Checked -Executable $installingPython -Arguments @(
         "-m", "pip", "--isolated", "check"
     ) -FailureMessage "The private Python dependency set is inconsistent"
+    [void](Preserve-GradioHashSeed `
+        -ExistingPythonDirectory $pythonRoot `
+        -StagedPythonDirectory $pythonInstalling)
     Install-AppLocalRuntime -PythonDirectory $pythonInstalling
     Set-EmbeddedPythonPath `
         -PythonDirectory $pythonInstalling `
         -IncludeApplicationRoot
+    [void](Repair-StagedConsoleLaunchers `
+        -StagedPythonDirectory $pythonInstalling `
+        -FinalPythonDirectory $pythonRoot)
 
     if (Test-Path -LiteralPath $pythonRoot) {
-        $backupName = (
-            "python.previous." +
-            (Get-Date -Format "yyyyMMdd-HHmmss-fff") +
-            "-" + [Guid]::NewGuid().ToString("N").Substring(0, 8)
-        )
-        $pythonBackupPath = Assert-PathUnderRoot -Path (
-            Join-Path $rootPath $backupName
-        )
-        Write-Host "Preserving the previous private runtime at $backupName" -ForegroundColor Yellow
-        Move-Item -LiteralPath $pythonRoot -Destination $pythonBackupPath
+        $pythonBackupPath = Preserve-ImmediatePreviousRuntime `
+            -CurrentPath $pythonRoot `
+            -PreviousPath $pythonBackupRoot
     }
     try {
         Move-Item -LiteralPath $pythonInstalling -Destination $pythonRoot
@@ -789,6 +1208,10 @@ if ($RequireCuda) {
     $preflightArguments += "--require-cuda"
 }
 Invoke-Checked -Executable $finalPython -Arguments $preflightArguments -FailureMessage "Portable runtime preflight failed"
+Invoke-Checked `
+    -Executable (Join-Path $pythonRoot "Scripts\gradio.exe") `
+    -Arguments @("--help") `
+    -FailureMessage "The rebound Gradio console launcher failed validation"
 
 $newMarker = [ordered]@{
     runtime_schema = $runtimeSchema
@@ -798,6 +1221,7 @@ $newMarker = [ordered]@{
     python_archive_sha256 = $pythonSha256
     pip = $pipVersion
     pip_wheel = $pipWheelName
+    pip_wheel_size = $pipSize
     pip_wheel_sha256 = $pipSha256
     torch = $torchVersion
     torchvision = $torchvisionVersion
