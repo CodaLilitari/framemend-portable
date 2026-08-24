@@ -524,13 +524,16 @@ _RUNTIME_SOURCE_ARTIFACT = _artifact(
     ),
     3_379_669,
     "60958989d3dc26138e093c414e24c5d0eaeb01acedc2983ca3885ac0ddf3759c",
-    "MIT + Apache-2.0 + S-Lab-1.0-NC",
+    (
+        "MIT + Apache-2.0 + S-Lab-1.0-NC + BSD-3-Clause + "
+        "unresolved vendored provenance"
+    ),
     "https://github.com/smthemex/ComfyUI_DiffuEraser",
 )
 
 PROPAINTER_MODEL_PACK = ModelPack(
     name="propainter",
-    schema=2,
+    schema=3,
     display_name="ProPainter",
     artifacts=(
         _RUNTIME_SOURCE_ARTIFACT,
@@ -555,12 +558,17 @@ PROPAINTER_MODEL_PACK = ModelPack(
     license_notice=(
         "ProPainter code and weights are licensed for non-commercial use "
         "under the S-Lab License 1.0. Commercial use requires permission "
-        "from the ProPainter authors. The pinned adapter wrapper is MIT."
+        "from the ProPainter authors. The pinned adapter wrapper is MIT, "
+        "while its modified vendored ProPainter/RAFT source mapping remains "
+        "unresolved; acknowledgment does not grant permission."
     ),
     license_files=(
         "ProPainter-S-Lab-1.0.txt",
         "ComfyUI-DiffuEraser-MIT.txt",
+        "RAFT-BSD-3-Clause.txt",
+        "OpticalFlow-Visualization-MIT.txt",
     ),
+    requires_unresolved_license_acceptance=True,
 )
 
 DIFFUERASER_MODEL_PACK = ModelPack(

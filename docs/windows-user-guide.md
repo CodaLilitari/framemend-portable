@@ -13,8 +13,8 @@ uses the same batch pipeline and is covered later.
 > `windows-cuda-v0.1.0-rc.14`. The only eligible public binary assets are the
 > canonical lean starter ZIP and adjacent checksum. This guide does not by
 > itself establish their current availability; verify the immutable release
-> record and checksum on the Releases page. The screenshots remain unchanged RC.12
-> control-only captures; current bounded RC.14 evidence is in the
+> record and checksum on the Releases page. The screenshots are current RC.14
+> synthetic, control-only captures; bounded RC.14 evidence is in the
 > [release notes](release-notes/windows-cuda-v0.1.0-rc.14.md).
 
 ## Before you start
@@ -46,7 +46,7 @@ upgrade.
 Extract the portable folder directly under a drive letter:
 
 ```text
-C:\FrameMend
+C:\FM
 ```
 
 This is recommended even when Windows long-path support is enabled. FFmpeg,
@@ -64,16 +64,16 @@ prevents avoidable failures without renaming your original videos.
    use GitHub's automatically generated
    **Source code** archives.
 2. Verify the published SHA-256 checksum before extraction.
-3. Extract the ZIP so the app is at `C:\FrameMend`.
-4. Double-click `C:\FrameMend\run.bat`.
+3. Extract the ZIP so the app is at `C:\FM`.
+4. Double-click `C:\FM\run.bat`.
 5. Leave the launcher running while it prepares the private runtime.
 
 Do not extract RC.14 over a running older installation. Do not move an
 installation while a batch is active or still needs recovery; its manifest
-contains exact paths. RC.14 is a one-time manual upgrade boundary because the
+contains exact paths. RC.14 is the current one-time manual clean-install boundary because the
 RC.12/RC.13 checker could not enumerate a multi-release GitHub response and
 expected a versioned archive root. Stop the old app, install RC.14 cleanly at
-`C:\FrameMend`, and keep the old folder as rollback. Copy only finished
+`C:\FM`, and keep the old folder as rollback. Copy only finished
 user-owned outputs or settings; do not merge `python`, `ffmpeg`, updater
 transactions, caches, or pending recovery state. Let model packs revalidate or
 reinstall. Never run the application from inside the ZIP.
@@ -94,8 +94,8 @@ the committed `.fmold` generation before another rebuild. Users do not inherit
 an older installation's PyTorch or dependency versions unless they deliberately
 replace managed release files.
 
-After the first updater-aware release is installed manually, `run.bat` may
-check GitHub for a newer eligible release at most once per day. The prompt
+After the clean RC.14 installation, `run.bat` may check GitHub for a newer
+eligible schema-2 release at most once per day. The prompt
 defaults to **No**. Declining does not download an update ZIP or change managed
 application files. Offline or failed checks continue with the installed
 version. Portable CLI commands never prompt for updates.
@@ -105,13 +105,14 @@ version. Portable CLI commands never prompt for updates.
 FrameMend binds to `127.0.0.1` by default. The page is served by your own
 computer and is not a public upload service.
 
-The default language is English. Russian, Ukrainian, German, and modern
-Choctaw are selectable from the language control. Changing the language does
-not change processing settings.
+The default language is English. Russian, Ukrainian, German, modern Choctaw,
+Simplified Chinese, Traditional Chinese, Japanese, Korean, Latin American
+Spanish, Brazilian Portuguese, and French are selectable from the language
+control. Changing the language does not change processing settings.
 
-![FrameMend Portable RC.12 local Web UI home and language selector, with no video frame or input filename shown](images/rc12/02-web-ui-home.jpg)
+![FrameMend Portable RC.14 local Web UI home with its complete language selector, with no video frame or input filename shown](images/rc14/02-web-ui-home.jpg)
 
-*Figure 1 — The RC.12 Web UI is served locally and defaults to English. This
+*Figure 1 — The RC.14 Web UI is served locally and defaults to English. This
 control-only capture shows no video frame, source filename, account, or
 machine path.*
 
@@ -125,10 +126,10 @@ machine path.*
 - Individual completed outputs appear as each item finishes. The batch is not
   held until a ZIP archive can be created.
 
-![FrameMend Portable RC.12 multi-file selection showing exactly three SYNTHETIC_ONLY input filenames, enabled Process, disabled Stop, and no video frame](images/rc12/03-synthetic-multi-file-selection.jpg)
+![FrameMend Portable RC.14 multi-file selection showing exactly three SYNTHETIC_RC14 input filenames, enabled Process, disabled Stop, and no video frame](images/rc14/03-synthetic-multi-file-selection.jpg)
 
 *Figure 2 — `Browse and add videos` selected three locally generated
-`SYNTHETIC_ONLY_…` test-pattern clips. Process is enabled before the batch
+`SYNTHETIC_RC14_…` test-pattern clips. Process is enabled before the batch
 starts and Stop is disabled. No video frame, account, or machine path is
 shown.*
 
@@ -136,7 +137,7 @@ The permanent output directory is shown in the interface. Portable Web batches
 normally live under:
 
 ```text
-<FrameMend folder>\user_data\gradio_outputs\processed_<timestamp>_<id>\
+<portable-folder>\user_data\gradio_outputs\b_<timestamp>_<id>\
 ```
 
 The files shown in the browser are the same individual files stored in that
@@ -192,7 +193,7 @@ NVIDIA cleanup is off by default.
 Cleanup-only processing is supported. Turn watermark removal and upscaling off,
 then enable at least one cleanup effect.
 
-![FrameMend Portable RC.12 Denoise and Deblur controls enabled at Low, with the advanced cleanup warning and no video frame shown](images/rc12/04-nvidia-denoise-deblur-chain.jpg)
+![FrameMend Portable RC.14 Denoise and Deblur controls enabled at Low, with the advanced cleanup warning and no video frame shown](images/rc14/04-nvidia-denoise-deblur-chain.jpg)
 
 *Figure 3 — Denoise and Deblur are independent controls. When both are
 enabled, the Web UI states the Denoise → Deblur → optional Upscale order and
@@ -221,9 +222,10 @@ and rotation/display-matrix input rather than silently changing them. Auto
 selects HEVC when either output dimension exceeds 4096; an explicit H.264
 request then fails preflight, and any output dimension above 8192 is rejected.
 
-![FrameMend Portable RC.12 NVIDIA upscale target, codec, quality, and explicit terms controls, with no video frame shown](images/rc12/05-nvidia-upscale-settings.jpg)
+![FrameMend Portable RC.14 NVIDIA upscale target, codec, quality, default-on clean-master retention, and explicit terms controls, with no video frame shown](images/rc14/05-nvidia-upscale-settings.jpg)
 
-*Figure 4 — Upscaling exposes independent target, codec, and quality controls.
+*Figure 4 — Upscaling exposes independent target, codec, quality, and the
+default-on **Keep watermark-removed master** control.
 The NVIDIA terms acknowledgement is explicit and unchecked in this capture.
 Only Web UI controls are visible; no video frame or input filename is shown.*
 
@@ -236,11 +238,16 @@ explicit flags.
 
 You may see:
 
+- The current 20-component technical inventory reports 9 verified and 11
+  unverified entries.
 - Noncommercial model terms for E2FGVI-HQ, ProPainter, or DiffuEraser.
 - NVIDIA VFX terms for Denoise, Deblur, or Upscale.
 - An unresolved-license warning for every watermark-removal run because the
   detector-weight rights remain unresolved; some model-weight entries, such as
-  DiffuEraser's PCM weight, are unresolved as well.
+  DiffuEraser's PCM weight, are unresolved as well. The active E2FGVI-HQ
+  extraction is also unverified because its nested FuseFormer-derived source
+  has no license declaration at the compared revision, even though the
+  upstream E2FGVI project and checkpoint are treated under CC BY-NC 4.0.
 
 Read the notices before accepting. The component manifest and license inspector
 are technical compliance aids, not legal advice, and acceptance warnings do not
@@ -260,10 +267,10 @@ cleanup, upscaling, encoding, validation, and remux stages. NVIDIA processing
 runs in an isolated worker so its native CUDA allocations are released when the
 batch ends or is stopped.
 
-![Active FrameMend Portable RC.12 batch showing three SYNTHETIC_ONLY input filenames, Process disabled, Stop enabled, and no video frame](images/rc12/06-synthetic-batch-active.jpg)
+![Active FrameMend Portable RC.14 batch showing three SYNTHETIC_RC14 input filenames, Process disabled, Stop enabled, and no video frame](images/rc14/06-synthetic-batch-active.jpg)
 
 *Figure 5 — A local synthetic-only three-video batch is active. The three
-visible files are generated test patterns named `SYNTHETIC_ONLY_…`; Process is
+visible files are generated test patterns named `SYNTHETIC_RC14_…`; Process is
 disabled and Stop is enabled while work is running. No source or output video
 frame and no machine path are shown.*
 
@@ -274,34 +281,49 @@ FrameMend keeps names predictable and collision-safe:
 | Enabled stages | Typical suffix |
 |---|---|
 | Watermark removal | `_clean` |
-| Denoise only | `_denoised` |
-| Deblur only | `_deblurred` |
-| Denoise + Deblur | `_denoised_deblurred` |
-| Upscale only | `_upscaled` |
-| Denoise + Upscale | `_denoised_upscaled` |
-| Deblur + Upscale | `_deblurred_upscaled` |
-| Denoise + Deblur + Upscale | `_denoised_deblurred_upscaled` |
-| Watermark + all NVIDIA stages | `_clean_denoised_deblurred_upscaled` |
+| Denoise only | `_dn` |
+| Deblur only | `_db` |
+| Denoise + Deblur | `_dn_db` |
+| Upscale only | `_up` |
+| Denoise + Upscale | `_dn_up` |
+| Deblur + Upscale | `_db_up` |
+| Denoise + Deblur + Upscale | `_dn_db_up` |
+| Watermark + all NVIDIA stages | `_clean_dn_db_up` |
+
+The compact stage tokens are `_clean` (watermark removal), `_dn` (Denoise),
+`_db` (Deblur), and `_up` (Upscale), always in processing order. Automatic
+Web uploads, CLI outputs, and explicit output paths are fitted to a conservative
+220-UTF-16-unit Windows path budget before processing begins.
 
 When watermark removal is enabled, the native `*_clean` master is retained and
-published even when NVIDIA processing follows. NVIDIA cleanup and upscaling use
+published even when NVIDIA processing follows by default. Clear **Keep
+watermark-removed master** to omit that generated file after the NVIDIA
+derivative validates **and** a fresh strong validation confirms that the
+generated clean file is unchanged. FrameMend does not delete a user-replaced or
+edited file. Failure, cancellation, or fatal NVIDIA setup surfaces the retained
+validated clean fallback and keeps it recoverable; watermark-only jobs always
+keep their output. NVIDIA cleanup and upscaling use
 one final encode; FrameMend does not hide a lossy cleanup intermediate between
 those stages.
 
 Existing files and source videos are never overwritten. A numeric suffix is
 added when a requested output name already exists.
 
-![FrameMend Portable RC.12 completed batch showing Outputs 3 and three SYNTHETIC_ONLY clean filenames, with no video frame or machine path](images/rc12/07-synthetic-completed-outputs.jpg)
+![FrameMend Portable RC.14 completed batch showing Outputs 3 and three compact SYNTHETIC_RC14 chained-output filenames, with no video frame or machine path](images/rc14/07-synthetic-completed-outputs.jpg)
 
 *Figure 6 — The local Web UI reports `Processing complete. Outputs: 3` and
-lists each synthetic `_clean` video individually as soon as it is validated.
+lists each synthetic `_clean_dn_db_up` video individually as soon as it is validated.
 No video frame, account, or machine path is shown.*
 
 ## Recover an interrupted batch
 
-Every batch has an atomically written `batch_state.json` containing exact
-settings, source identities, intended outputs, completed validations, failures,
-pending work, and cancellation state.
+Every normal batch folder has an atomically written `batch_state.json`
+containing exact settings, source identities, intended outputs, completed
+validations, failures, pending work, and cancellation state. External recovery
+state is stored as a flat `.fm-b\<batch-id>.json` sidecar beneath the configured
+data root. Existing `processed_*\batch_state.json` and
+`.framemend-batches\<id>\batch_state.json` manifests remain readable in place
+for recovery.
 
 Recovery is manual:
 
@@ -453,7 +475,7 @@ Resume one exact manifest:
 
 ```powershell
 .\framemend-cli.bat recover `
-  "C:\FrameMend\user_data\gradio_outputs\processed_...\batch_state.json" `
+  "C:\FM\user_data\gradio_outputs\b_...\batch_state.json" `
   --accept-noncommercial-terms `
   --accept-nvidia-terms `
   --accept-unresolved-licenses

@@ -9,6 +9,8 @@ import tomllib
 import unittest
 from pathlib import Path
 
+from framemend.web_i18n import TRANSLATIONS
+
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = ROOT / "requirements-portable-windows.txt"
 COMPONENTS = ROOT / "THIRD_PARTY_COMPONENTS.json"
@@ -20,6 +22,14 @@ MAINTAINED_READMES = (
     "README-de.md",
     "README-cho.md",
     "README-zh.md",
+    "README-zh-Hant.md",
+    "README-ja.md",
+    "README-ko.md",
+    "README-th.md",
+    "README-es-419.md",
+    "README-pt-BR.md",
+    "README-fr.md",
+    "README-vi.md",
 )
 
 CURRENT_RUNTIME_DOCS = (
@@ -33,7 +43,7 @@ CURRENT_RUNTIME_DOCS = (
 CURRENT_VERSION = "0.1.0-rc.14"
 CURRENT_PACKAGE_VERSION = "0.1.0rc14"
 CURRENT_TAG = "windows-cuda-v0.1.0-rc.14"
-CURRENT_ARCHIVE_ROOT = "FrameMend"
+CURRENT_ARCHIVE_ROOT = "FM"
 CURRENT_ARCHIVE_NAME = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip"
 CURRENT_IDENTITY_DOCS = (
     *MAINTAINED_READMES,
@@ -43,6 +53,31 @@ CURRENT_IDENTITY_DOCS = (
     "docs/release-documentation-checklist.md",
     "docs/release-notes/windows-cuda-v0.1.0-rc.14.md",
 )
+
+README_LANGUAGE_LABELS = {
+    "README.md": "English",
+    "README-ru.md": "Русский",
+    "README-uk.md": "Українська",
+    "README-de.md": "Deutsch",
+    "README-cho.md": "Chahta Anumpa",
+    "README-zh.md": "简体中文",
+    "README-zh-Hant.md": "繁體中文",
+    "README-ja.md": "日本語",
+    "README-ko.md": "한국어",
+    "README-es-419.md": "Español — Latinoamérica",
+    "README-pt-BR.md": "Português — Brasil",
+    "README-fr.md": "Français",
+    "README-th.md": "ไทย",
+    "README-vi.md": "Tiếng Việt",
+}
+
+
+def _fenced_blocks(text: str) -> list[str]:
+    return re.findall(r"```[^\n]*\n.*?```", text, re.DOTALL)
+
+
+def _markdown_link_targets(text: str) -> list[str]:
+    return re.findall(r"\[[^\]]+\]\(([^)]+)\)", text)
 
 
 def _component(component_id: str) -> dict[str, object]:
@@ -55,6 +90,110 @@ def _component(component_id: str) -> dict[str, object]:
 
 
 class DependencyDocumentationTests(unittest.TestCase):
+    def test_maintained_readmes_have_full_structure_navigation_and_valid_links(self):
+        english = (ROOT / "README.md").read_text(encoding="utf-8")
+        english_headings = len(re.findall(r"(?m)^#{1,6} ", english))
+        english_fences = _fenced_blocks(english)
+        english_targets = set(_markdown_link_targets(english))
+
+        self.assertEqual(set(MAINTAINED_READMES), set(README_LANGUAGE_LABELS))
+        for relative_path in MAINTAINED_READMES:
+            with self.subTest(relative_path=relative_path):
+                text = (ROOT / relative_path).read_text(encoding="utf-8")
+                self.assertNotIn("\ufffd", text)
+                self.assertEqual(
+                    len(re.findall(r"(?m)^#{1,6} ", text)),
+                    english_headings,
+                )
+                self.assertEqual(_fenced_blocks(text), english_fences)
+                self.assertIn(
+                    f"**{README_LANGUAGE_LABELS[relative_path]}**",
+                    text,
+                )
+
+                targets = _markdown_link_targets(text)
+                expected_targets = (
+                    english_targets - {relative_path}
+                ) | ({"README.md"} if relative_path != "README.md" else set())
+                self.assertTrue(expected_targets.issubset(set(targets)))
+
+                for target in targets:
+                    if re.match(r"^(?:https?://|mailto:|#)", target):
+                        continue
+                    local_target = target.split("#", 1)[0]
+                    if local_target:
+                        self.assertTrue(
+                            (ROOT / local_target).exists(),
+                            f"broken local link in {relative_path}: {target}",
+                        )
+
+    def test_pyproject_search_metadata_and_canonical_project_urls(self):
+        project = tomllib.loads(
+            (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        )["project"]
+
+        expected_keywords = {
+            "framemend",
+            "sora",
+            "sora-2",
+            "sora-watermark-remover",
+            "watermark-removal",
+            "video-inpainting",
+            "video-restoration",
+            "video-upscaling",
+            "video-super-resolution",
+            "denoise",
+            "deblur",
+            "nvidia-rtx",
+            "nvidia-vfx",
+            "cuda",
+            "nvenc",
+            "windows-portable",
+            "batch-processing",
+            "web-ui",
+            "command-line-interface",
+            "pytorch",
+        }
+        self.assertEqual(set(project["keywords"]), expected_keywords)
+        self.assertEqual(len(project["keywords"]), len(expected_keywords))
+
+        expected_classifiers = {
+            "Development Status :: 4 - Beta",
+            "Environment :: GPU :: NVIDIA CUDA",
+            "Environment :: Win32 (MS Windows)",
+            "Intended Audience :: End Users/Desktop",
+            "Operating System :: Microsoft :: Windows",
+            "Programming Language :: Python :: 3",
+            "Programming Language :: Python :: 3.12",
+            "Programming Language :: Python :: 3.13",
+            "Topic :: Multimedia :: Video",
+            "Topic :: Scientific/Engineering :: Artificial Intelligence",
+        }
+        self.assertEqual(set(project["classifiers"]), expected_classifiers)
+        self.assertEqual(len(project["classifiers"]), len(expected_classifiers))
+
+        self.assertEqual(
+            project["urls"],
+            {
+                "Homepage": (
+                    "https://richard-pemberton-research.darkahn.chatgpt.site/"
+                ),
+                "Repository": (
+                    "https://github.com/andreipemberton/framemend-portable"
+                ),
+                "Releases": (
+                    "https://github.com/andreipemberton/framemend-portable/releases"
+                ),
+                "Documentation": (
+                    "https://github.com/andreipemberton/framemend-portable/"
+                    "blob/main/docs/windows-user-guide.md"
+                ),
+                "Issues": (
+                    "https://github.com/andreipemberton/framemend-portable/issues"
+                ),
+            },
+        )
+
     def test_portable_lock_manifest_identity_and_count_are_current(self):
         lock_bytes = LOCK.read_bytes()
         locked_count = len(
@@ -253,6 +392,26 @@ class DependencyDocumentationTests(unittest.TestCase):
             "README-de.md": ("Pixel außerhalb der Maske stimmten exakt", "keine repräsentative"),
             "README-cho.md": ("Mask im outside pixel moma yʋt exact match", "validation kiyo"),
             "README-zh.md": ("遮罩外像素完全一致", "不是对真实视频"),
+            "README-zh-Hant.md": ("遮罩外畫素完全一致", "並不代表真實影片"),
+            "README-ja.md": ("マスク外画素は完全に一致しました", "代表する検証ではありません"),
+            "README-ko.md": ("마스크 밖 픽셀은 완전히 일치했습니다", "대표하는 검증이 아닙니다"),
+            "README-es-419.md": (
+                "Los píxeles fuera de la máscara coincidieron exactamente",
+                "no es una validación representativa",
+            ),
+            "README-pt-BR.md": (
+                "Os pixels fora da máscara correspondiam exatamente",
+                "não é uma validação representativa",
+            ),
+            "README-fr.md": (
+                "Les pixels à l'extérieur du masque correspondaient exactement",
+                "ne constitue pas une validation représentative",
+            ),
+            "README-th.md": ("พิกเซลนอกมาสก์ตรงกันทุกจุด", "ไม่ใช่การตรวจวิดีโอจริงที่เป็นตัวแทน"),
+            "README-vi.md": (
+                "Các pixel ngoài mặt nạ khớp hoàn toàn",
+                "không phải xác minh đại diện",
+            ),
         }
         obsolete_claims = (
             "not GPU-output validated",
@@ -297,14 +456,16 @@ class DependencyDocumentationTests(unittest.TestCase):
                     self.assertNotIn(obsolete, text)
 
     def test_localized_nvidia_requirement_uses_exact_portable_python(self):
-        translations = (ROOT / "framemend" / "web_i18n.py").read_text(
+        source = (ROOT / "framemend" / "web_i18n.py").read_text(
             encoding="utf-8"
         )
-        self.assertEqual(
-            translations.count("CPython 3.13.15"),
-            5,
-        )
-        self.assertNotIn("portable CPython 3.13,", translations)
+        for locale, translations in TRANSLATIONS.items():
+            with self.subTest(locale=locale):
+                self.assertIn(
+                    "CPython 3.13.15",
+                    translations["postprocess_nvidia_unavailable"],
+                )
+        self.assertNotIn("portable CPython 3.13,", source)
 
     def test_rc13_changelog_records_runtime_boundary(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
@@ -368,7 +529,7 @@ class DependencyDocumentationTests(unittest.TestCase):
         self.assertTrue(all(CURRENT_VERSION in text for text in current_docs))
         self.assertTrue(all(CURRENT_TAG in text for text in current_docs))
         self.assertTrue(all(CURRENT_ARCHIVE_NAME in text for text in current_docs))
-        self.assertTrue(all(r"C:\FrameMend" in text for text in current_docs))
+        self.assertTrue(all(r"C:\FM" in text for text in current_docs))
         self.assertTrue(
             all(
                 rf"C:\FrameMend-Portable-Windows-CUDA-v{CURRENT_VERSION}"
@@ -376,13 +537,30 @@ class DependencyDocumentationTests(unittest.TestCase):
                 for text in current_docs
             )
         )
+        self.assertTrue(all(r"C:\FrameMend" not in text for text in current_docs))
+        forbidden_old_root_phrases = (
+            "`FrameMend` root",
+            "folder named `FrameMend`",
+            "`FrameMend` folder",
+            "Ordner `FrameMend`",
+            "папка `FrameMend`",
+            "`FrameMend` 文件夹",
+            "`FrameMend` 根目录",
+        )
+        self.assertTrue(
+            all(
+                phrase not in text
+                for text in current_docs
+                for phrase in forbidden_old_root_phrases
+            )
+        )
         self.assertIn(
             "does not by itself establish that the tag or assets are currently available",
             " ".join(notes.split()),
         )
-        self.assertIn("fixed `FrameMend` archive root", notes)
+        self.assertIn("fixed `FM` archive root", notes)
         self.assertIn("Windows PowerShell 5.1", notes)
-        self.assertIn("manual upgrade boundary", notes)
+        self.assertIn("manual clean-install boundary", notes.lower())
         self.assertIn("91 distributions", notes)
 
 

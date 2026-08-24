@@ -56,7 +56,7 @@ def _write_portable_stage(
     expected_name = (
         f"FrameMend-Portable-Windows-CUDA-v{version}"
         if legacy_versioned_root
-        else "FrameMend"
+        else "FM"
     )
     if stage.name != expected_name:
         raise AssertionError(f"test stage must be named {expected_name}")
@@ -211,8 +211,8 @@ class PortableUpdaterApplyIntegrationTests(unittest.TestCase):
         transaction = root / "user_data" / "updates" / transaction_name
         stage = (
             transaction
-            / "python-staged"
-            / "FrameMend"
+            / "p"
+            / "FM"
         )
         _write_portable_stage(
             stage,
@@ -287,7 +287,7 @@ class PortableUpdaterApplyIntegrationTests(unittest.TestCase):
 
     def test_schema2_short_root_updates_to_a_later_short_root(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
-            root = Path(temp_dir) / "FrameMend"
+            root = Path(temp_dir) / "FM"
             _write_portable_stage(
                 root,
                 version="0.1.0-rc.14",
@@ -296,7 +296,7 @@ class PortableUpdaterApplyIntegrationTests(unittest.TestCase):
             )
             private = _add_private_sentinels(root)
             transaction = root / "user_data" / "updates" / "rc15"
-            stage = transaction / "python-staged" / "FrameMend"
+            stage = transaction / "p" / "FM"
             _write_portable_stage(
                 stage,
                 version="0.1.0-rc.15",
@@ -321,10 +321,80 @@ class PortableUpdaterApplyIntegrationTests(unittest.TestCase):
             installed_launcher = json.loads(
                 (root / "launcher.dat").read_text(encoding="utf-8")
             )
-            self.assertEqual(installed_manifest["archive_root"], "FrameMend")
+            self.assertEqual(installed_manifest["archive_root"], "FM")
             self.assertEqual(installed_manifest["minimum_updater_schema"], 2)
             self.assertEqual(installed_launcher["updater_schema"], 2)
             _assert_files_equal(self, root, private)
+
+    def test_apply_rejects_wrong_incoming_archive_root_without_mutation(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = self._installed_root(
+                Path(temp_dir),
+                payloads={"framemend/current.py": "VALUE = 'old'\n"},
+            )
+            old_manifest = (root / "UPDATE_MANIFEST.json").read_bytes()
+            old_launcher = (root / "launcher.dat").read_bytes()
+            transaction, stage = self._update_stage(
+                root,
+                transaction_name="wrong-archive-root",
+                payloads={"framemend/current.py": "VALUE = 'new'\n"},
+            )
+            manifest_path = stage / "UPDATE_MANIFEST.json"
+            launcher_path = stage / "launcher.dat"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["archive_root"] = "FrameMend"
+            manifest_path.write_bytes(_json_bytes(manifest))
+            launcher = json.loads(launcher_path.read_text(encoding="utf-8"))
+            launcher["update_manifest_sha256"] = hashlib.sha256(
+                manifest_path.read_bytes()
+            ).hexdigest()
+            launcher_path.write_bytes(_json_bytes(launcher))
+
+            result = self._run_apply(
+                root,
+                transaction=transaction,
+                stage=stage,
+            )
+
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertIn("archive root", result.stdout.lower())
+            self.assertEqual((root / "UPDATE_MANIFEST.json").read_bytes(), old_manifest)
+            self.assertEqual((root / "launcher.dat").read_bytes(), old_launcher)
+            self.assertEqual(
+                (root / "framemend" / "current.py").read_text(encoding="utf-8"),
+                "VALUE = 'old'\n",
+            )
+
+    def test_apply_rejects_wrong_staged_leaf_without_mutation(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = self._installed_root(
+                Path(temp_dir),
+                payloads={"framemend/current.py": "VALUE = 'old'\n"},
+            )
+            old_manifest = (root / "UPDATE_MANIFEST.json").read_bytes()
+            old_launcher = (root / "launcher.dat").read_bytes()
+            transaction, stage = self._update_stage(
+                root,
+                transaction_name="wrong-staged-leaf",
+                payloads={"framemend/current.py": "VALUE = 'new'\n"},
+            )
+            wrong_stage = stage.with_name("FrameMend")
+            stage.rename(wrong_stage)
+
+            result = self._run_apply(
+                root,
+                transaction=transaction,
+                stage=wrong_stage,
+            )
+
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertIn("archive root", result.stdout.lower())
+            self.assertEqual((root / "UPDATE_MANIFEST.json").read_bytes(), old_manifest)
+            self.assertEqual((root / "launcher.dat").read_bytes(), old_launcher)
+            self.assertEqual(
+                (root / "framemend" / "current.py").read_text(encoding="utf-8"),
+                "VALUE = 'old'\n",
+            )
 
     def test_successful_apply_relaunches_once_into_committed_new_contract(self) -> None:
         """Exercise the real post-transaction ``run.bat`` relaunch path.
@@ -537,7 +607,7 @@ exit /b %ERRORLEVEL%
             )
             self.assertEqual(old_manifest["minimum_updater_schema"], 1)
             self.assertEqual(old_launcher["updater_schema"], 1)
-            self.assertEqual(incoming_manifest["archive_root"], "FrameMend")
+            self.assertEqual(incoming_manifest["archive_root"], "FM")
             self.assertEqual(incoming_manifest["minimum_updater_schema"], 2)
 
             result = self._run_apply(

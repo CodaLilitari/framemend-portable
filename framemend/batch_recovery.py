@@ -1,10 +1,11 @@
 """Durable state for resumable local Gradio video batches.
 
 The state file intentionally contains only JSON-compatible values. It lives
-either beside a unique batch output set or below the chosen output directory's
-``.framemend-batches`` metadata tree, so a portable installation can be moved
-without a database. Every update is written through a same-directory temporary
-file before ``os.replace`` makes it visible.
+either beside a unique batch output set or as a flat JSON sidecar below the
+chosen output directory's ``.fm-b`` metadata tree, so a portable installation
+can be moved without a database. Legacy metadata locations remain discoverable.
+Every update is written through a short same-directory temporary file before
+``os.replace`` makes it visible.
 """
 
 from __future__ import annotations
@@ -22,7 +23,11 @@ from typing import Any
 from uuid import uuid4
 
 BATCH_STATE_FILENAME = "batch_state.json"
-BATCH_METADATA_DIRECTORY = ".framemend-batches"
+BATCH_METADATA_DIRECTORY = ".fm-b"
+LEGACY_BATCH_METADATA_DIRECTORY = ".framemend-batches"
+BATCH_OUTPUT_DIRECTORY_PREFIX = "b_"
+LEGACY_BATCH_OUTPUT_DIRECTORY_PREFIX = "processed_"
+_BATCH_STATE_TEMP_PREFIX = ".fm-s-"
 BATCH_STATE_SCHEMA = 3
 OUTPUT_VALIDATION_SCHEMA = 2
 _RECOVERABLE_STATES = frozenset({"running", "cancelled", "interrupted", "failed"})
@@ -354,7 +359,9 @@ def write_batch_state(path: Path, payload: dict[str, Any]) -> Path:
     document["schema"] = BATCH_STATE_SCHEMA
     document["updated_at"] = _utc_now()
     _refresh_summaries(document)
-    temporary = target.with_name(f".{target.name}.{uuid4().hex}.tmp")
+    temporary = target.with_name(
+        f"{_BATCH_STATE_TEMP_PREFIX}{uuid4().hex}.tmp"
+    )
     try:
         with temporary.open("w", encoding="utf-8", newline="\n") as handle:
             json.dump(document, handle, ensure_ascii=False, indent=2, sort_keys=True)
@@ -558,9 +565,25 @@ def revalidate_for_resume(
         # A derivative produced from a clean master is only trustworthy while
         # that prerequisite remains validated. If the master was downgraded,
         # retry NVIDIA processing even when its own file hash still matches.
+        clean_was_consumed = (
+            item.get("clean_disposition") == "consumed_after_nvidia"
+        )
+        if (
+            clean_was_consumed
+            and item.get("nvidia_state") != "complete"
+        ):
+            item["clean_state"] = "pending"
+            item["clean_validation"] = None
+            item["clean_disposition"] = "temporary_until_nvidia"
+            messages.append(
+                f"Item {item_index} clean intermediate must be regenerated "
+                "for NVIDIA retry"
+            )
+            clean_was_consumed = False
         if (
             item.get("clean_requested")
             and item.get("nvidia_requested")
+            and not clean_was_consumed
             and item.get("clean_state") != "complete"
             and item.get("nvidia_state") == "complete"
         ):
@@ -602,9 +625,17 @@ def list_recoverable_batches(output_root: Path) -> list[RecoverableBatch]:
         candidate.resolve()
         for candidate in (
             root / BATCH_STATE_FILENAME,
-            *root.glob(f"processed_*/{BATCH_STATE_FILENAME}"),
             *root.glob(
-                f"**/{BATCH_METADATA_DIRECTORY}/*/{BATCH_STATE_FILENAME}"
+                f"{BATCH_OUTPUT_DIRECTORY_PREFIX}*/{BATCH_STATE_FILENAME}"
+            ),
+            *root.glob(
+                f"{LEGACY_BATCH_OUTPUT_DIRECTORY_PREFIX}*/"
+                f"{BATCH_STATE_FILENAME}"
+            ),
+            *root.glob(f"**/{BATCH_METADATA_DIRECTORY}/*.json"),
+            *root.glob(
+                f"**/{LEGACY_BATCH_METADATA_DIRECTORY}/*/"
+                f"{BATCH_STATE_FILENAME}"
             ),
         )
         if candidate.is_file()
@@ -626,7 +657,14 @@ def list_recoverable_batches(output_root: Path) -> list[RecoverableBatch]:
         batches.append(
             RecoverableBatch(
                 manifest_path=manifest.resolve(),
-                batch_id=str(payload.get("batch_id") or manifest.parent.name),
+                batch_id=str(
+                    payload.get("batch_id")
+                    or (
+                        manifest.stem
+                        if manifest.parent.name == BATCH_METADATA_DIRECTORY
+                        else manifest.parent.name
+                    )
+                ),
                 updated_at=str(payload.get("updated_at") or ""),
                 pending_items=sum(item_needs_work(item) for item in items),
                 total_items=len(items),

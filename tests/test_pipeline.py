@@ -7,7 +7,14 @@ from pathlib import Path
 from typing import ClassVar
 from unittest.mock import Mock, patch
 
-from framemend.batch_recovery import set_stage_state, write_batch_state
+from framemend.batch_recovery import (
+    BATCH_METADATA_DIRECTORY,
+    BATCH_OUTPUT_DIRECTORY_PREFIX,
+    BATCH_STATE_FILENAME,
+    output_validation,
+    set_stage_state,
+    write_batch_state,
+)
 from framemend.model_packs import ModelPackCancelled
 from framemend.nvidia_vsr import NvidiaVFXOutcome
 from framemend.pipeline import (
@@ -90,6 +97,24 @@ class PipelineSettingsTests(unittest.TestCase):
         self.assertEqual(settings.deblur_strength, "ultra")
         self.assertFalse(settings.upscale_enabled)
 
+    def test_clean_master_retention_defaults_on_and_watermark_only_overrides_off(
+        self,
+    ):
+        chained = BatchSettings(
+            upscale_target="uhd",
+            accept_nvidia_terms=True,
+            accept_unresolved_licenses=True,
+        ).normalized()
+        watermark_only = BatchSettings(
+            preserve_clean_master=False,
+            accept_unresolved_licenses=True,
+        ).normalized()
+
+        self.assertTrue(chained.preserve_clean_master)
+        self.assertTrue(chained.clean_master_retained)
+        self.assertFalse(watermark_only.preserve_clean_master)
+        self.assertTrue(watermark_only.clean_master_retained)
+
     def test_recovery_mapping_translates_rc8_gradio_keys_only_for_data(self):
         settings = BatchSettings.from_mapping(
             {
@@ -115,6 +140,7 @@ class PipelineSettingsTests(unittest.TestCase):
         self.assertEqual(settings.upscale_target, "qhd")
         self.assertEqual(settings.upscale_quality, "ultra")
         self.assertEqual(settings.codec, "hevc")
+        self.assertTrue(settings.preserve_clean_master)
 
 
 class PipelineInputTests(unittest.TestCase):
@@ -166,30 +192,30 @@ class PipelinePlanningTests(unittest.TestCase):
 
     def test_output_suffix_matrix(self):
         cases = {
-            "denoised": BatchSettings(
+            "dn": BatchSettings(
                 watermark=False,
                 denoise_strength="low",
                 accept_nvidia_terms=True,
             ),
-            "deblurred": BatchSettings(
+            "db": BatchSettings(
                 watermark=False,
                 deblur_strength="low",
                 accept_nvidia_terms=True,
             ),
-            "denoised_deblurred": BatchSettings(
+            "dn_db": BatchSettings(
                 watermark=False,
                 denoise_strength="low",
                 deblur_strength="low",
                 accept_nvidia_terms=True,
             ),
-            "denoised_deblurred_upscaled": BatchSettings(
+            "dn_db_up": BatchSettings(
                 watermark=False,
                 denoise_strength="low",
                 deblur_strength="low",
                 upscale_target="uhd",
                 accept_nvidia_terms=True,
             ),
-            "clean_denoised_deblurred_upscaled": BatchSettings(
+            "clean_dn_db_up": BatchSettings(
                 watermark=True,
                 denoise_strength="low",
                 deblur_strength="low",
@@ -229,6 +255,32 @@ class PipelinePlanningTests(unittest.TestCase):
 
             self.assertTrue(Path(outputs["clean"]).name.endswith("_clean.mp4"))
             self.assertEqual(Path(outputs["nvidia"]).name, "chosen_2.mp4")
+
+    def test_planning_persists_clean_master_publication_choice(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source.mp4"
+            source.write_bytes(b"source")
+            settings = BatchSettings(
+                upscale_target="uhd",
+                preserve_clean_master=False,
+                accept_nvidia_terms=True,
+                accept_unresolved_licenses=True,
+            ).normalized()
+
+            _, _, _, state = BatchPipeline()._plan_new_batch(
+                BatchRequest(
+                    inputs=(source,),
+                    output_dir=root / "output",
+                    settings=settings,
+                ),
+                settings,
+            )
+
+        item = state["items"][0]
+        self.assertFalse(item["clean_publication_requested"])
+        self.assertEqual(item["clean_disposition"], "temporary_until_nvidia")
+        self.assertFalse(state["settings"]["preserve_clean_master"])
 
     def test_external_output_batches_use_unique_metadata_directories(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -277,13 +329,15 @@ class PipelinePlanningTests(unittest.TestCase):
             self.assertTrue(first_manifest.is_file())
             self.assertTrue(second_manifest.is_file())
             self.assertEqual(
-                first_manifest.parent.parent.name,
-                ".framemend-batches",
+                first_manifest.parent.name,
+                BATCH_METADATA_DIRECTORY,
             )
             self.assertEqual(
-                second_manifest.parent.parent.name,
-                ".framemend-batches",
+                second_manifest.parent.name,
+                BATCH_METADATA_DIRECTORY,
             )
+            self.assertEqual(first_manifest.suffix, ".json")
+            self.assertEqual(second_manifest.suffix, ".json")
             second_output = Path(
                 str(second_state["items"][0]["intended_outputs"]["clean"])
             )
@@ -323,8 +377,14 @@ class PipelinePlanningTests(unittest.TestCase):
             self.assertNotEqual(first_manifest, second_manifest)
             self.assertTrue(first_manifest.is_file())
             self.assertTrue(second_manifest.is_file())
-            self.assertEqual(first_manifest.parent.parent.name, ".framemend-batches")
-            self.assertEqual(second_manifest.parent.parent.name, ".framemend-batches")
+            self.assertEqual(
+                first_manifest.parent.name,
+                BATCH_METADATA_DIRECTORY,
+            )
+            self.assertEqual(
+                second_manifest.parent.name,
+                BATCH_METADATA_DIRECTORY,
+            )
 
     def test_default_and_web_unique_output_dirs_keep_root_manifest(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -357,8 +417,84 @@ class PipelinePlanningTests(unittest.TestCase):
                 settings,
             )
 
-            self.assertEqual(default_manifest, default_dir / "batch_state.json")
-            self.assertEqual(web_manifest, web_dir / "batch_state.json")
+            self.assertEqual(
+                default_manifest,
+                default_dir / BATCH_STATE_FILENAME,
+            )
+            self.assertEqual(
+                web_manifest,
+                web_dir / BATCH_STATE_FILENAME,
+            )
+
+    def test_default_output_directory_uses_short_batch_component(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            with patch.dict(
+                os.environ,
+                {"FRAMEMEND_DATA_DIR": temporary},
+            ):
+                output_dir = BatchPipeline._default_output_dir()
+
+        self.assertEqual(output_dir.parent.name, "cli_outputs")
+        self.assertTrue(
+            output_dir.name.startswith(BATCH_OUTPUT_DIRECTORY_PREFIX)
+        )
+        self.assertEqual(len(output_dir.name), 24)
+
+    def test_generated_and_explicit_outputs_fit_220_unit_budget(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / ("s" * 170 + ".mp4")
+            source.write_bytes(b"source")
+            settings = BatchSettings(
+                denoise_strength="low",
+                deblur_strength="low",
+                upscale_target="uhd",
+                accept_nvidia_terms=True,
+                accept_unresolved_licenses=True,
+            ).normalized()
+            pipeline = BatchPipeline()
+
+            _, _, _, generated_state = pipeline._plan_new_batch(
+                BatchRequest(
+                    inputs=(source,),
+                    output_dir=root / "generated",
+                    settings=settings,
+                ),
+                settings,
+            )
+            generated = Path(
+                str(
+                    generated_state["items"][0]["intended_outputs"][
+                        "nvidia"
+                    ]
+                )
+            )
+            _, _, _, explicit_state = pipeline._plan_new_batch(
+                BatchRequest(
+                    inputs=(source,),
+                    explicit_output=root / ("chosen" * 35 + ".mp4"),
+                    settings=settings,
+                ),
+                settings,
+            )
+            explicit = Path(
+                str(
+                    explicit_state["items"][0]["intended_outputs"][
+                        "nvidia"
+                    ]
+                )
+            )
+
+        self.assertLessEqual(
+            len(str(generated).encode("utf-16-le")) // 2,
+            220,
+        )
+        self.assertTrue(generated.stem.endswith("_clean_dn_db_up"))
+        self.assertLessEqual(
+            len(str(explicit).encode("utf-16-le")) // 2,
+            220,
+        )
+        self.assertNotEqual(explicit.stem, "chosen" * 35)
 
     def test_recovery_requires_current_explicit_terms_acknowledgment(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -704,7 +840,7 @@ class PipelineExecutionTests(unittest.TestCase):
                 [path.stem for path in result.outputs],
                 [
                     "source_clean",
-                    "source_clean_denoised_deblurred_upscaled",
+                    "source_clean_dn_db_up",
                 ],
             )
             self.assertEqual(len(seen_jobs), 1)
@@ -724,11 +860,466 @@ class PipelineExecutionTests(unittest.TestCase):
                     index
                     for index, event in enumerate(events)
                     if event.output_path
-                    and event.output_path.stem.endswith("_upscaled")
+                    and event.output_path.stem.endswith("_up")
                 ),
             )
             manifest = json.loads(result.manifest_path.read_text("utf-8"))
             self.assertEqual(manifest["status"], "complete")
+
+    def test_unchecked_clean_master_is_consumed_only_after_valid_derivative(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source.mp4"
+            source.write_bytes(b"source")
+            events = []
+
+            def fake_runner(jobs, *, event_callback, cancel_event):
+                del event_callback, cancel_event
+                for job in jobs:
+                    self.assertTrue(job.input_path.is_file())
+                    job.output_path.write_bytes(b"validated NVIDIA video")
+                    yield NvidiaVFXOutcome(
+                        job=job,
+                        output_path=job.output_path,
+                    )
+
+            settings = BatchSettings(
+                watermark=True,
+                upscale_target="uhd",
+                preserve_clean_master=False,
+                accept_nvidia_terms=True,
+                accept_unresolved_licenses=True,
+            )
+            with (
+                patch("framemend.pipeline.FrameMend", _FakeFrameMend),
+                patch(
+                    "framemend.pipeline.prepare_nvidia_vfx_runtime",
+                    return_value=Mock(ready=True),
+                ),
+                patch(
+                    "framemend.pipeline.run_nvidia_vfx_batch",
+                    side_effect=fake_runner,
+                ),
+                patch("framemend.pipeline.get_run_diagnostics", return_value=None),
+                patch("framemend.pipeline.start_run_diagnostics", return_value=None),
+            ):
+                result = BatchPipeline(event_callback=events.append).run(
+                    BatchRequest(
+                        inputs=(source,),
+                        output_dir=root / "output",
+                        settings=settings,
+                    )
+                )
+
+            manifest = json.loads(result.manifest_path.read_text("utf-8"))
+            item = manifest["items"][0]
+            clean_path = Path(item["intended_outputs"]["clean"])
+            derivative = Path(item["intended_outputs"]["nvidia"])
+            self.assertTrue(result.success)
+            self.assertTrue(source.is_file())
+            self.assertFalse(clean_path.exists())
+            self.assertTrue(derivative.is_file())
+            self.assertEqual(result.outputs, (derivative.resolve(),))
+            self.assertEqual(item["clean_state"], "skipped")
+            self.assertEqual(item["clean_disposition"], "consumed_after_nvidia")
+            self.assertIsNone(item["clean_validation"])
+            self.assertEqual(
+                [event.stage for event in events if event.kind == "output_ready"],
+                ["nvidia"],
+            )
+
+    def test_unchecked_clean_master_is_retained_when_nvidia_fails(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source.mp4"
+            source.write_bytes(b"source")
+
+            def fake_runner(jobs, *, event_callback, cancel_event):
+                del event_callback, cancel_event
+                for job in jobs:
+                    yield NvidiaVFXOutcome(job=job, error="simulated failure")
+
+            settings = BatchSettings(
+                watermark=True,
+                upscale_target="uhd",
+                preserve_clean_master=False,
+                accept_nvidia_terms=True,
+                accept_unresolved_licenses=True,
+            )
+            with (
+                patch("framemend.pipeline.FrameMend", _FakeFrameMend),
+                patch(
+                    "framemend.pipeline.prepare_nvidia_vfx_runtime",
+                    return_value=Mock(ready=True),
+                ),
+                patch(
+                    "framemend.pipeline.run_nvidia_vfx_batch",
+                    side_effect=fake_runner,
+                ),
+                patch("framemend.pipeline.get_run_diagnostics", return_value=None),
+                patch("framemend.pipeline.start_run_diagnostics", return_value=None),
+            ):
+                result = BatchPipeline().run(
+                    BatchRequest(
+                        inputs=(source,),
+                        output_dir=root / "output",
+                        settings=settings,
+                    )
+                )
+
+            manifest = json.loads(result.manifest_path.read_text("utf-8"))
+            item = manifest["items"][0]
+            clean_path = Path(item["intended_outputs"]["clean"])
+            self.assertFalse(result.success)
+            self.assertTrue(source.is_file())
+            self.assertTrue(clean_path.is_file())
+            self.assertEqual(result.outputs, (clean_path.resolve(),))
+            self.assertEqual(item["clean_state"], "complete")
+            self.assertEqual(item["clean_disposition"], "temporary_until_nvidia")
+            self.assertTrue(
+                any("retained for recovery" in warning for warning in result.warnings)
+            )
+
+    def test_changed_clean_master_is_not_published_when_nvidia_fails(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source.mp4"
+            source.write_bytes(b"source")
+
+            def fake_runner(jobs, *, event_callback, cancel_event):
+                del event_callback, cancel_event
+                for job in jobs:
+                    original_stat = job.input_path.stat()
+                    job.input_path.write_bytes(job.input_path.read_bytes()[::-1])
+                    os.utime(
+                        job.input_path,
+                        ns=(original_stat.st_atime_ns, original_stat.st_mtime_ns),
+                    )
+                    yield NvidiaVFXOutcome(job=job, error="simulated failure")
+
+            settings = BatchSettings(
+                watermark=True,
+                upscale_target="uhd",
+                preserve_clean_master=False,
+                accept_nvidia_terms=True,
+                accept_unresolved_licenses=True,
+            )
+            with (
+                patch("framemend.pipeline.FrameMend", _FakeFrameMend),
+                patch(
+                    "framemend.pipeline.prepare_nvidia_vfx_runtime",
+                    return_value=Mock(ready=True),
+                ),
+                patch(
+                    "framemend.pipeline.run_nvidia_vfx_batch",
+                    side_effect=fake_runner,
+                ),
+                patch("framemend.pipeline.get_run_diagnostics", return_value=None),
+                patch("framemend.pipeline.start_run_diagnostics", return_value=None),
+            ):
+                result = BatchPipeline().run(
+                    BatchRequest(
+                        inputs=(source,),
+                        output_dir=root / "output",
+                        settings=settings,
+                    )
+                )
+
+            manifest = json.loads(result.manifest_path.read_text("utf-8"))
+            clean_path = Path(manifest["items"][0]["intended_outputs"]["clean"])
+            self.assertFalse(result.success)
+            self.assertTrue(clean_path.is_file())
+            self.assertEqual(result.outputs, ())
+            self.assertTrue(
+                any("changed after validation" in warning for warning in result.warnings)
+            )
+
+    def test_clean_intermediate_cleanup_rejects_path_outside_batch_folder(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            batch_dir = root / "output"
+            batch_dir.mkdir()
+            source = root / "source.mp4"
+            derivative = batch_dir / "source_clean_up.mp4"
+            unrelated = root / "unrelated_clean.mp4"
+            source.write_bytes(b"source")
+            derivative.write_bytes(b"derivative")
+            unrelated.write_bytes(b"keep me")
+            item = {
+                "source": {"path": str(source)},
+                "intended_outputs": {
+                    "clean": str(unrelated),
+                    "nvidia": str(derivative),
+                },
+                "clean_state": "complete",
+                "clean_validation": {"path": str(unrelated)},
+                "clean_disposition": "temporary_until_nvidia",
+            }
+
+            warning = BatchPipeline._consume_generated_clean_master(
+                item,
+                batch_dir=batch_dir,
+            )
+
+            self.assertIn("outside the batch output folder", warning or "")
+            self.assertEqual(unrelated.read_bytes(), b"keep me")
+            self.assertEqual(item["clean_state"], "complete")
+            self.assertEqual(
+                item["clean_disposition"],
+                "temporary_until_nvidia",
+            )
+
+    def test_clean_intermediate_cleanup_retains_changed_validated_file(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            batch_dir = root / "output"
+            batch_dir.mkdir()
+            source = root / "source.mp4"
+            clean = batch_dir / "source_clean.mp4"
+            derivative = batch_dir / "source_clean_up.mp4"
+            source.write_bytes(b"source")
+            clean.write_bytes(b"clean-one")
+            derivative.write_bytes(b"derivative")
+            validation = output_validation(clean)
+            original_stat = clean.stat()
+            clean.write_bytes(b"clean-two")
+            os.utime(
+                clean,
+                ns=(original_stat.st_atime_ns, original_stat.st_mtime_ns),
+            )
+            item = {
+                "source": {"path": str(source)},
+                "intended_outputs": {
+                    "clean": str(clean),
+                    "nvidia": str(derivative),
+                },
+                "clean_state": "complete",
+                "clean_validation": validation,
+                "clean_disposition": "temporary_until_nvidia",
+            }
+
+            warning = BatchPipeline._consume_generated_clean_master(
+                item,
+                batch_dir=batch_dir,
+            )
+
+            self.assertIn("changed after validation", warning or "")
+            self.assertEqual(clean.read_bytes(), b"clean-two")
+            self.assertEqual(item["clean_state"], "complete")
+
+    def test_changed_clean_master_is_not_published_after_valid_derivative(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source.mp4"
+            source.write_bytes(b"source")
+
+            def fake_runner(jobs, *, event_callback, cancel_event):
+                del event_callback, cancel_event
+                for job in jobs:
+                    original_stat = job.input_path.stat()
+                    job.input_path.write_bytes(job.input_path.read_bytes()[::-1])
+                    os.utime(
+                        job.input_path,
+                        ns=(original_stat.st_atime_ns, original_stat.st_mtime_ns),
+                    )
+                    job.output_path.write_bytes(b"validated NVIDIA video")
+                    yield NvidiaVFXOutcome(
+                        job=job,
+                        output_path=job.output_path,
+                    )
+
+            settings = BatchSettings(
+                watermark=True,
+                upscale_target="uhd",
+                preserve_clean_master=False,
+                accept_nvidia_terms=True,
+                accept_unresolved_licenses=True,
+            )
+            with (
+                patch("framemend.pipeline.FrameMend", _FakeFrameMend),
+                patch(
+                    "framemend.pipeline.prepare_nvidia_vfx_runtime",
+                    return_value=Mock(ready=True),
+                ),
+                patch(
+                    "framemend.pipeline.run_nvidia_vfx_batch",
+                    side_effect=fake_runner,
+                ),
+                patch("framemend.pipeline.get_run_diagnostics", return_value=None),
+                patch("framemend.pipeline.start_run_diagnostics", return_value=None),
+            ):
+                result = BatchPipeline().run(
+                    BatchRequest(
+                        inputs=(source,),
+                        output_dir=root / "output",
+                        settings=settings,
+                    )
+                )
+
+            manifest = json.loads(result.manifest_path.read_text("utf-8"))
+            item = manifest["items"][0]
+            clean_path = Path(item["intended_outputs"]["clean"])
+            derivative = Path(item["intended_outputs"]["nvidia"])
+            self.assertTrue(result.success)
+            self.assertTrue(clean_path.is_file())
+            self.assertTrue(derivative.is_file())
+            self.assertEqual(result.outputs, (derivative.resolve(),))
+            self.assertTrue(
+                any("changed after validation" in warning for warning in result.warnings)
+            )
+
+    def test_cancelled_nvidia_setup_surfaces_retained_clean_fallback(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source.mp4"
+            source.write_bytes(b"source")
+            events = []
+            settings = BatchSettings(
+                watermark=True,
+                upscale_target="uhd",
+                preserve_clean_master=False,
+                accept_nvidia_terms=True,
+                accept_unresolved_licenses=True,
+            )
+            with (
+                patch("framemend.pipeline.FrameMend", _FakeFrameMend),
+                patch(
+                    "framemend.pipeline.prepare_nvidia_vfx_runtime",
+                    side_effect=PipelineCancelled("simulated cancellation"),
+                ),
+                patch("framemend.pipeline.get_run_diagnostics", return_value=None),
+                patch("framemend.pipeline.start_run_diagnostics", return_value=None),
+            ):
+                result = BatchPipeline(event_callback=events.append).run(
+                    BatchRequest(
+                        inputs=(source,),
+                        output_dir=root / "output",
+                        settings=settings,
+                    )
+                )
+
+            manifest = json.loads(result.manifest_path.read_text("utf-8"))
+            clean = Path(manifest["items"][0]["intended_outputs"]["clean"])
+            self.assertTrue(result.cancelled)
+            self.assertEqual(result.outputs, (clean.resolve(),))
+            self.assertTrue(clean.is_file())
+            self.assertEqual(
+                manifest["items"][0]["clean_disposition"],
+                "temporary_until_nvidia",
+            )
+            self.assertEqual(
+                [event.output_path for event in events if event.kind == "output_ready"],
+                [clean],
+            )
+
+    def test_fatal_nvidia_setup_surfaces_retained_clean_fallback_event(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source.mp4"
+            source.write_bytes(b"source")
+            events = []
+            settings = BatchSettings(
+                watermark=True,
+                upscale_target="uhd",
+                preserve_clean_master=False,
+                accept_nvidia_terms=True,
+                accept_unresolved_licenses=True,
+            )
+            with (
+                patch("framemend.pipeline.FrameMend", _FakeFrameMend),
+                patch(
+                    "framemend.pipeline.prepare_nvidia_vfx_runtime",
+                    side_effect=RuntimeError("simulated fatal setup failure"),
+                ),
+                patch("framemend.pipeline.get_run_diagnostics", return_value=None),
+                patch("framemend.pipeline.start_run_diagnostics", return_value=None),
+            ):
+                with self.assertRaisesRegex(RuntimeError, "simulated fatal"):
+                    BatchPipeline(event_callback=events.append).run(
+                        BatchRequest(
+                            inputs=(source,),
+                            output_dir=root / "output",
+                            settings=settings,
+                        )
+                    )
+
+            clean_events = [
+                event for event in events if event.kind == "output_ready"
+            ]
+            self.assertEqual(len(clean_events), 1)
+            clean = clean_events[0].output_path
+            self.assertIsNotNone(clean)
+            assert clean is not None
+            self.assertTrue(clean.is_file())
+
+    def test_changed_clean_master_is_not_published_on_cancel_or_fatal_setup(self):
+        for failure in ("cancel", "fatal"):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                source = root / "source.mp4"
+                source.write_bytes(b"source")
+                events = []
+
+                def tamper_then_fail(*args, **kwargs):
+                    del args, kwargs
+                    clean = next((root / "output").glob("*_clean.mp4"))
+                    original_stat = clean.stat()
+                    clean.write_bytes(clean.read_bytes()[::-1])
+                    os.utime(
+                        clean,
+                        ns=(original_stat.st_atime_ns, original_stat.st_mtime_ns),
+                    )
+                    if failure == "cancel":
+                        raise PipelineCancelled("simulated cancellation")
+                    raise RuntimeError("simulated fatal setup failure")
+
+                settings = BatchSettings(
+                    watermark=True,
+                    upscale_target="uhd",
+                    preserve_clean_master=False,
+                    accept_nvidia_terms=True,
+                    accept_unresolved_licenses=True,
+                )
+                with (
+                    patch("framemend.pipeline.FrameMend", _FakeFrameMend),
+                    patch(
+                        "framemend.pipeline.prepare_nvidia_vfx_runtime",
+                        side_effect=tamper_then_fail,
+                    ),
+                    patch("framemend.pipeline.get_run_diagnostics", return_value=None),
+                    patch("framemend.pipeline.start_run_diagnostics", return_value=None),
+                ):
+                    pipeline = BatchPipeline(event_callback=events.append)
+                    if failure == "fatal":
+                        with self.assertRaisesRegex(RuntimeError, "simulated fatal"):
+                            pipeline.run(
+                                BatchRequest(
+                                    inputs=(source,),
+                                    output_dir=root / "output",
+                                    settings=settings,
+                                )
+                            )
+                        result = None
+                    else:
+                        result = pipeline.run(
+                            BatchRequest(
+                                inputs=(source,),
+                                output_dir=root / "output",
+                                settings=settings,
+                            )
+                        )
+
+                self.assertFalse(
+                    any(event.kind == "output_ready" for event in events)
+                )
+                if result is not None:
+                    self.assertEqual(result.outputs, ())
+                    self.assertTrue(
+                        any(
+                            "changed after validation" in warning
+                            for warning in result.warnings
+                        )
+                    )
 
     def test_pre_cancelled_request_returns_130_style_result_without_models(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -1002,7 +1593,7 @@ class PipelineExecutionTests(unittest.TestCase):
                 [path.name for path in result.outputs],
                 [
                     clean_output.name,
-                    "source_clean_denoised.mp4",
+                    "source_clean_dn.mp4",
                 ],
             )
 

@@ -64,7 +64,7 @@ $applicationVersion = "0.1.0-rc.14"
 $releaseTag = "windows-cuda-v0.1.0-rc.14"
 $updateChannel = "preview"
 $updaterSchema = 2
-$releaseStageName = "FrameMend"
+$releaseStageName = "FM"
 $releaseArchiveName = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip"
 $fullOfflineStageName = "FrameMend-Full-LOCAL"
 $developmentStageName = "FrameMend-Dev-LOCAL"
@@ -174,9 +174,18 @@ try {
         "README-de.md",
         "README-cho.md",
         "README-zh.md",
+        "README-zh-Hant.md",
+        "README-ja.md",
+        "README-ko.md",
+        "README-th.md",
+        "README-es-419.md",
+        "README-pt-BR.md",
+        "README-fr.md",
+        "README-vi.md",
         "one-click-portable.md",
         "CHANGELOG.md",
         "LICENSE",
+        "LICENSE_SCOPE.md",
         "THIRD_PARTY_NOTICES.md",
         "THIRD_PARTY_COMPONENTS.json",
         "ASSET_PROVENANCE.json",
@@ -195,6 +204,7 @@ try {
         "docs\cli-reference.md",
         "docs\developer-guide.md",
         "docs\validation\rc9-rtx-5070-ti.md",
+        "docs\license-audit\windows-cuda-v0.1.0-rc.14.md",
         "docs\release-notes\windows-cuda-v0.1.0-rc.12.md",
         "docs\release-notes\windows-cuda-v0.1.0-rc.13.md",
         "docs\release-notes\windows-cuda-v0.1.0-rc.14.md"
@@ -211,7 +221,7 @@ try {
             -Destination $destinationPath `
             -Force
     }
-    $screenshotDirectories = @("rc12")
+    $screenshotDirectories = @("rc14")
     foreach ($screenshotDirectory in $screenshotDirectories) {
         $screenshotSource = Join-Path `
             $sourceRoot `

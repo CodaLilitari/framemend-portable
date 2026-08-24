@@ -53,7 +53,7 @@ def _write_metadata(
         "version": version,
         "release_tag": release_tag,
         "source_commit": "a" * 40,
-        "archive_root": "FrameMend",
+        "archive_root": "FM",
         "minimum_updater_schema": 2,
         "files": records,
         "delete": list(delete),
@@ -125,7 +125,7 @@ class PortableUpdaterWindowsTests(unittest.TestCase):
 
     def test_checker_enumerates_a_nested_multi_release_response(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            portable = Path(temporary) / "FrameMend"
+            portable = Path(temporary) / "FM"
             portable.mkdir(parents=True)
             _write_metadata(
                 portable,
@@ -202,7 +202,7 @@ exit $LASTEXITCODE
 
     def test_recovery_only_accepts_bound_installed_commit_marker(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            portable = Path(temporary) / "FrameMend"
+            portable = Path(temporary) / "FM"
             portable.mkdir(parents=True)
             _write_metadata(
                 portable,
@@ -235,12 +235,12 @@ exit $LASTEXITCODE
 
     def test_apply_preserves_private_unknown_and_commits_launcher_last(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            portable = Path(temporary) / "FrameMend"
+            portable = Path(temporary) / "FM"
             transaction = portable / "user_data" / "updates" / "txn"
             staged = (
                 transaction
-                / "python-staged"
-                / "FrameMend"
+                / "p"
+                / "FM"
             )
             portable.mkdir(parents=True)
             staged.mkdir(parents=True)
@@ -296,9 +296,9 @@ exit $LASTEXITCODE
 
     def test_apply_refuses_locally_modified_managed_file(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            portable = Path(temporary) / "FrameMend"
+            portable = Path(temporary) / "FM"
             transaction = portable / "user_data" / "updates" / "txn"
-            staged = transaction / "python-staged" / "payload"
+            staged = transaction / "p" / "FM"
             portable.mkdir(parents=True)
             staged.mkdir(parents=True)
             old_files = {relative: f"old:{relative}".encode() for relative in LAUNCHERS}
@@ -330,11 +330,11 @@ exit $LASTEXITCODE
 
     def test_recovery_restores_recorded_backup(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            portable = Path(temporary) / "FrameMend"
+            portable = Path(temporary) / "FM"
             transaction = portable / "user_data" / "updates" / "txn"
             backup = transaction / "backup" / "app.txt"
             destination = portable / "app.txt"
-            staged = transaction / "python-staged" / "payload"
+            staged = transaction / "python-staged" / "FM"
             staged.mkdir(parents=True)
             backup.parent.mkdir(parents=True)
             backup.write_bytes(b"before")

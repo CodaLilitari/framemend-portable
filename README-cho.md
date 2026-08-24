@@ -1,27 +1,46 @@
 # FrameMend Portable
 
+> **Modification notice:** Holisso ilʋppa yʋt FrameMend Portable fork hosh
+> [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
+> isht inla ikbi tuk; [CHANGELOG.md](CHANGELOG.md) a̱ pisa.
+
 **Sora watermark remover for Windows — independent portable fork, NVIDIA
 GeForce RTX GPU micha CUDA acceleration isht optimized, micha expanded temporal
 cleanup eshi.**
 
-> **RC.14 prerelease identity:** v0.1.0-rc.14 yʋt FrameMend Portable Windows
-> CUDA prerelease package. Named starter ZIP micha SHA-256 file yʋt public
-> binary files bano. Holisso ilʋppa haknip hosh file available hosh ik
+> **RC.14 prerelease identity:** release tag yʋt
+> `windows-cuda-v0.1.0-rc.14`; public binary asset a̱lhpisa tuk yʋt
+> `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip` micha adjacent
+> `.zip.sha256` file bano. Available ma̱, exact file mʋt
+> [Releases page](https://github.com/andreipemberton/framemend-portable/releases)
+> anuka download. Holisso ilʋppa haknip hosh file available hosh ik
 > anumpulo kiyo; immutable release record micha checksum yʋt Releases page
 > anu̱ka pisa. GitHub im automatic source-code
 > archive a̱ ik ishi kiyo. Bounded evidence micha limitation yʋt
 > [RC.14 release notes](docs/release-notes/windows-cuda-v0.1.0-rc.14.md)
 > anu̱ka a̱sha; hardware, stability, ki̱ma visual quality moma im guarantee kiyo.
 >
-> **License warning / A̱lhpisa ikbi anumpa:** Rc.14 technical audit yʋt model
-> weight rights micha redistribution condition ik lushomo kanchi. Ilʋppʋt legal
-> advice kiyo, micha build yʋt fully legally cleared hosh ik anumpulo kiyo.
-> Warning a̱ acknowledge ma̱ ish read tuk bano hʋshi̱ kanchi; permission,
-> license, ki̱ma right inla a̱ ik abini kiyo.
+> **License warning / A̱lhpisa ikbi anumpa:** Rc.14 im 20-component inventory
+> yʋt 9 `verified` micha 11 `unverified` entry kanchi; detector weight, PCM
+> weight, micha active E2FGVI/FuseFormer-derived-source finding a̱ ishi.
+> Ilʋppʋt legal advice kiyo, micha build yʋt fully legally cleared hosh ik
+> anumpulo kiyo. Warning a̱ acknowledge ma̱ ish read tuk bano hʋshi̱ kanchi;
+> permission, license, ki̱ma right inla a̱ ik abini kiyo.
 >
 [English](README.md) | [Русский](README-ru.md) |
 [Українська](README-uk.md) | [Deutsch](README-de.md) |
-**Chahta Anumpa** | [中文](README-zh.md)
+**Chahta Anumpa** | [简体中文](README-zh.md) |
+[繁體中文](README-zh-Hant.md) | [日本語](README-ja.md) |
+[한국어](README-ko.md) | [Español — Latinoamérica](README-es-419.md) |
+[Português — Brasil](README-pt-BR.md) | [Français](README-fr.md) |
+[ไทย](README-th.md) | [Tiếng Việt](README-vi.md)
+
+**Documentation:** [Complete Windows user guide](docs/windows-user-guide.md) ·
+[Visual Windows quick start](docs/windows-quick-start.md) ·
+[Detailed one-click portable guide](one-click-portable.md) ·
+[CLI reference](docs/cli-reference.md) ·
+[Source, Python, and Web interfaces](docs/developer-guide.md) ·
+[RC.14 release notes](docs/release-notes/windows-cuda-v0.1.0-rc.14.md)
 
 > **Chahta Anumpa localization notice:** Holisso ilʋppa micha `cho` web UI
 > anumpa yʋt [Choctaw Nation Dictionary](https://dictionary.choctawnation.com/word/),
@@ -49,7 +68,8 @@ cleanup eshi.**
 > interrupted-batch recovery, micha source-preservation yʋt **Andrei
 > Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) micha
 > project im AI collaborator **Lilitari** ikbi tuk. Lilitari yʋt hochefo bano
-> credit yʋt; GitHub account kiyo, repository owner kiyo.
+> credit yʋt; GitHub account kiyo. FrameMend fork repository micha release yʋt
+> Andrei Pemberton hosh maintain micha publish.
 
 Ilʋppʋt Sora video watermark a̱ pisa micha kashuffi. Video achʋffa micha
 video lawa a̱ kashuffi. Video achʋffa moma yʋt lushoma ma̱, mihmak haiyaka
@@ -62,17 +82,38 @@ Sora watermark remover; multi-file batch, individual clean outputs, LaMa,
 E2FGVI-HQ, ProPainter, experimental
 DiffuEraser, NVENC, source-faithful micha lossless-master output profile, RTX
 50-series CUDA tuning, optional NVIDIA VFX same-resolution cleanup micha
-upscale, manual interrupted-batch recovery, micha five selectable Web UI
+upscale, manual interrupted-batch recovery, micha 14 selectable Web UI
 locales. Temporal engine ki̱ma NVIDIA VFX isht toksʋli ma̱ CUDA yʋt poiyulla;
 LaMa yʋt CPU fallback eshi, amba sʋlaha. Andrei Pemberton micha AI
 collaborator Lilitari yʋt achukmʋlichi tuk.
 
+<table>
+  <tr>
+    <td width="50%">
+      <h3 align="center">Watermark a̱ kashoffi tuk</h3>
+      <video src="https://github.com/user-attachments/assets/8cdc075e-7d15-4d04-8fa2-53dd287e5f4c" width="100%"></video>
+    </td>
+    <td width="50%">
+      <h3 align="center">Original</h3>
+      <video src="https://github.com/user-attachments/assets/4f032fc7-97da-471b-9a54-9de2a434fa57" width="100%"></video>
+    </td>
+  </tr>
+</table>
+
 Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
+
+Fork development history yʋt [CHANGELOG.md](CHANGELOG.md) anu̱ka a̱sha.
 
 ## Fork ilʋppa im achukmʋlichi — Improvements
 
 - Windows launcher yʋt ilet bootstrap micha folder katimma ho̱kia isht
   toksʋli.
+- Portable layout yʋt updater-aware. RC.14 yʋt current one-time manual clean
+  install boundary `C:\FM` ma̱: immutable RC.12/RC.13 package yʋt incompatible
+  release parser micha archive-root contract a̱ ishi. RC.14 okla schema-2 update
+  yʋt Web startup ma̱ offer, micha immutable GitHub release
+  metadata, exact ZIP digest, managed-file inventory, micha final
+  `launcher.dat` commit marker ittʋla match tuk bano apply.
 - Private CPython 3.13.15 runtime micha FFmpeg yʋt extracted folder anu̱ka
   a̱sha.
 - PyTorch 2.13.0 micha TorchVision 0.28.0 yʋt CUDA 13.0 micha RTX 50-series
@@ -97,17 +138,24 @@ Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
 - NVIDIA Denoise micha Deblur yʋt separately ki̱ma ittʋla on a̱ ikbi hinla.
   Tuklo on ma̱ order yʋt Denoise → Deblur → Upscale; overprocessing warning
   yʋt haiyaka.
-- Supported CLI yʋt Web UI im shared pipeline a̱ ishi: batch processing,
-  recovery, doctor diagnostics, model preparation, micha license inspection.
-- Web UI anumpa yʋt English, Russian, Ukrainian, German, micha Chahta
-  Anumpa anu̱ka atokoli ahinla; **English yʋt default**.
+- Supported CLI micha Python batch API yʋt Web UI im same
+  `framemend.pipeline` a̱ ishi: processing, recovery, doctor diagnostics,
+  model preparation, license inspection, micha cancellation.
+- Web UI anumpa yʋt English, Russian, Ukrainian, German, Chahta Anumpa,
+  Simplified Chinese, Traditional Chinese, Japanese, Korean, Latin American
+  Spanish, Brazilian Portuguese, French, Thai, micha Vietnamese anu̱ka
+  atokoli ahinla; **English yʋt default**.
 - Cleaning engine ushta: LaMa yʋt pʋlhki, E2FGVI-HQ, optional ProPainter,
   micha experimental DiffuEraser.
 - Optional NVIDIA VFX Denoise micha Deblur, separately ki̱ma ittʋla, mihmak optional Video Super
   Resolution, one final encode. Watermark removal on ma̱ native `*_clean`
-  master yʋt kanchi.
+  master yʋt default ma̱ kanchi; validated NVIDIA derivative **micha** fresh
+  strong validation hosh generated clean file unchanged confirm tuk falama bano
+  visible option isht omit ahinla.
 - Hard scene cut micha watermark track jump yʋt temporal window a̱
   ibbak foka; scene ki̱ma corner inla a̱ ik ibbak pisa kiyo.
+- Conservative, Standard, micha Wider mask coverage yʋt atokoli ahinla;
+  scene-local box smoothing micha bounded gap recovery yʋt validate tuk.
 - Balanced H.264, high-quality H.264, micha FFV1 lossless-master profile yʋt
   atokoli ahinla; NVENC toksʋli kiyo ma̱, x264 fallback yʋt ilet ishtia.
 - Watermark ik pisa video yʋt exact passthrough isht ilatoba; re-encode kiyo.
@@ -126,6 +174,9 @@ Video chimmi, ki̱ma ish permission eshi, mʋt bano a̱ isht toksʋli.
 - Atomic `batch_state.json` micha manual, localized **Recover interrupted
   batch** panel. Schema 3 yʋt recoverable schema-1/schema-2 manifest a̱ in-place migrate
   micha completed output a̱ ik kancho kiyo.
+- Recovery validation micha bounded error yʋt haiyaka; control micha
+  server-side single-flight lock yʋt duplicate Resume a̱ bʋnna, micha Web UI
+  yʋt current resume attempt hosh newly completed output bano publish.
 - Gradio yʋt default hosh local `127.0.0.1` bano a̱ bind.
 
 ## CUDA poiyulla — Ʋmmona a̱ pisa
@@ -166,15 +217,19 @@ a̱ ʋlhpisa, source content validation a̱ ik shali kiyo.
    micha [SHA-256 file a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.14/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip.sha256).
    Canonical URL ilʋppa yʋt file available hosh ilap ik anumpulo kiyo;
    ishi biniili hopaki immutable release record micha checksum a̱ confirm.
-2. ZIP moma a̱ normal writable folder anu̱ka extract.
-3. **`run.bat`** a̱ double-click.
+2. ZIP moma a̱ extract hosh app yʋt **`C:\FM`** anu̱ka a̱sha.
+3. **`C:\FM\run.bat`** a̱ double-click.
 4. Ʋmmona launch window a̱ ik akʋmmo; private runtime yʋt atahli achi̱.
 5. App yʋt browser anu̱ka tiwa; video achʋffa ki̱ma video lawa a̱ queue
    achʋffa anu̱ka atokoli.
 
-ZIP hochefo yʋt version a̱ ishi, yɔmmakosh anu̱ka `FrameMend` folder bano
-a̱sha. App yʋt `C:\FrameMend` anu̱ka a̱sha hosh extract; ZIP anu̱ka direct
-app a̱ ishtia iksho.
+ZIP hochefo yʋt version a̱ ishi, yɔmmakosh anu̱ka `FM` folder bano
+a̱sha. App yʋt `C:\FM` anu̱ka a̱sha hosh extract; ZIP anu̱ka direct
+app a̱ ishtia iksho. Short root micha collision-safe staging hochefo yʋt
+third-party path limit a̱ bʋnna, system-wide Windows long-path policy a̱
+poiyulla kiyo. New automatic batch folder yʋt
+`b_YYYYMMDD_HHMMSS_xxxxxx`; generated output/upload path yʋt 220 UTF-16-unit
+Windows budget anu̱ka fit, source video hochefo micha content ik inlʋcho kiyo.
 
 Starter ZIP iskitini yʋt runtime micha model holisso lawa a̱ ik ishi kiyo.
 Ʋmmona launch yʋt verified **CPython 3.13.15** micha **pip 26.2.1** artifact,
@@ -191,26 +246,29 @@ system-wide software install kiyo hosh isht toksʋli ahinla.
 
 Mutable file moma yʋt ilʋppa anu̱ka bano a̱sha:
 
+Folder hochefo `python` micha `ffmpeg` yʋt fixed; checksum file yʋt `.sha256`
+suffix a̱ ishi (full release hochefo yʋt `.zip.sha256` hosh taha).
+
 ```text
 models/       verified model files
-user_data/    outputs, caches, logs, temporary files, micha Gradio uploads
-python/       private Python micha CUDA runtime
-ffmpeg/       private FFmpeg micha ffprobe
+user_data/    outputs, caches, logs, temporary files, and Gradio uploads
+python/       private Python and CUDA runtime
+ffmpeg/       private FFmpeg and ffprobe
 ```
 
 ### Portable update
 
-RC.12 yʋt first updater-aware release. RC.11 micha version sipokni yʋt updater
-a̱ ik ishi kiyo, yohmi hosh RC.12 a̱ Releases page illi manual download micha
-full extract poiyulla. Yʋmmak taha ma̱ `run.bat` yʋt Web UI open abanni,
-nittak achʋffa bano, newer eligible release a̱ check. Opt-in prompt yʋt
-default **No**; user yʋt clear hosh Yes pimmo keyu ma̱ download ki̱ma install
-ik toksʋlo. Normal CLI command moma yʋt update prompt a̱ ik show kiyo micha
-update a̱ hidden hosh ik install kiyo.
+History ma̱ RC.12 yʋt first updater-aware release, yohmi hosh RC.11 micha
+version sipokni yʋt RC.12 a̱ abeka ik banno kiyo. Yʋmmak transition imisht
+manual RC.12 install hosh needed. Yʋt historical context, current install
+instruction kiyo. Update prompt yʋt default **No**; user yʋt clear hosh agree
+pimmo keyu ma̱ update ZIP a̱ ik download kiyo micha managed app file a̱ ik
+ilaiyachi kiyo. Normal CLI command moma yʋt update prompt a̱ ik show kiyo
+micha update a̱ hidden hosh ik install kiyo.
 
-> **RC.14 one-time clean install:** RC.12 micha RC.13 updater yʋt GitHub
+> **RC.14 current one-time clean install:** RC.12 micha RC.13 updater yʋt GitHub
 > multi-release response a̱ correctly ik handle kiyo, micha old versioned ZIP
-> root a̱ require. RC.14 a̱ manual hosh `C:\FrameMend` anu̱ka clean install,
+> root a̱ require. RC.14 a̱ manual hosh `C:\FM` anu̱ka clean install,
 > micha previous folder a̱ rollback iksho hosh keep. Finished output micha
 > setting bano a̱ copy; `python/`, `ffmpeg/`, updater transaction, cache, ki̱ma
 > pending recovery state a̱ ik merge kiyo.
@@ -273,12 +331,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -FullOffline -RequireCuda
 ```
 
-Builder yʋt ZIP64 archive, `.sha256` checksum, micha
-`dist/PORTABLE_BUILD.json` a̱ ikbi. Maintainer im existing environment a̱
-package kiyo; explicit application allowlist bano a̱ copy. Release build yʋt
-dirty source tree a̱ ik isht toksʋlo. `-AllowDirty` yʋt unpacked local
-development folder ʋlla ikbi; ZIP, checksum, update manifest, micha
-`launcher.dat` ik ikbi kiyo. Yʋt publish iksho.
+Builder yʋt ZIP64 archive, `.zip.sha256` checksum, schema-6
+`PORTABLE_BUILD.json`, exact managed-file `UPDATE_MANIFEST.json`, micha
+manifest-bound `launcher.dat` commit marker yʋt `dist/` anu̱ka ikbi. Maintainer
+im existing environment a̱ package kiyo; explicit application allowlist bano
+a̱ copy. Release build yʋt dirty source tree a̱ ik isht toksʋlo. `-AllowDirty`
+yʋt unpacked `-DEVELOPMENT-LOCAL-ONLY` stage bano ikbi; ZIP, checksum, update
+manifest, micha `launcher.dat` ik ikbi kiyo. Yʋt publish iksho.
 
 **FullOffline yʋt developer-local tooling bano.** Release script micha CI yʋt
 public asset hosh a̱ ik upload kiyo. FFmpeg corresponding source, runtime SBOM,
@@ -306,8 +365,12 @@ context isht frame-to-frame flicker a̱ iskitinichi. RTX 5070 Ti profile yʋt:
 - 1.25-million-pixel padded crop cap
 - BF16 inference micha FP32 deformable-convolution section iskitini
 
-> **License warning:** E2FGVI-HQ micha checkpoint yʋt **CC BY-NC 4.0**.
-> Commercial use yʋt ik ʋlhpeso, separate permission eshi kiyo hoke.
+> **License warning:** Upstream E2FGVI-HQ micha checkpoint yʋt **CC BY-NC
+> 4.0** hosh treat; commercial use yʋt ik ʋlhpeso, separate permission eshi
+> kiyo hoke. Active FrameMend adaptation yʋt FuseFormer-derived source eshi;
+> compared revision yʋt license ik publish kiyo. Component yʋt `unverified`
+> micha noncommercial terms plus unresolved-license acknowledgment eshi;
+> acknowledgment yʋt permission kiyo.
 
 Temporal mode moma yʋt hard scene cut micha watermark-track boundary ma̱
 reference window a̱ isht akʋmmichi. Scene ik ibbak a̱lhpiso ki̱ma watermark
@@ -374,7 +437,8 @@ PyTorch/Gradio app ilʋppa anu̱ka isht toksʋli; **ComfyUI a̱ poiyulla kiyo**.
 NVIDIA stage moma ka Windows x64, bundled CPython 3.13.15, working CUDA eshi
 NVIDIA GeForce RTX GPU, micha current compatible NVIDIA driver yʋt poiyulla.
 Studio micha Game Ready driver tuklo a̱ toksʋli hinla; long creator workload
-isht Studio yʋt conservative recommendation.
+isht Studio yʋt conservative recommendation, amba driver branch haknip hosh
+stability guarantee kiyo.
 
 - **Denoise:** default Off; on ma̱ own Strength default Low, ki̱ma Medium,
   High, Ultra.
@@ -384,9 +448,10 @@ isht Studio yʋt conservative recommendation.
   overprocessing warning a̱ haiyaka.
 - **Upscale:** default Off.
 - **Target:** default UHD; FHD, QHD, UHD, micha 1.5x/2x/3x/4x; aspect ratio a̱
-  kanchi.
+  kanchi. Target a̱ isht source ik warp kiyo micha ik downscale kiyo.
 - **Upscale model:** default Standard High; Standard Ultra, Clean-source High,
-  micha Clean-source Ultra.
+  micha Clean-source Ultra. Standard mode yʋt typical compressed video ka;
+  clean-source mode yʋt clean, high-bitrate input ka.
 - **Codec:** default Auto. Output side tuklo 4096 px keyu ho̱ nihi ma̱ H.264;
   side achʋffa 4096 taha ma̱ HEVC. Explicit H.264 4096 taha ki̱ma side 8192
   taha ma̱ reject.
@@ -397,25 +462,39 @@ Cleanup ki̱ma upscale a̱ atokoli ma̱ NVIDIA terms control yʋt haiyaka.
 [AI Product Terms](https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/),
 micha [Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/)
 a̱ accept. Mihmak official [`nvidia-vfx` 0.1.0.1](https://pypi.org/project/nvidia-vfx/)
-yʋt `user_data` ʋlla download micha verify. Portable ZIP yʋt NVIDIA wheel,
-DLL, ki̱ma model a̱ ik redistribute kiyo.
+yʋt `user_data` ʋlla download micha verify; ~468 MiB download yʋt ~793 MiB
+installed. Lean public ZIP yʋt NVIDIA wheel, DLL, ki̱ma model a̱ ik
+redistribute kiyo.
 
 | Processing | Output |
 | --- | --- |
 | Watermark only | `*_clean` |
-| Direct Denoise / Deblur | `*_denoised` / `*_deblurred` |
-| Direct Denoise + Deblur | `*_denoised_deblurred` |
-| Direct upscale | `*_upscaled` |
-| Direct cleanup + upscale | `*_denoised_upscaled` / `*_deblurred_upscaled` |
-| Direct Denoise + Deblur + upscale | `*_denoised_deblurred_upscaled` |
-| Watermark + cleanup | `*_clean_denoised` / `*_clean_deblurred` |
-| Watermark + Denoise + Deblur | `*_clean_denoised_deblurred` |
-| Watermark + upscale | `*_clean_upscaled` |
-| Watermark + cleanup achʋffa + upscale | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
-| Stage ushta moma | `*_clean_denoised_deblurred_upscaled` |
+| Direct Denoise / Deblur | `*_dn` / `*_db` |
+| Direct Denoise + Deblur | `*_dn_db` |
+| Direct upscale | `*_up` |
+| Direct cleanup + upscale | `*_dn_up` / `*_db_up` |
+| Direct Denoise + Deblur + upscale | `*_dn_db_up` |
+| Watermark + cleanup | `*_clean_dn` / `*_clean_db` |
+| Watermark + Denoise + Deblur | `*_clean_dn_db` |
+| Watermark + upscale | `*_clean_up` |
+| Watermark + cleanup achʋffa + upscale | `*_clean_dn_up` / `*_clean_db_up` |
+| Stage ushta moma | `*_clean_dn_db_up` |
 
-Watermark removal on ma̱ video moma yʋt achʋffa hosh clean micha native
-`*_clean` master yʋt mihmak haiyaka. Detector micha cleaner yʋt unload, mihmak
+Short suffix token yʋt `_clean` (watermark removal), `_dn` (Denoise), `_db`
+(Deblur), micha `_up` (Upscale), processing order ma̱ a̱sha. Old recovery
+manifest yʋt im recorded legacy filename a̱ kanchi.
+
+Watermark removal yʋt off ikbi hinla hosh Denoise-only, Deblur-only, cleanup
+tuklo, Upscale-only, ki̱ma supported cleanup-plus-upscale chain a̱ toksʋli.
+Watermark removal, cleanup tuklo, micha Upscale moma off ma̱ bano batch yʋt
+reject. Original file moma yʋt ik inlʋcho kiyo.
+
+Watermark removal on ma̱ video moma yʋt achʋffa hosh clean. Default ma̱ native
+`*_clean` master yʋt mihmak haiyaka. **Watermark-kashoffi master a̱ kanchi**
+checkbox a̱ off ma̱, generated file yʋt validated NVIDIA derivative **micha**
+fresh strong validation hosh generated `_clean` unchanged confirm tuk falama
+bano omit. User yʋt file replace ki̱ma edit tuk ma̱ ik delete kiyo. Detector
+micha cleaner yʋt unload, mihmak
 isolated NVIDIA worker a̱ ishtia. Frame achʋffa hosh order ilʋppa:
 
 ```text
@@ -429,8 +508,14 @@ Noisy material a̱ Deblur ma̱ artifact a̱ chito ikbi hinla; tuklo atokoli ma̱
 output a̱ pisa achukma.
 
 Cleanup falama upscale ma̱ cleanup intermediate ik ikbo kiyo. Native
-`*_clean` master yʋt kanchi. Removal off ma̱ untouched source yʋt worker ʋlla
-direct ishi. Processing moma off ma̱ bano batch yʋt reject.
+`*_clean` master yʋt default ma̱ kanchi. Checkbox off ma̱ generated file bano
+validated derivative **micha** fresh strong validation hosh generated `_clean`
+file unchanged hʋshi̱ confirm tuk falama kashoffi. User yʋt file a̱ replace
+ki̱ma edit tuk ma̱ FrameMend yʋt ik delete kiyo. Failure, cancellation, ki̱ma
+fatal NVIDIA setup ma̱ validated clean fallback yʋt retained hosh clear haiyaka
+micha recoverable bano kanchi. Watermark-only job yʋt output achʋffa a̱ kanchi. Removal off ma̱
+untouched source yʋt worker ʋlla direct ishi. Processing moma off ma̱ bano
+batch yʋt reject.
 
 NVENC preflight achukma ma̱ matching H.264 ki̱ma HEVC encoder a̱ ishtia;
 HEVC MP4 yʋt `hvc1` tag eshi. NVENC ik toksʋli kiyo ma̱ console micha log yʋt
@@ -444,7 +529,12 @@ yʋt container a̱lhpisa ma̱ kanchi.
 > ma̱ native `*_clean` master a̱ kanchi; faces, text, thin lines, fast motion,
 > oversmoothing, micha ringing a̱ pisa. Ʋmmona yʋt constant-frame-rate,
 > rotation iksho, square-pixel SDR 8-bit bano isht toksʋli. HDR/10-bit, VFR,
-> rotated, micha anamorphic source a̱ skip.
+> rotated, micha anamorphic source a̱ skip. Accepted input ka RGB pipe yʋt
+> source-aware color range micha conversion matrix a̱ explicit ishi; FFmpeg
+> implicit default a̱ ik ishi kiyo. API micha filter limit yʋt NVIDIA
+> [Python API](https://docs.nvidia.com/maxine/vfx-python/latest/api.html) micha
+> [Video Super Resolution documentation](https://docs.nvidia.com/maxine/vfx/latest/Filters/VideoSuperResolution.html)
+> anu̱ka a̱sha.
 
 Old two-effect cleanup-plus-upscale yʋt rc.8 hardware gate 2026-08-03 pass tuk. RTX
 5070 Ti invocation tuchina yʋt OOM ki̱ma driver reset iksho hosh taha, micha
@@ -492,15 +582,18 @@ Permanent output folder yʋt Web UI anu̱ka haiyaka. Portable batch yʋt:
 
 ```text
 <portable-folder>\user_data\gradio_outputs\
-processed_YYYYMMDD_HHMMSS_xxxxxx\
+b_YYYYMMDD_HHMMSS_xxxxxx\
 ```
 
 Source-run Web UI yʋt default
-`<repository>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\`, ki̱ma
+`<repository>\gradio_outputs\b_YYYYMMDD_HHMMSS_xxxxxx\`, ki̱ma
 `FRAMEMEND_DATA_DIR` set ma̱ path yamma taloha. Supported CLI yʋt default hosh
-`user_data\cli_outputs\processed_<timestamp>_<id>\` a̱ ishi; `--output-dir`
+`user_data\cli_outputs\b_<timestamp>_<id>\` a̱ ishi; `--output-dir`
 yʋt batch folder a̱ atokoli micha `--output` yʋt input achʋffa ka output file
 achʋffa a̱ atokoli.
+Automatic output micha upload path yʋt processing hoponi ma̱ conservative 220
+UTF-16-unit Windows budget a̱ fit; source file yʋt ik rename kiyo micha ik
+change kiyo.
 
 Removal on ma̱ GPU memory yʋt stable a̱sha ka, video yʋt achʋffa hosh
 toksʋli; detector micha cleaner yʋt cleaning phase ʋlla bano loaded hosh
@@ -510,14 +603,8 @@ falama exit. Video achʋffa yʋt lushoma ma̱, mihmak completed-files list anu̱
 haiyaka micha displayed output folder anu̱ka ilatoba.
 
 Normal output yʋt source container suffix a̱ ihollo; lossless master yʋt
-`_clean.mkv`:
-
-```text
-example.mp4          -> example_clean.mp4
-example.mov          -> example_clean.mov
-example.mp4 (again)  -> example_2_clean.mp4
-example.mp4 (lossless master) -> example_clean.mkv
-```
+`_clean.mkv`. Example yʋt `name_clean.mp4`, `name_clean.mov`, micha
+`name_clean.mkv`; hochefo collision ma̱ numeric suffix bano a̱ ibani.
 
 **Result ZIP iksho.** Web UI yʋt batch moma taha a̱ ik hoyo; ZIP a̱ ik ikbo.
 Individual video lushoma achʋffa moma yʋt mihmak output folder anu̱ka
@@ -525,7 +612,10 @@ ilatoba micha UI anu̱ka haiyaka.
 
 Removal micha NVIDIA stage achʋffa on ma̱, native cleaning output yʋt ʋmmona
 ikbi. Mihmak remover a̱ unload micha successful output moma yʋt NVIDIA phase
-anu̱ka toksʋli. Suffix yʋt table taloha a̱lhpisa. NVIDIA cleanup falama
+anu̱ka toksʋli. Master moma yʋt default ma̱ kanchi; checkbox off ma̱ validated
+NVIDIA derivative **micha** fresh strong validation hosh generated `_clean`
+unchanged confirm tuk falama bano derivative a̱ kanchi. Suffix yʋt table taloha
+a̱lhpisa. NVIDIA cleanup falama
 upscale ma̱ final derivative bano encode.
 
 Removal off ma̱ selected NVIDIA stage yʋt original input a̱ direct ishi;
@@ -549,10 +639,12 @@ batch** panel yʋt haiyaka.
 Default run micha Web UI ka, batch achʋffa yʋt unique folder a̱ ishi; yʋmmak
 `batch_state.json` yʋt output folder yʋmmak a̱sha. CLI yʋt reused `--output-dir`
 ki̱ma `--output` ishi ma̱, later run yʋt old recovery data a̱ ik overwrite
-kiyo hosh manifest yʋt
-`<output-folder>\.framemend-batches\<batch-id>\batch_state.json` ʋlla isolated
+kiyo hosh manifest yʋt output folder im `.fm-b\<batch-id>.json` ʋlla isolated
 a̱ ishi. Manifest yʋmma pisa hinla hosh
-`framemend recover --root <output-folder>` a̱ ishi.
+`framemend recover --root <output-folder>` a̱ ishi. Old
+`processed_*\batch_state.json` micha
+`.framemend-batches\<batch-id>\batch_state.json` yʋt im place ma̱ read ahinla;
+verified output a̱ ik rename kiyo.
 
 Resume yʋt manual bano: exact setting a̱ fala̱ma, existing output a̱ verify,
 micha pending/interrupted work bano retry. Dismiss yʋt batch a̱ abandoned
@@ -560,24 +652,30 @@ mark, amba source, output, log, ki̱ma manifest a̱ ik delete kiyo. Recoverable
 schema-1/schema-2 manifest haiyaka ma̱ schema 3 ʋlla atomic in-place migration ikbi;
 completed output a̱ ik kancho kiyo. CLI ka `framemend recover` a̱ ishi.
 
-## Supported command line — CLI
+## Supported command line micha Python pipeline
 
-Portable user yʋt **`framemend-cli.bat`** a̱ ishi. Source install ka
-`framemend` ki̱ma `python -m framemend` a̱ ishi. `process`, `recover`,
-`doctor`, `models status|install`, `licenses [--json]`, micha
-`web [--open-browser]` yʋt canonical `framemend` namespace a̱ ishi. Rc.9 clean
-break yʋt old `sorawm` package, `SoraWM` class, micha `SORAWM_*` environment
-variable a̱ ik support kiyo.
+Portable user yʋt **`framemend-cli.bat`** a̱ ishi. Source ki̱ma installed
+package user yʋt `framemend` ki̱ma `python -m framemend` a̱ ishi. Supported
+command yʋt:
 
-`framemend process` yʋt file lawa ki̱ma folder lawa a̱ ishi. Folder yʋt default
-non-recursive; `--recursive` ma̱ recursion a̱ ishi. Watermark removal yʋt
-default On. Denoise (`--denoise`), Deblur (`--deblur`), micha Upscale
-(`--upscale`) yʋt independent. CLI yʋt license term a̱ silently ik accept kiyo;
-selected component ka acceptance flag micha unresolved-license warning
-acknowledgment a̱ explicitly ishi.
+- `framemend process`
+- `framemend recover`
+- `framemend doctor`
+- `framemend models status|install`
+- `framemend licenses [--json]`
+- `framemend web [--open-browser]`
 
-Combination moma, output path, exit code, micha example ka
-[CLI reference](docs/cli-reference.md) a̱ pisa.
+`process` yʋt file lawa ki̱ma folder lawa a̱ ishi. Folder yʋt default
+non-recursive; `--recursive` ma̱ recursion a̱ ishi. Watermark removal, cleanup
+achʋffa ki̱ma tuklo, Upscale, micha supported chain moma a̱ ishi. CLI yʋt
+component term a̱ silently ik accept kiyo. Flag, output rule, example, recovery,
+micha exit code ka [complete CLI reference](docs/cli-reference.md) a̱ pisa.
+
+Web UI, CLI, micha supported Python batch API yʋt `framemend.pipeline` im
+adapter. Rc.9 yʋt clean namespace break: `sorawm` import shim iksho, `SoraWM`
+alias iksho, micha `SORAWM_*` environment-variable fallback iksho. Recoverable
+batch data yʋt data preservation ka migrate, API compatibility ka kiyo.
+[Developer guide](docs/developer-guide.md) a̱ pisa.
 
 ## Web UI anumpa
 
@@ -588,9 +686,38 @@ Local page pakna selector yʋt:
 - Ukrainian / Українська (`uk`)
 - German / Deutsch (`de`)
 - Chahta Anumpa (`cho`)
+- Simplified Chinese / 简体中文 (`zh-Hans`)
+- Traditional Chinese / 繁體中文 (`zh-Hant`)
+- Japanese / 日本語 (`ja-JP`)
+- Korean / 한국어 (`ko-KR`)
+- Latin American Spanish / Español — Latinoamérica (`es-419`)
+- Brazilian Portuguese / Português — Brasil (`pt-BR`)
+- French / Français (`fr-FR`)
+- Thai / ไทย (`th-TH`)
+- Vietnamese / Tiếng Việt (`vi-VN`)
 
-Ilʋppa yʋt in-app locale talhlhapi atokoli ahinla. Chinese README yʋt
-documentation translation bano; Chinese yʋt Web UI locale inla kiyo.
+Ilʋppa yʋt in-app locale 14 hosh atokoli ahinla. Simplified
+Chinese micha Traditional Chinese yʋt selector a̱ separately atokoli; browser
+ono operating system im anumpa a̱ automatically ishi kiyo.
+
+OpenAI im [Sora 2 launch page](https://openai.com/index/sora-2/) yʋt United
+States micha Canada initial rollout a̱ holissochi, amba country moma popularity
+number a̱ publish kiyo. [Historical Android launch im independent report](https://techcrunch.com/2025/11/06/sora-for-android-saw-nearly-half-a-million-installs-on-its-first-day/)
+yʋt United States, Canada, Japan, South Korea, Taiwan, Thailand, micha Vietnam
+a̱ anumpuli. Ilʋppʋt current service availability im claim kiyo. Audience anumpa 7 yʋt OpenAI im official
+[Japanese](https://openai.com/ja-JP/index/sora-2/),
+[Korean](https://openai.com/ko-KR/index/sora-2/),
+[Latin American Spanish](https://openai.com/es-419/index/sora-2/),
+[Brazilian Portuguese](https://openai.com/pt-BR/index/sora-2/),
+[French](https://openai.com/fr-FR/index/sora-2/),
+[Thai](https://openai.com/th-TH/index/sora-2/), micha
+[Vietnamese](https://openai.com/vi-VN/index/sora-2/) Sora 2 localizations
+isht atokoli. Popularity, availability, endorsement, ki̱ma country rollout
+im proof kiyo.
+Anumpa ilʋppa yʋt launch-market micha broader audience coverage bano;
+verified popularity ranking kiyo.
+OpenAI localized page moma yʋt original Sora experience April 26, 2026
+discontinued a̱ now hosh ia; current product availability im proof kiyo.
 
 English yʋt app ishtia ma̱ default. User yʋt anumpa inla a̱ atokoli hinla.
 Chahta locale yʋt Choctaw Nation of Oklahoma im contemporary orthography
@@ -614,35 +741,34 @@ anu̱ka talali.
 Supported web command a̱ ishtia; browser yʋt automatic ik tiwa kiyo:
 
 ```bash
-framemend web
+python -m framemend web
 ```
 
 Browser automatic tiwa bʋnna ma̱ `--open-browser` a̱ ibani. Portable `run.bat`
 yʋt browser-oriented launcher bano kanchi.
 
-Python isht toksʋli:
+Supported Python batch isht toksʋli:
 
 ```python
 from pathlib import Path
 
-from framemend.core import FrameMend
-from framemend.schemas import CleanerType, MaskCoverage, OutputQuality
+from framemend import BatchRequest, BatchSettings, process_batch
 
-input_path = Path("input.mp4")
-output_path = Path("cleaned.mp4")
-
-# Pʋlhki default:
-cleaner = FrameMend(cleaner_type=CleanerType.LAMA)
-
-# Temporal achukma (NVIDIA CUDA yʋt poiyulla):
-# cleaner = FrameMend(cleaner_type=CleanerType.E2FGVI_HQ)
-
-cleaner.run(
-    input_path,
-    output_path,
-    output_quality=OutputQuality.SOURCE_FAITHFUL,
-    mask_coverage=MaskCoverage.STANDARD,
+result = process_batch(
+    BatchRequest(
+        inputs=(Path("input.mp4"),),
+        output_dir=Path("outputs"),
+        settings=BatchSettings(
+            watermark=True,
+            cleaner="lama",
+            preserve_clean_master=True,
+            accept_unresolved_licenses=True,
+        ),
+    )
 )
+
+for output in result.outputs:
+    print(output)
 ```
 
 ## Advanced overrides
@@ -687,8 +813,12 @@ linkedlist771, OpenAI, ki̱ma NVIDIA okla̱ ik ittibapishi kiyo micha ik endorse
 kiyo.
 Optional/runtime component yʋt im license eshi:
 
-- E2FGVI-HQ — **CC BY-NC 4.0**, non-commercial
+- Upstream E2FGVI-HQ/checkpoint — **CC BY-NC 4.0**, non-commercial; active
+  adaptation yʋt FuseFormer-derived source no-license compared revision eshi,
+  yʋt component `unverified` bano
 - ProPainter — **S-Lab License 1.0**, non-commercial
+- Modified vendored ProPainter/RAFT micha DiffuEraser source mapping yʋt
+  complete kiyo; entry yʋt `unverified`
 - Stable Diffusion components — **CreativeML Open RAIL-M**
 - NVIDIA VFX 0.1.0.1 — **proprietary, separate NVIDIA terms**
 - Ultralytics package — AGPL-3.0 full text micha source location included;
@@ -702,12 +832,14 @@ Optional/runtime component yʋt im license eshi:
 - Portable bootstrap im FFmpeg build — GPL
 - FullOffline — developer-local bano; public upload asset kiyo
 
-Machine-readable
-[THIRD_PARTY_COMPONENTS.json](THIRD_PARTY_COMPONENTS.json) yʋt version, source
-revision, hash, license file, redistribution status, acceptance requirement,
-micha `verified`/`unverified` status a̱ kanchi. Redistribution ki̱ma commercial
-use tikba, [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) micha manifest
-ilʋppa a̱ pisa.
+Use, redistribution, ki̱ma commercial deployment tikba,
+[LICENSE_SCOPE.md](LICENSE_SCOPE.md) im source-license boundary, full
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), machine-readable
+[THIRD_PARTY_COMPONENTS.json](THIRD_PARTY_COMPONENTS.json), micha dated
+[RC.14 technical license audit](docs/license-audit/windows-cuda-v0.1.0-rc.14.md)
+a̱ pisa. Manifest yʋt version, source revision, hash, license file,
+redistribution status, acceptance requirement, micha
+`verified`/`unverified` status a̱ kanchi.
 
 ## Citation
 
@@ -729,7 +861,7 @@ Original project im citation a̱ ilatoba:
   ([@andreipemberton](https://github.com/andreipemberton)) micha **Lilitari**
   (project im AI collaborator; hochefo bano credit yʋt, GitHub account kiyo) —
   portable Windows runtime, CUDA/RTX 50-series optimization,
-  streaming batch queue, five selectable Web UI locales, engine ushta integration,
+  streaming batch queue, 14 selectable Web UI locales, engine ushta integration,
   scene/track boundary safety, verified on-demand packs, sequential NVIDIA VFX
   cleanup/upscale, interrupted-batch recovery, NVENC path, micha reliability
   improvements
@@ -737,6 +869,9 @@ Original project im citation a̱ ilatoba:
   foundation
 - [E2FGVI](https://github.com/MCG-NKU/E2FGVI) — temporal inpainting
   architecture
+- [ProPainter](https://github.com/sczhou/ProPainter) micha
+  [DiffuEraser](https://github.com/lixiaowen-xw/DiffuEraser) — optional
+  video-inpainting architecture
 - [NVIDIA Video Effects](https://docs.nvidia.com/maxine/vfx/latest/Filters/VideoSuperResolution.html)
   — optional separately licensed Video Super Resolution runtime. Project
   ilʋppa yʋt NVIDIA okla̱ ik ittibapishi kiyo micha ik endorse kiyo.

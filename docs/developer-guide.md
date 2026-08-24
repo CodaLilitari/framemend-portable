@@ -10,9 +10,11 @@ The FrameMend fork is maintained and released by **Andrei Pemberton**
 collaboration from **Lilitari**, the project's AI coding collaborator. Lilitari
 is a credit name, not a GitHub account or repository owner.
 
-> **Technical license warning:** the public lean starter contains unresolved
-> component and model-rights entries. In particular, the detector-weight rights
-> and the PCM weight used by DiffuEraser remain unresolved. An acknowledgment
+> **Technical license warning:** the current 20-component inventory records 9
+> verified and 11 unverified entries. In particular, the detector-weight rights
+> and the PCM weight used by DiffuEraser remain unresolved. The active E2FGVI
+> adaptation also contains FuseFormer-derived source whose compared revision
+> publishes no license. An acknowledgment
 > records that you reviewed this warning; it is not permission, a license grant,
 > or legal advice. Review [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and
 > [THIRD_PARTY_COMPONENTS.json](../THIRD_PARTY_COMPONENTS.json) before use or
@@ -72,12 +74,20 @@ python -m framemend web --open-browser
 In a portable extraction, `run.bat` remains the browser-oriented launcher.
 The Web UI binds to `127.0.0.1` by default.
 
-RC.12 is the first updater-aware portable release and must itself be installed
-manually. Later portable Web launches through `run.bat` perform a bounded
-daily check and show an opt-in prompt that defaults to **No**. The source
-`framemend web` adapter and normal CLI commands do not prompt for or apply
-portable updates. Offline or failed checks continue into the installed
-application.
+Historically, RC.12 was the first updater-aware portable release, so RC.11 and
+earlier could not discover it themselves. That transition required a manual
+RC.12 installation; it is background context, not the current installation
+instruction. Portable Web launches through `run.bat` show an opt-in prompt
+that defaults to **No**. The source `framemend web` adapter and normal CLI
+commands do not prompt for or apply portable updates. Offline or failed checks
+continue into the installed application.
+
+RC.14 is the current one-time manual clean-install boundary because the immutable RC.12/RC.13
+checker cannot enumerate a multi-release GitHub response and expects the old
+versioned archive root. Install RC.14 cleanly at `C:\FM`, retain the prior
+folder as rollback, and do not merge private runtimes, updater transactions,
+caches, or pending recovery state into the new installation. Later automatic
+updates use updater schema 2 and the permanent short archive root.
 
 An automatic application update deliberately preserves the private `python/`
 and `ffmpeg/` roots during the file transaction. On the reopened launch,
@@ -98,6 +108,14 @@ runtime. This keeps legacy content-addressed Gradio uploads usable by the
 narrow interrupted-batch recovery compatibility path. Missing seeds are not
 invented, unsafe or malformed seed identities fail closed, and source path,
 size, and content validation remain unchanged.
+
+RC.14 keeps the public roots `python/`, `models/`, `ffmpeg/`, and `user_data/`
+stable while shortening generated internals. The updater validates incoming
+payloads under `user_data/updates/<transaction>/p/FM`; the optional
+DiffuEraser/ProPainter source runtime is flattened to `runtime/src` with
+`.fm-src-*` atomic siblings; batch-state temporary files use `.fm-s-*`.
+Generated outputs and Gradio uploads are fitted to a 220-UTF-16-unit Windows
+budget. These are implementation paths, not user-managed folders.
 
 ## Command line
 
@@ -216,10 +234,22 @@ result = process_batch(
 )
 ```
 
-FrameMend publishes and retains each native `*_clean` master before the
-NVIDIA stage. The NVIDIA worker performs its selected stages in memory and
+FrameMend publishes and retains each native `*_clean` master by default before
+the NVIDIA stage. Set `preserve_clean_master=False` in `BatchSettings` to omit
+that generated file only after the derivative validates and a fresh strong
+validation proves that it remains unchanged. User-replaced or edited files are
+never deleted. Failure, cancellation, or fatal NVIDIA setup surfaces the
+retained validated clean fallback and keeps it recoverable; watermark-only jobs
+always retain their sole output.
+The NVIDIA worker performs its selected stages in memory and
 creates one final derivative encode; it does not write a hidden lossy cleanup
 intermediate.
+
+Automatic names append compact stage tokens in processing order: `_clean`,
+`_dn` (Denoise), `_db` (Deblur), and `_up` (Upscale), with
+`_clean_dn_db_up` as the longest combination. New automatic batch directories
+use `b_YYYYMMDD_HHMMSS_xxxxxx`. Existing recovery manifests keep their exact
+recorded legacy paths and filenames.
 
 ### Progress and cancellation
 
@@ -267,7 +297,7 @@ from pathlib import Path
 from framemend import recover_batch
 
 result = recover_batch(
-    Path("user_data/cli_outputs/processed_example/batch_state.json"),
+    Path("user_data/cli_outputs/b_example/batch_state.json"),
     accept_noncommercial_terms=True,
     accept_nvidia_terms=True,
     accept_unresolved_licenses=True,

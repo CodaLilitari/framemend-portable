@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import types
 import unittest
 from pathlib import Path
@@ -150,6 +151,7 @@ class CliTests(unittest.TestCase):
                     "clean-ultra",
                     "--codec",
                     "hevc",
+                    "--no-preserve-clean-master",
                     "--accept-noncommercial-terms",
                     "--accept-nvidia-terms",
                     "--accept-unresolved-licenses",
@@ -169,6 +171,7 @@ class CliTests(unittest.TestCase):
                 "upscale_target": "uhd",
                 "upscale_quality": "high_bitrate_ultra",
                 "codec": "hevc",
+                "preserve_clean_master": False,
                 "accept_noncommercial_terms": True,
                 "accept_nvidia_terms": True,
                 "accept_unresolved_licenses": True,
@@ -231,6 +234,37 @@ class CliTests(unittest.TestCase):
             code = cli.main(["recover", "--root", "output"])
         self.assertEqual(code, 0)
         self.assertIn("2/3 pending", stdout.getvalue())
+
+    def test_manifest_path_resolves_legacy_batch_and_one_flat_sidecar(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            legacy = root / "legacy" / "batch_state.json"
+            legacy.parent.mkdir()
+            legacy.write_text("{}", encoding="utf-8")
+            sidecar = root / "chosen" / ".fm-b" / "batch-id.json"
+            sidecar.parent.mkdir(parents=True)
+            sidecar.write_text("{}", encoding="utf-8")
+
+            self.assertEqual(cli._manifest_path(legacy.parent), legacy.resolve())
+            self.assertEqual(
+                cli._manifest_path(sidecar.parent.parent),
+                sidecar.resolve(),
+            )
+            self.assertEqual(
+                cli._manifest_path(sidecar.parent),
+                sidecar.resolve(),
+            )
+
+    def test_manifest_path_rejects_ambiguous_flat_sidecars(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            metadata = root / ".fm-b"
+            metadata.mkdir()
+            (metadata / "one.json").write_text("{}", encoding="utf-8")
+            (metadata / "two.json").write_text("{}", encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "multiple recovery"):
+                cli._manifest_path(root)
 
     def test_recover_passes_explicit_reacceptance_overrides(self):
         captured = {}

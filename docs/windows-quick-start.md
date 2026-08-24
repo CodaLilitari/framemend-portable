@@ -21,13 +21,14 @@ is a credit name, not a GitHub account or repository owner.
 > recovery evidence is recorded in the
 > [RC.14 release notes](release-notes/windows-cuda-v0.1.0-rc.14.md); it is
 > not a universal hardware, visual-quality, stability, or compatibility
-> guarantee. The screenshots below remain the unchanged RC.12 captures from
-> the local Web UI using short, locally generated,
+> guarantee. The screenshots below are RC.14 captures from the final local
+> Web UI using short, locally generated,
 > verified-benign synthetic clips. They show controls and synthetic-only
 > filenames, never video frames or machine-private paths.
 >
-> **Technical license warning:** detector-weight and PCM-weight rights remain
-> unresolved. Ultralytics is temporarily distributed under AGPL-3.0 with its
+> **Technical license warning:** the inventory contains 9 verified and 11
+> unverified entries, including E2FGVI/FuseFormer provenance and unresolved
+> detector- and PCM-weight rights. Ultralytics is temporarily distributed under AGPL-3.0 with its
 > source location and full license text, but that does not resolve the
 > detector-weight rights. This is not legal advice, and acknowledgment is not
 > permission or a license grant. Review
@@ -36,7 +37,26 @@ is a credit name, not a GitHub account or repository owner.
 
 **Languages:** [English](../README.md) · [Русский](../README-ru.md) ·
 [Українська](../README-uk.md) · [Deutsch](../README-de.md) ·
-[Chahta Anumpa](../README-cho.md) · [中文](../README-zh.md)
+[Chahta Anumpa](../README-cho.md) · [简体中文](../README-zh.md) ·
+[繁體中文](../README-zh-Hant.md) · [日本語](../README-ja.md) ·
+[한국어](../README-ko.md) ·
+[Español — Latinoamérica](../README-es-419.md) ·
+[Português — Brasil](../README-pt-BR.md) · [Français](../README-fr.md) ·
+[ไทย](../README-th.md) · [Tiếng Việt](../README-vi.md)
+
+The local selector offers fourteen explicit locales, with English as the
+default. OpenAI's [Sora 2 launch page](https://openai.com/index/sora-2/)
+documents the initial United States/Canada rollout but no country-by-country
+popularity figures. [Independent reporting on the historical Android launch](https://techcrunch.com/2025/11/06/sora-for-android-saw-nearly-half-a-million-installs-on-its-first-day/)
+names the United States, Canada, Japan, South Korea, Taiwan, Thailand, and
+Vietnam; this does not assert current service availability. Its official
+[Thai](https://openai.com/th-TH/index/sora-2/) and
+[Vietnamese](https://openai.com/vi-VN/index/sora-2/) localizations support
+launch-market and broader audience coverage only; they are not a verified
+popularity ranking or evidence of availability, endorsement, or a
+country-specific rollout. Those localized pages now state that the original
+Sora experience was discontinued on April 26, 2026, so they do not establish
+current product availability.
 
 For full option details, licensing notes, troubleshooting, and the complete
 output-name matrix, see the
@@ -59,7 +79,7 @@ portable app.
 The ZIP has one short top-level folder. Extract it so the app is at:
 
 ```text
-C:\FrameMend
+C:\FM
 ```
 
 Do not launch the application from inside the ZIP. Avoid a deeply nested
@@ -70,23 +90,24 @@ names, so enabling the system-wide Windows long-path policy is not required.
 Setup checks its path budget before creating caches or downloading anything;
 it does not change Windows policy or create a mapped drive.
 
-Double-click `C:\FrameMend\run.bat`.
+Double-click `C:\FM\run.bat`.
 
-### First updater-enabled transition
+### Historical first updater transition
 
-RC.12 must be installed manually once: RC.11 and earlier do not contain the
-update checker or apply protocol. After that transition, portable Web launches
-through `run.bat` check at most once per day for a newer eligible release. The
-prompt is opt-in and defaults to **No**. Normal CLI commands never prompt for
-or install updates.
+RC.12 was the first updater-enabled release. At that time, RC.11 and earlier
+needed a manual RC.12 installation because they lacked the update checker and
+apply protocol. This is historical context, not the current installation
+instruction. Normal CLI commands never prompt for or install updates.
 
-RC.14 is another one-time manual boundary: the RC.12/RC.13 Windows PowerShell
+RC.14 is the current one-time manual clean-install boundary: the RC.12/RC.13 Windows PowerShell
 5.1 checker mishandled GitHub responses containing multiple releases, and its
 archive contract required a versioned top-level folder. Install RC.14 cleanly
-at `C:\FrameMend`. Its updater schema 2 fixes the parser and establishes the
-fixed `FrameMend` archive root used by later automatic updates. Keep the prior
+at `C:\FM`. Its updater schema 2 fixes the parser and establishes the
+fixed `FM` archive root used by later eligible automatic updates. Keep the prior
 folder as rollback; copy only finished user-owned outputs or settings, and do
 not merge runtimes, updater transactions, caches, or pending recovery state.
+After that clean installation, `run.bat` checks at most once per day; the
+opt-in prompt defaults to **No**.
 
 Automatic apply is restricted to one exact newer immutable release from
 `andreipemberton/framemend-portable`. GitHub API metadata must identify the
@@ -136,16 +157,17 @@ When preparation finishes, the local Web UI opens on `127.0.0.1`. A later
 launch reuses the prepared private runtime when its exact release contract is
 still current.
 
-![FrameMend Portable RC.12 local Web UI home and language selector, with no video frame or input filename shown](images/rc12/02-web-ui-home.jpg)
+![FrameMend Portable RC.14 local Web UI home with its complete language selector, with no video frame or input filename shown](images/rc14/02-web-ui-home.jpg)
 
-*Figure 1 — The prepared RC.12 portable app serves its Web UI locally at
+*Figure 1 — The prepared RC.14 portable app serves its Web UI locally at
 `127.0.0.1`. The control-only capture shows no video frame, source filename,
 account, or machine path.*
 
 ## 3. Select the work and settings
 
-English is the default Web UI language. Russian, Ukrainian, German, and modern
-Choctaw are also selectable.
+English is the default Web UI language. Russian, Ukrainian, German, modern
+Choctaw, Simplified Chinese, Traditional Chinese, Japanese, Korean, Latin
+American Spanish, Brazilian Portuguese, and French are also selectable.
 
 Leave **Remove watermarks** enabled for Sora watermark removal. Choose the
 cleaning engine, mask coverage, and output profile. Use **Browse and add
@@ -157,10 +179,10 @@ videos** to open the Windows multi-file picker:
 
 The originals are never overwritten.
 
-![FrameMend Portable RC.12 multi-file selection showing exactly three SYNTHETIC_ONLY input filenames, enabled Process, disabled Stop, and no video frame](images/rc12/03-synthetic-multi-file-selection.jpg)
+![FrameMend Portable RC.14 multi-file selection showing exactly three SYNTHETIC_RC14 input filenames, enabled Process, disabled Stop, and no video frame](images/rc14/03-synthetic-multi-file-selection.jpg)
 
 *Figure 2 — `Browse and add videos` selected three locally generated
-`SYNTHETIC_ONLY_…` test-pattern clips. The button can be used again to append
+`SYNTHETIC_RC14_…` test-pattern clips. The button can be used again to append
 more files. Process is enabled, Stop is disabled, and no video frame or machine
 path is shown.*
 
@@ -189,8 +211,13 @@ That order is a FrameMend engineering inference, not an NVIDIA-prescribed
 two-cleanup order. Deblurring noisy input can amplify artifacts, so the UI
 warns about texture loss, halos, ringing, and overprocessing. FrameMend makes
 one final NVIDIA derivative and does not save a cleanup-only intermediate.
-When watermark removal is enabled, the native `*_clean` master is still
-published and retained.
+When watermark removal is enabled, the native `*_clean` master is published and
+retained by default. Clear **Keep watermark-removed master** to omit that
+generated file only after the NVIDIA derivative validates and a fresh strong
+validation confirms the generated clean file is unchanged. A user-replaced or
+edited file is not deleted. Failure, cancellation, or fatal NVIDIA setup
+surfaces the retained validated clean fallback and keeps it recoverable;
+watermark-only jobs always keep their output.
 
 Turn **Remove watermarks** off to run Denoise-only, Deblur-only, both
 same-resolution cleanup effects, upscale-only, or a cleanup-plus-upscale chain
@@ -202,15 +229,16 @@ Agreement, AI Product Terms, and Open Model License. Only then does FrameMend
 download and verify the pinned NVIDIA VFX runtime beneath `user_data`; the
 portable ZIP does not redistribute it.
 
-![FrameMend Portable RC.12 Denoise and Deblur controls enabled at Low, with the advanced cleanup warning and no video frame shown](images/rc12/04-nvidia-denoise-deblur-chain.jpg)
+![FrameMend Portable RC.14 Denoise and Deblur controls enabled at Low, with the advanced cleanup warning and no video frame shown](images/rc14/04-nvidia-denoise-deblur-chain.jpg)
 
 *Figure 3 — Denoise and Deblur are independent. Enabling both reveals the
 advanced overprocessing warning and preserves the Denoise → Deblur order. This
 settings-only capture shows no video frame or input filename.*
 
-![FrameMend Portable RC.12 NVIDIA upscale target, codec, quality, and explicit terms controls, with no video frame shown](images/rc12/05-nvidia-upscale-settings.jpg)
+![FrameMend Portable RC.14 NVIDIA upscale target, codec, quality, default-on clean-master retention, and explicit terms controls, with no video frame shown](images/rc14/05-nvidia-upscale-settings.jpg)
 
-*Figure 4 — Upscaling has independent target, quality, and codec controls.
+*Figure 4 — Upscaling has independent target, quality, and codec controls, and
+the default-on **Keep watermark-removed master** option is visible.
 NVIDIA processing remains unavailable until the user explicitly accepts the
 linked NVIDIA terms. Only Web UI controls are visible; no video frame or input
 filename is shown.*
@@ -225,11 +253,11 @@ available immediately** instead of waiting for the whole queue.
 A Stop request preserves completed outputs, native clean masters, and all
 source files.
 
-![Active FrameMend Portable RC.12 batch showing three SYNTHETIC_ONLY input filenames, Process disabled, Stop enabled, and no video frame](images/rc12/06-synthetic-batch-active.jpg)
+![Active FrameMend Portable RC.14 batch showing three SYNTHETIC_RC14 input filenames, Process disabled, Stop enabled, and no video frame](images/rc14/06-synthetic-batch-active.jpg)
 
 *Figure 5 — During an active batch, `Process selected videos` is disabled,
 `Stop current batch` is enabled, and the status identifies the current item.
-The visible files are locally generated `SYNTHETIC_ONLY_…` test patterns;
+The visible files are locally generated `SYNTHETIC_RC14_…` test patterns;
 no source or output video frame and no machine path are shown. Validated files
 stream into the completed-results list as each item finishes.*
 
@@ -240,25 +268,29 @@ stored beneath:
 
 ```text
 <portable-folder>\user_data\gradio_outputs\
-    processed_YYYYMMDD_HHMMSS_xxxxxx\
+    b_YYYYMMDD_HHMMSS_xxxxxx\
 ```
 
 FrameMend does not create a combined results ZIP. Representative suffixes
 include:
 
 - watermark removal: `*_clean`;
-- direct Denoise or Deblur: `*_denoised` or `*_deblurred`;
-- direct Denoise plus Deblur: `*_denoised_deblurred`;
-- direct upscale: `*_upscaled`; and
+- direct Denoise or Deblur: `*_dn` or `*_db`;
+- direct Denoise plus Deblur: `*_dn_db`;
+- direct upscale: `*_up`; and
 - watermark removal plus both cleanups and upscale:
-  `*_clean_denoised_deblurred_upscaled`.
+  `*_clean_dn_db_up`.
+
+The short tokens are `clean`, `dn`, `db`, and `up`, always in processing order.
+Generated output and upload paths are fitted to a 220-UTF-16-unit Windows
+budget without renaming source videos.
 
 See the [detailed guide](../one-click-portable.md) for the exact naming matrix.
 
-![FrameMend Portable RC.12 completed batch showing Outputs 3 and three SYNTHETIC_ONLY clean filenames, with no video frame or machine path](images/rc12/07-synthetic-completed-outputs.jpg)
+![FrameMend Portable RC.14 completed batch showing Outputs 3 and three compact SYNTHETIC_RC14 chained-output filenames, with no video frame or machine path](images/rc14/07-synthetic-completed-outputs.jpg)
 
 *Figure 6 — The local Web UI reports `Processing complete. Outputs: 3` and
-lists each generated `_clean` file individually. Validated videos remain in
+lists each generated `_clean_dn_db_up` file individually. Validated videos remain in
 the permanent output directory reported by the UI; there is no combined
 results ZIP. No video frame or machine path is shown.*
 
@@ -287,8 +319,10 @@ the listed output folder without being republished or rehashed by Gradio.
 
 Default Web batches keep `batch_state.json` in the displayed batch folder.
 CLI runs that reuse a chosen `--output-dir` keep separate manifests under
-`.framemend-batches\<batch-id>\batch_state.json`, so later runs cannot replace
-earlier recovery state.
+`.fm-b\<batch-id>.json`, so later runs cannot replace earlier recovery state.
+Legacy `processed_*\batch_state.json` and
+`.framemend-batches\<batch-id>\batch_state.json` records remain readable in
+place.
 
 The recovery panel is intentionally absent when no recoverable manifest
 exists. When it appears, Resume revalidates completed files and retries only
@@ -303,7 +337,7 @@ Portable CLI users run `framemend-cli.bat`; source users run `framemend` or
 
 ```text
 <portable-folder>\user_data\cli_outputs\
-    processed_<timestamp>_<id>\
+    b_<timestamp>_<id>\
 ```
 
 The Web UI, CLI, and supported Python API all use `framemend.pipeline`. RC.9

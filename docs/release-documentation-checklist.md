@@ -15,14 +15,20 @@ frozen, before promoting the Windows CUDA build from a prerelease.
 > exact clean tagged commit, final archive, tests, attached checksum, GitHub
 > asset digest, and fork relationship are verified.
 >
-> **Technical compliance warning:** unresolved detector-weight and PCM-weight
-> entries remain. This checklist is not legal advice. Acknowledgment does not
-> create permission, resolve a license, or make RC.14 fully license-cleared.
+> **Technical compliance warning:** the current 20-component manifest records
+> 9 verified and 11 unverified entries. Unresolved detector-weight,
+> PCM-weight, and E2FGVI/FuseFormer-derived-source findings remain. This
+> checklist is not legal advice. Acknowledgment does not create permission,
+> resolve a license, or make RC.14 fully license-cleared.
 
 **Maintained language documents:** [English](../README.md) ·
 [Русский](../README-ru.md) · [Українська](../README-uk.md) ·
 [Deutsch](../README-de.md) · [Chahta Anumpa](../README-cho.md) ·
-[中文](../README-zh.md)
+[简体中文](../README-zh.md) · [繁體中文](../README-zh-Hant.md) ·
+[日本語](../README-ja.md) · [한국어](../README-ko.md) ·
+[Español — Latinoamérica](../README-es-419.md) ·
+[Português — Brasil](../README-pt-BR.md) · [Français](../README-fr.md) ·
+[ไทย](../README-th.md) · [Tiếng Việt](../README-vi.md)
 
 ## Naming, fork status, and attribution
 
@@ -40,6 +46,20 @@ frozen, before promoting the Windows CUDA build from a prerelease.
 - Preserve the original author attribution, Apache-2.0 license, original
   BibTeX citation, acknowledgments, and full Andrei Pemberton/Lilitari
   collaborative enhancement credit.
+- Verify that all fourteen maintained language documents and Web UI choices
+  use the same native labels and locale codes. Treat OpenAI's official
+  [Thai](https://openai.com/th-TH/index/sora-2/) and
+  [Vietnamese](https://openai.com/vi-VN/index/sora-2/) Sora 2 localizations as
+  launch-market and broader audience-coverage evidence only; OpenAI's
+  [launch page](https://openai.com/index/sora-2/) documents the initial
+  United States/Canada rollout and provides no country-by-country popularity
+  figures. Link the
+  [independent report on the historical Android launch](https://techcrunch.com/2025/11/06/sora-for-android-saw-nearly-half-a-million-installs-on-its-first-day/),
+  which names the United States, Canada, Japan, South Korea, Taiwan, Thailand,
+  and Vietnam, without implying current service availability. Do not infer a verified
+  popularity ranking, availability, endorsement, or a country-specific rollout
+  from localized pages. Those pages now state that the original Sora experience
+  was discontinued on April 26, 2026; preserve that historical boundary.
 - Verify every modified upstream-derived file carries a prominent
   FrameMend-fork modification notice, as required by Apache-2.0 section 4(b).
 - Audit the staged portable folder and final ZIP for the root `LICENSE`,
@@ -63,6 +83,11 @@ frozen, before promoting the Windows CUDA build from a prerelease.
   separately. Never infer a model-weight license solely from a code license.
 - Record that the pinned PCM weight repository declares no license; mark it
   unresolved, not Apache-2.0.
+- Record E2FGVI at the granularity actually distributed: the upstream E2FGVI
+  project and checkpoint are treated under CC BY-NC 4.0, while the active
+  extraction also contains FuseFormer-derived source whose compared revision
+  has no license declaration. Keep that active component unverified and require
+  both noncommercial-terms and unresolved-license acknowledgements.
 - Audit [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and
   [THIRD_PARTY_COMPONENTS.json](../THIRD_PARTY_COMPONENTS.json). Unknown
   components may not remain silent.
@@ -98,7 +123,7 @@ Python, Git, FFmpeg, CUDA Toolkit installation, or ComfyUI.
 Recommend one exact short path:
 
 ```text
-C:\FrameMend
+C:\FM
 ```
 
 Explain that users must not run the application from inside the ZIP. A short,
@@ -112,14 +137,15 @@ folders, and network drives for the first test.
 
 ## Updater documentation and immutable-release gate
 
-- State plainly that RC.12 is the first updater-aware release and must itself
-  be installed manually because RC.11 and earlier have no updater.
-- State plainly that RC.14 is a second one-time manual boundary because the
+- Treat RC.12 only as historical background: it was the first updater-aware
+  release and that earlier transition required a manual installation. Do not
+  present RC.12 as the current installation instruction.
+- State plainly that RC.14 is the current one-time manual clean-install boundary because the
   RC.12/RC.13 Windows PowerShell 5.1 release parser and versioned archive-root
-  contract cannot accept RC.14's fixed `FrameMend` archive root. Require a
-  clean `C:\FrameMend` install and warn against merging runtimes, caches,
+  contract cannot accept RC.14's fixed `FM` archive root. Require a
+  clean `C:\FM` install and warn against merging runtimes, caches,
   updater transactions, or pending recovery state.
-- Document only the portable Web-launch path: after RC.12, `run.bat` checks at
+- Document only the portable Web-launch path: after a clean RC.14 installation, `run.bat` checks at
   most once per day and shows an opt-in prompt with **No** as the default.
   Normal CLI commands never prompt for or implicitly apply updates.
 - Require one exact newer release from `andreipemberton/framemend-portable`.
@@ -147,18 +173,21 @@ folders, and network drives for the first test.
 
 ## Screenshot walkthrough
 
-The current walkthrough reuses the unchanged RC.12 screenshots captured from the local portable Web UI
-using short, locally generated, verified-benign synthetic clips. The crops show
-only FrameMend controls and synthetic filenames; they do not show File Explorer,
-an internal folder tree, a terminal, a browser account, a machine-private path,
-or a video frame. They are:
+The RC.14 screenshots were captured after the Web UI freeze and replace the
+historical RC.12 set. They show the preserve-master control, complete language
+selector, compact names, and current output behavior. The images use short,
+locally generated,
+verified-benign synthetic clips. The crops must show only FrameMend controls and
+synthetic filenames; they must not show File Explorer, an internal folder tree,
+a terminal, a browser account, a machine-private path, or a video frame. The
+maintained files are:
 
-1. `images/rc12/02-web-ui-home.jpg`
-2. `images/rc12/03-synthetic-multi-file-selection.jpg`
-3. `images/rc12/04-nvidia-denoise-deblur-chain.jpg`
-4. `images/rc12/05-nvidia-upscale-settings.jpg`
-5. `images/rc12/06-synthetic-batch-active.jpg`
-6. `images/rc12/07-synthetic-completed-outputs.jpg`
+1. `images/rc14/02-web-ui-home.jpg`
+2. `images/rc14/03-synthetic-multi-file-selection.jpg`
+3. `images/rc14/04-nvidia-denoise-deblur-chain.jpg`
+4. `images/rc14/05-nvidia-upscale-settings.jpg`
+5. `images/rc14/06-synthetic-batch-active.jpg`
+6. `images/rc14/07-synthetic-completed-outputs.jpg`
 
 The maintained walkthrough must cover, in order:
 
@@ -174,7 +203,8 @@ The maintained walkthrough must cover, in order:
    Ctrl/Shift multi-select and adding another selection.
 6. Choosing a cleaning engine, output profile, language, independent NVIDIA
    Denoise, Deblur, and Upscale controls, both cleanup strengths, target,
-   upscale model, the advanced overprocessing warning, and output codec.
+   upscale model, the advanced overprocessing warning, output codec, and the
+   default-on **Keep watermark-removed master** control.
 7. Any first-use model download and license-acceptance prompt. For either
    NVIDIA cleanup or upscaling, capture the unchecked-by-default acceptance
    control, links to all three NVIDIA terms, download progress, and ready
@@ -189,7 +219,7 @@ The maintained walkthrough must cover, in order:
 12. The manual **Recover interrupted batch** panel, Resume, Dismiss, and the
     most common recovery/log messages.
 13. The portable CLI help, representative `process` command, default
-    `user_data\cli_outputs\processed_<timestamp>_<id>` directory, and
+    `user_data\cli_outputs\b_<timestamp>_<id>` directory, and
     `recover`/`doctor`/`licenses` commands.
 
 Use only short, verified-benign, user-owned demonstration clips; do not fetch
@@ -207,7 +237,7 @@ reference:
 
   ```text
   <portable-folder>\user_data\gradio_outputs\
-      processed_YYYYMMDD_HHMMSS_xxxxxx\
+      b_YYYYMMDD_HHMMSS_xxxxxx\
   ```
 
   The exact permanent folder for the current batch is displayed in the Web UI.
@@ -215,19 +245,19 @@ reference:
 - A source-run Gradio batch defaults to:
 
   ```text
-  <repository>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\
+  <repository>\gradio_outputs\b_YYYYMMDD_HHMMSS_xxxxxx\
   ```
 
   If `FRAMEMEND_DATA_DIR` is set, it instead uses:
 
   ```text
-  <FRAMEMEND_DATA_DIR>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\
+  <FRAMEMEND_DATA_DIR>\gradio_outputs\b_YYYYMMDD_HHMMSS_xxxxxx\
   ```
 
 - A portable or source CLI batch defaults to:
 
   ```text
-  <data-root>\cli_outputs\processed_<timestamp>_<id>\
+  <data-root>\cli_outputs\b_<timestamp>_<id>\
   ```
 
   `--output FILE` requires exactly one resolved input. `--output-dir DIR`
@@ -243,20 +273,34 @@ reference:
   | Processing | Output |
   | --- | --- |
   | Watermark only | `*_clean` |
-  | Direct Denoise / Deblur | `*_denoised` / `*_deblurred` |
-  | Direct Denoise + Deblur | `*_denoised_deblurred` |
-  | Direct upscale | `*_upscaled` |
-  | Direct cleanup + upscale | `*_denoised_upscaled` / `*_deblurred_upscaled` |
-  | Direct Denoise + Deblur + upscale | `*_denoised_deblurred_upscaled` |
-  | Watermark + cleanup | `*_clean_denoised` / `*_clean_deblurred` |
-  | Watermark + Denoise + Deblur | `*_clean_denoised_deblurred` |
-  | Watermark + upscale | `*_clean_upscaled` |
-  | Watermark + one cleanup + upscale | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
-  | All four | `*_clean_denoised_deblurred_upscaled` |
+  | Direct Denoise / Deblur | `*_dn` / `*_db` |
+  | Direct Denoise + Deblur | `*_dn_db` |
+  | Direct upscale | `*_up` |
+  | Direct cleanup + upscale | `*_dn_up` / `*_db_up` |
+  | Direct Denoise + Deblur + upscale | `*_dn_db_up` |
+  | Watermark + cleanup | `*_clean_dn` / `*_clean_db` |
+  | Watermark + Denoise + Deblur | `*_clean_dn_db` |
+  | Watermark + upscale | `*_clean_up` |
+  | Watermark + one cleanup + upscale | `*_clean_dn_up` / `*_clean_db_up` |
+  | All four | `*_clean_dn_db_up` |
 
-  When watermark removal is enabled, NVIDIA outputs never replace the native
-  clean master. When cleanup is followed by upscaling, no cleanup-only
-  intermediate is saved.
+  Define the compact tokens beside every user-facing matrix: `_clean` is
+  watermark removal, `_dn` is Denoise, `_db` is Deblur, and `_up` is Upscale;
+  tokens remain in stage order.
+
+  When watermark removal is enabled, retain and publish the native clean master
+  by default. If the user clears **Keep watermark-removed master** or passes
+  `--no-preserve-clean-master`, delete only that generated clean file after the
+  NVIDIA derivative validates and a fresh strong validation confirms that the
+  generated clean file is unchanged. Never delete a user-replaced or edited
+  file. Failure, cancellation, or fatal NVIDIA setup must surface the retained
+  validated clean fallback and keep it recoverable; watermark-only always keeps
+  its sole output, and source/existing files are never deleted or overwritten. When cleanup is followed by
+  upscaling, no cleanup-only encoded intermediate is saved.
+- Document the conservative 220-UTF-16-unit budget applied to Web upload paths,
+  generated outputs, and explicit outputs before processing. Automatic names
+  may be shortened deterministically; explicit paths must be fitted or rejected
+  with guidance rather than failing deep in Python or FFmpeg.
 - Document the aspect-preserving FHD/QHD/UHD and 1.5x/2x/3x/4x target choices,
   UHD default, 4x maximum, and Standard High (default), Standard Ultra,
   Clean-source High, and Clean-source Ultra model choices.
@@ -276,7 +320,10 @@ reference:
   HDR/10-bit input. Do not describe the per-frame API integration as temporal.
 - Explain schema-3 atomic `batch_state.json`, schema-1/schema-2 migration,
   exact-setting restoration, output revalidation, pending-only retry, and
-  Dismiss marking a batch abandoned without deleting anything.
+  Dismiss marking a batch abandoned without deleting anything. External
+  recovery state uses flat `.fm-b\<batch-id>.json` sidecars; legacy
+  `processed_*\batch_state.json` and
+  `.framemend-batches\<id>\batch_state.json` remain readable in place.
 - Document CLI exit codes 0, 1, 2, and 130; explicit terms gates; collision
   handling; recovery; and individual output publication. The CLI must never
   import or initialize Gradio.
@@ -309,15 +356,21 @@ gate must never be presented as a universal guarantee.
   and a pending schema-3 recovery manifest among those sentinels.
 - Confirm the exact clean RC.14 archive contains schema-6
   `PORTABLE_BUILD.json`, strict schema-1 `UPDATE_MANIFEST.json`, updater schema
-  2, fixed `FrameMend` archive root, and schema-1 `launcher.dat`; independently
+  2, fixed `FM` archive root, and schema-1 `launcher.dat`; independently
   recompute every managed size/SHA-256 and the
   launcher's final manifest digest. GitHub must mark the promoted release
   immutable and expose the matching asset digest before automatic apply is
   described as available.
+- Verify the updater validates incoming archives under
+  `user_data\updates\<transaction>\p\FM`, optional ProPainter source extracts to
+  `models\optional\propainter\runtime\src`, transient extraction siblings use
+  bounded `.fm-src-*` names, and atomic recovery-state writes use bounded
+  `.fm-s-<uuid>.tmp` names. Verified legacy `source-c846187` is retired only
+  after the replacement succeeds.
 - Process a safe multi-video Sora 2 batch through Gradio and inspect every
   advertised output path and filename.
 - Exercise no-watermark passthrough, one actual watermark removal, Stop current
-  batch, and one optional-model first-use path.
+  batch, both preserve-master settings, and one optional-model first-use path.
 - Treat the 2026-08-03 rc.8 two-effect results as historical context only.
   They do not satisfy the RC.9 three-effect gate.
 - Run three consecutive bounded RTX 5070 Ti
@@ -360,8 +413,8 @@ gate must never be presented as a universal guarantee.
 - Matching output-location and troubleshooting language in all maintained
   translations.
 - A final link and screenshot check against the published release assets.
-- The six current `images/rc12/` screenshots, with matching entries in
-  `ASSET_PROVENANCE.json`, retained unchanged after the UI freeze.
+- New RC.14 screenshots with matching entries in `ASSET_PROVENANCE.json`,
+  captured only after UI freeze and without any Explorer/internal-path view.
 - After all gates pass, verify that the exact RC.14 tag, ZIP, `.sha256`, commit,
   GitHub digest, and fork relationship match. Only then replace
   release-target wording with published-release wording and add direct asset

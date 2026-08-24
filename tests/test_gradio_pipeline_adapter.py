@@ -25,7 +25,7 @@ class _FakePipeline:
 
     def run(self, request):
         self.__class__.requests.append(request)
-        output = request.output_dir / "clip_clean_denoised_deblurred_upscaled.mp4"
+        output = request.output_dir / "clip_clean_dn_db_up.mp4"
         output.write_bytes(b"finished")
         self.event_callback(
             BatchEvent(
@@ -92,6 +92,7 @@ class GradioPipelineAdapterTests(unittest.TestCase):
                         True,
                         "auto",
                         True,
+                        False,
                         progress=_Progress(),
                     )
                 )
@@ -104,9 +105,61 @@ class GradioPipelineAdapterTests(unittest.TestCase):
         self.assertEqual(request.settings.upscale_target, "uhd")
         self.assertTrue(request.settings.watermark)
         self.assertTrue(request.settings.accept_unresolved_licenses)
+        self.assertFalse(request.settings.preserve_clean_master)
         self.assertEqual(
             Path(updates[-1][0][0]).name,
-            "clip_clean_denoised_deblurred_upscaled.mp4",
+            "clip_clean_dn_db_up.mp4",
+        )
+
+    def test_compatibility_recovery_displays_persisted_batch_directory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            batch_dir = root / "chosen-output"
+            metadata = root / ".fm-b"
+            metadata.mkdir()
+            manifest = metadata / "batch.json"
+            state = new_batch_state(
+                batch_id="batch",
+                batch_dir=batch_dir,
+                settings={"watermark": True},
+                items=[],
+            )
+            write_batch_state(manifest, state)
+
+            class _RecoveryPipeline(_FakePipeline):
+                def run(self, request):
+                    self.__class__.requests.append(request)
+                    return BatchResult(
+                        batch_id="batch",
+                        batch_dir=batch_dir,
+                        manifest_path=manifest,
+                        outputs=(),
+                        failures=(),
+                        warnings=(),
+                    )
+
+            _RecoveryPipeline.requests = []
+            with patch.object(
+                gradio_app,
+                "BatchPipeline",
+                _RecoveryPipeline,
+            ):
+                updates = list(
+                    gradio_app.process_batch_videos(
+                        [],
+                        recovery_manifest=str(manifest),
+                        accept_unresolved_licenses=True,
+                        progress=_Progress(),
+                    )
+                )
+
+        self.assertEqual(
+            _RecoveryPipeline.requests[0].recovery_manifest,
+            manifest.resolve(),
+        )
+        self.assertTrue(updates)
+        self.assertTrue(
+            all(Path(update[1]) == batch_dir.resolve() for update in updates)
         )
 
     def test_compatibility_batch_callable_is_only_a_shared_pipeline_adapter(
@@ -137,6 +190,7 @@ class GradioPipelineAdapterTests(unittest.TestCase):
         self.assertEqual(request.interface, "web")
         self.assertTrue(request.settings.watermark)
         self.assertTrue(request.settings.accept_unresolved_licenses)
+        self.assertTrue(request.settings.preserve_clean_master)
         self.assertTrue(updates[-1][0])
 
     def test_web_rejects_watermark_processing_without_unresolved_ack(self):
@@ -243,6 +297,7 @@ class GradioPipelineAdapterTests(unittest.TestCase):
                     "upscale_target": "qhd",
                     "upscale_quality": "high_bitrate_ultra",
                     "codec": "hevc",
+                    "preserve_clean_master": False,
                     "accept_noncommercial_terms": True,
                     "accept_nvidia_terms": True,
                     "accept_unresolved_licenses": True,
@@ -273,6 +328,7 @@ class GradioPipelineAdapterTests(unittest.TestCase):
             "qhd",
             "high_bitrate_ultra",
             "hevc",
+            "Off",
         ):
             self.assertIn(exact_value, summary)
         self.assertTrue(noncommercial)

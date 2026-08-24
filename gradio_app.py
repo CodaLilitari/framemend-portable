@@ -17,6 +17,7 @@ import gradio as gr
 from gradio_client import utils as gradio_client_utils
 
 from framemend.batch_recovery import (
+    BATCH_OUTPUT_DIRECTORY_PREFIX,
     list_recoverable_batches,
     load_batch_state,
     mark_abandoned,
@@ -55,7 +56,7 @@ from framemend.web_i18n import (
 )
 
 VIDEO_FILE_TYPES = [".mp4", ".mov", ".avi", ".mkv"]
-_WINDOWS_UPLOAD_PATH_BUDGET = 240
+_WINDOWS_UPLOAD_PATH_BUDGET = 220
 _GRADIO_UPLOAD_HASH_LENGTH = 64
 _ACTIVE_GRADIO_FILENAME_SANITIZER = (
     gradio_client_utils.strip_invalid_filename_characters
@@ -460,6 +461,22 @@ def _nvidia_control_visibility(
     )
 
 
+def _preserve_clean_master_visibility(
+    watermark_removal: bool,
+    denoise_enabled: bool,
+    deblur_enabled: bool,
+    upscale_enabled: bool,
+):
+    """Show the retention preference only for a chained clean workflow."""
+
+    return gr.update(
+        visible=bool(
+            watermark_removal
+            and (denoise_enabled or deblur_enabled or upscale_enabled)
+        )
+    )
+
+
 def _processing_mode_controls(
     watermark_removal: bool,
     current_postprocess: PostProcess | str = PostProcess.NONE,
@@ -569,6 +586,7 @@ def process_batch_videos(
     nvidia_codec: str = NvidiaCodec.AUTO.value,
     recovery_manifest: str | Path | None = None,
     accept_unresolved_licenses: bool = False,
+    preserve_clean_master: bool = True,
 ):
     """Compatibility-shaped thin adapter over the shared batch pipeline.
 
@@ -606,6 +624,14 @@ def process_batch_videos(
     language = normalize_language(language)
     if recovery_manifest is not None:
         manifest = Path(str(recovery_manifest)).expanduser().resolve()
+        try:
+            recovered_batch_dir = Path(
+                str(load_batch_state(manifest)["batch_dir"])
+            ).expanduser().resolve()
+        except (KeyError, OSError, TypeError, UnicodeError, ValueError):
+            # The shared pipeline reports the authoritative manifest error.
+            # This fallback is display-only for an unreadable legacy record.
+            recovered_batch_dir = manifest.parent
         request = BatchRequest(
             recovery_manifest=manifest,
             cancel_event=_BATCH_CANCEL_EVENT,
@@ -619,7 +645,7 @@ def process_batch_videos(
         yield from _shared_pipeline_updates(
             request,
             language=language,
-            output_folder=manifest.parent,
+            output_folder=recovered_batch_dir,
             progress=progress,
             publish_terminal_outputs=False,
         )
@@ -649,6 +675,7 @@ def process_batch_videos(
         upscale_enabled,
         str(NvidiaCodec(nvidia_codec).value),
         bool(accept_unresolved_licenses),
+        bool(preserve_clean_master),
         progress=progress,
     )
 
@@ -661,7 +688,7 @@ def _new_web_batch_dir() -> Path:
         stamp = datetime.now(UTC).astimezone().strftime("%Y%m%d_%H%M%S")
         candidate = (
             GRADIO_OUTPUT_DIR
-            / f"processed_{stamp}_{uuid4().hex[:6]}"
+            / f"{BATCH_OUTPUT_DIRECTORY_PREFIX}{stamp}_{uuid4().hex[:6]}"
         )
         try:
             candidate.mkdir(parents=False, exist_ok=False)
@@ -963,6 +990,7 @@ def process_batch_videos_from_ui(
     nvidia_upscale_enabled: bool,
     nvidia_codec: str,
     accept_unresolved_licenses: bool = False,
+    preserve_clean_master: bool = True,
     progress=gr.Progress(),  # noqa: B008
 ):
     """Adapt Web UI controls to the UI-neutral RC.9 batch service."""
@@ -991,6 +1019,7 @@ def process_batch_videos_from_ui(
         upscale_target=nvidia_target if nvidia_upscale_enabled else None,
         upscale_quality=nvidia_quality,
         codec=nvidia_codec,
+        preserve_clean_master=preserve_clean_master,
         accept_noncommercial_terms=accept_noncommercial,
         accept_nvidia_terms=accept_nvidia_terms,
         accept_unresolved_licenses=accept_unresolved_licenses,
@@ -1042,6 +1071,14 @@ def resume_interrupted_batch_from_ui(
         )
         return
     manifest = Path(str(manifest_path)).expanduser().resolve()
+    try:
+        recovered_batch_dir = Path(
+            str(load_batch_state(manifest)["batch_dir"])
+        ).expanduser().resolve()
+    except (KeyError, OSError, TypeError, UnicodeError, ValueError):
+        # The shared pipeline will surface the authoritative load error. This
+        # fallback only prevents the UI adapter from masking it first.
+        recovered_batch_dir = manifest.parent
     request = BatchRequest(
         recovery_manifest=manifest,
         cancel_event=_BATCH_CANCEL_EVENT,
@@ -1053,13 +1090,13 @@ def resume_interrupted_batch_from_ui(
     iterator = _shared_pipeline_updates(
         request,
         language=language,
-        output_folder=manifest.parent,
+        output_folder=recovered_batch_dir,
         progress=progress,
         publish_terminal_outputs=False,
     )
     terminal_result: BatchResult | None = None
     latest_outputs: list[str] = []
-    latest_folder = str(manifest.parent)
+    latest_folder = str(recovered_batch_dir)
     while True:
         try:
             outputs, folder, status = next(iterator)
@@ -1174,6 +1211,11 @@ def _recovery_manifest_view(
                 settings.upscale_quality if settings.upscale_enabled else off
             ),
             codec=settings.codec if settings.nvidia_enabled else off,
+            clean_master=(
+                tr(language, "recovery_setting_on")
+                if settings.clean_master_retained
+                else off
+            ),
         )
         needs_noncommercial = settings.watermark and CleanerType(
             settings.cleaner
@@ -1486,6 +1528,7 @@ def update_ui_language(
     current_recovery_noncommercial_acceptance: bool = False,
     current_recovery_nvidia_acceptance: bool = False,
     current_recovery_unresolved_acceptance: bool = False,
+    current_preserve_clean_master: bool = True,
 ):
     """Update all visible app-authored strings without resetting file values."""
     language = normalize_language(language)
@@ -1669,6 +1712,12 @@ def update_ui_language(
             value=tr(language, "nvidia_cleanup_chain_warning"),
             visible=selected_denoise and selected_deblur,
         ),
+        gr.update(
+            value=bool(current_preserve_clean_master),
+            label=tr(language, "preserve_clean_master_label"),
+            info=tr(language, "preserve_clean_master_info"),
+            visible=bool(current_watermark_removal and any_nvidia),
+        ),
     )
 
 
@@ -1682,7 +1731,7 @@ with gr.Blocks(
         language = gr.Dropdown(
             choices=LANGUAGE_CHOICES,
             value=DEFAULT_LANGUAGE,
-            label="Language / Язык / Мова / Sprache / Chahta Anumpa",
+            label="🌐 Interface language (14)",
             filterable=False,
             scale=0,
             min_width=260,
@@ -1815,6 +1864,12 @@ with gr.Blocks(
         label=tr(DEFAULT_LANGUAGE, "nvidia_upscale_label"),
         info=tr(DEFAULT_LANGUAGE, "nvidia_upscale_info"),
     )
+    preserve_clean_master = gr.Checkbox(
+        value=True,
+        label=tr(DEFAULT_LANGUAGE, "preserve_clean_master_label"),
+        info=tr(DEFAULT_LANGUAGE, "preserve_clean_master_info"),
+        visible=False,
+    )
     with gr.Row():
         nvidia_target = gr.Dropdown(
             choices=_nvidia_target_choices(DEFAULT_LANGUAGE),
@@ -1942,6 +1997,7 @@ with gr.Blocks(
             recovery_accept_noncommercial,
             recovery_accept_nvidia_terms,
             recovery_accept_unresolved_licenses,
+            preserve_clean_master,
         ],
         outputs=[
             header,
@@ -1984,6 +2040,7 @@ with gr.Blocks(
             nvidia_upscale_enabled,
             nvidia_codec,
             nvidia_cleanup_chain_warning,
+            preserve_clean_master,
         ],
         queue=False,
     )
@@ -2098,6 +2155,23 @@ with gr.Blocks(
         outputs=runtime_status,
         queue=False,
     )
+    for retention_trigger in (
+        watermark_removal,
+        nvidia_denoise_enabled,
+        nvidia_deblur_enabled,
+        nvidia_upscale_enabled,
+    ):
+        retention_trigger.change(
+            fn=_preserve_clean_master_visibility,
+            inputs=[
+                watermark_removal,
+                nvidia_denoise_enabled,
+                nvidia_deblur_enabled,
+                nvidia_upscale_enabled,
+            ],
+            outputs=preserve_clean_master,
+            queue=False,
+        )
     nvidia_upscale_enabled.change(
         fn=_nvidia_control_visibility,
         inputs=[
@@ -2166,6 +2240,7 @@ with gr.Blocks(
             nvidia_upscale_enabled,
             nvidia_codec,
             accept_unresolved_licenses,
+            preserve_clean_master,
         ],
         outputs=[batch_outputs, output_folder, batch_status],
         concurrency_limit=1,

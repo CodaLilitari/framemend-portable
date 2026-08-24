@@ -18,15 +18,21 @@
 > 发行记录与校验和。验证范围与限制记录在
 > [RC.14 发行说明](docs/release-notes/windows-cuda-v0.1.0-rc.14.md)中。
 >
-> **Technical license warning / 技术许可证警告:** unresolved detector-weight
-> and PCM-weight rights remain. This is not legal advice, and RC.14 is not
+> **Technical license warning / 技术许可证警告:** the audit contains 11
+> unverified entries, including E2FGVI/FuseFormer provenance and unresolved
+> detector- and PCM-weight rights. This is not legal advice, and RC.14 is not
 > represented as fully license-cleared. Acknowledgment is not permission or a
-> license grant. 检测器权重和 PCM 权重权利仍未解决；这不是法律意见，也不表示
-> rc.14 已获得完整法律许可。确认警告不会授予许可或权限。
+> license grant. 审计中有 11 个未验证条目，包括 E2FGVI/FuseFormer 来源以及
+> 尚未解决的检测器和 PCM 权重权利；这不是法律意见，也不表示 rc.14 已获得完整
+> 法律许可。确认警告不会授予许可或权限。
 
 **Languages:** [English](README.md) · [Русский](README-ru.md) ·
 [Українська](README-uk.md) · [Deutsch](README-de.md) ·
-[Chahta Anumpa](README-cho.md) · [中文](README-zh.md)
+[Chahta Anumpa](README-cho.md) · [简体中文](README-zh.md) ·
+[繁體中文](README-zh-Hant.md) · [日本語](README-ja.md) ·
+[한국어](README-ko.md) · [Español — Latinoamérica](README-es-419.md) ·
+[Português — Brasil](README-pt-BR.md) · [Français](README-fr.md) ·
+[ไทย](README-th.md) · [Tiếng Việt](README-vi.md)
 
 **More documentation:** [Windows quick start](docs/windows-quick-start.md) ·
 [CLI reference](docs/cli-reference.md) ·
@@ -46,7 +52,7 @@ credited by name and is not a GitHub account.
 
 This fork has its own self-bootstrapping Windows launcher. The old upstream
 Google Drive and Baidu packages are historical and do not contain this fork's
-streaming batch queue, five selectable Web UI locales, four cleaning engines,
+streaming batch queue, fourteen selectable Web UI locales, four cleaning engines,
 scene/track-safe temporal processing, optional NVIDIA VFX same-resolution
 cleanup and upscaling, interrupted-batch recovery, RTX 50-series runtime,
 source-preserving output profiles, or portability hardening developed by
@@ -61,7 +67,7 @@ NVIDIA 均无隶属关系，也未获得其认可或背书。项目保留原作�
 分支仓库与发行版由 Andrei 维护并发布；Lilitari 仅以名称署名，并非 GitHub 账号。
 
 本分支提供独立的 Windows 自举启动器。旧版 Google Drive 和百度网盘压缩包不包含本分支的
-流式批处理、五种可选网页界面语言、四种修复引擎、场景/轨迹安全时序处理、可选 NVIDIA VFX
+流式批处理、十四种可选网页界面语言、四种修复引擎、场景/轨迹安全时序处理、可选 NVIDIA VFX
 后处理、RTX 50 系显卡运行时和便携性修复，
 因此不再推荐。
 
@@ -115,20 +121,21 @@ Pillow 12.3.0、Requests 2.34.2 和包含安全修复的 Diffusers 0.40.0；Tran
 
 ## Portable updates | 便携版更新
 
-RC.12 is the first updater-enabled release. RC.11 and earlier do not contain
-the update checker, so install RC.12 manually from the Releases page once.
-Starting with that installation, `run.bat` can check for a newer eligible
-release before opening the Web UI. The prompt defaults to **No** and no update
-is downloaded or installed without the user's explicit agreement. Normal CLI
-commands never show an update prompt and never apply one implicitly.
+Historically, RC.12 was the first updater-enabled release. RC.11 and earlier
+lacked the update checker, so that transition required a manual RC.12
+installation. This is historical context, not the current installation
+instruction. Normal CLI commands never show an update prompt and never apply
+one implicitly.
 
-RC.14 is a one-time manual clean-install boundary. The RC.12/RC.13 Windows
+RC.14 is the current one-time manual clean-install boundary. The RC.12/RC.13 Windows
 PowerShell 5.1 checker mishandled GitHub responses containing multiple releases
-and required the old versioned ZIP root. Install RC.14 at `C:\FrameMend` and
+and required the old versioned ZIP root. Install RC.14 at `C:\FM` and
 keep the prior folder as rollback. Copy only finished user-owned outputs or
 settings; do not merge `python`, `ffmpeg`, updater transactions, caches, or
 pending recovery state. RC.14's updater schema 2 then supports the fixed
-`FrameMend` root for later automatic updates.
+`FM` root for later eligible automatic updates. After that clean installation,
+`run.bat` can check before opening the Web UI; the prompt defaults to **No**,
+and nothing is downloaded or installed without explicit agreement.
 
 Offline use remains supported after the required components are installed. A
 network timeout, API limit, malformed response, mutable GitHub release, digest
@@ -157,19 +164,20 @@ restores the committed `.fmold` generation on the next launch. Portable release
 pins are authoritative; custom dependency environments belong to source
 installations.
 
-RC.12 是首个支持更新提示的版本；RC.11 及更早版本不含更新检查器，因此需要先从
-Releases 页面手动下载并解压 RC.12。此后，`run.bat` 可在打开网页界面前检查符合条件的
-新版本。提示默认选择 **No（否）**，未经用户明确同意不会下载或安装。普通 CLI 命令不会
+从历史上看，RC.12 是首个支持更新提示的版本；RC.11 及更早版本不含更新检查器，因此
+当时的过渡需要手动安装 RC.12。这只是历史背景，不是当前的安装说明。普通 CLI 命令不会
 弹出更新提示，也不会隐式安装更新。离线、超时、API 限制或验证失败都不会阻止当前版本
 启动。更新仅替换受管理的应用文件，并保留 `user_data/`、`models/`、`python/`、`ffmpeg/`
 以及输出、恢复记录、模型和私有运行时。只有不可变 GitHub 发行版、资产摘要、内部清单和
 最终 `launcher.dat` 标记全部一致时，FrameMend 才会自动应用更新。
 
-RC.14 也是一次性手动全新安装边界。RC.12/RC.13 的 Windows PowerShell 5.1
+RC.14 是当前的一次性手动全新安装边界。RC.12/RC.13 的 Windows PowerShell 5.1
 检查器无法正确处理包含多个发行版的 GitHub 响应，并且只接受旧的带版本号 ZIP 根目录。
-请把 RC.14 全新安装到 `C:\FrameMend`，并保留旧目录作为回退。只复制明确需要的已完成
+请把 RC.14 全新安装到 `C:\FM`，并保留旧目录作为回退。只复制明确需要的已完成
 输出或设置；不要合并 `python`、`ffmpeg`、更新事务、缓存或待恢复批次状态。RC.14 的
-更新器架构 2 会在后续自动更新中使用固定的 `FrameMend` 根目录。
+更新器架构 2 会在后续符合条件的自动更新中使用固定的 `FM` 根目录。完成这次全新安装后，
+`run.bat` 才会在打开网页界面前检查新版本；提示默认选择 **No（否）**，未经明确同意不会
+下载或安装任何内容。
 
 用户接受应用更新后，启动器会在导入 Python 或 PyTorch、以及初始化 CUDA 之前，检查
 私有运行时的精确契约，其中包括架构版本、组件版本和新发行版哈希锁定依赖文件的
@@ -202,9 +210,9 @@ DiffuEraser 上游固定的旧版 Torch。
 
 ## Usage | 使用方法
 
-1. Extract the ZIP so the app is at **`C:\FrameMend`**. The archive contains
+1. Extract the ZIP so the app is at **`C:\FM`**. The archive contains
    that one short top-level folder. Do not run it inside the ZIP.
-2. Double-click **`C:\FrameMend\run.bat`**.
+2. Double-click **`C:\FM\run.bat`**.
 3. Leave the first-launch window open while the verified private runtime,
    and FFmpeg are prepared. The selected detector and cleaning model are
    downloaded and verified when first used.
@@ -221,20 +229,34 @@ DiffuEraser 上游固定的旧版 Torch。
    effects are selected, FrameMend runs Denoise → Deblur → Upscale and warns
    about possible overprocessing. Accept NVIDIA's separate terms before first use.
 7. Results appear one by one in the listed permanent output folder. Native
-   `*_clean` masters are always published and retained when watermark removal
-   is enabled. No combined results ZIP is created, and originals are never
-   modified.
+   `*_clean` masters are published and retained by default when watermark
+   removal is enabled. Clear **Keep watermark-removed master** to remove only
+   that generated file after the NVIDIA derivative validates and a fresh
+   strong validation confirms the generated clean file is unchanged. A
+   user-replaced or edited file is not deleted. Failure, cancellation, or fatal
+   NVIDIA setup surfaces the retained validated clean fallback and keeps it
+   recoverable; watermark-only jobs always keep their output. No combined
+   results ZIP is created, and originals are never modified. 默认会同时保留原生
+   `*_clean` 母版和 NVIDIA 衍生文件；取消 **保留去水印母版** 后，也只有在
+   NVIDIA 衍生文件验证成功且一次新的强校验确认所生成的 `_clean` 文件未被更改时
+   才会删除它。用户替换或编辑过的文件不会被删除。失败、取消或 NVIDIA 设置严重
+   失败时，界面会明确显示已保留的已验证清理结果，并保持其可恢复状态。
 
 Portable Web UI batches are stored under:
 
 ```text
 <portable-folder>\user_data\gradio_outputs\
-    processed_YYYYMMDD_HHMMSS_xxxxxx\
+    b_YYYYMMDD_HHMMSS_xxxxxx\
 ```
 
 The exact folder for the current batch is displayed in the page. 源码运行的
-Web UI 默认使用 `<repository>\gradio_outputs\processed_...\`，便携版则使用
-`<portable-folder>\user_data\gradio_outputs\processed_...\`。
+Web UI 默认使用 `<repository>\gradio_outputs\b_...\`，便携版则使用
+`<portable-folder>\user_data\gradio_outputs\b_...\`。
+
+Automatic output and upload paths are fitted to a conservative 220-UTF-16-unit
+Windows budget before processing; source files are never renamed or modified.
+自动生成的输出与上传路径会在处理前适配保守的 Windows 220 个 UTF-16 单位预算；
+源文件不会被重命名或修改。
 
 首次准备完成后，Python、CUDA 库、FFmpeg、模型、缓存和输出都保存在解压目录内。
 整个文件夹可以移动到其他目录或磁盘，无需安装系统 Python、Git、FFmpeg 或 CUDA Toolkit。
@@ -308,20 +330,32 @@ or models.
 | Processing | Output |
 | --- | --- |
 | Watermark only | `*_clean` |
-| Direct Denoise / Deblur | `*_denoised` / `*_deblurred` |
-| Direct Denoise + Deblur | `*_denoised_deblurred` |
-| Direct upscale | `*_upscaled` |
-| Direct cleanup + upscale | `*_denoised_upscaled` / `*_deblurred_upscaled` |
-| Direct Denoise + Deblur + upscale | `*_denoised_deblurred_upscaled` |
-| Watermark + cleanup | `*_clean_denoised` / `*_clean_deblurred` |
-| Watermark + Denoise + Deblur | `*_clean_denoised_deblurred` |
-| Watermark + upscale | `*_clean_upscaled` |
-| Watermark + one cleanup + upscale | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
-| All four | `*_clean_denoised_deblurred_upscaled` |
+| Direct Denoise / Deblur | `*_dn` / `*_db` |
+| Direct Denoise + Deblur | `*_dn_db` |
+| Direct upscale | `*_up` |
+| Direct cleanup + upscale | `*_dn_up` / `*_db_up` |
+| Direct Denoise + Deblur + upscale | `*_dn_db_up` |
+| Watermark + cleanup | `*_clean_dn` / `*_clean_db` |
+| Watermark + Denoise + Deblur | `*_clean_dn_db` |
+| Watermark + upscale | `*_clean_up` |
+| Watermark + one cleanup + upscale | `*_clean_dn_up` / `*_clean_db_up` |
+| All four | `*_clean_dn_db_up` |
+
+The compact suffix tokens are `_clean`, `_dn` (Denoise), `_db` (Deblur), and
+`_up` (Upscale), always in processing order. 短后缀 `_clean`、`_dn`、`_db`
+和 `_up` 依次表示去水印、降噪、去模糊和放大；旧恢复清单继续使用其中已经记录的
+旧文件名。
 
 With watermark removal on, native `*_clean` masters are published first and
-always retained. The remover is then unloaded before one isolated NVIDIA
-worker starts. Each frame follows:
+retained by default. The visible retention option can omit only that generated
+file after a validated NVIDIA derivative and a fresh strong validation confirms
+it is unchanged. User-replaced or edited files are not deleted. Failure,
+cancellation, or fatal NVIDIA setup surfaces the retained validated clean
+fallback and keeps it recoverable; watermark-only jobs always keep their
+output. 开启去水印时，只有在 NVIDIA 衍生文件验证成功且新的强校验确认生成的
+`_clean` 文件未被更改后，才可按该选项删除它；用户替换或编辑过的文件不会被删除。
+The remover is then
+unloaded before one isolated NVIDIA worker starts. Each frame follows:
 
 ```text
 decode → optional Denoise → optional Deblur → optional Upscale → one download/final encode
@@ -391,8 +425,12 @@ outputs. CLI users run
 
 Default/Web batch folders keep `batch_state.json` beside the outputs. Reused
 CLI output destinations keep isolated records under
-`.framemend-batches\<batch-id>\batch_state.json`; list them with
-`framemend recover --root <output-folder>`.
+`.fm-b\<batch-id>.json`; list them with
+`framemend recover --root <output-folder>`. Legacy
+`processed_*\batch_state.json` and
+`.framemend-batches\<batch-id>\batch_state.json` records remain readable in
+place. 默认批次仍把 `batch_state.json` 放在输出旁；复用输出目录时，新恢复记录位于
+`.fm-b\<batch-id>.json`，旧布局仍可原地读取。
 
 New manifests bind every source to SHA-256. For older Web batches,
 timestamp-only Gradio cache rewrites are accepted only after FrameMend proves
@@ -414,7 +452,7 @@ Portable users run `framemend-cli.bat`; source users run `framemend` or
 model status/install, license inspection, and the Web server. CLI help does not
 load models, initialize CUDA, start Gradio, download files, or open a browser.
 CLI batches default to
-`user_data\cli_outputs\processed_<timestamp>_<id>\`; `--output-dir` selects a
+`user_data\cli_outputs\b_<timestamp>_<id>\`; `--output-dir` selects a
 batch directory and `--output` requires exactly one resolved input.
 
 便携版使用 `framemend-cli.bat`；源码版使用 `framemend` 或
@@ -448,13 +486,50 @@ See the [complete CLI reference](docs/cli-reference.md) and
   仅在不兼容时回退到 AAC。
 
 The language selector defaults to English and also provides Russian,
-Ukrainian, German, and modern Choctaw (Chahta Anumpa).
+Ukrainian, German, modern Choctaw (Chahta Anumpa), Simplified Chinese,
+Traditional Chinese, Japanese, Korean, Latin American Spanish, Brazilian
+Portuguese, French, Thai, and Vietnamese. These are the fourteen selectable in-app locales; the
+two Chinese variants are selected explicitly rather than inferred from the
+browser. OpenAI's [Sora 2 launch page](https://openai.com/index/sora-2/)
+documents the initial United States/Canada rollout but does not publish
+country-by-country popularity figures.
+[Independent reporting on the historical Android launch](https://techcrunch.com/2025/11/06/sora-for-android-saw-nearly-half-a-million-installs-on-its-first-day/)
+names the United States, Canada, Japan, South Korea, Taiwan, Thailand, and
+Vietnam; this is not a statement of current service availability. OpenAI
+publishes official Sora 2
+information in
+[Japanese](https://openai.com/ja-JP/index/sora-2/),
+[Korean](https://openai.com/ko-KR/index/sora-2/),
+[Latin American Spanish](https://openai.com/es-419/index/sora-2/),
+[Brazilian Portuguese](https://openai.com/pt-BR/index/sora-2/),
+[French](https://openai.com/fr-FR/index/sora-2/),
+[Thai](https://openai.com/th-TH/index/sora-2/), and
+[Vietnamese](https://openai.com/vi-VN/index/sora-2/). This locale set serves
+launch-market and broader audience coverage; it is not a verified popularity
+ranking or evidence of availability, endorsement, or country rollout. Those
+localized OpenAI pages now state that the original Sora experience was
+discontinued on April 26, 2026, so they do not establish current product
+availability.
 
-Those are the five selectable in-app locales. Chinese on this page is
-documentation only and is not currently a sixth Web UI locale.
-
-以上是应用内可选择的五种界面语言。本页中文仅为文档翻译；中文目前不是
-第六种网页界面语言。
+语言选择器默认使用英语，并提供俄语、乌克兰语、德语、现代乔克托语、简体中文、
+繁体中文、日语、韩语、拉丁美洲西班牙语、巴西葡萄牙语、法语、泰语和越南语，
+共十四种应用内语言。
+两个中文变体由用户明确选择，不会根据浏览器自动推断。OpenAI 未发布按国家划分的
+Sora 2 流行度数据；其
+[Sora 2 发布页面](https://openai.com/index/sora-2/)仅说明初期在美国和加拿大推出。
+[关于历史 Android 版发布的独立报道](https://techcrunch.com/2025/11/06/sora-for-android-saw-nearly-half-a-million-installs-on-its-first-day/)
+列出美国、加拿大、日本、韩国、台湾、泰国和越南；这并不表示服务当前仍在这些地区可用。
+OpenAI 还发布了
+[日语](https://openai.com/ja-JP/index/sora-2/)、
+[韩语](https://openai.com/ko-KR/index/sora-2/)、
+[拉丁美洲西班牙语](https://openai.com/es-419/index/sora-2/)、
+[巴西葡萄牙语](https://openai.com/pt-BR/index/sora-2/)、
+[法语](https://openai.com/fr-FR/index/sora-2/)、
+[泰语](https://openai.com/th-TH/index/sora-2/)和
+[越南语](https://openai.com/vi-VN/index/sora-2/)的 Sora 2 本地化信息。此语言集合
+用于覆盖发布市场及更广泛的受众，并非经验证的流行度排名，也不是可用性、认可或
+特定国家发布的证据。这些 OpenAI 本地化页面现在注明，原版 Sora 体验已于 2026 年
+4 月 26 日停止服务，因此不能用来证明产品目前可用。
 
 ## Maintainer builds | 维护者构建
 
@@ -496,15 +571,20 @@ rc.14 计划公开范围仅为精简启动 ZIP 及其 SHA-256。
 
 ## License audit boundary | 许可证审计边界
 
-This is a technical compliance audit, not legal advice. Detector-weight rights
-remain unresolved. Ultralytics remains temporarily distributed under
+This is a technical compliance audit, not legal advice. The inventory contains
+9 verified and 11 unverified entries. The upstream E2FGVI-HQ project/checkpoint
+is treated under CC BY-NC 4.0, but the active adaptation includes
+FuseFormer-derived source whose compared revision publishes no license.
+Detector-weight rights remain unresolved. Ultralytics remains temporarily distributed under
 AGPL-3.0 with its complete text and source location, but that does not resolve
 the detector-weight rights. The pinned PCM weight repository declares no
 license. LaMa/Big-LaMa and SpyNet/OpenMMLab code and weight provenance are
 tracked separately; a code license is not automatically a weight license.
 Acknowledging these warnings is not permission.
 
-这是技术合规审计，不是法律意见。检测器权重权利仍未解决。Ultralytics 暂按
+这是技术合规审计，不是法律意见。清单包含 9 个已验证和 11 个未验证条目。上游
+E2FGVI-HQ 项目/权重按 CC BY-NC 4.0 处理，但当前适配包含来自 FuseFormer 的
+代码，而所比对修订未发布许可证。检测器权重权利仍未解决。Ultralytics 暂按
 AGPL-3.0 分发并附完整许可证文本和源码位置，但这不能解决检测器权重权利。固定的
 PCM 权重仓库没有声明许可证。LaMa/Big-LaMa 与 SpyNet/OpenMMLab 的代码和权重
 来源分别记录；代码许可证不能自动视为权重许可证。确认这些警告并不授予权限。

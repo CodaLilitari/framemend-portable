@@ -1,5 +1,6 @@
 import hashlib
 import json
+import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -33,7 +34,23 @@ class ComplianceManifestTests(unittest.TestCase):
             components["release_policy"]["full_offline"],
             "local-stage-only-no-archive",
         )
-        self.assertEqual(len(components["license_files"]), 8)
+        self.assertEqual(
+            components["release_policy"]["audit_date"],
+            "2026-08-24",
+        )
+        self.assertEqual(
+            components["release_policy"]["audit_report"],
+            "docs/license-audit/windows-cuda-v0.1.0-rc.14.md",
+        )
+        self.assertEqual(
+            components["release_policy"]["starter_audit_classification"],
+            "PASS_WITH_UNRESOLVED_WARNINGS",
+        )
+        self.assertEqual(
+            components["release_policy"]["full_offline_audit_classification"],
+            "FAIL_CLOSED_DO_NOT_PUBLISH",
+        )
+        self.assertEqual(len(components["license_files"]), 13)
         self.assertEqual(len(assets["assets"]), 6)
         self.assertFalse(
             any(
@@ -41,19 +58,28 @@ class ComplianceManifestTests(unittest.TestCase):
                 for asset in assets["assets"]
             )
         )
+
+        attributes = (ROOT / ".gitattributes").read_text(encoding="utf-8")
+        for byte_pinned_pattern in (
+            "LICENSE text eol=lf",
+            "THIRD_PARTY_COMPONENTS.json text eol=lf",
+            "licenses/*.txt text eol=lf",
+            "licenses/*.md text eol=lf",
+        ):
+            self.assertIn(byte_pinned_pattern, attributes)
         self.assertEqual(
             {
                 asset["path"]
                 for asset in assets["assets"]
-                if asset["path"].startswith("docs/images/rc12/")
+                if asset["path"].startswith("docs/images/rc14/")
             },
             {
-                "docs/images/rc12/02-web-ui-home.jpg",
-                "docs/images/rc12/03-synthetic-multi-file-selection.jpg",
-                "docs/images/rc12/04-nvidia-denoise-deblur-chain.jpg",
-                "docs/images/rc12/05-nvidia-upscale-settings.jpg",
-                "docs/images/rc12/06-synthetic-batch-active.jpg",
-                "docs/images/rc12/07-synthetic-completed-outputs.jpg",
+                "docs/images/rc14/02-web-ui-home.jpg",
+                "docs/images/rc14/03-synthetic-multi-file-selection.jpg",
+                "docs/images/rc14/04-nvidia-denoise-deblur-chain.jpg",
+                "docs/images/rc14/05-nvidia-upscale-settings.jpg",
+                "docs/images/rc14/06-synthetic-batch-active.jpg",
+                "docs/images/rc14/07-synthetic-completed-outputs.jpg",
             },
         )
         self.assertEqual(
@@ -62,14 +88,14 @@ class ComplianceManifestTests(unittest.TestCase):
                 for source in assets["source_inputs"]
             },
             {
-                "SYNTHETIC_ONLY_landscape_grid_30fps.mp4": (
-                    "ee03026388d6f4313076345d561ff03ee62eee2f14466d240192b366d4eba12e"
+                "SYNTHETIC_RC14_landscape_grid.mp4": (
+                    "7620eae1795e6da07e7f5efd4e17949d571607f79866607d167138e272af9341"
                 ),
-                "SYNTHETIC_ONLY_portrait_bars_24fps.mp4": (
-                    "89c9c8ce76a123946eefc9c37e3260ac8ecd56c96bfb8bbc15e91a894965f002"
+                "SYNTHETIC_RC14_portrait_bars.mp4": (
+                    "551b391490f5d3b481f81b5f3a7ee6488e3ab7da6408380ae5ada8fa6c579fb3"
                 ),
-                "SYNTHETIC_ONLY_square_motion_30fps.mp4": (
-                    "cbb496389fa33cdb7ec82417f3e35912bb4be57be239c8dcfacbb969d1387608"
+                "SYNTHETIC_RC14_square_motion.mp4": (
+                    "ae9fb8ad4d066025d35b47e85a263b93e62109b059531e4aea2cf4d0d63f13fe"
                 ),
             },
         )
@@ -81,6 +107,9 @@ class ComplianceManifestTests(unittest.TestCase):
             for component in manifest["components"]
         }
         expected_unverified = {
+            "e2fgvi-hq",
+            "propainter",
+            "diffueraser",
             "pcm-sd15-weight",
             "big-lama-checkpoint",
             "openmmlab-spynet",
@@ -91,7 +120,20 @@ class ComplianceManifestTests(unittest.TestCase):
             "microsoft-app-local-runtime",
         }
 
-        self.assertTrue(expected_unverified.issubset(by_id))
+        actual_unverified = {
+            component["id"]
+            for component in manifest["components"]
+            if component["audit_status"] != "verified"
+        }
+        self.assertEqual(actual_unverified, expected_unverified)
+        self.assertEqual(len(manifest["components"]), 20)
+        self.assertEqual(
+            sum(
+                component["audit_status"] == "verified"
+                for component in manifest["components"]
+            ),
+            9,
+        )
         for component_id in expected_unverified:
             component = by_id[component_id]
             self.assertEqual(component["audit_status"], "unverified")
@@ -113,6 +155,14 @@ class ComplianceManifestTests(unittest.TestCase):
             frozenset(
                 {"noncommercial", "unresolved-license", "nvidia-terms"}
             ),
+        )
+        self.assertEqual(
+            required_acceptances(("propainter", "diffueraser")),
+            frozenset({"noncommercial", "unresolved-license"}),
+        )
+        self.assertEqual(
+            required_acceptances(("e2fgvi-hq",)),
+            frozenset({"noncommercial", "unresolved-license"}),
         )
         with self.assertRaisesRegex(
             ComplianceAcceptanceError,
@@ -174,22 +224,49 @@ class ComplianceManifestTests(unittest.TestCase):
                 )
                 self.assertEqual(recorded[digest]["source_url"], artifact.url)
 
-    def test_full_agpl_and_ffmpeg_license_texts_are_pinned(self):
+    def test_complete_release_license_texts_are_pinned(self):
         expected = {
             "Ultralytics-AGPL-3.0.txt": (
                 "e9df4c4e4e64b8168a71c3c67668dcff"
-                "abbe8fca11d4ac4a7d5482562cd1679c"
+                "abbe8fca11d4ac4a7d5482562cd1679c",
+                30_000,
             ),
             "FFmpeg-GPL-3.0.txt": (
                 "0ae0485a5bd37a63e63603596417e4eb0"
-                "e653334fa6c7f932ca3a0e85d4af227"
+                "e653334fa6c7f932ca3a0e85d4af227",
+                30_000,
+            ),
+            "RAFT-BSD-3-Clause.txt": (
+                "399af7e243d625e8dea2b3f81fec676e"
+                "a19bacf7d9ce8cfd4ce15530d8a66173",
+                1_400,
+            ),
+            "OpticalFlow-Visualization-MIT.txt": (
+                "969351bbf2a1f249aa0339df51b08fd6"
+                "aae8986f3c4bb2e1f5f75c7e992cdb01",
+                1_000,
+            ),
+            "T2T-ViT-Clear-BSD.txt": (
+                "aa9ef78719c4db82567d6c9ef8fb8f97"
+                "df550de3a71b65ae4bdd0953a2d0197b",
+                1_700,
+            ),
+            "Focal-Transformer-MIT.txt": (
+                "7c77a44a8acd9b41fdc209864a8016b3"
+                "d430b5d0e09309818d5b7444336df744",
+                1_000,
+            ),
+            "CycleGAN-pix2pix-Composite-BSD.txt": (
+                "5474d910fc756107f149fb5ea08e5573"
+                "64d1607acda4e79a03b8e8f7a6279593",
+                3_500,
             ),
         }
-        for filename, expected_hash in expected.items():
+        for filename, (expected_hash, minimum_size) in expected.items():
             with self.subTest(filename=filename):
                 path = ROOT / "licenses" / filename
                 self.assertTrue(path.is_file())
-                self.assertGreater(path.stat().st_size, 30_000)
+                self.assertGreater(path.stat().st_size, minimum_size)
                 self.assertEqual(
                     hashlib.sha256(path.read_bytes()).hexdigest(),
                     expected_hash,
@@ -255,6 +332,22 @@ class ComplianceManifestTests(unittest.TestCase):
         self.assertIn("not legal advice", report["audit_disclaimer"])
         self.assertIn("pcm-sd15-weight", report["unverified_component_ids"])
 
+    def test_release_license_scope_and_dated_audit_are_explicit(self):
+        scope = (ROOT / "LICENSE_SCOPE.md").read_text(encoding="utf-8")
+        audit = (
+            ROOT
+            / "docs"
+            / "license-audit"
+            / "windows-cuda-v0.1.0-rc.14.md"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn("Apache-2.0 does not automatically apply", scope)
+        self.assertIn("E2FGVI-HQ and its checkpoint", scope)
+        self.assertIn("PASS_WITH_UNRESOLVED_WARNINGS", audit)
+        self.assertIn("FAIL_CLOSED_DO_NOT_PUBLISH", audit)
+        self.assertIn("9 verified and 11 unverified", " ".join(audit.split()))
+        self.assertIn("Free-of-charge distribution does not waive", audit)
+
     def test_obsolete_demo_server_assets_are_not_tracked_runtime_inputs(self):
         for relative_name in (
             ".streamlit/config.toml",
@@ -267,6 +360,54 @@ class ComplianceManifestTests(unittest.TestCase):
         ):
             with self.subTest(relative_name=relative_name):
                 self.assertFalse((ROOT / relative_name).exists())
+
+    def test_tracked_binary_and_media_files_are_explicitly_allowlisted(self):
+        if not (ROOT / ".git").exists():
+            self.skipTest("tracked-file audit requires a Git checkout")
+        completed = subprocess.run(
+            ["git", "ls-files", "-z"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+        )
+        tracked = {
+            Path(path.decode("utf-8"))
+            for path in completed.stdout.split(b"\0")
+            if path
+        }
+        binary_suffixes = {
+            ".7z",
+            ".avi",
+            ".bin",
+            ".bmp",
+            ".dll",
+            ".exe",
+            ".gif",
+            ".ico",
+            ".jpeg",
+            ".jpg",
+            ".mkv",
+            ".mov",
+            ".mp4",
+            ".onnx",
+            ".pth",
+            ".pt",
+            ".pyd",
+            ".safetensors",
+            ".webm",
+            ".webp",
+            ".whl",
+            ".zip",
+        }
+        tracked_binary = {
+            path for path in tracked if path.suffix.lower() in binary_suffixes
+        }
+        provenance = load_asset_manifest()
+        documented_assets = {
+            Path(asset["path"]) for asset in provenance["assets"]
+        }
+
+        self.assertEqual(tracked_binary, documented_assets)
 
 
 if __name__ == "__main__":

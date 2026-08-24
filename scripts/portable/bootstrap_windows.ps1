@@ -103,7 +103,7 @@ function Assert-PortableRootPathBudget {
             "Windows CUDA runtime when Windows long paths are disabled " +
             "($($fullPath.Length) characters; maximum $maximumRootChars). " +
             "Extract or move the complete FrameMend folder directly under a " +
-            "drive root, for example C:\FrameMend, " +
+            "drive root, for example C:\FM, " +
             "then rerun setup. FrameMend will not change system-wide Windows " +
             "long-path settings automatically."
         )

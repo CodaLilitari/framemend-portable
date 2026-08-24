@@ -156,7 +156,7 @@ class VersionAndReleasePolicyTests(unittest.TestCase):
             asset_name_for(version),
             "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip",
         )
-        self.assertEqual(archive_root_for(version), "FrameMend")
+        self.assertEqual(archive_root_for(version), "FM")
         with self.assertRaises(ReleasePolicyError):
             archive_root_for("0.1.0-rc.014")
 

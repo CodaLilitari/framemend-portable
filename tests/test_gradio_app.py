@@ -27,6 +27,23 @@ from framemend.schemas import (
 )
 from framemend.web_i18n import tr, validate_translations
 
+MAINTAINED_UI_LOCALES = (
+    "en",
+    "ru",
+    "uk",
+    "de",
+    "cho",
+    "zh-Hans",
+    "zh-Hant",
+    "ja-JP",
+    "ko-KR",
+    "es-419",
+    "pt-BR",
+    "fr-FR",
+    "th-TH",
+    "vi-VN",
+)
+
 
 class _ProgressRecorder:
     def __init__(self):
@@ -34,6 +51,26 @@ class _ProgressRecorder:
 
     def __call__(self, value, desc=None):
         self.calls.append((value, desc))
+
+
+class LanguageSelectorTests(unittest.TestCase):
+    def test_selector_exposes_every_maintained_locale_with_neutral_label(self):
+        config = gradio_app.demo.get_config_file()
+        dropdown = next(
+            component
+            for component in config["components"]
+            if component.get("props", {}).get("value") == "en"
+            and component.get("type") == "dropdown"
+        )
+
+        self.assertEqual(
+            dropdown["props"]["choices"],
+            gradio_app.LANGUAGE_CHOICES,
+        )
+        self.assertEqual(
+            dropdown["props"]["label"],
+            "🌐 Interface language (14)",
+        )
 
 
 class _FakeClock:
@@ -103,7 +140,7 @@ class GradioAppTests(unittest.TestCase):
             MaskCoverage.STANDARD.value,
             MaskCoverage.WIDER.value,
         ]
-        for language in ("en", "ru", "uk", "de", "cho"):
+        for language in MAINTAINED_UI_LOCALES:
             with self.subTest(language=language):
                 choices = gradio_app._mask_coverage_choices(language)
                 self.assertEqual(
@@ -139,7 +176,7 @@ class GradioAppTests(unittest.TestCase):
         self.assertEqual(len(removal_checkboxes), 1)
         self.assertTrue(removal_checkboxes[0]["props"]["value"])
 
-        for language in ("en", "ru", "uk", "de", "cho"):
+        for language in MAINTAINED_UI_LOCALES:
             with self.subTest(language=language):
                 updates = gradio_app.update_ui_language(
                     language,
@@ -238,7 +275,7 @@ class GradioAppTests(unittest.TestCase):
         self.assertEqual(codec["value"], NvidiaCodec.AUTO.value)
         self.assertFalse(codec["visible"])
 
-        for language in ("en", "ru", "uk", "de", "cho"):
+        for language in MAINTAINED_UI_LOCALES:
             with self.subTest(language=language):
                 choices = gradio_app._postprocess_choices(language)
                 self.assertEqual(
@@ -310,8 +347,9 @@ class GradioAppTests(unittest.TestCase):
                     upscale_update,
                     codec_update,
                     chain_warning,
+                    preserve_clean_update,
                 ) = (
-                    modern_updates[-7:]
+                    modern_updates[-8:]
                 )
                 self.assertTrue(denoise_update["value"])
                 self.assertEqual(
@@ -333,6 +371,42 @@ class GradioAppTests(unittest.TestCase):
                     chain_warning["value"],
                     tr(language, "nvidia_cleanup_chain_warning"),
                 )
+                self.assertTrue(preserve_clean_update["value"])
+                self.assertTrue(preserve_clean_update["visible"])
+                self.assertEqual(
+                    preserve_clean_update["label"],
+                    tr(language, "preserve_clean_master_label"),
+                )
+
+    def test_clean_master_checkbox_defaults_on_and_only_shows_for_chain(self):
+        components = gradio_app.demo.get_config_file()["components"]
+        retention_checkboxes = [
+            component
+            for component in components
+            if component["type"] == "checkbox"
+            and component["props"].get("label")
+            == "Keep watermark-removed master"
+        ]
+        self.assertEqual(len(retention_checkboxes), 1)
+        self.assertTrue(retention_checkboxes[0]["props"]["value"])
+        self.assertFalse(retention_checkboxes[0]["props"]["visible"])
+
+        self.assertTrue(
+            gradio_app._preserve_clean_master_visibility(
+                True,
+                False,
+                False,
+                True,
+            )["visible"]
+        )
+        self.assertFalse(
+            gradio_app._preserve_clean_master_visibility(
+                False,
+                True,
+                True,
+                True,
+            )["visible"]
+        )
 
         stop_buttons = [
             component
@@ -361,7 +435,7 @@ class GradioAppTests(unittest.TestCase):
         self.assertTrue(all(update["visible"] is True for update in visible_updates))
 
     def test_nvidia_rc9_choices_are_localized_and_keep_stable_values(self):
-        for language in ("en", "ru", "uk", "de", "cho"):
+        for language in MAINTAINED_UI_LOCALES:
             with self.subTest(language=language):
                 quality_choices = gradio_app._nvidia_quality_choices(language)
                 self.assertEqual(
@@ -634,7 +708,7 @@ class GradioAppTests(unittest.TestCase):
         canonical_url = (
             "https://github.com/andreipemberton/framemend-portable"
         )
-        for language in ("en", "ru", "uk", "de", "cho"):
+        for language in MAINTAINED_UI_LOCALES:
             with self.subTest(language=language):
                 header = tr(language, "header")
                 footer = tr(language, "footer")

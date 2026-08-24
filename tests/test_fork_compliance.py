@@ -31,6 +31,14 @@ MAINTAINED_READMES = (
     "README-de.md",
     "README-cho.md",
     "README-zh.md",
+    "README-zh-Hant.md",
+    "README-ja.md",
+    "README-ko.md",
+    "README-th.md",
+    "README-es-419.md",
+    "README-pt-BR.md",
+    "README-fr.md",
+    "README-vi.md",
 )
 
 # These project-machine metadata formats cannot carry a human-readable

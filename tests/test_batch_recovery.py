@@ -8,8 +8,10 @@ from unittest.mock import patch
 
 from framemend.batch_recovery import (
     BATCH_METADATA_DIRECTORY,
+    BATCH_OUTPUT_DIRECTORY_PREFIX,
     BATCH_STATE_FILENAME,
     BATCH_STATE_SCHEMA,
+    LEGACY_BATCH_METADATA_DIRECTORY,
     OUTPUT_VALIDATION_SCHEMA,
     fingerprint_matches,
     item_needs_work,
@@ -300,7 +302,7 @@ class BatchRecoveryTests(unittest.TestCase):
                 validation,
             )
             self.assertFalse(
-                list(batch_dir.glob(f".{BATCH_STATE_FILENAME}.*.tmp"))
+                list(batch_dir.glob(".fm-s-*.tmp"))
             )
             persisted = json.loads(manifest.read_text(encoding="utf-8"))
             self.assertEqual(persisted["schema"], BATCH_STATE_SCHEMA)
@@ -326,7 +328,7 @@ class BatchRecoveryTests(unittest.TestCase):
                 [{"item_index": 1, "stage": "clean", "state": "pending"}],
             )
             self.assertFalse(
-                list(batch_dir.glob(f".{BATCH_STATE_FILENAME}.*.tmp"))
+                list(batch_dir.glob(".fm-s-*.tmp"))
             )
 
             output.write_bytes(b"validated output")
@@ -540,6 +542,90 @@ class BatchRecoveryTests(unittest.TestCase):
             self.assertEqual(len(messages), 2)
             self.assertIn("depends on a clean master", messages[1])
 
+    def test_consumed_clean_intermediate_does_not_invalidate_final_derivative(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            source = root / "source.mp4"
+            source.write_bytes(b"source")
+            batch_dir = root / "processed_demo"
+            clean_output = batch_dir / "source_clean.mp4"
+            nvidia_output = batch_dir / "source_clean_upscaled.mp4"
+            batch_dir.mkdir(parents=True)
+            nvidia_output.write_bytes(b"nvidia derivative")
+            item = _item(source, clean_output)
+            item["intended_outputs"]["nvidia"] = str(nvidia_output.resolve())
+            item["clean_publication_requested"] = False
+            item["clean_disposition"] = "consumed_after_nvidia"
+            item["clean_state"] = "skipped"
+            item["nvidia_requested"] = True
+            item["nvidia_state"] = "pending"
+            payload = new_batch_state(
+                batch_id="demo",
+                batch_dir=batch_dir,
+                settings={"preserve_clean_master": False},
+                items=[item],
+            )
+            set_stage_state(
+                payload,
+                1,
+                "nvidia",
+                "complete",
+                output_path=nvidia_output,
+            )
+
+            messages = revalidate_for_resume(payload)
+
+            recovered_item = payload["items"][0]
+            self.assertEqual(recovered_item["clean_state"], "skipped")
+            self.assertEqual(recovered_item["nvidia_state"], "complete")
+            self.assertEqual(messages, [])
+            self.assertFalse(clean_output.exists())
+
+    def test_invalid_derivative_regenerates_consumed_clean_intermediate(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            source = root / "source.mp4"
+            source.write_bytes(b"source")
+            batch_dir = root / "processed_demo"
+            clean_output = batch_dir / "source_clean.mp4"
+            nvidia_output = batch_dir / "source_clean_upscaled.mp4"
+            batch_dir.mkdir(parents=True)
+            nvidia_output.write_bytes(b"nvidia derivative")
+            item = _item(source, clean_output)
+            item["intended_outputs"]["nvidia"] = str(nvidia_output.resolve())
+            item["clean_publication_requested"] = False
+            item["clean_disposition"] = "consumed_after_nvidia"
+            item["clean_state"] = "skipped"
+            item["nvidia_requested"] = True
+            item["nvidia_state"] = "pending"
+            payload = new_batch_state(
+                batch_id="demo",
+                batch_dir=batch_dir,
+                settings={"preserve_clean_master": False},
+                items=[item],
+            )
+            set_stage_state(
+                payload,
+                1,
+                "nvidia",
+                "complete",
+                output_path=nvidia_output,
+            )
+            nvidia_output.write_bytes(b"changed derivative")
+
+            messages = revalidate_for_resume(payload)
+
+            recovered_item = payload["items"][0]
+            self.assertEqual(recovered_item["clean_state"], "pending")
+            self.assertEqual(recovered_item["nvidia_state"], "pending")
+            self.assertEqual(
+                recovered_item["clean_disposition"],
+                "temporary_until_nvidia",
+            )
+            self.assertTrue(
+                any("must be regenerated" in message for message in messages)
+            )
+
     def test_listing_and_dismissal_keep_existing_files(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -577,8 +663,7 @@ class BatchRecoveryTests(unittest.TestCase):
             manifest = (
                 output_dir
                 / BATCH_METADATA_DIRECTORY
-                / "external-demo"
-                / BATCH_STATE_FILENAME
+                / "external-demo.json"
             )
             payload = new_batch_state(
                 batch_id="external-demo",
@@ -598,6 +683,44 @@ class BatchRecoveryTests(unittest.TestCase):
             self.assertEqual(
                 [batch.manifest_path for batch in from_output_dir],
                 [manifest.resolve()],
+            )
+
+    def test_listing_discovers_new_and_legacy_batch_layouts(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            source = root / "source.mp4"
+            source.write_bytes(b"source")
+            new_dir = root / f"{BATCH_OUTPUT_DIRECTORY_PREFIX}demo"
+            legacy_output_dir = root / "chosen-output"
+            manifests = (
+                new_dir / BATCH_STATE_FILENAME,
+                legacy_output_dir
+                / LEGACY_BATCH_METADATA_DIRECTORY
+                / "legacy-external"
+                / BATCH_STATE_FILENAME,
+            )
+            for batch_id, manifest in zip(
+                ("new-auto", "legacy-external"),
+                manifests,
+                strict=True,
+            ):
+                payload = new_batch_state(
+                    batch_id=batch_id,
+                    batch_dir=manifest.parent,
+                    settings={"cleaner_type": "lama"},
+                    items=[_item(source, manifest.parent / "source_clean.mp4")],
+                )
+                write_batch_state(manifest, payload)
+
+            recovered = list_recoverable_batches(root)
+
+            self.assertEqual(
+                {batch.batch_id for batch in recovered},
+                {"new-auto", "legacy-external"},
+            )
+            self.assertEqual(
+                {batch.manifest_path for batch in recovered},
+                {manifest.resolve() for manifest in manifests},
             )
 
 

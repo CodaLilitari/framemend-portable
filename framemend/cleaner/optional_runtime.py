@@ -1,10 +1,12 @@
 """Pinned ProPainter/DiffuEraser runtime loaded only after explicit setup.
 
-The inference source is the current MIT ComfyUI adapter at commit
-``c8461876ad092206ccb1f951bb2ef5820ad7028f``.  It carries the upstream
-DiffuEraser (Apache-2.0) and ProPainter (S-Lab 1.0 non-commercial) sources.
-The verified archive is extracted under the application-local model folder;
-it is never imported from a user's ComfyUI installation.
+The inference source is the MIT ComfyUI adapter archive at commit
+``c8461876ad092206ccb1f951bb2ef5820ad7028f``. It contains attributed,
+modified copies of DiffuEraser, Hugging Face, ProPainter, RAFT, and optical-flow
+visualization source under their respective terms. Exact vendored-source
+revision mapping remains explicitly unresolved. The verified archive is
+allowlist-extracted under the application-local model folder; it is never
+imported from a user's ComfyUI installation.
 """
 
 from __future__ import annotations
@@ -46,11 +48,16 @@ class OptionalRuntimeLoadError(RuntimeError):
 _SOURCE_COMMIT = "c8461876ad092206ccb1f951bb2ef5820ad7028f"
 _PACKAGE_NAME = "_framemend_diffueraser_c846187"
 _FP16_OVERLAY_MARKER = ".framemend-fp16-loader-v1"
-_RUNTIME_SOURCE_MANIFEST = ".framemend-source-manifest-v2.json"
+_RUNTIME_SOURCE_MANIFEST = ".fm-src-v3.json"
+_LEGACY_RUNTIME_SOURCE_MANIFEST = ".framemend-source-manifest-v2.json"
 _INTERIM_SOURCE_MANIFEST = ".source-manifest.json"
-_RUNTIME_LAYOUT_SCHEMA = 2
+_LEGACY_RUNTIME_LAYOUT_SCHEMA = 2
+_RUNTIME_LAYOUT_SCHEMA = 3
 _ARCHIVE_ROOT = f"ComfyUI_DiffuEraser-{_SOURCE_COMMIT}"
-_EXTRACTION_DIRECTORY = f"source-{_SOURCE_COMMIT[:7]}"
+_EXTRACTION_DIRECTORY = "src"
+_LEGACY_EXTRACTION_DIRECTORY = f"source-{_SOURCE_COMMIT[:7]}"
+_RUNTIME_INSTALL_PREFIX = ".fm-src-i-"
+_RUNTIME_BACKUP_PREFIX = ".fm-src-b-"
 _RUNTIME_SOURCE_ALLOWLIST = frozenset(
     {
         "LICENSE",
@@ -339,6 +346,7 @@ def _read_runtime_source_manifest(destination: Path) -> dict[str, Any] | None:
     payload: dict[str, Any] | None = None
     for marker_name in (
         _RUNTIME_SOURCE_MANIFEST,
+        _LEGACY_RUNTIME_SOURCE_MANIFEST,
         _INTERIM_SOURCE_MANIFEST,
     ):
         try:
@@ -467,7 +475,11 @@ def _is_app_owned_runtime_tree(destination: Path) -> bool:
             return True
     except (OSError, UnicodeError):
         pass
-    for marker_name in (_RUNTIME_SOURCE_MANIFEST, _INTERIM_SOURCE_MANIFEST):
+    for marker_name in (
+        _RUNTIME_SOURCE_MANIFEST,
+        _LEGACY_RUNTIME_SOURCE_MANIFEST,
+        _INTERIM_SOURCE_MANIFEST,
+    ):
         marker = destination / marker_name
         if not marker.is_file() or _is_reparse_path(marker):
             continue
@@ -482,6 +494,16 @@ def _is_app_owned_runtime_tree(destination: Path) -> bool:
             payload.get("allowlist_sha256") if isinstance(payload, dict) else None
         )
         files = payload.get("files") if isinstance(payload, dict) else None
+        schema = payload.get("schema") if isinstance(payload, dict) else None
+        source_root = (
+            destination
+            if schema == _RUNTIME_LAYOUT_SCHEMA
+            else (
+                destination / _ARCHIVE_ROOT
+                if schema == _LEGACY_RUNTIME_LAYOUT_SCHEMA
+                else None
+            )
+        )
         if (
             isinstance(payload, dict)
             and set(payload) == {
@@ -490,7 +512,8 @@ def _is_app_owned_runtime_tree(destination: Path) -> bool:
                 "allowlist_sha256",
                 "files",
             }
-            and payload.get("schema") == _RUNTIME_LAYOUT_SCHEMA
+            and schema
+            in {_LEGACY_RUNTIME_LAYOUT_SCHEMA, _RUNTIME_LAYOUT_SCHEMA}
             and source_commit == _SOURCE_COMMIT
             and allowlist_digest == _runtime_allowlist_digest()
             and isinstance(files, dict)
@@ -502,11 +525,9 @@ def _is_app_owned_runtime_tree(destination: Path) -> bool:
                 and all(character in "0123456789abcdef" for character in digest)
                 for name, digest in files.items()
             )
+            and source_root is not None
             and all(
-                destination.joinpath(
-                    _ARCHIVE_ROOT,
-                    *PurePosixPath(name).parts,
-                ).is_file()
+                source_root.joinpath(*PurePosixPath(name).parts).is_file()
                 for name in _RUNTIME_SOURCE_ALLOWLIST
             )
         ):
@@ -539,7 +560,7 @@ def _verified_extracted_root(
     if manifest["files"] != archive_hashes:
         return None
 
-    source_root = destination / _ARCHIVE_ROOT
+    source_root = destination
     for relative_name, pristine_contents in archive_files.items():
         path = source_root.joinpath(*PurePosixPath(relative_name).parts)
         if not path.is_file():
@@ -602,10 +623,10 @@ def _safe_extract_runtime(
             )
 
     temporary = destination.with_name(
-        f".framemend-{destination.name}.installing.{uuid.uuid4().hex}"
+        f"{_RUNTIME_INSTALL_PREFIX}{uuid.uuid4().hex}"
     )
     backup = destination.with_name(
-        f".framemend-{destination.name}.backup.{uuid.uuid4().hex}"
+        f"{_RUNTIME_BACKUP_PREFIX}{uuid.uuid4().hex}"
     )
     temporary.mkdir(parents=True)
     try:
@@ -644,7 +665,7 @@ def _safe_extract_runtime(
                         f"Duplicate allowlisted runtime member: {inner}"
                     )
                 seen_members.add(folded)
-                target = temporary.joinpath(*relative.parts)
+                target = temporary.joinpath(*PurePosixPath(inner).parts)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with archive.open(member) as source, target.open("wb") as output:
                     shutil.copyfileobj(source, output)
@@ -736,7 +757,7 @@ def _safe_extract_runtime(
                 exc,
             )
 
-    source_root = destination / _ARCHIVE_ROOT
+    source_root = destination
     if not (source_root / "libs" / "diffueraser.py").is_file():
         raise OptionalRuntimeLoadError(
             "The extracted optional runtime is missing DiffuEraser source"
@@ -817,15 +838,30 @@ def _install_source_package(source_root: Path) -> str:
 
 
 def _runtime_source_root(propainter_root: Path) -> Path:
-    archive = (
-        propainter_root
-        / "runtime"
-        / "ComfyUI_DiffuEraser-c846187.zip"
-    )
-    return _safe_extract_runtime(
+    runtime_root = propainter_root / "runtime"
+    archive = runtime_root / "ComfyUI_DiffuEraser-c846187.zip"
+    source_root = _safe_extract_runtime(
         archive,
-        propainter_root / "runtime" / "source-c846187",
+        runtime_root / _EXTRACTION_DIRECTORY,
     )
+    legacy = runtime_root / _LEGACY_EXTRACTION_DIRECTORY
+    if legacy.exists():
+        try:
+            _assert_plain_runtime_tree(legacy)
+            if _is_app_owned_runtime_tree(legacy):
+                shutil.rmtree(legacy)
+            else:
+                logger.warning(
+                    "Preserving unrecognized legacy optional runtime tree: {}",
+                    legacy,
+                )
+        except (OSError, OptionalRuntimeLoadError) as exc:
+            logger.warning(
+                "Could not retire the verified legacy optional runtime tree {}: {}",
+                legacy,
+                exc,
+            )
+    return source_root
 
 
 def _diffueraser_source_root(propainter_root: Path) -> Path:

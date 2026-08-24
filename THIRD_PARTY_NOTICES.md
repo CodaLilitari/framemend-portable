@@ -24,6 +24,16 @@ retained documentation assets are recorded in
 is installed, its verification marker also tracks copies placed in that pack's
 own `licenses/` directory.
 
+The root [`LICENSE_SCOPE.md`](LICENSE_SCOPE.md) explains which files the
+project's Apache-2.0 license does and does not cover. The dated
+[`RC.14 technical license audit`](docs/license-audit/windows-cuda-v0.1.0-rc.14.md)
+records the release classification, exact unresolved set, and archive boundary
+used for this build.
+
+The current 20-component machine-readable inventory records 9 `verified` and
+11 `unverified` entries. The latter include the detector- and PCM-weight rights
+and the active E2FGVI/FuseFormer-derived-source finding described below.
+
 Several entries below are deliberately marked **unresolved**. A warning or
 acknowledgment makes that uncertainty visible; it does not create a license or
 grant permission. The release must not be described as legally cleared.
@@ -57,13 +67,26 @@ the E2FGVI-HQ architecture:
   [`licenses/E2FGVI-CC-BY-NC-4.0.md`](licenses/E2FGVI-CC-BY-NC-4.0.md)
 - Pinned upstream license:
   [MCG-NKU/E2FGVI `LICENSE` at commit `709cbe3`](https://github.com/MCG-NKU/E2FGVI/blob/709cbe319edc21b8a365a28e14cba595a93d62cf/LICENSE)
+- The shipped transformer and initialization files explicitly derive portions
+  from [FuseFormer at `e7e461ff`](https://github.com/ruiliu-ai/FuseFormer/tree/e7e461ff0a59aa71bb01654e7e67183872796c78),
+  [T2T-ViT at `0f63dc95`](https://github.com/yitu-opensource/T2T-ViT/blob/0f63dc9558f4d192de926504dbddfa1b3f5db6ca/LICENSE),
+  [Focal Transformer at `57bb3031`](https://github.com/microsoft/Focal-Transformer/blob/57bb3031582a2afb2d2a6916612bc4311316f9fc/LICENSE),
+  and [CycleGAN/pix2pix at `9451e706`](https://github.com/junyanz/pytorch-CycleGAN-and-pix2pix/blob/9451e70673400885567d08a9e97ade2524c700d0/LICENSE).
+- Complete nested license texts retained here:
+  [`T2T-ViT Clear BSD`](licenses/T2T-ViT-Clear-BSD.txt),
+  [`Focal Transformer MIT`](licenses/Focal-Transformer-MIT.txt),
+  [`CycleGAN/pix2pix composite BSD`](licenses/CycleGAN-pix2pix-Composite-BSD.txt),
+  and [`OpticalFlow Visualization MIT`](licenses/OpticalFlow-Visualization-MIT.txt).
 
 The E2FGVI-HQ checkpoint is treated as subject to the upstream non-commercial
 license. Commercial use requires separate permission from the relevant rights
 holders. This fork removes the obsolete MMCV runtime dependency, uses
 TorchVision's deformable-convolution operator, and adds bounded temporal
 windows and stable watermark-region crops; those adaptations do not change the
-upstream license.
+upstream terms. FuseFormer publishes no license file at the pinned comparison
+revision. The E2FGVI component is therefore **unverified** and requires both
+non-commercial acceptance and unresolved-license acknowledgment;
+acknowledgment is not permission.
 
 ## ProPainter
 
@@ -78,12 +101,25 @@ on-demand weight files:
   non-commercial
 - Complete license text:
   [`licenses/ProPainter-S-Lab-1.0.txt`](licenses/ProPainter-S-Lab-1.0.txt)
+- Vendored RAFT files retain the
+  [BSD-3-Clause license](https://github.com/princeton-vl/RAFT/blob/2888e15a51fa41140771d3f498ed8023cff098d1/LICENSE);
+  complete text:
+  [`licenses/RAFT-BSD-3-Clause.txt`](licenses/RAFT-BSD-3-Clause.txt)
+- The vendored optical-flow visualization file retains Tom Runia's
+  [MIT license](https://github.com/tomrunia/OpticalFlow_Visualization/blob/248d9e4bcfa623017322a86ebf5e019b3589b0da/LICENSE.txt);
+  complete text:
+  [`licenses/OpticalFlow-Visualization-MIT.txt`](licenses/OpticalFlow-Visualization-MIT.txt)
 - Optional download: approximately 0.19 GiB, including the pinned portable
   adapter source
 
 ProPainter code and weights may be used only for non-commercial purposes under
 the upstream terms unless the authors grant separate permission. The installer
-requires explicit non-commercial acceptance before downloading this pack.
+requires explicit non-commercial acceptance before downloading this pack. The
+allowlisted `c846187` runtime contains modified ProPainter and RAFT-derived
+files. Comparison against ProPainter `e870e793` and RAFT `2888e15a` establishes
+many exact matches but not a complete file-to-revision mapping. The component
+therefore remains **unverified** and also requires unresolved-license
+acknowledgment; acknowledgment is not permission.
 
 ## DiffuEraser and diffusion components
 
@@ -91,9 +127,11 @@ The experimental DiffuEraser path uses a pinned adapter source and
 content-addressed model artifacts:
 
 - Project: [lixiaowen-xw/DiffuEraser](https://github.com/lixiaowen-xw/DiffuEraser)
-- DiffuEraser code and primary weights:
-  [Apache-2.0 at pinned revision `ad510dc`](https://github.com/lixiaowen-xw/DiffuEraser/blob/ad510dca07fa8e155d4bd8d002085bb8ec8f60e5/LICENSE);
-  complete Apache-2.0 text is the root [`LICENSE`](LICENSE)
+- DiffuEraser upstream source declares
+  [Apache-2.0 at source commit `8e6f279`](https://github.com/lixiaowen-xw/DiffuEraser/blob/8e6f279ac7531e27ad1849c6f8dab5372a8597e7/LICENSE);
+  complete Apache-2.0 text is the root [`LICENSE`](LICENSE). The separate
+  `ad510dca` identifier pins the Hugging Face model repository, not that GitHub
+  source revision.
 - Portable adapter source:
   [smthemex/ComfyUI_DiffuEraser](https://github.com/smthemex/ComfyUI_DiffuEraser),
   pinned at commit `c8461876ad092206ccb1f951bb2ef5820ad7028f`;
@@ -116,13 +154,15 @@ content-addressed model artifacts:
   9.05 GiB total with its required ProPainter pack
 
 DiffuEraser uses ProPainter as its temporal prior, so the ProPainter
-non-commercial restriction applies to the combined path. Model files are
-omitted from the starter ZIP, downloaded only after explicit non-commercial
-acceptance **and** acknowledgment of the unresolved PCM-weight entry, and
-verified by exact size and SHA-256. The acknowledgment is not a permission
-grant. FrameMend extracts an exact inference-file allowlist from the verified
-adapter archive rather than installing its ComfyUI nodes, examples, demos,
-training files, or media.
+non-commercial restriction applies to the combined path. The `c846187`
+allowlisted code only partially matches the compared DiffuEraser `8e6f279`
+source, so its exact vendored source provenance is also **unverified**. Model
+files are omitted from the starter ZIP, downloaded only after explicit
+non-commercial acceptance **and** acknowledgment of the unresolved source and
+PCM-weight entries, and verified by exact size and SHA-256. The acknowledgment
+is not a permission grant. FrameMend extracts an exact inference-file allowlist
+from the verified adapter archive rather than installing its ComfyUI nodes,
+examples, demos, training files, or media.
 
 ## NVIDIA Video Effects cleanup and Video Super Resolution
 
@@ -162,17 +202,23 @@ Cleanup and upscaling are independent, optional controls. NVIDIA cleanup is
 same-resolution and executes before optional upscaling. When both are selected,
 the worker performs one final lossy encode and does not save a cleanup-only
 intermediate. When watermark removal is enabled, the native `*_clean` master
-is always published and retained before NVIDIA processing; NVIDIA derivatives
-never replace it.
+is published and retained before NVIDIA processing by default. The visible
+retention option may remove only that generated master after its NVIDIA
+derivative validates; failure or cancellation keeps it for recovery, and a
+watermark-only job always keeps its sole output. NVIDIA derivatives never
+overwrite sources or existing outputs.
 
 | Processing | Output |
 | --- | --- |
-| Direct cleanup | `*_denoised` / `*_deblurred` |
-| Direct upscale | `*_upscaled` |
-| Direct cleanup + upscale | `*_denoised_upscaled` / `*_deblurred_upscaled` |
-| Watermark + cleanup | `*_clean_denoised` / `*_clean_deblurred` |
-| Watermark + upscale | `*_clean_upscaled` |
-| All three | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
+| Direct cleanup | `*_dn` / `*_db` / `*_dn_db` |
+| Direct upscale | `*_up` |
+| Direct cleanup + upscale | `*_dn_up` / `*_db_up` / `*_dn_db_up` |
+| Watermark + cleanup | `*_clean_dn` / `*_clean_db` / `*_clean_dn_db` |
+| Watermark + upscale | `*_clean_up` |
+| Watermark + cleanup + upscale | `*_clean_dn_up` / `*_clean_db_up` / `*_clean_dn_db_up` |
+
+The compact tokens are `_dn` for Denoise, `_db` for Deblur, and `_up` for
+Upscale, always appended in processing order after optional `_clean`.
 
 These derivatives remain lossy H.264 or HEVC even when their container is MKV.
 Auto codec selection uses H.264 when both dimensions are at most 4096 and HEVC

@@ -305,6 +305,9 @@ class ModelPackTests(unittest.TestCase):
         self.assertTrue(any("propainter/" in path for path in pro_paths))
         self.assertFalse(any("propainter/" in path for path in diff_paths))
         self.assertTrue(PROPAINTER_MODEL_PACK.requires_noncommercial_acceptance)
+        self.assertTrue(
+            PROPAINTER_MODEL_PACK.requires_unresolved_license_acceptance
+        )
         self.assertTrue(DIFFUERASER_MODEL_PACK.requires_noncommercial_acceptance)
         self.assertTrue(
             DIFFUERASER_MODEL_PACK.requires_unresolved_license_acceptance
@@ -425,6 +428,7 @@ class ModelPackTests(unittest.TestCase):
                     PROPAINTER_MODEL_PACK,
                     root=Path(temp_dir) / "propainter",
                     accept_noncommercial=True,
+                    accept_unresolved_licenses=True,
                 )
 
         self.assertEqual(
@@ -553,6 +557,7 @@ class ModelPackTests(unittest.TestCase):
                         PROPAINTER_MODEL_PACK,
                         root=root,
                         accept_noncommercial=True,
+                        accept_unresolved_licenses=True,
                     )
 
             disk_check.assert_not_called()

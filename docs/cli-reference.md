@@ -24,12 +24,21 @@ open a browser.
 
 ## Portable update boundary
 
-RC.12 is the first updater-aware portable version and must be installed
-manually once. Later `run.bat` Web launches can perform a bounded daily update
-check and show an opt-in prompt that defaults to **No**. Normal CLI commands —
-including `framemend web` and `framemend-cli.bat web` — never check for, prompt
-for, download, or apply a portable update. There is no implicit terms
-acceptance or background update path in the CLI.
+Historically, RC.12 was the first updater-aware portable version, so RC.11 and
+earlier could not discover it themselves. That transition required a manual
+RC.12 installation; it is background context, not the current installation
+instruction. The `run.bat` Web-launch prompt defaults to **No**. Normal CLI
+commands — including `framemend web` and `framemend-cli.bat web` — never check
+for, prompt for, download, or apply a portable update. There is no implicit
+terms acceptance or background update path in the CLI.
+
+RC.14 is the current one-time manual clean-install boundary: the immutable RC.12/RC.13 checker
+cannot correctly enumerate GitHub responses containing multiple releases and
+expects the old versioned archive root. Stop the old app, install RC.14 cleanly
+at `C:\FM`, and keep the prior folder as rollback. Copy only finished
+user-owned outputs or explicitly needed settings; do not merge `python/`,
+`ffmpeg/`, updater transactions, caches, or pending recovery state. Automatic
+schema-2 updates may resume only from the clean RC.14 installation.
 
 When a Web-launch update is explicitly accepted, only an exact newer immutable
 GitHub release whose API SHA-256, canonical ZIP, `UPDATE_MANIFEST.json`, and
@@ -40,12 +49,15 @@ version instead.
 
 ## Terms and unresolved-license acknowledgments
 
-The CLI never accepts terms implicitly:
+The current 20-component inventory records 9 verified and 11 unverified
+entries. The CLI never accepts terms implicitly:
 
 - Watermark removal currently requires
   `--accept-unresolved-licenses` because the detector-weight rights remain
   unresolved. DiffuEraser also uses a PCM weight whose repository declares no
-  license.
+  license. The E2FGVI-HQ adaptation contains FuseFormer-derived source whose
+  compared revision publishes no license, so its component status is also
+  `unverified`.
 - E2FGVI-HQ, ProPainter, and DiffuEraser require
   `--accept-noncommercial-terms`.
 - Denoise, Deblur, or upscaling requires `--accept-nvidia-terms`.
@@ -181,7 +193,21 @@ Watermark removal plus upscaling:
 ```
 
 The native `*_clean` master is published and retained before any NVIDIA
-derivative.
+derivative by default. Add `--no-preserve-clean-master` to omit that generated
+master after the NVIDIA result validates. Failure or cancellation keeps it for
+recovery, and watermark-only jobs always keep their output.
+
+Automatic output names use short stage tokens in processing order:
+
+| Processing | Automatic suffix |
+| --- | --- |
+| Watermark removal | `_clean` |
+| Denoise / Deblur / both | `_dn` / `_db` / `_dn_db` |
+| Upscale | `_up` |
+| Watermark + Denoise + Deblur + Upscale | `_clean_dn_db_up` |
+
+Other combinations concatenate the same `clean`, `dn`, `db`, and `up` tokens
+in stage order. Legacy recovery manifests keep their exact recorded filenames.
 
 ### All stages
 
@@ -194,6 +220,7 @@ derivative.
   --upscale uhd `
   --upscale-model standard-high `
   --codec auto `
+  --preserve-clean-master `
   --accept-noncommercial-terms `
   --accept-unresolved-licenses `
   --accept-nvidia-terms
@@ -236,22 +263,30 @@ stage:
 
 When watermark removal and an NVIDIA stage are both enabled, the explicit file
 is the NVIDIA derivative and the collision-safe native `*_clean` master remains
-beside it. FrameMend never overwrites a source or existing output. If a
-requested name already exists, it uses `_2`, `_3`, and so on.
+beside it by default. Use `--no-preserve-clean-master` to omit the generated
+master only after the derivative validates and a fresh strong validation proves
+that generated clean file is unchanged. A user-replaced or edited file is not
+deleted. Cancellation, item failure, or fatal NVIDIA setup reports the retained
+validated clean fallback and keeps it recoverable. FrameMend never overwrites a
+source or existing output.
 
 Without `--output` or `--output-dir`, the CLI creates:
 
 ```text
-user_data\cli_outputs\processed_<timestamp>_<id>\
+user_data\cli_outputs\b_<timestamp>_<id>\
 ```
 
 Each completed output is printed as soon as it validates. A later item failure
-does not remove earlier outputs.
+does not remove earlier outputs. Generated output paths are fitted to a
+220-UTF-16-unit Windows budget; source files are never renamed or modified.
 
 When you choose `--output-dir` or `--output`, media is still written directly
 where requested, while each batch gets an isolated recovery record at
-`.framemend-batches\<batch-id>\batch_state.json`. This prevents a later run
+`.fm-b\<batch-id>.json`. This prevents a later run
 that reuses the same destination from overwriting an earlier recovery record.
+Legacy `processed_*\batch_state.json` and
+`.framemend-batches\<batch-id>\batch_state.json` records remain readable in
+place.
 
 ## Recovery
 
@@ -271,14 +306,14 @@ Resume one manifest manually:
 
 ```powershell
 .\framemend-cli.bat recover `
-  D:\FrameMend-Outputs\.framemend-batches\20260803_120000_ab12cd\batch_state.json
+  D:\FrameMend-Outputs\.fm-b\20260803_120000_ab12cd.json
 ```
 
 Dismiss it without deleting inputs or outputs:
 
 ```powershell
 .\framemend-cli.bat recover `
-  D:\FrameMend-Outputs\.framemend-batches\20260803_120000_ab12cd\batch_state.json `
+  D:\FrameMend-Outputs\.fm-b\20260803_120000_ab12cd.json `
   --dismiss
 ```
 

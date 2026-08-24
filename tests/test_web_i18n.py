@@ -1,11 +1,33 @@
 from __future__ import annotations
 
+import re
 import string
 import unittest
 
-from framemend.web_i18n import TRANSLATIONS, tr, validate_translations
+from framemend.web_i18n import (
+    LANGUAGE_CHOICES,
+    TRANSLATIONS,
+    normalize_language,
+    tr,
+    validate_translations,
+)
 
-MAINTAINED_LOCALES = ("en", "ru", "uk", "de", "cho")
+MAINTAINED_LOCALES = (
+    "en",
+    "ru",
+    "uk",
+    "de",
+    "cho",
+    "zh-Hans",
+    "zh-Hant",
+    "ja-JP",
+    "ko-KR",
+    "es-419",
+    "pt-BR",
+    "fr-FR",
+    "th-TH",
+    "vi-VN",
+)
 
 INDEPENDENT_NVIDIA_KEYS = (
     "nvidia_denoise_enabled_label",
@@ -58,6 +80,107 @@ def _fields(template: str) -> set[str]:
 
 
 class WebI18nTests(unittest.TestCase):
+    def test_all_headers_render_the_generated_clean_name_as_code(self):
+        generated_name = re.compile(r"`<[^`\n]+>_clean`")
+        for locale in MAINTAINED_LOCALES:
+            with self.subTest(locale=locale):
+                self.assertRegex(TRANSLATIONS[locale]["header"], generated_name)
+
+    def test_clean_master_availability_is_conditional_in_every_locale(self):
+        for locale in MAINTAINED_LOCALES:
+            with self.subTest(locale=locale):
+                translations = TRANSLATIONS[locale]
+                info = translations["postprocess_info"]
+                self.assertIn("`*_clean`", info)
+                self.assertIn(
+                    translations["preserve_clean_master_label"],
+                    info,
+                )
+
+    def test_market_locales_have_stable_codes_native_labels_and_aliases(self):
+        choice_map = {code: label for label, code in LANGUAGE_CHOICES}
+        expected = {
+            "ja-JP": "日本語",
+            "ko-KR": "한국어",
+            "es-419": "Español (Latinoamérica)",
+            "pt-BR": "Português (Brasil)",
+            "fr-FR": "Français",
+            "th-TH": "ไทย",
+            "vi-VN": "Tiếng Việt",
+        }
+        for locale, label in expected.items():
+            with self.subTest(locale=locale):
+                self.assertEqual(choice_map[locale], label)
+                self.assertEqual(normalize_language(locale), locale)
+
+        aliases = {
+            "ja": "ja-JP",
+            "JA_jp": "ja-JP",
+            "ko": "ko-KR",
+            "es-MX": "es-419",
+            "pt_br": "pt-BR",
+            "fr": "fr-FR",
+            "TH_th": "th-TH",
+            "vi": "vi-VN",
+            "vi-vn": "vi-VN",
+            "vi_VN": "vi-VN",
+        }
+        for alias, locale in aliases.items():
+            with self.subTest(alias=alias):
+                self.assertEqual(normalize_language(alias), locale)
+
+    def test_market_locales_are_complete_independent_translations(self):
+        english = TRANSLATIONS["en"]
+        for locale in (
+            "ja-JP",
+            "ko-KR",
+            "es-419",
+            "pt-BR",
+            "fr-FR",
+            "th-TH",
+            "vi-VN",
+        ):
+            with self.subTest(locale=locale):
+                translations = TRANSLATIONS[locale]
+                self.assertEqual(set(translations), set(english))
+                for key in (
+                    "header",
+                    "instructions",
+                    "preserve_clean_master_label",
+                    "recovery_settings_summary",
+                    "technical_license_warning",
+                ):
+                    self.assertNotEqual(translations[key], english[key])
+                for suffix in ("_clean", "_dn", "_db", "_up"):
+                    self.assertIn(suffix, translations["instructions"])
+                self.assertIn(
+                    "_clean_dn_db_up",
+                    translations["instructions"],
+                )
+
+    def test_chinese_variants_have_stable_codes_and_native_labels(self):
+        choice_map = {code: label for label, code in LANGUAGE_CHOICES}
+        self.assertEqual(choice_map["zh-Hans"], "中文（简体）")
+        self.assertEqual(choice_map["zh-Hant"], "中文（繁體）")
+        self.assertEqual(normalize_language("zh-Hans"), "zh-Hans")
+        self.assertEqual(normalize_language("zh-Hant"), "zh-Hant")
+
+    def test_chinese_variants_are_complete_independent_translations(self):
+        english = TRANSLATIONS["en"]
+        for locale in ("zh-Hans", "zh-Hant"):
+            with self.subTest(locale=locale):
+                translations = TRANSLATIONS[locale]
+                self.assertEqual(set(translations), set(english))
+                for key in (
+                    "header",
+                    "instructions",
+                    "preserve_clean_master_label",
+                    "recovery_settings_summary",
+                    "technical_license_warning",
+                ):
+                    self.assertNotEqual(translations[key], english[key])
+                self.assertIn("*_clean_dn_db_up", translations["instructions"])
+
     def test_all_locales_have_identical_translation_keys(self):
         self.assertEqual(validate_translations(), {})
 
@@ -121,6 +244,7 @@ class WebI18nTests(unittest.TestCase):
                         "upscale",
                         "upscale_quality",
                         "codec",
+                        "clean_master",
                     },
                 )
                 self.assertEqual(

@@ -18,10 +18,12 @@ from uuid import uuid4
 
 from framemend.batch_recovery import (
     BATCH_METADATA_DIRECTORY,
+    BATCH_OUTPUT_DIRECTORY_PREFIX,
     BATCH_STATE_FILENAME,
     load_batch_state,
     mark_abandoned,
     new_batch_state,
+    output_validation_matches,
     revalidate_for_resume,
     set_stage_state,
     source_fingerprint,
@@ -58,7 +60,7 @@ from framemend.utils.download_utils import ModelPreparationCancelled
 
 VIDEO_SUFFIXES = frozenset({".mp4", ".mov", ".avi", ".mkv"})
 _INVALID_WINDOWS_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
-_MAX_OUTPUT_PATH_UNITS = 240
+_MAX_OUTPUT_PATH_UNITS = 220
 _NAME_HASH_UNITS = 10
 
 
@@ -83,6 +85,7 @@ class BatchSettings:
     upscale_target: str | None = None
     upscale_quality: str = NvidiaVSRQuality.HIGH.value
     codec: str = NvidiaCodec.AUTO.value
+    preserve_clean_master: bool = True
     accept_noncommercial_terms: bool = False
     accept_nvidia_terms: bool = False
     accept_unresolved_licenses: bool = False
@@ -97,6 +100,20 @@ class BatchSettings:
             self.denoise_strength is not None
             or self.deblur_strength is not None
             or self.upscale_enabled
+        )
+
+    @property
+    def clean_master_retained(self) -> bool:
+        """Whether a native watermark-removal output is a public result.
+
+        Watermark-only processing must always retain its sole output.  The
+        preference therefore applies only when a later NVIDIA derivative is
+        selected.
+        """
+
+        return bool(
+            self.watermark
+            and (self.preserve_clean_master or not self.nvidia_enabled)
         )
 
     def normalized(self) -> BatchSettings:
@@ -130,6 +147,7 @@ class BatchSettings:
             upscale_target=target,
             upscale_quality=quality,
             codec=codec,
+            preserve_clean_master=bool(self.preserve_clean_master),
             accept_noncommercial_terms=bool(self.accept_noncommercial_terms),
             accept_nvidia_terms=bool(self.accept_nvidia_terms),
             accept_unresolved_licenses=bool(self.accept_unresolved_licenses),
@@ -258,6 +276,9 @@ class BatchSettings:
                     "codec",
                     values.get("nvidia_codec", NvidiaCodec.AUTO.value),
                 )
+            ),
+            preserve_clean_master=bool(
+                values.get("preserve_clean_master", True)
             ),
             accept_noncommercial_terms=bool(
                 values.get(
@@ -421,13 +442,15 @@ def _reserve_explicit_output(
 
     duplicate_index = 1
     while True:
-        candidate = (
-            requested
-            if duplicate_index == 1
-            else requested.with_name(
-                f"{requested.stem}_{duplicate_index}{requested.suffix}"
-            )
+        duplicate = "" if duplicate_index == 1 else f"_{duplicate_index}"
+        tail = f"{duplicate}{requested.suffix}"
+        fitted = _fit_stem(
+            requested.parent,
+            source,
+            requested.stem,
+            tail,
         )
+        candidate = requested.with_name(f"{fitted}{tail}")
         key = candidate.name.casefold()
         if (
             candidate.resolve() != source.resolve()
@@ -452,11 +475,11 @@ def _clean_extension(source: Path, quality: str) -> str:
 def _nvidia_suffix(settings: BatchSettings, *, cleaned: bool) -> str:
     suffix = "_clean" if cleaned else ""
     if settings.denoise_strength:
-        suffix += "_denoised"
+        suffix += "_dn"
     if settings.deblur_strength:
-        suffix += "_deblurred"
+        suffix += "_db"
     if settings.upscale_enabled:
-        suffix += "_upscaled"
+        suffix += "_up"
     return suffix
 
 
@@ -527,7 +550,7 @@ class BatchPipeline:
         return (
             data_root
             / "cli_outputs"
-            / f"processed_{stamp}_{uuid4().hex[:6]}"
+            / f"{BATCH_OUTPUT_DIRECTORY_PREFIX}{stamp}_{uuid4().hex[:6]}"
         )
 
     @staticmethod
@@ -662,6 +685,18 @@ class BatchPipeline:
                     },
                     "clean_requested": settings.watermark,
                     "nvidia_requested": settings.nvidia_enabled,
+                    "clean_publication_requested": (
+                        settings.clean_master_retained
+                    ),
+                    "clean_disposition": (
+                        "not_requested"
+                        if not settings.watermark
+                        else (
+                            "retained"
+                            if settings.clean_master_retained
+                            else "temporary_until_nvidia"
+                        )
+                    ),
                     "clean_state": (
                         "pending" if settings.watermark else "skipped"
                     ),
@@ -694,13 +729,13 @@ class BatchPipeline:
             manifest_root = batch_dir / BATCH_METADATA_DIRECTORY
             candidate_id = batch_id
             collision_index = 2
-            while (manifest_root / candidate_id).exists():
+            while (manifest_root / f"{candidate_id}.json").exists():
                 candidate_id = f"{batch_id}_{collision_index}"
                 collision_index += 1
             if candidate_id != batch_id:
                 batch_id = candidate_id
                 state["batch_id"] = batch_id
-            manifest = manifest_root / batch_id / BATCH_STATE_FILENAME
+            manifest = manifest_root / f"{batch_id}.json"
         else:
             manifest = batch_dir / BATCH_STATE_FILENAME
         write_batch_state(manifest, state)
@@ -844,6 +879,169 @@ class BatchPipeline:
             unavailable_sources,
         )
 
+    @staticmethod
+    def _clean_is_public(
+        settings: BatchSettings,
+        item: dict[str, object],
+    ) -> bool:
+        """Return the persisted publication decision, with legacy fallback."""
+
+        return bool(
+            item.get(
+                "clean_publication_requested",
+                settings.clean_master_retained,
+            )
+        )
+
+    @staticmethod
+    def _consume_generated_clean_master(
+        item: dict[str, object],
+        *,
+        batch_dir: Path,
+    ) -> str | None:
+        """Remove only a generated clean intermediate after final validation.
+
+        The original source and NVIDIA derivative are guarded explicitly.  A
+        cleanup failure is non-fatal: the native master remains validated and
+        the caller publishes a warning instead of risking user media.
+        """
+
+        intended = item.get("intended_outputs")
+        source_record = item.get("source")
+        if not isinstance(intended, dict) or not isinstance(source_record, dict):
+            return (
+                "Generated clean intermediate metadata is incomplete; it "
+                "was retained"
+            )
+        clean_value = intended.get("clean")
+        nvidia_value = intended.get("nvidia")
+        source_value = source_record.get("path")
+        if not clean_value or not nvidia_value or not source_value:
+            return (
+                "Generated clean intermediate metadata is incomplete; it "
+                "was retained"
+            )
+
+        clean_path = Path(str(clean_value)).expanduser().resolve()
+        source_path = Path(str(source_value)).expanduser().resolve()
+        nvidia_path = Path(str(nvidia_value)).expanduser().resolve()
+        if clean_path in {source_path, nvidia_path}:
+            return "Generated clean intermediate path was unsafe; it was retained"
+        try:
+            clean_path.relative_to(batch_dir.expanduser().resolve())
+        except ValueError:
+            return (
+                "Generated clean intermediate was outside the batch output "
+                "folder; it was retained"
+            )
+        if not clean_path.stem.casefold().endswith("_clean"):
+            return (
+                "Generated clean intermediate did not have the expected "
+                "_clean suffix; it was retained"
+            )
+        if not clean_path.exists():
+            item["clean_state"] = "skipped"
+            item["clean_validation"] = None
+            item["clean_disposition"] = "consumed_after_nvidia"
+            return None
+        clean_validation = item.get("clean_validation")
+        if (
+            not isinstance(clean_validation, dict)
+            or not clean_validation.get("path")
+            or Path(str(clean_validation["path"])).expanduser().resolve()
+            != clean_path
+            or not output_validation_matches(clean_path, clean_validation)
+        ):
+            return (
+                "Generated clean intermediate changed after validation; it "
+                "was retained"
+            )
+        try:
+            clean_path.unlink()
+        except FileNotFoundError:
+            pass
+        except OSError as exc:
+            return (
+                "Could not remove the generated clean intermediate; it was "
+                f"retained: {exc}"
+            )
+
+        item["clean_state"] = "skipped"
+        item["clean_validation"] = None
+        item["clean_disposition"] = "consumed_after_nvidia"
+        return None
+
+    def _publish_retained_clean_fallbacks(
+        self,
+        *,
+        settings: BatchSettings,
+        state: dict[str, object],
+        batch_dir: Path,
+        published: list[Path],
+        warnings: list[str],
+        total: int,
+        reason: str,
+    ) -> None:
+        """Surface validated temporary clean masters when NVIDIA cannot finish."""
+
+        if not settings.watermark or settings.clean_master_retained:
+            return
+        known = {path.resolve() for path in published}
+        for item in state.get("items", []):
+            if not isinstance(item, dict) or item.get("clean_state") != "complete":
+                continue
+            validation = item.get("clean_validation")
+            if not isinstance(validation, dict) or not validation.get("path"):
+                continue
+            clean_path = Path(str(validation["path"])).expanduser().resolve()
+            intended = item.get("intended_outputs")
+            source_record = item.get("source")
+            intended_clean = (
+                Path(str(intended.get("clean"))).expanduser().resolve()
+                if isinstance(intended, dict) and intended.get("clean")
+                else None
+            )
+            source_path = (
+                Path(str(source_record.get("path"))).expanduser().resolve()
+                if isinstance(source_record, dict) and source_record.get("path")
+                else None
+            )
+            try:
+                clean_path.relative_to(batch_dir.expanduser().resolve())
+                inside_batch = True
+            except ValueError:
+                inside_batch = False
+            if (
+                intended_clean != clean_path
+                or source_path == clean_path
+                or not inside_batch
+                or not clean_path.stem.casefold().endswith("_clean")
+                or not output_validation_matches(clean_path, validation)
+            ):
+                warnings.append(
+                    f"{clean_path.name}: {reason}; the generated clean "
+                    "master was missing, moved, or changed after validation "
+                    "and was not published as a validated output"
+                )
+                continue
+            if clean_path in known:
+                continue
+            known.add(clean_path)
+            published.append(clean_path)
+            warning = (
+                f"{clean_path.name}: {reason}; the generated clean master "
+                "was retained for recovery"
+            )
+            warnings.append(warning)
+            self._emit(
+                "output_ready",
+                f"Saved {clean_path.name}",
+                item_index=int(item.get("index", 0)) or None,
+                total_items=total,
+                output_path=clean_path,
+                stage="clean",
+            )
+
     def run(self, request: BatchRequest) -> BatchResult:
         """Run or manually resume a sequential batch."""
 
@@ -928,7 +1126,10 @@ class BatchPipeline:
                     index = int(item["index"])
                     if item.get("clean_state") == "complete":
                         validation = item.get("clean_validation")
-                        if isinstance(validation, dict):
+                        if (
+                            isinstance(validation, dict)
+                            and self._clean_is_public(settings, item)
+                        ):
                             published.append(Path(str(validation["path"])))
                         continue
                     if index in unavailable_sources:
@@ -1019,15 +1220,16 @@ class BatchPipeline:
                             output_path=output,
                         )
                     write_batch_state(manifest, state)
-                    published.append(output)
-                    self._emit(
-                        "output_ready",
-                        f"Saved {output.name}",
-                        item_index=index,
-                        total_items=total,
-                        output_path=output,
-                        stage="clean",
-                    )
+                    if self._clean_is_public(settings, item):
+                        published.append(output)
+                        self._emit(
+                            "output_ready",
+                            f"Saved {output.name}",
+                            item_index=index,
+                            total_items=total,
+                            output_path=output,
+                            stage="clean",
+                        )
                 if processor is not None:
                     processor.close()
                     processor = None
@@ -1131,6 +1333,38 @@ class BatchPipeline:
                                     f"{outcome.job.input_path.name}: "
                                     f"{outcome.warning}"
                                 )
+                            if (
+                                settings.watermark
+                                and not self._clean_is_public(settings, item)
+                            ):
+                                live_item = next(
+                                    candidate
+                                    for candidate in state["items"]
+                                    if int(candidate["index"]) == index
+                                )
+                                cleanup_warning = (
+                                    self._consume_generated_clean_master(
+                                        live_item,
+                                        batch_dir=batch_dir,
+                                    )
+                                )
+                                if cleanup_warning:
+                                    warnings.append(
+                                        f"{outcome.job.input_path.name}: "
+                                        f"{cleanup_warning}"
+                                    )
+                                    self._publish_retained_clean_fallbacks(
+                                        settings=settings,
+                                        state={"items": [live_item]},
+                                        batch_dir=batch_dir,
+                                        published=published,
+                                        warnings=warnings,
+                                        total=total,
+                                        reason=(
+                                            "the generated clean master "
+                                            "could not be consumed"
+                                        ),
+                                    )
                             published.append(outcome.output_path)
                             self._emit(
                                 "output_ready",
@@ -1163,6 +1397,19 @@ class BatchPipeline:
                                 total_items=total,
                                 stage="nvidia",
                             )
+                            if (
+                                settings.watermark
+                                and not self._clean_is_public(settings, item)
+                            ):
+                                self._publish_retained_clean_fallbacks(
+                                    settings=settings,
+                                    state={"items": [item]},
+                                    batch_dir=batch_dir,
+                                    published=published,
+                                    warnings=warnings,
+                                    total=total,
+                                    reason="NVIDIA processing failed",
+                                )
                         write_batch_state(manifest, state)
                     self._raise_if_cancelled(cancel_event)
 
@@ -1208,6 +1455,15 @@ class BatchPipeline:
             return result
         except PipelineCancelled as exc:
             diagnostics_outcome = "cancelled"
+            self._publish_retained_clean_fallbacks(
+                settings=settings,
+                state=state,
+                batch_dir=batch_dir,
+                published=published,
+                warnings=warnings,
+                total=total,
+                reason="NVIDIA processing did not complete",
+            )
             state["cancelled"] = True
             state["status"] = "cancelled"
             write_batch_state(manifest, state)
@@ -1234,6 +1490,15 @@ class BatchPipeline:
         except BaseException as exc:
             fatal_error = exc
             diagnostics_outcome = "failed"
+            self._publish_retained_clean_fallbacks(
+                settings=settings,
+                state=state,
+                batch_dir=batch_dir,
+                published=published,
+                warnings=warnings,
+                total=total,
+                reason="NVIDIA processing did not complete",
+            )
             state["status"] = "failed"
             state.setdefault("failures", []).append(
                 {

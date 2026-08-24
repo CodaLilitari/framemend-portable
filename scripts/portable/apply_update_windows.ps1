@@ -14,6 +14,7 @@ Set-StrictMode -Version 2.0
 
 $product = "framemend-portable"
 $updaterSchema = 2
+$expectedArchiveRoot = "FM"
 $requiredPrivateRoots = @(
     ".git", ".fm-py", ".fmold", ".framemend-ffmpeg.installing",
     ".framemend-python.installing",
@@ -631,6 +632,8 @@ try {
         [int]$manifest.schema -ne 1 -or
         [int]$manifest.minimum_updater_schema -ne $updaterSchema -or
         [string]$manifest.product -cne $product -or
+        [string]$manifest.archive_root -cne $expectedArchiveRoot -or
+        (Split-Path -Leaf $stagePath) -cne $expectedArchiveRoot -or
         [int]$launcher.schema -ne 1 -or
         [int]$launcher.updater_schema -ne $updaterSchema -or
         [string]$launcher.product -cne $product -or
@@ -638,7 +641,7 @@ try {
         [string]$launcher.release_tag -cne [string]$manifest.release_tag -or
         [string]$launcher.source_commit -cne [string]$manifest.source_commit
     ) {
-        throw "Staged update metadata has the wrong product or schema."
+        throw "Staged update metadata has the wrong product, schema, or archive root."
     }
     $sha = [Security.Cryptography.SHA256]::Create()
     try {

@@ -11,18 +11,43 @@ archive names, and entries below remain unchanged.
 Maintained README languages:
 [English](README.md) · [Русский](README-ru.md) ·
 [Українська](README-uk.md) · [Deutsch](README-de.md) ·
-[Chahta Anumpa](README-cho.md) · [中文](README-zh.md).
+[Chahta Anumpa](README-cho.md) · [简体中文](README-zh.md) ·
+[繁體中文](README-zh-Hant.md) · [日本語](README-ja.md) ·
+[한국어](README-ko.md) · [Español — Latinoamérica](README-es-419.md) ·
+[Português — Brasil](README-pt-BR.md) · [Français](README-fr.md) ·
+[ไทย](README-th.md) · [Tiếng Việt](README-vi.md).
 
-## v0.1.0-rc.14 — 2026-08-21
+## v0.1.0-rc.14 — 2026-08-24
 
-> Local corrective candidate identity: `windows-cuda-v0.1.0-rc.14`. The
-> intended public files are
+> Prerelease identity: `windows-cuda-v0.1.0-rc.14`. The only eligible public
+> binary files are
 > `FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip` and its adjacent
-> `.zip.sha256`; this entry does not claim that either asset is published.
+> `.zip.sha256`. This source entry does not by itself prove current public
+> availability; verify the immutable GitHub release record and checksum.
 
-- Shortened the ZIP's sole top-level folder to `FrameMend` and made
-  `C:\FrameMend` the one concise recommended Windows install path. The
+- Shortened the ZIP's sole top-level folder to `FM` and made
+  `C:\FM` the one concise recommended Windows install path. The
   descriptive GitHub asset and checksum filenames remain versioned.
+- Added a default-on **Keep watermark-removed master** setting to the Web UI,
+  CLI, Python API, and recovery state. When disabled for a chained NVIDIA job,
+  only the generated `_clean` master is removed after the derivative validates
+  and a fresh strong validation confirms that generated file is unchanged.
+  User-replaced or edited files are never deleted. Failure, cancellation, or
+  fatal NVIDIA setup surfaces the retained validated clean fallback and keeps
+  it recoverable; watermark-only keeps its sole output, and source/existing
+  files are never deleted or overwritten.
+- Compacted automatic batch folders to `b_YYYYMMDD_HHMMSS_xxxxxx` and stage
+  suffixes to `_clean`, `_dn`, `_db`, and `_up` in processing order. The longest
+  all-stage suffix is now `_clean_dn_db_up`.
+- Moved new external recovery state to flat `.fm-b\<batch-id>.json` sidecars,
+  bounded atomic state temporaries to `.fm-s-<uuid>.tmp`, optional ProPainter
+  source to `runtime\src` with `.fm-src-*` transaction siblings, and updater
+  archive validation to `user_data\updates\<transaction>\p\FM`. Existing
+  `processed_*\batch_state.json` and
+  `.framemend-batches\<id>\batch_state.json` recovery data remains readable.
+- Added a conservative 220-UTF-16-unit budget for Web upload paths, generated
+  outputs, and explicit outputs so excessively long names fail or are shortened
+  predictably before deep Python, FFmpeg, or model-runtime work begins.
 - Advanced updater capability to schema 2 for the changed archive-root
   contract while retaining the schema-1 manifest and launcher JSON shapes.
   Archive creation, metadata generation, Python inspection, PowerShell
@@ -42,6 +67,33 @@ Maintained README languages:
 - Retained RC.13's 91-distribution private-runtime dependency lock unchanged;
   RC.14 is a packaging, updater, and documentation correction rather than a
   package refresh.
+- Corrected the component audit to 9 verified and 11 unverified entries. The
+  active E2FGVI-HQ extraction remains unverified because its nested
+  FuseFormer-derived source has no license declaration at the compared
+  revision; noncommercial and unresolved-license acknowledgements remain
+  mandatory and do not create permission.
+- Expanded the maintained local Web UI and documentation set to fourteen
+  language choices by adding Simplified Chinese, Traditional Chinese,
+  Japanese, Korean, Latin American Spanish, Brazilian Portuguese, French,
+  Thai, and Vietnamese. OpenAI's
+  [Sora 2 launch page](https://openai.com/index/sora-2/) documents the initial
+  United States/Canada rollout but publishes no country-by-country popularity
+  figures. [Independent reporting on the historical Android launch](https://techcrunch.com/2025/11/06/sora-for-android-saw-nearly-half-a-million-installs-on-its-first-day/)
+  names the United States, Canada, Japan, South Korea, Taiwan, Thailand, and
+  Vietnam; this is not a statement of current service availability. OpenAI also publishes official Sora 2
+  information in
+  [Japanese](https://openai.com/ja-JP/index/sora-2/),
+  [Korean](https://openai.com/ko-KR/index/sora-2/),
+  [Latin American Spanish](https://openai.com/es-419/index/sora-2/),
+  [Brazilian Portuguese](https://openai.com/pt-BR/index/sora-2/),
+  [French](https://openai.com/fr-FR/index/sora-2/),
+  [Thai](https://openai.com/th-TH/index/sora-2/), and
+  [Vietnamese](https://openai.com/vi-VN/index/sora-2/). This locale set serves
+  launch-market and broader audience coverage; it is not a verified popularity
+  ranking or evidence of availability, endorsement, or a country-specific
+  rollout. Those localized OpenAI pages now state that the original Sora
+  experience was discontinued on April 26, 2026, so they do not establish
+  current product availability.
 
 ## v0.1.0-rc.13 — 2026-08-21
 

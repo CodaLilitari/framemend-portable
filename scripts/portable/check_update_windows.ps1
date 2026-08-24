@@ -433,7 +433,7 @@ function Assert-ArchiveContract {
         [Parameter(Mandatory = $true)][string]$ExpectedTag
     )
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $expectedRoot = "FrameMend"
+    $expectedRoot = "FM"
     $zip = [IO.Compression.ZipFile]::OpenRead($ArchivePath)
     try {
         $entries = @($zip.Entries | Where-Object { $_.Name -ne "" })
@@ -669,7 +669,8 @@ function Invoke-PythonArchiveValidator {
         -not (Test-Path -LiteralPath $python -PathType Leaf) -or
         -not (Test-Path -LiteralPath $validator -PathType Leaf)
     ) { return $null }
-    $staging = Join-Path $WorkRoot "python-staged"
+    # Keep archive extraction shallow. The payload itself has a single FM root.
+    $staging = Join-Path $WorkRoot "p"
     $resultPath = Join-Path $WorkRoot "python-validator.json"
     $validatorOutputPath = Join-Path $WorkRoot "python-validator-output.log"
     if (Test-Path -LiteralPath $staging) {

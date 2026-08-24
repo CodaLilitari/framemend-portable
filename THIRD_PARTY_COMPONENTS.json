@@ -4,7 +4,11 @@
   "technical_audit_only": true,
   "audit_disclaimer": "This inventory records technical provenance and known terms. It is not legal advice and does not grant rights that an upstream licensor has not granted.",
   "release_policy": {
+    "audit_date": "2026-08-24",
+    "audit_report": "docs/license-audit/windows-cuda-v0.1.0-rc.14.md",
+    "starter_audit_classification": "PASS_WITH_UNRESOLVED_WARNINGS",
     "starter_archive": "public-with-disclosed-unresolved-components",
+    "full_offline_audit_classification": "FAIL_CLOSED_DO_NOT_PUBLISH",
     "full_offline": "local-stage-only-no-archive",
     "unknown_components": "must-be-visible-and-acknowledged"
   },
@@ -28,6 +32,31 @@
       "path": "licenses/ProPainter-S-Lab-1.0.txt",
       "size_bytes": 1853,
       "sha256": "4d3e4d1250afaffa460be8e56d54a7310394d81fdd4710775fadbc837fac1251"
+    },
+    {
+      "path": "licenses/RAFT-BSD-3-Clause.txt",
+      "size_bytes": 1512,
+      "sha256": "399af7e243d625e8dea2b3f81fec676ea19bacf7d9ce8cfd4ce15530d8a66173"
+    },
+    {
+      "path": "licenses/OpticalFlow-Visualization-MIT.txt",
+      "size_bytes": 1075,
+      "sha256": "969351bbf2a1f249aa0339df51b08fd6aae8986f3c4bb2e1f5f75c7e992cdb01"
+    },
+    {
+      "path": "licenses/T2T-ViT-Clear-BSD.txt",
+      "size_bytes": 1714,
+      "sha256": "aa9ef78719c4db82567d6c9ef8fb8f97df550de3a71b65ae4bdd0953a2d0197b"
+    },
+    {
+      "path": "licenses/Focal-Transformer-MIT.txt",
+      "size_bytes": 1074,
+      "sha256": "7c77a44a8acd9b41fdc209864a8016b3d430b5d0e09309818d5b7444336df744"
+    },
+    {
+      "path": "licenses/CycleGAN-pix2pix-Composite-BSD.txt",
+      "size_bytes": 3565,
+      "sha256": "5474d910fc756107f149fb5ea08e557364d1607acda4e79a03b8e8f7a6279593"
     },
     {
       "path": "licenses/SD-VAE-ft-MSE-MIT.txt",
@@ -83,20 +112,33 @@
         }
       ],
       "license": {
-        "expression": "CC-BY-NC-4.0",
-        "files": ["licenses/E2FGVI-CC-BY-NC-4.0.md"],
-        "source_urls": ["https://github.com/MCG-NKU/E2FGVI/blob/709cbe319edc21b8a365a28e14cba595a93d62cf/LICENSE"]
+        "expression": "CC-BY-NC-4.0 AND BSD-3-Clause-Clear AND MIT AND LicenseRef-CycleGAN-Composite-BSD AND LicenseRef-FuseFormer-Unresolved",
+        "files": [
+          "licenses/E2FGVI-CC-BY-NC-4.0.md",
+          "licenses/T2T-ViT-Clear-BSD.txt",
+          "licenses/Focal-Transformer-MIT.txt",
+          "licenses/CycleGAN-pix2pix-Composite-BSD.txt",
+          "licenses/OpticalFlow-Visualization-MIT.txt"
+        ],
+        "source_urls": [
+          "https://github.com/MCG-NKU/E2FGVI/blob/709cbe319edc21b8a365a28e14cba595a93d62cf/LICENSE",
+          "https://github.com/ruiliu-ai/FuseFormer/tree/e7e461ff0a59aa71bb01654e7e67183872796c78",
+          "https://github.com/yitu-opensource/T2T-ViT/blob/0f63dc9558f4d192de926504dbddfa1b3f5db6ca/LICENSE",
+          "https://github.com/microsoft/Focal-Transformer/blob/57bb3031582a2afb2d2a6916612bc4311316f9fc/LICENSE",
+          "https://github.com/junyanz/pytorch-CycleGAN-and-pix2pix/blob/9451e70673400885567d08a9e97ade2524c700d0/LICENSE",
+          "https://github.com/tomrunia/OpticalFlow_Visualization/blob/248d9e4bcfa623017322a86ebf5e019b3589b0da/LICENSE.txt"
+        ]
       },
-      "redistribution": "conditional-noncommercial",
-      "acceptance": ["noncommercial"],
-      "audit_status": "verified",
-      "warning": "Commercial use requires separate permission from the applicable rights holders."
+      "redistribution": "conditional-noncommercial-with-unresolved-fuseformer-provenance",
+      "acceptance": ["noncommercial", "unresolved-license"],
+      "audit_status": "unverified",
+      "warning": "The pinned E2FGVI source explicitly derives portions from FuseFormer, T2T-ViT, Focal Transformer, CycleGAN/pix2pix, and OpticalFlow_Visualization. FuseFormer publishes no license at the compared revision. Commercial use requires separate permission from the applicable rights holders, and unresolved-license acknowledgment is not permission."
     },
     {
       "id": "propainter",
       "name": "ProPainter source and weights",
       "kind": "source-and-model",
-      "version_or_revision": "v0.1.0",
+      "version_or_revision": "v0.1.0 weights; vendored source in c8461876ad092206ccb1f951bb2ef5820ad7028f; upstream comparison e870e79321c31b733e2031af5aa2fb1fe3ac7eec",
       "source_url": "https://github.com/sczhou/ProPainter",
       "artifacts": [
         {
@@ -119,20 +161,28 @@
         }
       ],
       "license": {
-        "expression": "LicenseRef-S-Lab-1.0-NonCommercial",
-        "files": ["licenses/ProPainter-S-Lab-1.0.txt"],
-        "source_urls": ["https://github.com/sczhou/ProPainter/blob/main/LICENSE"]
+        "expression": "LicenseRef-S-Lab-1.0-NonCommercial AND BSD-3-Clause AND MIT",
+        "files": [
+          "licenses/ProPainter-S-Lab-1.0.txt",
+          "licenses/RAFT-BSD-3-Clause.txt",
+          "licenses/OpticalFlow-Visualization-MIT.txt"
+        ],
+        "source_urls": [
+          "https://github.com/sczhou/ProPainter/blob/e870e79321c31b733e2031af5aa2fb1fe3ac7eec/LICENSE",
+          "https://github.com/princeton-vl/RAFT/blob/2888e15a51fa41140771d3f498ed8023cff098d1/LICENSE",
+          "https://github.com/tomrunia/OpticalFlow_Visualization/blob/248d9e4bcfa623017322a86ebf5e019b3589b0da/LICENSE.txt"
+        ]
       },
-      "redistribution": "conditional-noncommercial",
-      "acceptance": ["noncommercial"],
-      "audit_status": "verified",
-      "warning": "The S-Lab terms restrict use to non-commercial research and education."
+      "redistribution": "conditional-noncommercial-with-unresolved-vendored-source-provenance; not-redistributed-by-starter",
+      "acceptance": ["noncommercial", "unresolved-license"],
+      "audit_status": "unverified",
+      "warning": "The S-Lab terms restrict use to non-commercial research and education. The c846187 vendored inference tree includes modified ProPainter and RAFT-derived files, and the exact file-to-upstream revision mapping is incomplete; acknowledgment does not grant permission."
     },
     {
       "id": "diffueraser",
       "name": "DiffuEraser source and primary weights",
       "kind": "source-and-model",
-      "version_or_revision": "ad510dca07fa8e155d4bd8d002085bb8ec8f60e5",
+      "version_or_revision": "model revision ad510dca07fa8e155d4bd8d002085bb8ec8f60e5; vendored source in c8461876ad092206ccb1f951bb2ef5820ad7028f; upstream comparison 8e6f279ac7531e27ad1849c6f8dab5372a8597e7",
       "source_url": "https://github.com/lixiaowen-xw/DiffuEraser",
       "artifacts": [
         {
@@ -163,12 +213,12 @@
       "license": {
         "expression": "Apache-2.0",
         "files": ["LICENSE"],
-        "source_urls": ["https://github.com/lixiaowen-xw/DiffuEraser/blob/ad510dca07fa8e155d4bd8d002085bb8ec8f60e5/LICENSE"]
+        "source_urls": ["https://github.com/lixiaowen-xw/DiffuEraser/blob/8e6f279ac7531e27ad1849c6f8dab5372a8597e7/LICENSE"]
       },
-      "redistribution": "permitted-with-license-and-notices",
-      "acceptance": [],
-      "audit_status": "verified",
-      "warning": "The combined FrameMend path also uses ProPainter and therefore remains non-commercial."
+      "redistribution": "unresolved-source-provenance-not-redistributed-by-starter",
+      "acceptance": ["unresolved-license"],
+      "audit_status": "unverified",
+      "warning": "The ad510dca identifier pins the Hugging Face model repository, not the GitHub source. The c846187 vendored code only partially matches upstream 8e6f279, so exact source revision coverage is unresolved. The combined path also uses non-commercial ProPainter components."
     },
     {
       "id": "comfyui-diffueraser-adapter",
@@ -192,7 +242,7 @@
       "redistribution": "permitted-with-license",
       "acceptance": [],
       "audit_status": "verified",
-      "warning": "FrameMend extracts only an explicit inference-file allowlist; nested ProPainter and DiffuEraser terms still apply."
+      "warning": "The adapter wrapper and root license are pinned MIT. FrameMend extracts only an explicit inference-file allowlist; the archive also contains modified nested ProPainter, RAFT, DiffuEraser, and Hugging Face-derived files whose separate terms and unresolved provenance remain recorded in their component entries."
     },
     {
       "id": "stable-diffusion-v1-5",

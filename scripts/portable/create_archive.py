@@ -40,7 +40,7 @@ PRIVATE_ROOT_AUDIT = ["user_data", "models", "python", "ffmpeg"]
 UPDATE_METADATA_FILES = {"UPDATE_MANIFEST.json", "launcher.dat"}
 UPDATE_CHANNEL = "preview"
 UPDATE_REPOSITORY = "andreipemberton/framemend-portable"
-PORTABLE_ARCHIVE_ROOT = "FrameMend"
+PORTABLE_ARCHIVE_ROOT = "FM"
 REQUIRED_LAUNCHER_FILES = (
     "run.bat",
     "framemend-cli.bat",

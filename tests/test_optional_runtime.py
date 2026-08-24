@@ -100,6 +100,12 @@ class OptionalRuntimeExtractionTests(unittest.TestCase):
                 path.relative_to(source_root).as_posix()
                 for path in source_root.rglob("*")
                 if path.is_file()
+                and path.name
+                not in {
+                    optional_runtime._RUNTIME_SOURCE_MANIFEST,
+                    optional_runtime._LEGACY_RUNTIME_SOURCE_MANIFEST,
+                    optional_runtime._INTERIM_SOURCE_MANIFEST,
+                }
             }
             manifest = json.loads(
                 (
@@ -116,7 +122,10 @@ class OptionalRuntimeExtractionTests(unittest.TestCase):
         )
         self.assertNotIn("nodes.py", extracted)
         self.assertNotIn("examples/demo.mp4", extracted)
-        self.assertEqual(manifest["schema"], 2)
+        self.assertEqual(
+            manifest["schema"],
+            optional_runtime._RUNTIME_LAYOUT_SCHEMA,
+        )
         self.assertEqual(
             set(manifest["files"]),
             set(optional_runtime._RUNTIME_SOURCE_ALLOWLIST),
@@ -149,7 +158,10 @@ class OptionalRuntimeExtractionTests(unittest.TestCase):
                 b"fixture:libs/diffueraser.py\n",
             )
             self.assertFalse(
-                any(temp.glob(".framemend-source-c846187.*.*"))
+                any(temp.glob(f"{optional_runtime._RUNTIME_INSTALL_PREFIX}*"))
+            )
+            self.assertFalse(
+                any(temp.glob(f"{optional_runtime._RUNTIME_BACKUP_PREFIX}*"))
             )
 
     def test_verified_fp16_overlay_is_reused_and_tampering_is_migrated(self):
@@ -375,7 +387,7 @@ class OptionalRuntimeExtractionTests(unittest.TestCase):
 
             self.assertFalse(destination.exists())
             self.assertFalse(
-                any(temp.glob(f".framemend-{destination.name}.installing.*"))
+                any(temp.glob(f"{optional_runtime._RUNTIME_INSTALL_PREFIX}*"))
             )
 
     def test_failed_rebuild_preserves_the_stale_app_owned_runtime(self):
@@ -396,8 +408,12 @@ class OptionalRuntimeExtractionTests(unittest.TestCase):
                 self._extract_runtime(archive, destination)
 
             self.assertEqual(loader.read_bytes(), b"preserve-this-stale-runtime")
-            self.assertFalse(any(temp.glob(".framemend-*.backup.*")))
-            self.assertFalse(any(temp.glob(".framemend-*.installing.*")))
+            self.assertFalse(
+                any(temp.glob(f"{optional_runtime._RUNTIME_BACKUP_PREFIX}*"))
+            )
+            self.assertFalse(
+                any(temp.glob(f"{optional_runtime._RUNTIME_INSTALL_PREFIX}*"))
+            )
 
     def test_promotion_failure_rolls_back_the_previous_runtime(self):
         with TemporaryDirectory() as temp_dir:
@@ -414,7 +430,7 @@ class OptionalRuntimeExtractionTests(unittest.TestCase):
                 source_path = Path(source)
                 if (
                     source_path.name.startswith(
-                        f".framemend-{destination.name}.installing."
+                        optional_runtime._RUNTIME_INSTALL_PREFIX
                     )
                     and Path(target) == destination
                 ):
@@ -431,8 +447,12 @@ class OptionalRuntimeExtractionTests(unittest.TestCase):
                 self._extract_runtime(archive, destination)
 
             self.assertEqual(loader.read_bytes(), b"old-runtime-must-return")
-            self.assertFalse(any(temp.glob(".framemend-*.backup.*")))
-            self.assertFalse(any(temp.glob(".framemend-*.installing.*")))
+            self.assertFalse(
+                any(temp.glob(f"{optional_runtime._RUNTIME_BACKUP_PREFIX}*"))
+            )
+            self.assertFalse(
+                any(temp.glob(f"{optional_runtime._RUNTIME_INSTALL_PREFIX}*"))
+            )
 
     def test_unrecognized_foreign_tree_is_never_replaced(self):
         with TemporaryDirectory() as temp_dir:
@@ -614,6 +634,115 @@ class OptionalRuntimeExtractionTests(unittest.TestCase):
                     / optional_runtime._RUNTIME_SOURCE_MANIFEST
                 ).is_file()
             )
+            self.assertFalse(
+                (destination / optional_runtime._ARCHIVE_ROOT).exists()
+            )
+
+    def test_runtime_root_retires_verified_legacy_layout_after_flat_install(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            runtime_root = root / "runtime"
+            current = runtime_root / optional_runtime._EXTRACTION_DIRECTORY
+            current.mkdir(parents=True)
+            legacy = (
+                runtime_root / optional_runtime._LEGACY_EXTRACTION_DIRECTORY
+            )
+            legacy_source = legacy / optional_runtime._ARCHIVE_ROOT
+            for relative_name in optional_runtime._RUNTIME_SOURCE_ALLOWLIST:
+                path = legacy_source.joinpath(*relative_name.split("/"))
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(f"fixture:{relative_name}\n".encode())
+            (legacy / ".source-commit").write_text(
+                optional_runtime._SOURCE_COMMIT + "\n",
+                encoding="ascii",
+            )
+
+            with patch.object(
+                optional_runtime,
+                "_safe_extract_runtime",
+                return_value=current,
+            ):
+                result = optional_runtime._runtime_source_root(root)
+
+            self.assertEqual(result, current)
+            self.assertFalse(legacy.exists())
+
+    def test_runtime_root_retires_exact_rc13_schema2_legacy_layout(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            runtime_root = root / "runtime"
+            current = runtime_root / optional_runtime._EXTRACTION_DIRECTORY
+            legacy = (
+                runtime_root / optional_runtime._LEGACY_EXTRACTION_DIRECTORY
+            )
+            legacy_source = legacy / optional_runtime._ARCHIVE_ROOT
+            file_hashes = {}
+            for relative_name in optional_runtime._RUNTIME_SOURCE_ALLOWLIST:
+                contents = f"fixture:{relative_name}\n".encode()
+                path = legacy_source.joinpath(*relative_name.split("/"))
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(contents)
+                file_hashes[relative_name] = hashlib.sha256(contents).hexdigest()
+            (
+                legacy / optional_runtime._LEGACY_RUNTIME_SOURCE_MANIFEST
+            ).write_text(
+                json.dumps(
+                    {
+                        "schema": optional_runtime._LEGACY_RUNTIME_LAYOUT_SCHEMA,
+                        "source_commit": optional_runtime._SOURCE_COMMIT,
+                        "allowlist_sha256": (
+                            optional_runtime._runtime_allowlist_digest()
+                        ),
+                        "files": file_hashes,
+                    },
+                    sort_keys=True,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+
+            def install_flat_source(archive, destination, **kwargs):
+                del archive, kwargs
+                self.assertTrue(legacy.is_dir())
+                self.assertEqual(destination, current)
+                destination.mkdir(parents=True)
+                (destination / "flat-install-complete").write_bytes(b"ready")
+                return destination
+
+            with patch.object(
+                optional_runtime,
+                "_safe_extract_runtime",
+                side_effect=install_flat_source,
+            ):
+                result = optional_runtime._runtime_source_root(root)
+
+            self.assertEqual(result, current)
+            self.assertTrue((current / "flat-install-complete").is_file())
+            self.assertFalse(legacy.exists())
+
+    def test_runtime_root_preserves_unrecognized_legacy_sibling(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            runtime_root = root / "runtime"
+            current = runtime_root / optional_runtime._EXTRACTION_DIRECTORY
+            current.mkdir(parents=True)
+            legacy = (
+                runtime_root / optional_runtime._LEGACY_EXTRACTION_DIRECTORY
+            )
+            legacy.mkdir()
+            sentinel = legacy / "user-file.txt"
+            sentinel.write_bytes(b"foreign")
+
+            with patch.object(
+                optional_runtime,
+                "_safe_extract_runtime",
+                return_value=current,
+            ):
+                result = optional_runtime._runtime_source_root(root)
+
+            self.assertEqual(result, current)
+            self.assertTrue(legacy.is_dir())
+            self.assertEqual(sentinel.read_bytes(), b"foreign")
 
     def test_legacy_commit_marker_without_source_tree_is_not_ownership(self):
         with TemporaryDirectory() as temp_dir:

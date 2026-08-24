@@ -197,6 +197,26 @@ def _build_parser() -> argparse.ArgumentParser:
         default="auto",
         help="Final NVIDIA derivative codec (default: auto).",
     )
+    clean_master = process.add_mutually_exclusive_group()
+    clean_master.add_argument(
+        "--preserve-clean-master",
+        dest="preserve_clean_master",
+        action="store_true",
+        help=(
+            "Keep the native watermark-removed master as well as the NVIDIA "
+            "derivative (default)."
+        ),
+    )
+    clean_master.add_argument(
+        "--no-preserve-clean-master",
+        dest="preserve_clean_master",
+        action="store_false",
+        help=(
+            "After a validated NVIDIA derivative, remove only the generated "
+            "native clean intermediate. Watermark-only jobs always keep it."
+        ),
+    )
+    process.set_defaults(preserve_clean_master=True)
     process.add_argument(
         "--accept-noncommercial-terms",
         action="store_true",
@@ -225,8 +245,9 @@ def _build_parser() -> argparse.ArgumentParser:
         nargs="?",
         type=Path,
         help=(
-            "Exact batch_state.json path, or the directory that directly "
-            "contains that one manifest."
+            "Exact recovery JSON path, a batch directory containing "
+            "batch_state.json, or an output directory containing one .fm-b "
+            "sidecar."
         ),
     )
     recover.add_argument(
@@ -432,6 +453,7 @@ def _command_process(args: argparse.Namespace) -> int:
         upscale_target=args.upscale,
         upscale_quality=_UPSCALE_MODEL_VALUES[args.upscale_model],
         codec=args.codec,
+        preserve_clean_master=args.preserve_clean_master,
         accept_noncommercial_terms=args.accept_noncommercial_terms,
         accept_nvidia_terms=args.accept_nvidia_terms,
         accept_unresolved_licenses=args.accept_unresolved_licenses,
@@ -464,7 +486,24 @@ def _default_recovery_root() -> Path:
 
 def _manifest_path(value: Path) -> Path:
     path = value.expanduser().resolve()
-    return path / "batch_state.json" if path.is_dir() else path
+    if not path.is_dir():
+        return path
+    direct = path / "batch_state.json"
+    if direct.is_file():
+        return direct
+    metadata_root = path if path.name == ".fm-b" else path / ".fm-b"
+    sidecars = sorted(
+        (candidate.resolve() for candidate in metadata_root.glob("*.json")),
+        key=lambda candidate: (str(candidate).casefold(), str(candidate)),
+    )
+    if len(sidecars) == 1:
+        return sidecars[0]
+    if len(sidecars) > 1:
+        raise ValueError(
+            "The output directory contains multiple recovery sidecars; "
+            "pass the exact .fm-b JSON path."
+        )
+    return direct
 
 
 def _command_recover(args: argparse.Namespace) -> int:

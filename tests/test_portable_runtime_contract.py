@@ -289,8 +289,8 @@ class PortableRuntimeContractTests(unittest.TestCase):
         message = (rejected.stdout + rejected.stderr).lower()
         self.assertIn("maximum 52", message)
         self.assertIn("directly under a drive root", message)
-        self.assertIn("c:\\framemend", message)
-        self.assertLessEqual(len(r"C:\FrameMend"), 52)
+        self.assertIn("c:\\fm", message)
+        self.assertLessEqual(len(r"C:\FM"), 52)
 
     def test_overbudget_root_fails_before_staging_or_network(self):
         with tempfile.TemporaryDirectory() as temp:

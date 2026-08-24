@@ -1,12 +1,12 @@
-# FrameMend Portable
+# FrameMend Portable — Sora watermark remover and NVIDIA RTX video toolkit
 
 > **Modification notice:** This README was modified from
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > by the FrameMend Portable fork; see [CHANGELOG.md](CHANGELOG.md).
 
-**Sora watermark remover for Windows — an independent portable fork optimized
-for NVIDIA GeForce RTX GPUs with CUDA acceleration and expanded temporal
-cleanup.**
+**Windows-portable Sora watermark remover, video denoise/deblur tool, and
+upscaler with Web UI and CLI — an independent fork optimized for NVIDIA GeForce
+RTX and CUDA.**
 
 > **RC.14 prerelease identity:** the release tag is
 > `windows-cuda-v0.1.0-rc.14`, with
@@ -22,16 +22,20 @@ cleanup.**
 > it does not establish universal hardware, stability, compatibility, or
 > visual-quality guarantees.
 >
-> **Technical license warning:** RC.14's audit still contains unresolved model-
-> rights and redistribution entries, including the detector weights and PCM
-> weights. This is not legal advice, and this build is not represented as fully
-> license-cleared. Acknowledging a warning records that it was reviewed; it
-> does not create permission, cure a licensing issue, or grant additional
-> rights.
+> **Technical license warning:** RC.14's 20-component inventory records 9
+> verified and 11 unverified entries, including detector weights, PCM weights,
+> and the active E2FGVI/FuseFormer-derived-source finding. This is not legal
+> advice, and this build is not represented as fully license-cleared.
+> Acknowledging a warning records that it was reviewed; it does not create
+> permission, cure a licensing issue, or grant additional rights.
 >
 **English** | [Русский](README-ru.md) | [Українська](README-uk.md) |
 [Deutsch](README-de.md) | [Chahta Anumpa](README-cho.md) |
-[中文](README-zh.md)
+[简体中文](README-zh.md) | [繁體中文](README-zh-Hant.md) |
+[日本語](README-ja.md) | [한국어](README-ko.md) |
+[Español — Latinoamérica](README-es-419.md) |
+[Português — Brasil](README-pt-BR.md) | [Français](README-fr.md) |
+[ไทย](README-th.md) | [Tiếng Việt](README-vi.md)
 
 **Documentation:** [Complete Windows user guide](docs/windows-user-guide.md) ·
 [Visual Windows quick start](docs/windows-quick-start.md) ·
@@ -67,7 +71,7 @@ multi-file batch processing, individual clean outputs, LaMa, E2FGVI-HQ,
 ProPainter, experimental DiffuEraser, source-faithful NVENC and lossless-master
 output profiles, optional same-resolution NVIDIA VFX cleanup and upscaling,
 RTX 50-series CUDA tuning, expanded temporal cleanup, manual interrupted-batch
-recovery, and five selectable Web UI locales. CUDA is required for all temporal
+recovery, and fourteen selectable Web UI locales. CUDA is required for all temporal
 engines and NVIDIA VFX processing; LaMa has a slower CPU fallback. Developed
 by Andrei Pemberton with AI collaborator Lilitari.
 
@@ -87,8 +91,10 @@ by Andrei Pemberton with AI collaborator Lilitari.
 ## What this fork improves
 
 - A self-bootstrapping, location-independent Windows launcher
-- An updater-aware portable layout. RC.12 must be installed manually once;
-  later eligible releases can be offered at Web startup and are applied only
+- An updater-aware portable layout. RC.14 is the current one-time manual
+  clean-install boundary at `C:\FM`: immutable RC.12/RC.13 packages have an
+  incompatible release parser and archive-root contract. Schema-2 updates
+  after RC.14 can be offered at Web startup and are applied only
   after immutable GitHub release metadata, the exact ZIP digest, the internal
   managed-file inventory, and the final `launcher.dat` commit marker agree
 - A private CPython 3.13.15 runtime and FFmpeg kept inside the extracted folder
@@ -115,13 +121,16 @@ by Andrei Pemberton with AI collaborator Lilitari.
 - A supported CLI and Python batch API backed by the same
   `framemend.pipeline` service as the Web UI, including processing, recovery,
   diagnostics, model preparation, license inspection, and cancellation
-- Selectable English, Russian, Ukrainian, German, and modern Choctaw web UI;
-  English is always the default
+- Selectable English, Russian, Ukrainian, German, modern Choctaw, Simplified
+  Chinese, and Traditional Chinese Web UI; English is always the default
 - Four cleaning engines: fast frame-batched LaMa, E2FGVI-HQ, optional
   ProPainter, and experimental DiffuEraser
 - Optional NVIDIA VFX Denoise and/or Deblur at the source resolution, followed
   sequentially by optional Video Super Resolution with one final encode.
-  Native `*_clean` masters are always retained when watermark removal is used
+  Native `*_clean` masters are retained by default; a visible advanced option
+  can omit an unchanged generated master only after the chained NVIDIA result
+  validates and a fresh strong validation confirms that the master is
+  unchanged. User-replaced or edited masters are retained
 - Hard scene cuts and watermark-track jumps split temporal inference, so
   unrelated shots or watermark positions are not mixed in one model window
 - Selectable Conservative, Standard, and Wider mask coverage with validated
@@ -194,16 +203,18 @@ uploads; it does not weaken source-content validation.
    [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0-rc.14/FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip.sha256).
    Those canonical URLs do not by themselves prove availability; confirm the
    immutable release record and checksum before use.
-2. Extract the complete ZIP so the app is at **`C:\FrameMend`**.
-3. Double-click **`C:\FrameMend\run.bat`**.
+2. Extract the complete ZIP so the app is at **`C:\FM`**.
+3. Double-click **`C:\FM\run.bat`**.
 4. Leave the first-launch window open while the private runtime is prepared.
 5. The app opens in your browser; select one video or a whole batch in the
    same queue.
 
-The ZIP contains one short top-level folder named `FrameMend`. Do not run the
-app from inside the ZIP. `C:\FrameMend` plus the application's short,
+The ZIP contains one short top-level folder named `FM`. Do not run the
+app from inside the ZIP. `C:\FM` plus the application's short,
 collision-safe staging names avoids the known third-party path limits without
-requiring the system-wide Windows long-path policy.
+requiring the system-wide Windows long-path policy. New automatic batch folders
+use `b_YYYYMMDD_HHMMSS_xxxxxx`, and generated output/upload paths are fitted to
+a 220-UTF-16-unit Windows budget without renaming or modifying source videos.
 
 The small starter ZIP intentionally omits the multi-gigabyte runtime and model
 weights. Its first launch downloads verified **CPython 3.13.15** and **pip
@@ -229,18 +240,17 @@ ffmpeg/       private FFmpeg and ffprobe
 
 ### Portable update prompts
 
-RC.12 is the first updater-enabled package, so an RC.11-or-earlier installation
-cannot discover or install it by itself. Download and extract RC.12 manually as
-described above. After that one-time transition, `run.bat` checks at startup
-for a newer release on the configured channel. The update prompt defaults to
-**No**: no update ZIP is downloaded and no managed application file is changed
-unless the user explicitly agrees.
+Historically, RC.12 was the first updater-enabled package, so RC.11 and earlier
+could not discover it by themselves. That transition required a manual RC.12
+installation. It is background context, not the current installation
+instruction. The update prompt defaults to **No**: no update ZIP is downloaded
+and no managed application file is changed unless the user explicitly agrees.
 
-RC.14 is also a one-time manual upgrade boundary. The RC.12/RC.13 checker could
+RC.14 is the current one-time manual clean-install boundary. The RC.12/RC.13 checker could
 not correctly enumerate a GitHub response containing multiple releases, and
 those packages expected a versioned folder inside every update ZIP. Install
-RC.14 manually at `C:\FrameMend`; RC.14 fixes the release parser and adopts the
-permanent short archive root used by later automatic updates. Do not extract it
+RC.14 cleanly at `C:\FM`; RC.14 fixes the release parser and adopts updater
+schema 2 plus the permanent short archive root used by later automatic updates. Do not extract it
 over a running installation. Keep the old folder until the new installation
 has started successfully. Copy only finished user-owned outputs or settings
 that you explicitly need, and let model packs revalidate or reinstall. Do not
@@ -351,8 +361,12 @@ context and reduce frame-to-frame flicker. The RTX 5070 Ti profile defaults to:
 - 1.25-million-pixel padded crop cap
 - BF16 inference with a small FP32 deformable-convolution section
 
-E2FGVI-HQ and its checkpoint are licensed under **CC BY-NC 4.0** and are for
-non-commercial use unless separate permission is obtained.
+The upstream E2FGVI-HQ project and its checkpoint are treated under **CC BY-NC
+4.0** and are for non-commercial use unless separate permission is obtained.
+The active FrameMend adaptation also contains FuseFormer-derived source whose
+compared revision publishes no license. The combined E2FGVI-HQ component is
+therefore `unverified` and requires the unresolved-license acknowledgment as
+well as non-commercial acceptance; acknowledgment is not permission.
 
 All temporal modes now stop their reference windows at detected hard scene
 cuts and watermark-track boundaries. This specifically avoids feeding
@@ -458,26 +472,33 @@ The processing choices and output names are:
 | Processing | Output |
 | --- | --- |
 | Watermark removal only | `*_clean` |
-| Direct Denoise / Deblur | `*_denoised` / `*_deblurred` |
-| Direct Denoise + Deblur | `*_denoised_deblurred` |
-| Direct upscale | `*_upscaled` |
-| Direct cleanup + upscale | `*_denoised_upscaled` / `*_deblurred_upscaled` |
-| Direct Denoise + Deblur + upscale | `*_denoised_deblurred_upscaled` |
-| Watermark + cleanup | `*_clean_denoised` / `*_clean_deblurred` |
-| Watermark + Denoise + Deblur | `*_clean_denoised_deblurred` |
-| Watermark + upscale | `*_clean_upscaled` |
-| Watermark + one cleanup + upscale | `*_clean_denoised_upscaled` / `*_clean_deblurred_upscaled` |
-| Watermark + both cleanups + upscale | `*_clean_denoised_deblurred_upscaled` |
+| Direct Denoise / Deblur | `*_dn` / `*_db` |
+| Direct Denoise + Deblur | `*_dn_db` |
+| Direct upscale | `*_up` |
+| Direct cleanup + upscale | `*_dn_up` / `*_db_up` |
+| Direct Denoise + Deblur + upscale | `*_dn_db_up` |
+| Watermark + cleanup | `*_clean_dn` / `*_clean_db` |
+| Watermark + Denoise + Deblur | `*_clean_dn_db` |
+| Watermark + upscale | `*_clean_up` |
+| Watermark + one cleanup + upscale | `*_clean_dn_up` / `*_clean_db_up` |
+| Watermark + both cleanups + upscale | `*_clean_dn_db_up` |
+
+The compact suffix tokens are `_clean` (watermark removal), `_dn` (Denoise),
+`_db` (Deblur), and `_up` (Upscale), always in processing order. Existing
+recovery manifests continue to use their exact recorded legacy filenames.
 
 Watermark removal may be turned off for Denoise-only, Deblur-only, both
 cleanups, upscale-only, or any supported cleanup-plus-upscale chain. The app
 rejects only a batch in which watermark removal, both cleanup effects, and
 upscaling are all disabled. Originals are never modified.
 
-When watermark removal is enabled, all videos are cleaned sequentially and
-each native `*_clean` master is published first. The detector and cleaner are
-then fully released before one isolated NVIDIA worker starts. For each frame,
-the worker executes strictly:
+When watermark removal is enabled, all videos are cleaned sequentially. By
+default each native `*_clean` master is published first. Clear **Keep
+watermark-removed master** to omit that generated file only after the NVIDIA
+derivative validates and a fresh strong validation confirms that the generated
+clean file has not changed. User-replaced or edited clean files are retained.
+The detector and cleaner are then fully released before one isolated NVIDIA
+worker starts. For each frame, the worker executes strictly:
 
 ```text
 decode → optional Denoise → optional Deblur → optional Upscale → one download/final encode
@@ -489,12 +510,16 @@ Deblur as useful before super resolution, but it does not prescribe the order
 of the two cleanup effects. Deblurring noisy material can amplify artifacts;
 inspect a two-cleanup result carefully.
 
-Cleanup precedes upscaling, but no cleanup intermediate is saved
-when upscaling follows it. The native `*_clean` master is always retained and
-published when watermark removal is enabled, even if later NVIDIA processing
-is skipped, cancelled, or fails. With watermark removal disabled, the worker
-receives the untouched source directly and creates only the selected NVIDIA
-derivative.
+Cleanup precedes upscaling, but no NVIDIA cleanup-only intermediate is saved
+when upscaling follows it. The native `*_clean` master is retained by default.
+If its retention option is cleared, FrameMend removes only that generated file
+after the NVIDIA derivative validates and a fresh strong validation confirms
+that the generated clean file has not changed. A clean file that the user has
+replaced or edited is retained. On cancellation or a fatal NVIDIA setup
+failure, the UI and recovery manifest surface every retained, validated clean
+fallback and keep it recoverable. Watermark-only jobs always retain their
+output. With watermark removal disabled, the worker receives the untouched
+source directly.
 
 H.264 output uses NVENC when its preflight succeeds; HEVC uses the matching
 HEVC NVENC encoder and `hvc1` tagging for MP4 compatibility. If NVENC
@@ -567,13 +592,13 @@ The permanent folder is shown in the Web UI. Portable batches are stored under:
 
 ```text
 <portable-folder>\user_data\gradio_outputs\
-processed_YYYYMMDD_HHMMSS_xxxxxx\
+b_YYYYMMDD_HHMMSS_xxxxxx\
 ```
 
 A source-run Web UI defaults to
-`<repository>\gradio_outputs\processed_YYYYMMDD_HHMMSS_xxxxxx\`, or to the same
+`<repository>\gradio_outputs\b_YYYYMMDD_HHMMSS_xxxxxx\`, or to the same
 path beneath `FRAMEMEND_DATA_DIR` when that variable is set. The supported CLI
-defaults to `user_data\cli_outputs\processed_<timestamp>_<id>\`;
+defaults to `user_data\cli_outputs\b_<timestamp>_<id>\`;
 `--output-dir` selects a batch directory and `--output` requires exactly one
 resolved input.
 
@@ -588,11 +613,13 @@ container suffix, such as `name_clean.mp4` or `name_clean.mov`; lossless
 masters use `name_clean.mkv`. Numeric suffixes are added only for collisions.
 The web UI no longer waits for or creates a combined results ZIP.
 
-When watermark removal and either NVIDIA stage are enabled, the app creates
-and retains the native clean outputs, unloads the remover, and then processes
-all successful items in one NVIDIA phase. The exact suffix follows the table
-above. If NVIDIA cleanup and upscaling are both selected, only the final
-NVIDIA derivative is encoded; no cleanup-only intermediate is saved.
+When watermark removal and either NVIDIA stage are enabled, the app creates the
+native clean outputs, unloads the remover, and then processes all successful
+items in one NVIDIA phase. It retains those masters by default; clear the
+retention checkbox to keep only validated NVIDIA derivatives after a fresh
+strong validation also confirms the generated clean file is unchanged. Files
+replaced or edited by the user are retained. The exact suffix follows the table
+above. No cleanup-only NVIDIA intermediate is saved.
 
 When watermark removal is disabled, the original inputs go directly to the
 selected NVIDIA stage or stages. There is no `name_clean.*` intermediate, and
@@ -633,8 +660,11 @@ remain in their displayed folder without being rehashed.
 
 Default/Web batch folders keep `batch_state.json` beside their media. Reused
 CLI `--output-dir` or `--output` destinations keep collision-safe recovery
-records under `.framemend-batches\<batch-id>\batch_state.json`; use
-`framemend recover --root <output-folder>` to list them.
+records under `.fm-b\<batch-id>.json`; use
+`framemend recover --root <output-folder>` to list them. Legacy
+`processed_*\batch_state.json` and
+`.framemend-batches\<batch-id>\batch_state.json` records remain readable in
+place; recovery never renames their validated outputs.
 
 ## Supported command line and Python pipeline
 
@@ -670,10 +700,37 @@ The selector at the top of the local page provides:
 - Ukrainian / Українська (`uk`)
 - German / Deutsch (`de`)
 - Modern Choctaw / Chahta Anumpa (`cho`)
+- Simplified Chinese / 简体中文 (`zh-Hans`)
+- Traditional Chinese / 繁體中文 (`zh-Hant`)
+- Japanese / 日本語 (`ja-JP`)
+- Korean / 한국어 (`ko-KR`)
+- Latin American Spanish / Español — Latinoamérica (`es-419`)
+- Brazilian Portuguese / Português — Brasil (`pt-BR`)
+- French / Français (`fr-FR`)
+- Thai / ไทย (`th-TH`)
+- Vietnamese / Tiếng Việt (`vi-VN`)
 
-These are the five selectable in-app locales. The Chinese README is a
-documentation translation only; Chinese is not currently a sixth Web UI
-locale.
+These are the fourteen selectable in-app locales. English remains the default;
+Simplified and Traditional Chinese are independently selectable rather than
+being inferred from the browser or operating-system locale.
+
+OpenAI's [Sora 2 launch page](https://openai.com/index/sora-2/) documents the
+initial United States/Canada rollout but does not publish country-by-country
+popularity figures. A contemporary [TechCrunch report](https://techcrunch.com/2025/11/06/sora-for-android-saw-nearly-half-a-million-installs-on-its-first-day/)
+documents that the historical Android launch covered the United States, Canada,
+Japan, South Korea, Taiwan, Thailand, and Vietnam. OpenAI also published localized
+Sora 2 information in
+[Japanese](https://openai.com/ja-JP/index/sora-2/),
+[Korean](https://openai.com/ko-KR/index/sora-2/),
+[Latin American Spanish](https://openai.com/es-419/index/sora-2/),
+[Brazilian Portuguese](https://openai.com/pt-BR/index/sora-2/),
+[French](https://openai.com/fr-FR/index/sora-2/),
+[Thai](https://openai.com/th-TH/index/sora-2/), and
+[Vietnamese](https://openai.com/vi-VN/index/sora-2/). This locale set serves
+launch-market and broader audience coverage; it is not a verified popularity
+ranking or evidence of endorsement or a country-specific rollout. The localized
+OpenAI pages now state that the original Sora experience was discontinued on
+April 26, 2026, so they do not establish current product availability.
 
 The Choctaw localization uses contemporary Choctaw Nation orthography where a
 documented equivalent is available and retains clear English technical terms
@@ -717,6 +774,7 @@ result = process_batch(
         settings=BatchSettings(
             watermark=True,
             cleaner="lama",
+            preserve_clean_master=True,
             accept_unresolved_licenses=True,
         ),
     )
@@ -770,9 +828,12 @@ Optional/runtime components retain their own licenses and unresolved status:
 - Ultralytics remains temporarily distributed under AGPL-3.0, with the complete
   AGPL text and source location included. The detector-weight rights remain
   unresolved; the AGPL distribution posture does not resolve them.
-- E2FGVI-HQ and ProPainter have non-commercial terms, Stable Diffusion
-  components have their own OpenRAIL terms, and NVIDIA VFX requires separate
-  NVIDIA terms.
+- The upstream E2FGVI-HQ project/checkpoint and ProPainter have non-commercial
+  terms. FrameMend's E2FGVI adaptation includes FuseFormer-derived source whose
+  compared revision publishes no license; the modified vendored ProPainter/RAFT
+  and DiffuEraser source mapping is also not fully pinned. Those components
+  remain `unverified`. Stable Diffusion components have their own OpenRAIL
+  terms, and NVIDIA VFX requires separate NVIDIA terms.
 - LaMa/Big-LaMa and SpyNet/OpenMMLab code and weight provenance are recorded
   separately. A code license is not automatically a license for model weights;
   entries remain `unverified` where weight rights are not independently
@@ -782,9 +843,11 @@ Optional/runtime components retain their own licenses and unresolved status:
 - The portable FFmpeg build is GPL. FullOffline remains local developer tooling
   and is not a public release asset.
 
-Review [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the machine-readable
-[THIRD_PARTY_COMPONENTS.json](THIRD_PARTY_COMPONENTS.json) before use,
-redistribution, or commercial deployment.
+Review the source-license boundary in [LICENSE_SCOPE.md](LICENSE_SCOPE.md), the
+complete [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), the machine-readable
+[THIRD_PARTY_COMPONENTS.json](THIRD_PARTY_COMPONENTS.json), and the dated
+[RC.14 technical license audit](docs/license-audit/windows-cuda-v0.1.0-rc.14.md)
+before use, redistribution, or commercial deployment.
 
 ## Citation
 
@@ -806,7 +869,7 @@ Please preserve the original project's citation:
   ([@andreipemberton](https://github.com/andreipemberton)) and **Lilitari**
   (AI collaborator, credited by name and not a GitHub account) for this fork's
   portable Windows runtime, CUDA/RTX 50-series
-  optimization, streaming batch queue, five selectable Web UI locales, four-engine
+  optimization, streaming batch queue, fourteen selectable Web UI locales, four-engine
   integration, scene/track temporal safety, optional verified model packs,
   sequential NVIDIA VFX cleanup/upscaling, interrupted-batch recovery,
   source-preserving output profiles, NVENC path, and reliability improvements

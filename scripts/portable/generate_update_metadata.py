@@ -25,7 +25,7 @@ UPDATER_SCHEMA = 2
 PRODUCT = "framemend-portable"
 UPDATE_CHANNEL = "preview"
 UPDATE_REPOSITORY = "andreipemberton/framemend-portable"
-PORTABLE_ARCHIVE_ROOT = "FrameMend"
+PORTABLE_ARCHIVE_ROOT = "FM"
 PRIVATE_ROOTS = ("user_data", "models", "python", "ffmpeg")
 LAUNCHER_FILES = (
     "run.bat",

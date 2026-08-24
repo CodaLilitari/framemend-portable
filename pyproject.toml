@@ -3,6 +3,40 @@
 name = "framemend-portable"
 version = "0.1.0rc14"
 description = "Independent Windows Sora watermark remover fork optimized for NVIDIA RTX/CUDA, developed by Andrei Pemberton with AI collaborator Lilitari"
+keywords = [
+  "framemend",
+  "sora",
+  "sora-2",
+  "sora-watermark-remover",
+  "watermark-removal",
+  "video-inpainting",
+  "video-restoration",
+  "video-upscaling",
+  "video-super-resolution",
+  "denoise",
+  "deblur",
+  "nvidia-rtx",
+  "nvidia-vfx",
+  "cuda",
+  "nvenc",
+  "windows-portable",
+  "batch-processing",
+  "web-ui",
+  "command-line-interface",
+  "pytorch",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: GPU :: NVIDIA CUDA",
+  "Environment :: Win32 (MS Windows)",
+  "Intended Audience :: End Users/Desktop",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Video",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 authors = [
   { name = "Andrei Pemberton", email = "309512030+andreipemberton@users.noreply.github.com" },
 ]
@@ -41,6 +75,13 @@ dependencies = [
     "ultralytics==8.3.213",
     "uvicorn==0.34.2",
 ]
+
+[project.urls]
+Homepage = "https://richard-pemberton-research.darkahn.chatgpt.site/"
+Repository = "https://github.com/andreipemberton/framemend-portable"
+Releases = "https://github.com/andreipemberton/framemend-portable/releases"
+Documentation = "https://github.com/andreipemberton/framemend-portable/blob/main/docs/windows-user-guide.md"
+Issues = "https://github.com/andreipemberton/framemend-portable/issues"
 
 [project.scripts]
 framemend = "framemend.cli:main"

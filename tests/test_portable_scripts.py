@@ -19,7 +19,7 @@ E2FGVI_LICENSE_SHA256 = (
 TEST_COMMIT = "a" * 40
 TEST_VERSION = "0.1.0-rc.14"
 TEST_TAG = "windows-cuda-v0.1.0-rc.14"
-TEST_ARCHIVE_ROOT = "FrameMend"
+TEST_ARCHIVE_ROOT = "FM"
 TEST_ARCHIVE_NAME = "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.14.zip"
 
 
@@ -91,7 +91,7 @@ class PortableScriptTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
 
         self.assertIn(
-            '$releaseStageName = "FrameMend"',
+            '$releaseStageName = "FM"',
             builder,
         )
         self.assertIn(
@@ -157,8 +157,22 @@ class PortableScriptTests(unittest.TestCase):
             "README-de.md",
             "README-cho.md",
             "README-zh.md",
+            "README-zh-Hant.md",
+            "README-ja.md",
+            "README-ko.md",
+            "README-th.md",
+            "README-es-419.md",
+            "README-pt-BR.md",
+            "README-fr.md",
+            "README-vi.md",
         ):
             self.assertIn(f'"{readme}"', builder)
+
+        self.assertIn('"LICENSE_SCOPE.md"', builder)
+        self.assertIn(
+            '"docs\\license-audit\\windows-cuda-v0.1.0-rc.14.md"',
+            builder,
+        )
 
         self.assertIn('"CHANGELOG.md"', builder)
         self.assertIn('"one-click-portable.md"', builder)
@@ -172,7 +186,7 @@ class PortableScriptTests(unittest.TestCase):
             "docs\\release-notes\\windows-cuda-v0.1.0-rc.14.md",
         ):
             self.assertIn(f'"{documentation_file}"', builder)
-        self.assertIn('$screenshotDirectories = @("rc12")', builder)
+        self.assertIn('$screenshotDirectories = @("rc14")', builder)
         self.assertIn('"docs\\images\\$screenshotDirectory"', builder)
         self.assertIn(
             "Test-Path -LiteralPath $screenshotSource -PathType Container",
@@ -771,7 +785,7 @@ class PortableScriptTests(unittest.TestCase):
         self.assertIn("build_schema = 6", builder)
         self.assertIn("nvidia_vfx_included = $false", builder)
 
-    def test_visual_documentation_includes_every_rc12_figure(self):
+    def test_visual_documentation_includes_every_rc14_figure(self):
         repository_root = Path(__file__).resolve().parent.parent
         quick_start = (
             repository_root / "docs" / "windows-quick-start.md"
@@ -791,17 +805,18 @@ class PortableScriptTests(unittest.TestCase):
         )
         for figure in expected_figures:
             with self.subTest(figure=figure):
-                self.assertIn(f"images/rc12/{figure}", quick_start)
-                figure_path = repository_root / "docs" / "images" / "rc12" / figure
+                self.assertIn(f"images/rc14/{figure}", quick_start)
+                figure_path = repository_root / "docs" / "images" / "rc14" / figure
                 self.assertTrue(figure_path.is_file())
                 self.assertGreater(figure_path.stat().st_size, 10_000)
 
         self.assertNotIn("images/rc9/", quick_start)
-        self.assertNotIn("images/rc12-draft/", quick_start)
+        self.assertNotIn("images/rc12/", quick_start)
+        self.assertNotIn("images/rc14-draft/", quick_start)
         self.assertNotIn("is reserved for", quick_start)
-        self.assertIn("unchanged RC.12 captures", quick_start)
+        self.assertIn("RC.14", quick_start)
         self.assertIn("verified-benign synthetic clips", normalized_quick_start)
-        self.assertIn("SYNTHETIC_ONLY_…", quick_start)
+        self.assertIn("SYNTHETIC_RC14_…", quick_start)
         self.assertIn("never video", quick_start)
         self.assertIn("machine-private paths", quick_start)
         self.assertIn("No video frame", quick_start)
@@ -833,7 +848,8 @@ class PortableScriptTests(unittest.TestCase):
                 self.assertIn(required_text, normalized_guide)
 
         self.assertNotIn("DRAFT — NOT RELEASED OR PUBLISHED", user_guide)
-        self.assertNotIn("images/rc12-draft/", user_guide)
+        self.assertNotIn("images/rc12/", user_guide)
+        self.assertNotIn("images/rc14-draft/", user_guide)
 
     def test_seed_only_dependencies_are_absent_from_portable_runtime(self):
         repository_root = Path(__file__).resolve().parent.parent
