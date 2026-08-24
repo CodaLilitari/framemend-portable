@@ -276,6 +276,17 @@ class PortableScriptTests(unittest.TestCase):
             "(-not $FullOffline) -and (-not $AllowDirty) -and (-not $sourceDirty)",
             builder,
         )
+        self.assertIn("git -C $sourceRoot show -s --format=%ct $gitCommit", builder)
+        self.assertIn('throw "git rev-parse failed."', builder)
+        self.assertIn('throw "git status failed."', builder)
+        self.assertIn("(-not $FullOffline) -and", builder)
+        self.assertIn("(-not $AllowDirty) -and", builder)
+        self.assertIn("[DateTimeOffset]::FromUnixTimeSeconds", builder)
+        self.assertIn("built_utc = $buildUtc", builder)
+        self.assertNotIn(
+            'built_utc = [DateTime]::UtcNow.ToString("o")',
+            builder,
+        )
         self.assertIn("if ($FullOffline) {", builder)
         self.assertIn("FULL_OFFLINE_LOCAL_ONLY.txt", builder)
         self.assertIn("No ZIP or SHA-256 release asset was created", builder)

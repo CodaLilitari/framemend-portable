@@ -81,6 +81,10 @@ $stageRoot = [IO.Path]::GetFullPath((Join-Path $outputRoot $stageName))
 $stagePrefix = $stageRoot + "\"
 $gitCommit = ""
 $sourceDirty = $true
+$buildUtc = [DateTime]::UtcNow.ToString(
+    "o",
+    [Globalization.CultureInfo]::InvariantCulture
+)
 $requiredUpdaterSources = @(
     "framemend\updater.py",
     "scripts\portable\check_update_windows.ps1",
@@ -100,10 +104,23 @@ if ($missingUpdaterSources.Count -gt 0) {
     )
 }
 try {
-    $gitCommit = (& git -C $sourceRoot rev-parse HEAD).Trim()
-    $sourceDirty = @(& git -C $sourceRoot status --porcelain).Count -gt 0
+    $gitCommitOutput = @(& git -C $sourceRoot rev-parse HEAD)
+    if ($LASTEXITCODE -ne 0) {
+        throw "git rev-parse failed."
+    }
+    $gitCommit = [string](($gitCommitOutput) -join "")
+    $gitCommit = $gitCommit.Trim()
+    if ($gitCommit -notmatch "^[0-9a-fA-F]{40}([0-9a-fA-F]{24})?$") {
+        throw "git rev-parse returned an invalid commit identifier."
+    }
+    $gitStatusOutput = @(& git -C $sourceRoot status --porcelain)
+    if ($LASTEXITCODE -ne 0) {
+        throw "git status failed."
+    }
+    $sourceDirty = $gitStatusOutput.Count -gt 0
 } catch {
     $gitCommit = "unavailable"
+    $sourceDirty = $true
 }
 if ($sourceDirty -and -not $AllowDirty) {
     throw (
@@ -111,6 +128,42 @@ if ($sourceDirty -and -not $AllowDirty) {
         "source tree. Commit the intended source, or use -AllowDirty for a " +
         "development-only build."
     )
+}
+
+# Clean release archives must be reproducible. Derive their embedded build
+# timestamp from the committed source rather than the wall clock. Dirty/local
+# development stages retain the actual build time because they are never
+# eligible for publication.
+if (
+    (-not $FullOffline) -and
+    (-not $AllowDirty) -and
+    (-not $sourceDirty) -and
+    $gitCommit -ne "unavailable"
+) {
+    $commitEpochText = [string]((
+        & git -C $sourceRoot show -s --format=%ct $gitCommit
+    ) -join "")
+    $commitEpochText = $commitEpochText.Trim()
+    if ($LASTEXITCODE -ne 0 -or $commitEpochText -notmatch "^\d+$") {
+        throw "Could not derive the deterministic build timestamp from $gitCommit."
+    }
+    try {
+        $commitEpoch = [Int64]::Parse(
+            $commitEpochText,
+            [Globalization.CultureInfo]::InvariantCulture
+        )
+        $buildUtc = [DateTimeOffset]::FromUnixTimeSeconds(
+            $commitEpoch
+        ).UtcDateTime.ToString(
+            "o",
+            [Globalization.CultureInfo]::InvariantCulture
+        )
+    } catch {
+        throw (
+            "Could not parse the deterministic build timestamp for " +
+            ("{0}: {1}" -f $gitCommit, $commitEpochText)
+        )
+    }
 }
 
 if (-not $stageRoot.StartsWith(
@@ -382,7 +435,7 @@ try {
 
     $buildManifest = [ordered]@{
         build_schema = 6
-        built_utc = [DateTime]::UtcNow.ToString("o")
+        built_utc = $buildUtc
         application_version = $applicationVersion
         release_tag = $releaseTag
         update_channel = $updateChannel
