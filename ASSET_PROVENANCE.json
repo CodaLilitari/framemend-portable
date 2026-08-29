@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "source_inputs": [
+    {
+      "name": "SYNTHETIC_RC14_landscape_grid.mp4",
+      "size_bytes": 154798,
+      "sha256": "7620eae1795e6da07e7f5efd4e17949d571607f79866607d167138e272af9341",
+      "provenance": "Locally generated FFmpeg test pattern with synthetic tone audio; no external media; used only for RC.14 Web UI documentation",
+      "redistribution": "not-redistributed-source-note"
+    },
+    {
+      "name": "SYNTHETIC_RC14_portrait_bars.mp4",
+      "size_bytes": 19786,
+      "sha256": "551b391490f5d3b481f81b5f3a7ee6488e3ab7da6408380ae5ada8fa6c579fb3",
+      "provenance": "Locally generated FFmpeg color-bar test pattern with synthetic tone audio; no external media; used only for RC.14 Web UI documentation",
+      "redistribution": "not-redistributed-source-note"
+    },
+    {
+      "name": "SYNTHETIC_RC14_square_motion.mp4",
+      "size_bytes": 308771,
+      "sha256": "ae9fb8ad4d066025d35b47e85a263b93e62109b059531e4aea2cf4d0d63f13fe",
+      "provenance": "Locally generated FFmpeg motion test pattern with synthetic tone audio; no external media; used only for RC.14 Web UI documentation",
+      "redistribution": "not-redistributed-source-note"
+    }
+  ],
+  "assets": [
+    {
+      "path": "docs/images/rc14/02-web-ui-home.jpg",
+      "size_bytes": 183237,
+      "sha256": "fcf20bde94d6baa76b6ccb45c29ae87697f47d136737ae52eab6267d5578e154",
+      "purpose": "RC.14 Windows guide Web UI home and complete fourteen-language selector",
+      "provenance": "Captured headlessly from the final FrameMend RC.14 Web UI with a separately framed opaque list derived from the real selector options; controls only; no video frame, source filename, external media, account, browser chrome, or machine-private path is shown",
+      "redistribution": "project-documentation"
+    },
+    {
+      "path": "docs/images/rc14/03-synthetic-multi-file-selection.jpg",
+      "size_bytes": 72317,
+      "sha256": "8993012ed689ae5470caccbf97872c9323271174dd44e1793b480772f5b3ae0a",
+      "purpose": "RC.14 Windows guide synthetic three-file selection",
+      "provenance": "Captured headlessly from the final FrameMend RC.14 Web UI using the three hash-recorded SYNTHETIC_RC14 test-pattern clips; exactly three synthetic source filenames and pre-run controls are shown; the displayed output folder is a synthetic redaction; no video frame, external media, account, browser chrome, or machine-private path is shown",
+      "redistribution": "project-documentation"
+    },
+    {
+      "path": "docs/images/rc14/04-nvidia-denoise-deblur-chain.jpg",
+      "size_bytes": 139786,
+      "sha256": "f9b3738489ef87d7d00ad9fcbff9f3afec2b94444c0be5b58f4a8df77d01b183",
+      "purpose": "RC.14 Windows guide NVIDIA Denoise and Deblur chain settings",
+      "provenance": "Captured headlessly from the final FrameMend RC.14 Web UI; both enabled cleanup controls, both Low strengths, and the advanced-chain warning are visible; no video frame, external media, account, browser chrome, or machine-private path is shown",
+      "redistribution": "project-documentation"
+    },
+    {
+      "path": "docs/images/rc14/05-nvidia-upscale-settings.jpg",
+      "size_bytes": 152084,
+      "sha256": "b50a24d122e468e4e9b778782f483b3439338d62b2fbdc508a28cee79b8274e9",
+      "purpose": "RC.14 Windows guide NVIDIA upscale controls and default-on clean-master retention",
+      "provenance": "Captured headlessly from the final FrameMend RC.14 Web UI; upscale target, codec, quality, default-on Keep watermark-removed master, and explicit NVIDIA terms are visible; no video frame, external media, account, browser chrome, or machine-private path is shown",
+      "redistribution": "project-documentation"
+    },
+    {
+      "path": "docs/images/rc14/06-synthetic-batch-active.jpg",
+      "size_bytes": 41988,
+      "sha256": "a07be1ca0fdf9ff5fba8153d76c1c2a602d12652d7ba24b85bac8d71cc6a860e",
+      "purpose": "RC.14 Windows guide active three-file synthetic batch",
+      "provenance": "Captured headlessly from the final FrameMend RC.14 Web UI using the three hash-recorded SYNTHETIC_RC14 clips and a deterministic documentation-only pipeline, then cropped to one coherent progress panel to omit Gradio's duplicate rendering of the same yielded progress component; Process is disabled, Stop is enabled, and synthetic progress is visible; no video frame, external media, account, browser chrome, or machine-private path is shown",
+      "redistribution": "project-documentation"
+    },
+    {
+      "path": "docs/images/rc14/07-synthetic-completed-outputs.jpg",
+      "size_bytes": 116897,
+      "sha256": "3d0da4a9c60ce68b8dc63b1ef83f6b222a26458044949d39de3d89b1ff13f417",
+      "purpose": "RC.14 Windows guide completed synthetic outputs with compact names",
+      "provenance": "Captured headlessly from the final FrameMend RC.14 Web UI after the deterministic three-file synthetic documentation batch completed; status reports three outputs and all three _clean_dn_db_up filenames are visible; the displayed output folder is a synthetic redaction; no video frame, external media, account, browser chrome, or machine-private path is shown",
+      "redistribution": "project-documentation"
+    }
+  ]
+}

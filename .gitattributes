@@ -1,0 +1,7 @@
+# License and provenance hashes are byte-exact. Keep their text bytes stable
+# across Windows and POSIX checkouts regardless of core.autocrlf.
+LICENSE text eol=lf
+THIRD_PARTY_COMPONENTS.json text eol=lf
+requirements-portable-windows.txt text eol=lf
+licenses/*.txt text eol=lf
+licenses/*.md text eol=lf

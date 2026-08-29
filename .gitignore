@@ -1,3 +1,4 @@
+# Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
 .web
 *.db
 assets/external/
@@ -232,9 +233,19 @@ working_dir
 data
 upload_to_huggingface.py
 python
+/python.installing/
+/python.previous.*/
+/models/
+/user_data/
+/logs/
+/ffmpeg.installing/
+/Ultralytics/
 
 ffmpeg/*
 !ffmpeg/.gitkeep
 # !ffmpeg/README.md
 resources/best.pt
 resources/model_version.json
+resources/big-lama.pt
+resources/checkpoint/
+gradio_outputs/

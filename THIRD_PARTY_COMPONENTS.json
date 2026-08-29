@@ -1,0 +1,648 @@
+{
+  "schema": 1,
+  "project": "FrameMend Portable",
+  "technical_audit_only": true,
+  "audit_disclaimer": "This inventory records technical provenance and known terms. It is not legal advice and does not grant rights that an upstream licensor has not granted.",
+  "release_policy": {
+    "audit_date": "2026-08-29",
+    "audit_report": "docs/license-audit/windows-cuda-v0.1.0.md",
+    "starter_audit_classification": "PASS_WITH_UNRESOLVED_WARNINGS",
+    "starter_archive": "public-with-disclosed-unresolved-components",
+    "full_offline_audit_classification": "FAIL_CLOSED_DO_NOT_PUBLISH",
+    "full_offline": "local-stage-only-no-archive",
+    "unknown_components": "must-be-visible-and-acknowledged"
+  },
+  "license_files": [
+    {
+      "path": "LICENSE",
+      "size_bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "licenses/ComfyUI-DiffuEraser-MIT.txt",
+      "size_bytes": 1065,
+      "sha256": "0422cc1a57654eb12523f769126474737de1900241dc21a84d1986c222ac4c9a"
+    },
+    {
+      "path": "licenses/E2FGVI-CC-BY-NC-4.0.md",
+      "size_bytes": 17722,
+      "sha256": "14a453bf4b3d9c39719c93a36e8f341e281b30660e0982cfaf4768915a0e8358"
+    },
+    {
+      "path": "licenses/ProPainter-S-Lab-1.0.txt",
+      "size_bytes": 1853,
+      "sha256": "4d3e4d1250afaffa460be8e56d54a7310394d81fdd4710775fadbc837fac1251"
+    },
+    {
+      "path": "licenses/RAFT-BSD-3-Clause.txt",
+      "size_bytes": 1512,
+      "sha256": "399af7e243d625e8dea2b3f81fec676ea19bacf7d9ce8cfd4ce15530d8a66173"
+    },
+    {
+      "path": "licenses/OpticalFlow-Visualization-MIT.txt",
+      "size_bytes": 1075,
+      "sha256": "969351bbf2a1f249aa0339df51b08fd6aae8986f3c4bb2e1f5f75c7e992cdb01"
+    },
+    {
+      "path": "licenses/T2T-ViT-Clear-BSD.txt",
+      "size_bytes": 1714,
+      "sha256": "aa9ef78719c4db82567d6c9ef8fb8f97df550de3a71b65ae4bdd0953a2d0197b"
+    },
+    {
+      "path": "licenses/Focal-Transformer-MIT.txt",
+      "size_bytes": 1074,
+      "sha256": "7c77a44a8acd9b41fdc209864a8016b3d430b5d0e09309818d5b7444336df744"
+    },
+    {
+      "path": "licenses/CycleGAN-pix2pix-Composite-BSD.txt",
+      "size_bytes": 3565,
+      "sha256": "5474d910fc756107f149fb5ea08e557364d1607acda4e79a03b8e8f7a6279593"
+    },
+    {
+      "path": "licenses/SD-VAE-ft-MSE-MIT.txt",
+      "size_bytes": 1576,
+      "sha256": "f25d5338da63e625312216d04108f51ef75124abed7bf68ca818d2d61319e168"
+    },
+    {
+      "path": "licenses/Stable-Diffusion-CreativeML-OpenRAIL-M.txt",
+      "size_bytes": 14385,
+      "sha256": "be351ebe7ac01bcdbb018639aadcfd38f136b7dc3f2a3d4d3a24db51d1b210ef"
+    },
+    {
+      "path": "licenses/Ultralytics-AGPL-3.0.txt",
+      "size_bytes": 34524,
+      "sha256": "e9df4c4e4e64b8168a71c3c67668dcffabbe8fca11d4ac4a7d5482562cd1679c"
+    },
+    {
+      "path": "licenses/FFmpeg-GPL-3.0.txt",
+      "size_bytes": 35148,
+      "sha256": "0ae0485a5bd37a63e63603596417e4eb0e653334fa6c7f932ca3a0e85d4af227"
+    }
+  ],
+  "components": [
+    {
+      "id": "sorawatermarkcleaner-upstream",
+      "name": "SoraWatermarkCleaner upstream source",
+      "kind": "source",
+      "version_or_revision": "de906cdbab0beb0413ee1d4eaa6f44c3dca98a31",
+      "source_url": "https://github.com/linkedlist771/SoraWatermarkCleaner",
+      "artifacts": [],
+      "license": {
+        "expression": "Apache-2.0",
+        "files": ["LICENSE"],
+        "source_urls": ["https://github.com/linkedlist771/SoraWatermarkCleaner/blob/de906cdbab0beb0413ee1d4eaa6f44c3dca98a31/LICENSE"]
+      },
+      "redistribution": "permitted-with-license-and-notices",
+      "acceptance": [],
+      "audit_status": "verified",
+      "warning": ""
+    },
+    {
+      "id": "e2fgvi-hq",
+      "name": "E2FGVI-HQ source and checkpoint",
+      "kind": "source-and-model",
+      "version_or_revision": "709cbe319edc21b8a365a28e14cba595a93d62cf",
+      "source_url": "https://github.com/MCG-NKU/E2FGVI",
+      "artifacts": [
+        {
+          "name": "E2FGVI-HQ-CVPR22.pth",
+          "source_url": "https://github.com/linkedlist771/SoraWatermarkCleaner/releases/download/V0.0.1/E2FGVI-HQ-CVPR22.pth",
+          "size_bytes": 164535938,
+          "sha256": "afff989d41205598a79ce24630b9c83af4b0a06f45b137979a25937d94c121a5"
+        }
+      ],
+      "license": {
+        "expression": "CC-BY-NC-4.0 AND BSD-3-Clause-Clear AND MIT AND LicenseRef-CycleGAN-Composite-BSD AND LicenseRef-FuseFormer-Unresolved",
+        "files": [
+          "licenses/E2FGVI-CC-BY-NC-4.0.md",
+          "licenses/T2T-ViT-Clear-BSD.txt",
+          "licenses/Focal-Transformer-MIT.txt",
+          "licenses/CycleGAN-pix2pix-Composite-BSD.txt",
+          "licenses/OpticalFlow-Visualization-MIT.txt"
+        ],
+        "source_urls": [
+          "https://github.com/MCG-NKU/E2FGVI/blob/709cbe319edc21b8a365a28e14cba595a93d62cf/LICENSE",
+          "https://github.com/ruiliu-ai/FuseFormer/tree/e7e461ff0a59aa71bb01654e7e67183872796c78",
+          "https://github.com/yitu-opensource/T2T-ViT/blob/0f63dc9558f4d192de926504dbddfa1b3f5db6ca/LICENSE",
+          "https://github.com/microsoft/Focal-Transformer/blob/57bb3031582a2afb2d2a6916612bc4311316f9fc/LICENSE",
+          "https://github.com/junyanz/pytorch-CycleGAN-and-pix2pix/blob/9451e70673400885567d08a9e97ade2524c700d0/LICENSE",
+          "https://github.com/tomrunia/OpticalFlow_Visualization/blob/248d9e4bcfa623017322a86ebf5e019b3589b0da/LICENSE.txt"
+        ]
+      },
+      "redistribution": "conditional-noncommercial-with-unresolved-fuseformer-provenance",
+      "acceptance": ["noncommercial", "unresolved-license"],
+      "audit_status": "unverified",
+      "warning": "The pinned E2FGVI source explicitly derives portions from FuseFormer, T2T-ViT, Focal Transformer, CycleGAN/pix2pix, and OpticalFlow_Visualization. FuseFormer publishes no license at the compared revision. Commercial use requires separate permission from the applicable rights holders, and unresolved-license acknowledgment is not permission."
+    },
+    {
+      "id": "propainter",
+      "name": "ProPainter source and weights",
+      "kind": "source-and-model",
+      "version_or_revision": "v0.1.0 weights; vendored source in c8461876ad092206ccb1f951bb2ef5820ad7028f; upstream comparison e870e79321c31b733e2031af5aa2fb1fe3ac7eec",
+      "source_url": "https://github.com/sczhou/ProPainter",
+      "artifacts": [
+        {
+          "name": "ProPainter.pth",
+          "source_url": "https://github.com/sczhou/ProPainter/releases/download/v0.1.0/ProPainter.pth",
+          "size_bytes": 157780510,
+          "sha256": "12c070c4b48f374c91d8a2a17851140b85c159621080989f9e191bbc18bd6591"
+        },
+        {
+          "name": "raft-things.pth",
+          "source_url": "https://github.com/sczhou/ProPainter/releases/download/v0.1.0/raft-things.pth",
+          "size_bytes": 21108000,
+          "sha256": "fcfa4125d6418f4de95d84aec20a3c5f4e205101715a79f193243c186ac9a7e1"
+        },
+        {
+          "name": "recurrent_flow_completion.pth",
+          "source_url": "https://github.com/sczhou/ProPainter/releases/download/v0.1.0/recurrent_flow_completion.pth",
+          "size_bytes": 20348681,
+          "sha256": "22939a1a7900da878dbe1ccd011d646b1bfb30b8290039d8ff0e0c2fefbfd283"
+        }
+      ],
+      "license": {
+        "expression": "LicenseRef-S-Lab-1.0-NonCommercial AND BSD-3-Clause AND MIT",
+        "files": [
+          "licenses/ProPainter-S-Lab-1.0.txt",
+          "licenses/RAFT-BSD-3-Clause.txt",
+          "licenses/OpticalFlow-Visualization-MIT.txt"
+        ],
+        "source_urls": [
+          "https://github.com/sczhou/ProPainter/blob/e870e79321c31b733e2031af5aa2fb1fe3ac7eec/LICENSE",
+          "https://github.com/princeton-vl/RAFT/blob/2888e15a51fa41140771d3f498ed8023cff098d1/LICENSE",
+          "https://github.com/tomrunia/OpticalFlow_Visualization/blob/248d9e4bcfa623017322a86ebf5e019b3589b0da/LICENSE.txt"
+        ]
+      },
+      "redistribution": "conditional-noncommercial-with-unresolved-vendored-source-provenance; not-redistributed-by-starter",
+      "acceptance": ["noncommercial", "unresolved-license"],
+      "audit_status": "unverified",
+      "warning": "The S-Lab terms restrict use to non-commercial research and education. The c846187 vendored inference tree includes modified ProPainter and RAFT-derived files, and the exact file-to-upstream revision mapping is incomplete; acknowledgment does not grant permission."
+    },
+    {
+      "id": "diffueraser",
+      "name": "DiffuEraser source and primary weights",
+      "kind": "source-and-model",
+      "version_or_revision": "model revision ad510dca07fa8e155d4bd8d002085bb8ec8f60e5; vendored source in c8461876ad092206ccb1f951bb2ef5820ad7028f; upstream comparison 8e6f279ac7531e27ad1849c6f8dab5372a8597e7",
+      "source_url": "https://github.com/lixiaowen-xw/DiffuEraser",
+      "artifacts": [
+        {
+          "name": "brushnet/config.json",
+          "source_url": "https://huggingface.co/lixiaowen/diffuEraser/resolve/ad510dca07fa8e155d4bd8d002085bb8ec8f60e5/brushnet/config.json?download=true",
+          "size_bytes": 1376,
+          "sha256": "92174cb0cd518a72aed116c519f3fdb4a35bb76af58b2079ed9d94fceec7c9e3"
+        },
+        {
+          "name": "brushnet/diffusion_pytorch_model.safetensors",
+          "source_url": "https://huggingface.co/lixiaowen/diffuEraser/resolve/ad510dca07fa8e155d4bd8d002085bb8ec8f60e5/brushnet/diffusion_pytorch_model.safetensors?download=true",
+          "size_bytes": 3544367048,
+          "sha256": "5f195c3984af3409cdb4dca7d769fcc25e3d888e389b30790d4b56a9d3c96645"
+        },
+        {
+          "name": "unet_main/config.json",
+          "source_url": "https://huggingface.co/lixiaowen/diffuEraser/resolve/ad510dca07fa8e155d4bd8d002085bb8ec8f60e5/unet_main/config.json?download=true",
+          "size_bytes": 1913,
+          "sha256": "3400053062af89e978c505c2771d77083721164cf7d394e0ffc780d0f20a2749"
+        },
+        {
+          "name": "unet_main/diffusion_pytorch_model.safetensors",
+          "source_url": "https://huggingface.co/lixiaowen/diffuEraser/resolve/ad510dca07fa8e155d4bd8d002085bb8ec8f60e5/unet_main/diffusion_pytorch_model.safetensors?download=true",
+          "size_bytes": 5253497856,
+          "sha256": "fa67bf91027d6a67fcf7aba70c876f2fdf23691bd5026b8e017742fa516a64a8"
+        }
+      ],
+      "license": {
+        "expression": "Apache-2.0",
+        "files": ["LICENSE"],
+        "source_urls": ["https://github.com/lixiaowen-xw/DiffuEraser/blob/8e6f279ac7531e27ad1849c6f8dab5372a8597e7/LICENSE"]
+      },
+      "redistribution": "unresolved-source-provenance-not-redistributed-by-starter",
+      "acceptance": ["unresolved-license"],
+      "audit_status": "unverified",
+      "warning": "The ad510dca identifier pins the Hugging Face model repository, not the GitHub source. The c846187 vendored code only partially matches upstream 8e6f279, so exact source revision coverage is unresolved. The combined path also uses non-commercial ProPainter components."
+    },
+    {
+      "id": "comfyui-diffueraser-adapter",
+      "name": "ComfyUI_DiffuEraser portable adapter source",
+      "kind": "source-archive",
+      "version_or_revision": "c8461876ad092206ccb1f951bb2ef5820ad7028f",
+      "source_url": "https://github.com/smthemex/ComfyUI_DiffuEraser",
+      "artifacts": [
+        {
+          "name": "ComfyUI_DiffuEraser-c846187.zip",
+          "source_url": "https://github.com/smthemex/ComfyUI_DiffuEraser/archive/c8461876ad092206ccb1f951bb2ef5820ad7028f.zip",
+          "size_bytes": 3379669,
+          "sha256": "60958989d3dc26138e093c414e24c5d0eaeb01acedc2983ca3885ac0ddf3759c"
+        }
+      ],
+      "license": {
+        "expression": "MIT",
+        "files": ["licenses/ComfyUI-DiffuEraser-MIT.txt"],
+        "source_urls": ["https://github.com/smthemex/ComfyUI_DiffuEraser/blob/c8461876ad092206ccb1f951bb2ef5820ad7028f/LICENSE"]
+      },
+      "redistribution": "permitted-with-license",
+      "acceptance": [],
+      "audit_status": "verified",
+      "warning": "The adapter wrapper and root license are pinned MIT. FrameMend extracts only an explicit inference-file allowlist; the archive also contains modified nested ProPainter, RAFT, DiffuEraser, and Hugging Face-derived files whose separate terms and unresolved provenance remain recorded in their component entries."
+    },
+    {
+      "id": "stable-diffusion-v1-5",
+      "name": "Stable Diffusion 1.5 components",
+      "kind": "model",
+      "version_or_revision": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+      "source_url": "https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5",
+      "artifacts": [
+        {
+          "name": "model_index.json",
+          "source_url": "https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5/resolve/451f4fe16113bff5a5d2269ed5ad43b0592e9a14/model_index.json?download=true",
+          "size_bytes": 541,
+          "sha256": "e2f6f22e274374010aec30c79eb2d6e53fff4a36ac0225523a92cb2d41a83347"
+        },
+        {
+          "name": "scheduler/scheduler_config.json",
+          "source_url": "https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5/resolve/451f4fe16113bff5a5d2269ed5ad43b0592e9a14/scheduler/scheduler_config.json?download=true",
+          "size_bytes": 308,
+          "sha256": "699cce92eb7c122e2eb7dfdea78e6187fda76a5ed4a8e42319b85610e620e091"
+        },
+        {
+          "name": "text_encoder/config.json",
+          "source_url": "https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5/resolve/451f4fe16113bff5a5d2269ed5ad43b0592e9a14/text_encoder/config.json?download=true",
+          "size_bytes": 617,
+          "sha256": "845df614cb9327ae7bbea027316246fae917827407da6df13572e41b5f93b4cc"
+        },
+        {
+          "name": "text_encoder/model.fp16.safetensors",
+          "source_url": "https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5/resolve/451f4fe16113bff5a5d2269ed5ad43b0592e9a14/text_encoder/model.fp16.safetensors?download=true",
+          "size_bytes": 246144864,
+          "sha256": "77795e2023adcf39bc29a884661950380bd093cf0750a966d473d1718dc9ef4e"
+        },
+        {
+          "name": "tokenizer/merges.txt",
+          "source_url": "https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5/resolve/451f4fe16113bff5a5d2269ed5ad43b0592e9a14/tokenizer/merges.txt?download=true",
+          "size_bytes": 524619,
+          "sha256": "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a"
+        },
+        {
+          "name": "tokenizer/special_tokens_map.json",
+          "source_url": "https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5/resolve/451f4fe16113bff5a5d2269ed5ad43b0592e9a14/tokenizer/special_tokens_map.json?download=true",
+          "size_bytes": 472,
+          "sha256": "c4864a9376a8401918425bed71fc14fc0e81f9b59ec45c1cf96cccb2df508eac"
+        },
+        {
+          "name": "tokenizer/tokenizer_config.json",
+          "source_url": "https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5/resolve/451f4fe16113bff5a5d2269ed5ad43b0592e9a14/tokenizer/tokenizer_config.json?download=true",
+          "size_bytes": 806,
+          "sha256": "00439066fcba73de57644cf41e4e3b9f2dbb09d7f3fc2005898ba52399045882"
+        },
+        {
+          "name": "tokenizer/vocab.json",
+          "source_url": "https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5/resolve/451f4fe16113bff5a5d2269ed5ad43b0592e9a14/tokenizer/vocab.json?download=true",
+          "size_bytes": 1059962,
+          "sha256": "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349"
+        }
+      ],
+      "license": {
+        "expression": "CreativeML-OpenRAIL-M",
+        "files": ["licenses/Stable-Diffusion-CreativeML-OpenRAIL-M.txt"],
+        "source_urls": ["https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5/blob/451f4fe16113bff5a5d2269ed5ad43b0592e9a14/LICENSE"]
+      },
+      "redistribution": "conditional",
+      "acceptance": [],
+      "audit_status": "verified",
+      "warning": "Use remains subject to the use-based restrictions in the Open RAIL-M terms."
+    },
+    {
+      "id": "stable-diffusion-vae-ft-mse",
+      "name": "Stable Diffusion VAE ft-MSE",
+      "kind": "model",
+      "version_or_revision": "31f26fdeee1355a5c34592e401dd41e45d25a493",
+      "source_url": "https://huggingface.co/stabilityai/sd-vae-ft-mse",
+      "artifacts": [
+        {
+          "name": "config.json",
+          "source_url": "https://huggingface.co/stabilityai/sd-vae-ft-mse/resolve/31f26fdeee1355a5c34592e401dd41e45d25a493/config.json?download=true",
+          "size_bytes": 547,
+          "sha256": "92d3dfb746fca211a2c9e019e285f8597412211728dce3c5bcf4eda0f2d62e7e"
+        },
+        {
+          "name": "diffusion_pytorch_model.safetensors",
+          "source_url": "https://huggingface.co/stabilityai/sd-vae-ft-mse/resolve/31f26fdeee1355a5c34592e401dd41e45d25a493/diffusion_pytorch_model.safetensors?download=true",
+          "size_bytes": 334643276,
+          "sha256": "a1d993488569e928462932c8c38a0760b874d166399b14414135bd9c42df5815"
+        }
+      ],
+      "license": {
+        "expression": "MIT",
+        "files": ["licenses/SD-VAE-ft-MSE-MIT.txt"],
+        "source_urls": ["https://huggingface.co/stabilityai/sd-vae-ft-mse"]
+      },
+      "redistribution": "permitted-with-license",
+      "acceptance": [],
+      "audit_status": "verified",
+      "warning": ""
+    },
+    {
+      "id": "pcm-sd15-weight",
+      "name": "PCM SD1.5 two-step LoRA weight",
+      "kind": "model",
+      "version_or_revision": "39560fead4ce00f94db3cb8e93dd8fba90ec0be6",
+      "source_url": "https://huggingface.co/wangfuyun/PCM_Weights",
+      "artifacts": [
+        {
+          "name": "pcm_sd15_smallcfg_2step_converted.safetensors",
+          "source_url": "https://huggingface.co/wangfuyun/PCM_Weights/resolve/39560fead4ce00f94db3cb8e93dd8fba90ec0be6/sd15/pcm_sd15_smallcfg_2step_converted.safetensors?download=true",
+          "size_bytes": 134621524,
+          "sha256": "4c5f27a727d12146de4b1d987cee3343bca89b085d12b03c45297af05ce88ef4"
+        }
+      ],
+      "license": {
+        "expression": "NOASSERTION",
+        "files": [],
+        "source_urls": ["https://huggingface.co/wangfuyun/PCM_Weights/tree/39560fead4ce00f94db3cb8e93dd8fba90ec0be6"]
+      },
+      "redistribution": "unresolved-not-redistributed-by-starter",
+      "acceptance": ["unresolved-license"],
+      "audit_status": "unverified",
+      "warning": "The pinned model repository publishes no license declaration. Acknowledgment does not grant permission."
+    },
+    {
+      "id": "lama-source",
+      "name": "LaMa inference architecture",
+      "kind": "source",
+      "version_or_revision": "inherited-focused-adaptation-at-fork-base-de906cdbab0beb0413ee1d4eaa6f44c3dca98a31",
+      "source_url": "https://github.com/advimman/lama",
+      "artifacts": [],
+      "license": {
+        "expression": "Apache-2.0",
+        "files": ["LICENSE"],
+        "source_urls": ["https://github.com/advimman/lama/blob/main/LICENSE"]
+      },
+      "redistribution": "permitted-with-license-and-notices",
+      "acceptance": [],
+      "audit_status": "verified",
+      "warning": "The architecture source license does not establish separate rights for every third-party checkpoint."
+    },
+    {
+      "id": "big-lama-checkpoint",
+      "name": "Big-LaMa checkpoint",
+      "kind": "model",
+      "version_or_revision": "add_big_lama release asset",
+      "source_url": "https://github.com/Sanster/models/releases/tag/add_big_lama",
+      "artifacts": [
+        {
+          "name": "big-lama.pt",
+          "source_url": "https://github.com/Sanster/models/releases/download/add_big_lama/big-lama.pt",
+          "size_bytes": 205669692,
+          "sha256": "344c77bbcb158f17dd143070d1e789f38a66c04202311ae3a258ef66667a9ea9"
+        }
+      ],
+      "license": {
+        "expression": "NOASSERTION",
+        "files": [],
+        "source_urls": ["https://github.com/Sanster/models"]
+      },
+      "redistribution": "unresolved-not-redistributed-by-starter",
+      "acceptance": ["unresolved-license"],
+      "audit_status": "unverified",
+      "warning": "The current checkpoint host does not provide a model-specific license. The Apache-declared smartywu/big-lama mirror is only a future candidate until byte-level or regression equivalence is established."
+    },
+    {
+      "id": "openmmlab-spynet",
+      "name": "OpenMMLab/MMEditing SPyNet implementation and checkpoint",
+      "kind": "source-and-model",
+      "version_or_revision": "spynet_20210409-c6c1bd09",
+      "source_url": "https://github.com/open-mmlab/mmagic",
+      "artifacts": [
+        {
+          "name": "spynet_20210409-c6c1bd09.pth",
+          "source_url": "https://download.openmmlab.com/mmediting/restorers/basicvsr/spynet_20210409-c6c1bd09.pth",
+          "size_bytes": null,
+          "sha256": "c6c1bd09b52d05ba17f3e701f549d6faf5e314aabce8ae462c1c171a8d6c4914"
+        }
+      ],
+      "license": {
+        "expression": "Apache-2.0",
+        "files": ["LICENSE"],
+        "source_urls": ["https://github.com/open-mmlab/mmagic/blob/main/LICENSE"]
+      },
+      "redistribution": "conditional-pending-checkpoint-scope-confirmation",
+      "acceptance": ["unresolved-license"],
+      "audit_status": "unverified",
+      "warning": "The source project is Apache-2.0, but this audit has not pinned the historical source revision or independently confirmed that the repository license expressly covers the hosted checkpoint."
+    },
+    {
+      "id": "sora-watermark-detector-weight",
+      "name": "Sora watermark YOLO detector weight",
+      "kind": "model",
+      "version_or_revision": "SoraWatermarkCleaner V0.0.1",
+      "source_url": "https://github.com/linkedlist771/SoraWatermarkCleaner/releases/tag/V0.0.1",
+      "artifacts": [
+        {
+          "name": "best.pt",
+          "source_url": "https://github.com/linkedlist771/SoraWatermarkCleaner/releases/download/V0.0.1/best.pt",
+          "size_bytes": 19159322,
+          "sha256": "79b44170111bd206d4964966b3b35adef1b3b15e7acf6427a95d35a2c715f987"
+        }
+      ],
+      "license": {
+        "expression": "NOASSERTION",
+        "files": [],
+        "source_urls": ["https://github.com/linkedlist771/SoraWatermarkCleaner/releases/tag/V0.0.1"]
+      },
+      "redistribution": "unresolved-not-redistributed-by-starter",
+      "acceptance": ["unresolved-license"],
+      "audit_status": "unverified",
+      "warning": "The release does not publish detector-training provenance or weight-specific terms. Ultralytics runtime terms are a separate issue."
+    },
+    {
+      "id": "ultralytics",
+      "name": "Ultralytics Python runtime",
+      "kind": "python-distribution",
+      "version_or_revision": "8.3.213",
+      "source_url": "https://github.com/ultralytics/ultralytics",
+      "artifacts": [],
+      "license": {
+        "expression": "AGPL-3.0-only",
+        "files": ["licenses/Ultralytics-AGPL-3.0.txt"],
+        "source_urls": ["https://github.com/ultralytics/ultralytics/blob/main/LICENSE"]
+      },
+      "redistribution": "conditional-copyleft; separate-commercial-terms-not-obtained",
+      "acceptance": ["unresolved-license"],
+      "audit_status": "unverified",
+      "warning": "FrameMend has not established that its distribution and service behavior satisfies the AGPL or that commercial terms have been obtained."
+    },
+    {
+      "id": "ultralytics-thop",
+      "name": "Ultralytics THOP Python distribution",
+      "kind": "python-distribution",
+      "version_or_revision": "2.1.6",
+      "source_url": "https://github.com/ultralytics/thop",
+      "artifacts": [],
+      "license": {
+        "expression": "AGPL-3.0-only",
+        "files": ["licenses/Ultralytics-AGPL-3.0.txt"],
+        "source_urls": ["https://github.com/ultralytics/thop/blob/main/LICENSE"]
+      },
+      "redistribution": "conditional-copyleft; separate-commercial-terms-not-obtained",
+      "acceptance": ["unresolved-license"],
+      "audit_status": "unverified",
+      "warning": "The pinned ultralytics-thop 2.1.6 metadata declares AGPL-3.0. FrameMend has not established that its distribution and service behavior satisfies the AGPL or that commercial terms have been obtained."
+    },
+    {
+      "id": "ffmpeg-btbn",
+      "name": "BtbN FFmpeg Windows GPL build",
+      "kind": "native-runtime",
+      "version_or_revision": "n8.1.2-34-g9b6c8969e0-20260731 autobuild-2026-07-31-14-10",
+      "source_url": "https://github.com/BtbN/FFmpeg-Builds",
+      "artifacts": [
+        {
+          "name": "ffmpeg-n8.1.2-34-g9b6c8969e0-win64-gpl-8.1.zip",
+          "source_url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-07-31-14-10/ffmpeg-n8.1.2-34-g9b6c8969e0-win64-gpl-8.1.zip",
+          "size_bytes": 167405723,
+          "sha256": "cc4156d51387566ea8ba653fc3a04897bdf812fddf652428d9030bbf7ae24835"
+        }
+      ],
+      "license": {
+        "expression": "GPL-3.0-or-later",
+        "files": ["licenses/FFmpeg-GPL-3.0.txt"],
+        "source_urls": ["https://github.com/BtbN/FFmpeg-Builds", "https://ffmpeg.org/legal.html"]
+      },
+      "redistribution": "not-redistributed-by-starter-local-bootstrap-only",
+      "acceptance": [],
+      "audit_status": "verified",
+      "warning": "The pinned stable n8.1 binary reports GPL version 3 or any later version and was configured with --enable-gpl --enable-version3. Its BtbN month-end release is retained for two years. Any future binary redistribution must also satisfy GPL corresponding-source obligations; this is why FullOffline remains local-only."
+    },
+    {
+      "id": "nvidia-vfx",
+      "name": "NVIDIA Video Effects Python package and models",
+      "kind": "proprietary-runtime",
+      "version_or_revision": "0.1.0.1",
+      "source_url": "https://pypi.nvidia.com/nvidia-vfx/",
+      "artifacts": [
+        {
+          "name": "nvidia_vfx-0.1.0.1-cp312-abi3-win_amd64.whl",
+          "source_url": "https://pypi.nvidia.com/nvidia-vfx/nvidia_vfx-0.1.0.1-cp312-abi3-win_amd64.whl",
+          "size_bytes": 490396952,
+          "sha256": "b6cfaff5f435ad18329a1e1c1ac3ceb36f2aa6cfb0774d271c0bcc3aeaf31c53"
+        }
+      ],
+      "license": {
+        "expression": "LicenseRef-NVIDIA-Proprietary",
+        "files": [],
+        "source_urls": [
+          "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/",
+          "https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/",
+          "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/"
+        ]
+      },
+      "redistribution": "not-redistributed-user-initiated-install-only",
+      "acceptance": ["nvidia-terms"],
+      "audit_status": "verified",
+      "warning": "The package is proprietary and is never included in a FrameMend release archive."
+    },
+    {
+      "id": "cpython-embed",
+      "name": "CPython Windows embeddable runtime",
+      "kind": "native-runtime",
+      "version_or_revision": "3.13.15",
+      "source_url": "https://www.python.org/downloads/release/python-31315/",
+      "artifacts": [
+        {
+          "name": "python-3.13.15-embed-amd64.zip",
+          "source_url": "https://www.python.org/ftp/python/3.13.15/python-3.13.15-embed-amd64.zip",
+          "size_bytes": 11009825,
+          "sha256": "d1f04d990aee1253d8569e8e5104e30fa9f5fa830899f14843448872d936a2cf"
+        }
+      ],
+      "license": {
+        "expression": "PSF-2.0",
+        "files": [],
+        "source_urls": ["https://docs.python.org/3/license.html"]
+      },
+      "redistribution": "not-redistributed-by-starter-local-bootstrap-only",
+      "acceptance": [],
+      "audit_status": "verified",
+      "warning": "The downloaded runtime retains its own license files and notices."
+    },
+    {
+      "id": "pip-bootstrap-wheel",
+      "name": "pip bootstrap wheel",
+      "kind": "bootstrap-wheel",
+      "version_or_revision": "26.2.1",
+      "source_url": "https://pypi.org/project/pip/26.2.1/",
+      "artifacts": [
+        {
+          "name": "pip-26.2.1-py3-none-any.whl",
+          "source_url": "https://files.pythonhosted.org/packages/f3/6e/1736e5b4ae2b778ef2f81c47d797de9f891d4d8acb047a24ca37a60294dd/pip-26.2.1-py3-none-any.whl",
+          "size_bytes": 1816632,
+          "sha256": "71138adf1f4ca900cdb7d289c21b7494329f2332b6d85f0e1c42108c0384ed3e"
+        }
+      ],
+      "license": {
+        "expression": "MIT",
+        "files": [],
+        "source_urls": [
+          "https://github.com/pypa/pip/blob/26.2.1/LICENSE.txt",
+          "https://github.com/pypa/pip/tree/26.2.1"
+        ]
+      },
+      "redistribution": "not-redistributed-by-starter-local-bootstrap-only",
+      "acceptance": [],
+      "audit_status": "verified",
+      "warning": "The verified wheel is downloaded only during local bootstrap; its installed metadata and MIT license remain in the private runtime."
+    },
+    {
+      "id": "portable-python-lock",
+      "name": "Hash-locked portable Python distributions",
+      "kind": "dependency-lock",
+      "version_or_revision": "requirements-portable-windows.txt",
+      "source_url": "https://pypi.org/",
+      "artifacts": [
+        {
+          "name": "requirements-portable-windows.txt",
+          "source_url": "repository-local",
+          "size_bytes": 135799,
+          "sha256": "f555559486782621c04701a2074f9d55924f0c70a7359f3e69ad1724587c3858"
+        }
+      ],
+      "license": {
+        "expression": "NOASSERTION",
+        "files": [],
+        "source_urls": []
+      },
+      "redistribution": "not-redistributed-by-starter-local-bootstrap-only",
+      "acceptance": [],
+      "audit_status": "unverified",
+      "warning": "The lock pins 91 distributions and hashes. Runtime license metadata is inventoried dynamically; a legally reviewed redistributable runtime SBOM is not complete, so FullOffline cannot be released."
+    },
+    {
+      "id": "microsoft-app-local-runtime",
+      "name": "Microsoft Visual C++ app-local runtime files",
+      "kind": "native-runtime",
+      "version_or_revision": "copied from pinned scikit-learn 1.7.2 wheel",
+      "source_url": "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files",
+      "artifacts": [
+        {
+          "name": "msvcp140.dll",
+          "source_url": "pinned-scikit-learn-wheel",
+          "size_bytes": 557728,
+          "sha256": "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9"
+        },
+        {
+          "name": "vcomp140.dll",
+          "source_url": "pinned-scikit-learn-wheel",
+          "size_bytes": 193152,
+          "sha256": "55aba23cdcd6484fbb06f4155b8ca75adfce7a881f10afd0c49457165e677164"
+        }
+      ],
+      "license": {
+        "expression": "LicenseRef-Microsoft-Visual-Cpp-Redistributable",
+        "files": [],
+        "source_urls": ["https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files"]
+      },
+      "redistribution": "unresolved-for-public-preassembled-runtime",
+      "acceptance": [],
+      "audit_status": "unverified",
+      "warning": "App-local deployment is technically supported, but this audit does not establish public redistribution rights from the wheel extraction path."
+    }
+  ]
+}

@@ -1,15 +1,15 @@
-from pathlib import Path
-
+# Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
 import cv2
 from tqdm import tqdm
-from sorawm.watermark_detector import SoraWaterMarkDetector
-from sorawm.configs import ROOT
+
+from framemend.configs import ROOT
+from framemend.watermark_detector import FrameMendWatermarkDetector
 
 videos_dir = ROOT / "videos"
 datasets_dir = ROOT / "datasets"
 images_dir = datasets_dir / "images"
 images_dir.mkdir(exist_ok=True, parents=True)
-detector = SoraWaterMarkDetector()
+detector = FrameMendWatermarkDetector()
 
 
 if __name__ == "__main__":
