@@ -1,5 +1,13 @@
 # FrameMend Portable
 
+> **Account migration — package pending:** the publication account is
+> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
+> still query the now-private old repository and cannot discover this move.
+> This source change is not a new portable release: the v0.1.0 filenames
+> below describe the retained baseline. A separately versioned, coherently
+> rebuilt Coda package is required and has not yet been released.
+> [Manual migration and release status](docs/account-migration.md).
+
 > **変更通知:** この README は FrameMend Portable フォークによって
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > から変更されています。変更履歴は [CHANGELOG.md](CHANGELOG.md) を参照してください。
@@ -11,7 +19,7 @@ CUDA アクセラレーション、拡張された時間軸クリーニング向
 > `windows-cuda-v0.1.0` です。公開バイナリアセットとして認められるのは
 > `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` と、その隣にある
 > `.zip.sha256` ファイルだけです。公開されている場合は、
-> [Releases ページ](https://github.com/andreipemberton/framemend-portable/releases)
+> [Releases ページ](https://github.com/CodaLilitari/framemend-portable/releases)
 > からその正確な名前のファイルをダウンロードしてください。GitHub が自動生成する
 > ソースコードアーカイブをポータブルアプリとして使用しないでください。この文書だけでは
 > アセットが現在利用可能であることを証明しません。Releases ページのイミュータブルな
@@ -53,7 +61,7 @@ CUDA アクセラレーション、拡張された時間軸クリーニング向
 > Video Super Resolution、NVENC 経路、中断バッチ復旧、ソース保持強化は、
 > **Andrei Pemberton**
 > ([@andreipemberton](https://github.com/andreipemberton)) と、
-> GitHub アカウントではなく名前でクレジットされる AI 協力者
+> AI コーディング協力者
 > **Coda Lilitari** が共同開発しました。FrameMend フォークのリポジトリと
 > リリースは Andrei Pemberton が管理・公開しています。
 
@@ -190,10 +198,10 @@ Requests 2.34.2 が以前の Web／ランタイムスタックを置き換えま
 ### 起動
 
 1. Releases ページで v0.1.0 を確認し、
-   [`FrameMend-Portable-Windows-CUDA-v0.1.0.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)
+   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
    スターターと、その隣の
-   [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256)
-   をダウンロードします。この正規 URL だけでは利用可能性を証明しないため、
+   `.zip.sha256`
+   をダウンロードします。これらのファイル名 だけでは利用可能性を証明しないため、
    使用前にイミュータブルなリリース記録とチェックサムを確認してください。
 2. ZIP 全体を展開して、アプリを **`C:\FM`** に置きます。
 3. **`C:\FM\run.bat`** をダブルクリックします。
@@ -249,7 +257,7 @@ v0.1.0 はリリースパーサーを修正し、後続の自動更新で使用�
 検証失敗が通常起動を妨げることはありません。FrameMend は限定的なローカル診断を記録し、
 インストール済みバージョンを開きます。通常の CLI は更新を促さず、暗黙に導入もしません。
 
-自動適用の対象は `andreipemberton/framemend-portable` の正確でイミュータブルな
+自動適用の対象は `CodaLilitari/framemend-portable` の正確でイミュータブルな
 GitHub リリースだけです。選択した ZIP のダイジェストは GitHub のイミュータブルな
 アセットメタデータと一致し、`UPDATE_MANIFEST.json` は全管理対象アプリファイルと一致し、
 `launcher.dat` はその正確なマニフェストに結び付いていなければなりません。
@@ -820,7 +828,7 @@ FrameMend Portable は独立しており、linkedlist771、OpenAI、NVIDIA の�
 - 元の SoraWatermarkCleaner プロジェクトと検出器を作成した **linkedlist771**
 - **Andrei Pemberton**
   ([@andreipemberton](https://github.com/andreipemberton)) と **Coda Lilitari**
-  （AI 協力者。GitHub アカウントではなく名前でクレジット）—
+  （AI コーディング協力者）—
   このフォークの Windows ポータブルランタイム、CUDA／RTX 50 シリーズ最適化、
   ストリーミングバッチキュー、14 の選択可能な Web UI ロケール、
   4 エンジン統合、シーン／トラック時間軸安全性、検証済みオプションモデルパック、

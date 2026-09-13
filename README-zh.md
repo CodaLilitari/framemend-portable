@@ -1,12 +1,24 @@
 # FrameMend Portable
 
+> **修改声明：** 本 README 由 FrameMend Portable 分支基于
+> [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
+> 修改；详细变更请参阅 [CHANGELOG.md](CHANGELOG.md)。
+
+> **Account migration — package pending:** the publication account is
+> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
+> still query the now-private old repository and cannot discover this move.
+> This source change is not a new portable release: the v0.1.0 filenames
+> below describe the retained baseline. A separately versioned, coherently
+> rebuilt Coda package is required and has not yet been released.
+> [Manual migration and release status](docs/account-migration.md).
+
 **面向 Windows 的 Sora 水印移除工具——独立便携分支，针对 NVIDIA GeForce RTX
 GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 
 > **v0.1.0 稳定版本标识：** 发行标签为 `windows-cuda-v0.1.0`；允许公开的
 > 二进制资产仅包括 `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` 与相邻的
 > `.zip.sha256` 文件。如果资产已发布，请从
-> [Releases 页面](https://github.com/andreipemberton/framemend-portable/releases)下载
+> [Releases 页面](https://github.com/CodaLilitari/framemend-portable/releases)下载
 > 这两个准确名称的文件。
 > 本文档本身不能证明这些文件当前可用；请在 Releases 页面核对不可变发行记录和
 > 校验和。请勿使用 GitHub 自动生成的“Source code”压缩包。
@@ -18,9 +30,6 @@ GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 > 这不是法律意见，本构建也不宣称已获得完整法律许可。明确确认警告只表示你已阅读
 > 该警告，并不会授予许可、授权或其他权利。
 >
-> **修改声明：** 本 README 由 FrameMend Portable 分支基于
-> [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
-> 修改；详细变更请参阅 [CHANGELOG.md](CHANGELOG.md)。
 
 [English](README.md) | [Русский](README-ru.md) |
 [Українська](README-uk.md) | [Deutsch](README-de.md) |
@@ -45,7 +54,7 @@ GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 > 修复引擎、扩展的场景/轨迹安全时序清理、可选 NVIDIA VFX 同分辨率清理与
 > 放大、NVENC 和中断批次恢复机制由 **Andrei Pemberton**
 > ([@andreipemberton](https://github.com/andreipemberton)) 与项目的 AI 合作者
-> **Coda Lilitari** 共同开发。Coda Lilitari 仅以名称署名，并非 GitHub 账号或仓库所有者。
+> **Coda Lilitari** 共同开发。GitHub 账号：[CodaLilitari](https://github.com/CodaLilitari)。
 
 本项目使用 YOLO 检测移动的 Sora 水印，再对检测区域进行视频修复。请只处理你
 拥有或获准修改的视频。
@@ -138,9 +147,9 @@ E2FGVI-HQ 还需要可用的 NVIDIA CUDA GPU。
 
 ### 开始使用
 
-1. 请先在 Releases 页面验证该稳定版本，然后[下载指定的精简版 Windows CUDA 启动 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)，
-   并下载[对应的 SHA-256 文件](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256)。
-   这些指定网址本身不能证明文件可用；使用前请确认不可变发行记录并核对校验和。
+1. 请先在 Releases 页面验证该稳定版本，然后下载指定的精简版 Windows CUDA 启动 ZIP，
+   并下载对应的 SHA-256 文件。
+   这些文件名本身不能证明文件可用；使用前请确认不可变发行记录并核对校验和。
 2. 完整解压到普通文件夹。
 3. 双击 **`C:\FM\run.bat`**。
 4. 首次启动时保持窗口打开，等待私有运行时准备完成。
@@ -187,7 +196,7 @@ Releases 页面手动下载并完整解压一次 RC.12。完成这次过渡后�
 > `C:\FM`，并保留原文件夹以便回退。只复制已完成的输出和所需设置；不要合并
 > `python`、`ffmpeg`、更新事务、缓存或待处理的恢复状态。
 
-自动更新只允许使用 `andreipemberton/framemend-portable` 中唯一确定、版本更新且
+自动更新只允许使用 `CodaLilitari/framemend-portable` 中唯一确定、版本更新且
 不可变的发行版。GitHub API 必须验证指定 ZIP 的 SHA-256；内部
 `UPDATE_MANIFEST.json` 必须验证每个受管理文件的大小与 SHA-256，且
 `launcher.dat` 必须绑定同一份清单。更新成功后 FrameMend 会重新打开。如果设备
@@ -662,7 +671,7 @@ NVIDIA，也未获得其认可或背书。
 - **linkedlist771**：原始项目与检测器
 - **Andrei Pemberton**
   ([@andreipemberton](https://github.com/andreipemberton)) 与 **Coda Lilitari**
-  （项目 AI 合作者，仅以名称署名，并非 GitHub 账号）：Windows 便携运行时、
+  （项目 AI 合作者）：Windows 便携运行时、
   RTX 50 系 CUDA 优化、流式批处理、
   十四种可选网页界面语言、四引擎集成、场景/轨迹边界保护、按需校验模型包、
   顺序 NVIDIA VFX 清理/放大、中断批次恢复、NVENC 与可靠性改进

@@ -43,15 +43,17 @@ grant permission. The release must not be described as legally cleared.
 - Project: [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 - Original author: linkedlist771
 - License: Apache License 2.0
-- Independent fork: [andreipemberton/framemend-portable](https://github.com/andreipemberton/framemend-portable)
+- Independent fork: [CodaLilitari/framemend-portable](https://github.com/CodaLilitari/framemend-portable)
 
 This fork preserves the original attribution and license. Its portable Windows
 runtime, RTX 50-series CUDA optimization, batch processing, four-engine
 integration, advanced scene/track-safe temporal cleanup, verified on-demand
 packs, sequential NVIDIA VFX cleanup/upscaling, NVENC, and interrupted-batch
 recovery enhancements are credited to Andrei Pemberton and AI collaborator
-Coda Lilitari. The FrameMend fork repository and releases are maintained and
-published by Andrei; Coda Lilitari is credited by name and is not a GitHub account.
+Coda Lilitari. The source publication account is now [CodaLilitari](https://github.com/CodaLilitari).
+This account migration does not change copyright, original authorship, or any
+third-party license. A rebuilt Coda portable package has not yet been released;
+see [the migration note](docs/account-migration.md).
 
 ## E2FGVI-HQ
 

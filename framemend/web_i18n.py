@@ -176,9 +176,9 @@ ENGLISH = {
         "FrameMend Portable maintained and released by **Andrei Pemberton** "
         "([@andreipemberton](https://github.com/andreipemberton)) · "
         "AI coding collaborator: **Coda Lilitari** "
-        "(credit name; no GitHub account) · "
+        "(GitHub: [CodaLilitari](https://github.com/CodaLilitari)) · "
         "[FrameMend Portable repository]"
-        "(https://github.com/andreipemberton/framemend-portable)\n\n"
+        "(https://github.com/CodaLilitari/framemend-portable)\n\n"
         "Independent community fork; not affiliated with or endorsed by "
         "linkedlist771, OpenAI, or NVIDIA."
     ),
@@ -318,9 +318,9 @@ RUSSIAN = {
         "FrameMend Portable поддерживает и выпускает **Andrei Pemberton** "
         "([@andreipemberton](https://github.com/andreipemberton)) · "
         "ИИ-соавтор: **Coda Lilitari** "
-        "(имя в благодарностях; не аккаунт GitHub) · "
+        "(GitHub: [CodaLilitari](https://github.com/CodaLilitari)) · "
         "[Репозиторий FrameMend Portable]"
-        "(https://github.com/andreipemberton/framemend-portable)\n\n"
+        "(https://github.com/CodaLilitari/framemend-portable)\n\n"
         "Независимый форк сообщества; не связан с linkedlist771, OpenAI или NVIDIA и не "
         "одобрен ими."
     ),
@@ -460,9 +460,9 @@ UKRAINIAN = {
         "FrameMend Portable підтримує та випускає **Andrei Pemberton** "
         "([@andreipemberton](https://github.com/andreipemberton)) · "
         "ШІ-співавтор: **Coda Lilitari** "
-        "(ім’я в подяках; не обліковий запис GitHub) · "
+        "(GitHub: [CodaLilitari](https://github.com/CodaLilitari)) · "
         "[Репозиторій FrameMend Portable]"
-        "(https://github.com/andreipemberton/framemend-portable)\n\n"
+        "(https://github.com/CodaLilitari/framemend-portable)\n\n"
         "Незалежний форк спільноти; не пов’язаний з linkedlist771, OpenAI чи NVIDIA та не "
         "схвалений ними."
     ),
@@ -608,9 +608,9 @@ GERMAN = {
         "veröffentlicht "
         "([@andreipemberton](https://github.com/andreipemberton)) · "
         "KI-Entwicklungspartnerin: **Coda Lilitari** "
-        "(namentliche Würdigung; kein GitHub-Konto) · "
+        "(GitHub: [CodaLilitari](https://github.com/CodaLilitari)) · "
         "[FrameMend-Portable-Repository]"
-        "(https://github.com/andreipemberton/framemend-portable)\n\n"
+        "(https://github.com/CodaLilitari/framemend-portable)\n\n"
         "Unabhängiger Community-Fork; weder mit linkedlist771, OpenAI oder NVIDIA verbunden "
         "noch von ihnen gebilligt."
     ),
@@ -758,9 +758,9 @@ CHOCTAW = {
         "FrameMend Portable yʋt **Andrei Pemberton** immi micha publish tuk "
         "([@andreipemberton](https://github.com/andreipemberton)) · "
         "AI coding collaborator: **Coda Lilitari** "
-        "(hochefo bano credit yʋt; GitHub account kiyo) · "
+        "(GitHub: [CodaLilitari](https://github.com/CodaLilitari)) · "
         "[FrameMend Portable repository]"
-        "(https://github.com/andreipemberton/framemend-portable)\n\n"
+        "(https://github.com/CodaLilitari/framemend-portable)\n\n"
         "Independent community fork; linkedlist771, OpenAI micha NVIDIA yʋt ilap isht "
         "anumpuli kiyo."
     ),
@@ -2673,9 +2673,9 @@ _SIMPLIFIED_CHINESE = {
         "[linkedlist771](https://github.com/linkedlist771) 创建 · "
         "FrameMend Portable 由 **Andrei Pemberton** "
         "([@andreipemberton](https://github.com/andreipemberton)) 维护并发布 · "
-        "AI 编程协作者：**Coda Lilitari**（署名名称；无 GitHub 账号）· "
+        "AI 编程协作者：**Coda Lilitari**(GitHub: [CodaLilitari](https://github.com/CodaLilitari))· "
         "[FrameMend Portable 仓库]"
-        "(https://github.com/andreipemberton/framemend-portable)\n\n"
+        "(https://github.com/CodaLilitari/framemend-portable)\n\n"
         "本项目为独立社区分支，与 linkedlist771、OpenAI 或 NVIDIA 无隶属关系，"
         "也未获其认可。"
     ),
@@ -2999,8 +2999,8 @@ _TRADITIONAL_CHINESE = {'language_label': '語言',
            '[linkedlist771](https://github.com/linkedlist771) 建立 · FrameMend Portable '
            '由 **Andrei Pemberton** '
            '([@andreipemberton](https://github.com/andreipemberton)) 維護併發布 · AI '
-           '程式設計協作者：**Coda Lilitari**（署名名稱；無 GitHub 帳號）· [FrameMend Portable '
-           '儲存庫](https://github.com/andreipemberton/framemend-portable)\n'
+           '程式設計協作者：**Coda Lilitari**(GitHub: [CodaLilitari](https://github.com/CodaLilitari))· [FrameMend Portable '
+           '儲存庫](https://github.com/CodaLilitari/framemend-portable)\n'
            '\n'
            '本專案為獨立社群分支，與 linkedlist771、OpenAI 或 NVIDIA 無隸屬關係，也未獲其認可。',
  'phase_detect': '🔍 正在檢測水印',
@@ -3215,7 +3215,7 @@ _JAPANESE = {
     "output_folder_label": "出力フォルダー",
     "completed_outputs_label": "完了した動画 — すぐに利用可能",
     "instructions": "---\n### 📝 使い方\n1. MP4、MOV、AVI、MKV動画を1本または複数選択\n2. Soraの透かしを除去するには、既定で有効な**透かしを除去**をそのままにします。NVIDIA処理だけを行うには無効にします\n3. 透かし除去では、エンジン、マスク範囲、出力品質を選択\n4. NVIDIAのノイズ除去、ぼけ除去、アップスケール、またはその組み合わせを個別に有効化\n5. キューを一度開始すると、GPUを安定して使うため動画を1本ずつ処理\n6. 結果は `*_clean`、`*_dn`、`*_db`、`*_up` などの短い接尾辞（全段階では `*_clean_dn_db_up`）で直ちに表示され、記載された出力フォルダーに残ります\n\n**ZIP処理はありません:** 結果は個別の動画ファイルとして残ります。",
-    "footer": "---\n元のSoraWatermarkCleanerプロジェクト: [linkedlist771](https://github.com/linkedlist771) · FrameMend Portableの保守・リリース: **Andrei Pemberton**（[@andreipemberton](https://github.com/andreipemberton)） · AIコーディング協力者: **Coda Lilitari**（クレジット名、GitHubアカウントなし） · [FrameMend Portableリポジトリ](https://github.com/andreipemberton/framemend-portable)\n\n独立したコミュニティフォークであり、linkedlist771、OpenAI、NVIDIAとは提携しておらず、承認も受けていません。",
+    "footer": "---\n元のSoraWatermarkCleanerプロジェクト: [linkedlist771](https://github.com/linkedlist771) · FrameMend Portableの保守・リリース: **Andrei Pemberton**（[@andreipemberton](https://github.com/andreipemberton)） · AIコーディング協力者: **Coda Lilitari**(GitHub: [CodaLilitari](https://github.com/CodaLilitari)) · [FrameMend Portableリポジトリ](https://github.com/CodaLilitari/framemend-portable)\n\n独立したコミュニティフォークであり、linkedlist771、OpenAI、NVIDIAとは提携しておらず、承認も受けていません。",
     "phase_detect": "🔍 透かしを検出中",
     "phase_remove": "🧹 透かしを除去中",
     "phase_audio": "🎵 音声とメタデータを保持中",
@@ -3400,7 +3400,7 @@ _SPANISH_LATAM = {
     "output_folder_label": "Carpeta de salida",
     "completed_outputs_label": "Videos terminados — disponibles de inmediato",
     "instructions": "---\n### 📝 Cómo funciona\n1. Selecciona uno o varios videos MP4, MOV, AVI o MKV\n2. Deja **Eliminar marcas de agua** activado (predeterminado) para quitar una marca de Sora, o desactívalo para usar solo NVIDIA\n3. Para eliminar marcas, elige el motor, la cobertura de máscara y la calidad de salida\n4. Activa por separado la reducción de ruido, el enfoque o la ampliación NVIDIA, o combínalos\n5. Inicia la cola una vez; los videos se procesan uno por uno para mantener estable la GPU\n6. Los resultados aparecen de inmediato con sufijos breves como `*_clean`, `*_dn`, `*_db` y `*_up` (todas las etapas: `*_clean_dn_db_up`) y permanecen en la carpeta indicada\n\n**Sin paso ZIP:** los resultados quedan como archivos de video individuales.",
-    "footer": "---\nProyecto SoraWatermarkCleaner original de [linkedlist771](https://github.com/linkedlist771) · FrameMend Portable mantenido y publicado por **Andrei Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) · Colaboradora de programación con IA: **Coda Lilitari** (nombre de crédito; sin cuenta de GitHub) · [Repositorio de FrameMend Portable](https://github.com/andreipemberton/framemend-portable)\n\nFork comunitario independiente; no está afiliado ni respaldado por linkedlist771, OpenAI o NVIDIA.",
+    "footer": "---\nProyecto SoraWatermarkCleaner original de [linkedlist771](https://github.com/linkedlist771) · FrameMend Portable mantenido y publicado por **Andrei Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) · Colaboradora de programación con IA: **Coda Lilitari** (GitHub: [CodaLilitari](https://github.com/CodaLilitari)) · [Repositorio de FrameMend Portable](https://github.com/CodaLilitari/framemend-portable)\n\nFork comunitario independiente; no está afiliado ni respaldado por linkedlist771, OpenAI o NVIDIA.",
     "phase_detect": "🔍 Detectando marcas de agua",
     "phase_remove": "🧹 Eliminando marcas de agua",
     "phase_audio": "🎵 Conservando audio y metadatos",
@@ -3585,7 +3585,7 @@ _KOREAN = {
     "output_folder_label": "출력 폴더",
     "completed_outputs_label": "완료된 동영상 — 즉시 사용 가능",
     "instructions": "---\n### 📝 사용 방법\n1. MP4, MOV, AVI 또는 MKV 동영상을 하나 이상 선택\n2. Sora 워터마크를 제거하려면 기본으로 켜진 **워터마크 제거**를 유지하고, NVIDIA 처리만 하려면 끄기\n3. 워터마크 제거 시 엔진, 마스크 범위와 출력 품질 선택\n4. NVIDIA 노이즈 제거, 흐림 제거, 업스케일 또는 조합을 각각 켜기\n5. 대기열을 한 번 시작하면 안정적인 GPU 사용을 위해 동영상을 하나씩 처리\n6. 결과는 `*_clean`, `*_dn`, `*_db`, `*_up` 같은 짧은 접미사(모든 단계는 `*_clean_dn_db_up`)로 즉시 나타나며 표시된 출력 폴더에 남습니다\n\n**ZIP 단계 없음:** 결과는 개별 동영상 파일로 유지됩니다.",
-    "footer": "---\n원본 SoraWatermarkCleaner 프로젝트: [linkedlist771](https://github.com/linkedlist771) · FrameMend Portable 유지·배포: **Andrei Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) · AI 코딩 협력자: **Coda Lilitari**(크레딧 이름, GitHub 계정 없음) · [FrameMend Portable 저장소](https://github.com/andreipemberton/framemend-portable)\n\n독립 커뮤니티 포크이며 linkedlist771, OpenAI 또는 NVIDIA와 제휴하거나 승인을 받지 않았습니다.",
+    "footer": "---\n원본 SoraWatermarkCleaner 프로젝트: [linkedlist771](https://github.com/linkedlist771) · FrameMend Portable 유지·배포: **Andrei Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) · AI 코딩 협력자: **Coda Lilitari**(GitHub: [CodaLilitari](https://github.com/CodaLilitari)) · [FrameMend Portable 저장소](https://github.com/CodaLilitari/framemend-portable)\n\n독립 커뮤니티 포크이며 linkedlist771, OpenAI 또는 NVIDIA와 제휴하거나 승인을 받지 않았습니다.",
     "phase_detect": "🔍 워터마크 감지 중",
     "phase_remove": "🧹 워터마크 제거 중",
     "phase_audio": "🎵 오디오와 메타데이터 보존 중",
@@ -3770,7 +3770,7 @@ _FRENCH = {
     "output_folder_label": "Dossier de sortie",
     "completed_outputs_label": "Vidéos terminées — disponibles immédiatement",
     "instructions": "---\n### 📝 Fonctionnement\n1. Sélectionnez une ou plusieurs vidéos MP4, MOV, AVI ou MKV\n2. Laissez **Supprimer les filigranes** activé (par défaut) pour retirer un filigrane Sora, ou désactivez-le pour un traitement NVIDIA seul\n3. Pour la suppression, choisissez le moteur, la couverture du masque et la qualité de sortie\n4. Activez séparément le débruitage, le défloutage ou l’agrandissement NVIDIA, ou combinez-les\n5. Démarrez la file une fois ; les vidéos sont traitées une par une pour stabiliser l’usage du GPU\n6. Les résultats apparaissent immédiatement avec des suffixes courts tels que `*_clean`, `*_dn`, `*_db` et `*_up` (toutes les étapes : `*_clean_dn_db_up`), puis restent dans le dossier indiqué\n\n**Aucune étape ZIP :** les résultats restent des fichiers vidéo individuels.",
-    "footer": "---\nProjet SoraWatermarkCleaner original par [linkedlist771](https://github.com/linkedlist771) · FrameMend Portable maintenu et publié par **Andrei Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) · Collaboratrice de programmation IA : **Coda Lilitari** (nom de crédit ; aucun compte GitHub) · [Dépôt FrameMend Portable](https://github.com/andreipemberton/framemend-portable)\n\nFork communautaire indépendant ; ni affilié ni approuvé par linkedlist771, OpenAI ou NVIDIA.",
+    "footer": "---\nProjet SoraWatermarkCleaner original par [linkedlist771](https://github.com/linkedlist771) · FrameMend Portable maintenu et publié par **Andrei Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) · Collaboratrice de programmation IA : **Coda Lilitari** (GitHub: [CodaLilitari](https://github.com/CodaLilitari)) · [Dépôt FrameMend Portable](https://github.com/CodaLilitari/framemend-portable)\n\nFork communautaire indépendant ; ni affilié ni approuvé par linkedlist771, OpenAI ou NVIDIA.",
     "phase_detect": "🔍 Détection des filigranes",
     "phase_remove": "🧹 Suppression des filigranes",
     "phase_audio": "🎵 Conservation de l’audio et des métadonnées",
@@ -3955,7 +3955,7 @@ _BRAZILIAN_PORTUGUESE = {
     "output_folder_label": "Pasta de saída",
     "completed_outputs_label": "Vídeos concluídos — disponíveis imediatamente",
     "instructions": "---\n### 📝 Como funciona\n1. Selecione um ou vários vídeos MP4, MOV, AVI ou MKV\n2. Deixe **Remover marcas-d’água** ativado (padrão) para remover uma marca do Sora ou desative para usar somente NVIDIA\n3. Para remover marcas, escolha o mecanismo, a cobertura da máscara e a qualidade de saída\n4. Ative separadamente a redução de ruído, remoção de desfoque ou ampliação NVIDIA, ou combine-as\n5. Inicie a fila uma vez; os vídeos são processados um por vez para manter a GPU estável\n6. Os resultados aparecem imediatamente com sufixos curtos como `*_clean`, `*_dn`, `*_db` e `*_up` (todas as etapas: `*_clean_dn_db_up`) e permanecem na pasta indicada\n\n**Sem etapa ZIP:** os resultados ficam como arquivos de vídeo individuais.",
-    "footer": "---\nProjeto SoraWatermarkCleaner original por [linkedlist771](https://github.com/linkedlist771) · FrameMend Portable mantido e lançado por **Andrei Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) · Colaboradora de programação com IA: **Coda Lilitari** (nome de crédito; sem conta no GitHub) · [Repositório do FrameMend Portable](https://github.com/andreipemberton/framemend-portable)\n\nFork comunitário independente; sem afiliação ou endosso de linkedlist771, OpenAI ou NVIDIA.",
+    "footer": "---\nProjeto SoraWatermarkCleaner original por [linkedlist771](https://github.com/linkedlist771) · FrameMend Portable mantido e lançado por **Andrei Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) · Colaboradora de programação com IA: **Coda Lilitari** (GitHub: [CodaLilitari](https://github.com/CodaLilitari)) · [Repositório do FrameMend Portable](https://github.com/CodaLilitari/framemend-portable)\n\nFork comunitário independente; sem afiliação ou endosso de linkedlist771, OpenAI ou NVIDIA.",
     "phase_detect": "🔍 Detectando marcas-d’água",
     "phase_remove": "🧹 Removendo marcas-d’água",
     "phase_audio": "🎵 Preservando áudio e metadados",
@@ -4140,7 +4140,7 @@ _THAI = {
     "output_folder_label": "โฟลเดอร์ผลลัพธ์",
     "completed_outputs_label": "วิดีโอที่เสร็จแล้ว — ใช้งานได้ทันที",
     "instructions": "---\n### 📝 วิธีใช้งาน\n1. เลือกวิดีโอ MP4, MOV, AVI หรือ MKV หนึ่งไฟล์หรือหลายไฟล์\n2. เปิด **ลบลายน้ำ** ไว้ (ค่าเริ่มต้น) เพื่อลบลายน้ำ Sora หรือปิดเพื่อประมวลผลด้วย NVIDIA เท่านั้น\n3. หากลบลายน้ำ ให้เลือกเอนจิน ขอบเขตมาสก์ และคุณภาพผลลัพธ์\n4. เปิด Denoise, Deblur หรือการอัปสเกลของ NVIDIA แยกกัน หรือใช้ร่วมกัน\n5. เริ่มคิวเพียงครั้งเดียว วิดีโอจะประมวลผลทีละไฟล์เพื่อให้ GPU ทำงานอย่างเสถียร\n6. ผลลัพธ์จะปรากฏทันทีด้วยส่วนต่อท้ายขั้นตอนแบบสั้น `*_clean`, `*_dn`, `*_db` และ `*_up`; ลำดับเต็มที่ยาวที่สุดคือ `*_clean_dn_db_up` และไฟล์จะอยู่ในโฟลเดอร์ผลลัพธ์ที่แสดง\n\n**ไม่มีขั้นตอน ZIP:** ผลลัพธ์คงเป็นไฟล์วิดีโอแยกกัน",
-    "footer": "---\nโครงการ SoraWatermarkCleaner ต้นฉบับโดย [linkedlist771](https://github.com/linkedlist771) · FrameMend Portable ดูแลและเผยแพร่โดย **Andrei Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) · ผู้ร่วมพัฒนา AI: **Coda Lilitari** (ชื่อเครดิต; ไม่มีบัญชี GitHub) · [ที่เก็บ FrameMend Portable](https://github.com/andreipemberton/framemend-portable)\n\nฟอร์กอิสระของชุมชน ไม่ได้เกี่ยวข้องหรือได้รับการรับรองจาก linkedlist771, OpenAI หรือ NVIDIA",
+    "footer": "---\nโครงการ SoraWatermarkCleaner ต้นฉบับโดย [linkedlist771](https://github.com/linkedlist771) · FrameMend Portable ดูแลและเผยแพร่โดย **Andrei Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) · ผู้ร่วมพัฒนา AI: **Coda Lilitari** (GitHub: [CodaLilitari](https://github.com/CodaLilitari)) · [ที่เก็บ FrameMend Portable](https://github.com/CodaLilitari/framemend-portable)\n\nฟอร์กอิสระของชุมชน ไม่ได้เกี่ยวข้องหรือได้รับการรับรองจาก linkedlist771, OpenAI หรือ NVIDIA",
     "phase_detect": "🔍 กำลังตรวจหาลายน้ำ",
     "phase_remove": "🧹 กำลังลบลายน้ำ",
     "phase_audio": "🎵 กำลังเก็บเสียงและข้อมูลเมตา",
@@ -4325,7 +4325,7 @@ _VIETNAMESE = {
     "output_folder_label": "Thư mục đầu ra",
     "completed_outputs_label": "Video đã hoàn tất — có thể dùng ngay",
     "instructions": "---\n### 📝 Cách hoạt động\n1. Chọn một hoặc nhiều video MP4, MOV, AVI hoặc MKV\n2. Giữ **Xóa hình mờ** bật (mặc định) để xóa hình mờ Sora, hoặc tắt để chỉ xử lý bằng NVIDIA\n3. Khi xóa hình mờ, hãy chọn công cụ, phạm vi mặt nạ và chất lượng đầu ra\n4. Bật độc lập khử nhiễu, khử mờ, nâng độ phân giải bằng NVIDIA hoặc kết hợp các bước\n5. Chỉ khởi động hàng đợi một lần; video được xử lý lần lượt để GPU ổn định\n6. Kết quả xuất hiện ngay với hậu tố bước ngắn gọn `*_clean`, `*_dn`, `*_db` và `*_up`; chuỗi đầy đủ dài nhất là `*_clean_dn_db_up`. Kết quả vẫn nằm trong thư mục đầu ra được liệt kê\n\n**Không có bước ZIP:** kết quả được giữ dưới dạng các tệp video riêng lẻ.",
-    "footer": "---\nDự án SoraWatermarkCleaner gốc của [linkedlist771](https://github.com/linkedlist771) · FrameMend Portable do **Andrei Pemberton** duy trì và phát hành ([@andreipemberton](https://github.com/andreipemberton)) · Cộng tác viên lập trình AI: **Coda Lilitari** (ghi công bằng tên; không có tài khoản GitHub) · [Kho mã FrameMend Portable](https://github.com/andreipemberton/framemend-portable)\n\nFork cộng đồng độc lập; không liên kết với và không được linkedlist771, OpenAI hoặc NVIDIA chứng thực.",
+    "footer": "---\nDự án SoraWatermarkCleaner gốc của [linkedlist771](https://github.com/linkedlist771) · FrameMend Portable do **Andrei Pemberton** duy trì và phát hành ([@andreipemberton](https://github.com/andreipemberton)) · Cộng tác viên lập trình AI: **Coda Lilitari** (GitHub: [CodaLilitari](https://github.com/CodaLilitari)) · [Kho mã FrameMend Portable](https://github.com/CodaLilitari/framemend-portable)\n\nFork cộng đồng độc lập; không liên kết với và không được linkedlist771, OpenAI hoặc NVIDIA chứng thực.",
     "phase_detect": "🔍 Đang phát hiện hình mờ",
     "phase_remove": "🧹 Đang xóa hình mờ",
     "phase_audio": "🎵 Đang giữ âm thanh và siêu dữ liệu",

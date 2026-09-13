@@ -78,10 +78,10 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://richard-pemberton-research.darkahn.chatgpt.site/"
-Repository = "https://github.com/andreipemberton/framemend-portable"
-Releases = "https://github.com/andreipemberton/framemend-portable/releases"
-Documentation = "https://github.com/andreipemberton/framemend-portable/blob/main/docs/windows-user-guide.md"
-Issues = "https://github.com/andreipemberton/framemend-portable/issues"
+Repository = "https://github.com/CodaLilitari/framemend-portable"
+Releases = "https://github.com/CodaLilitari/framemend-portable/releases"
+Documentation = "https://github.com/CodaLilitari/framemend-portable/blob/main/docs/windows-user-guide.md"
+Issues = "https://github.com/CodaLilitari/framemend-portable/issues"
 
 [project.scripts]
 framemend = "framemend.cli:main"

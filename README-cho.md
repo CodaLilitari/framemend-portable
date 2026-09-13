@@ -1,5 +1,13 @@
 # FrameMend Portable
 
+> **Account migration — package pending:** the publication account is
+> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
+> still query the now-private old repository and cannot discover this move.
+> This source change is not a new portable release: the v0.1.0 filenames
+> below describe the retained baseline. A separately versioned, coherently
+> rebuilt Coda package is required and has not yet been released.
+> [Manual migration and release status](docs/account-migration.md).
+
 > **Modification notice:** Holisso ilʋppa yʋt FrameMend Portable fork hosh
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > isht inla ikbi tuk; [CHANGELOG.md](CHANGELOG.md) a̱ pisa.
@@ -12,7 +20,7 @@ cleanup eshi.**
 > `windows-cuda-v0.1.0`; public binary asset a̱lhpisa tuk yʋt
 > `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` micha adjacent
 > `.zip.sha256` file bano. Available ma̱, exact file mʋt
-> [Releases page](https://github.com/andreipemberton/framemend-portable/releases)
+> [Releases page](https://github.com/CodaLilitari/framemend-portable/releases)
 > anuka download. Holisso ilʋppa haknip hosh file available hosh ik
 > anumpulo kiyo; immutable release record micha checksum yʋt Releases page
 > anu̱ka pisa. GitHub im automatic source-code
@@ -67,8 +75,7 @@ cleanup eshi.**
 > optional NVIDIA VFX same-resolution cleanup micha upscale, NVENC path,
 > interrupted-batch recovery, micha source-preservation yʋt **Andrei
 > Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) micha
-> project im AI collaborator **Coda Lilitari** ikbi tuk. Coda Lilitari yʋt hochefo bano
-> credit yʋt; GitHub account kiyo. FrameMend fork repository micha release yʋt
+> project im AI collaborator **Coda Lilitari** ikbi tuk. GitHub: [CodaLilitari](https://github.com/CodaLilitari). FrameMend fork repository micha release yʋt
 > Andrei Pemberton hosh maintain micha publish.
 
 Ilʋppʋt Sora video watermark a̱ pisa micha kashuffi. Video achʋffa micha
@@ -213,9 +220,9 @@ a̱ ʋlhpisa, source content validation a̱ ik shali kiyo.
 
 ### Ishtia — Start
 
-1. Releases page anu̱ka stable release a̱ verify tuklo, [canonical Windows CUDA portable starter ZIP a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)
-   micha [SHA-256 file a̱ ishi](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256).
-   Canonical URL ilʋppa yʋt file available hosh ilap ik anumpulo kiyo;
+1. Releases page anu̱ka stable release a̱ verify tuklo, canonical Windows CUDA portable starter ZIP a̱ ishi
+   micha SHA-256 file a̱ ishi.
+   File hochefo ilʋppa yʋt file available hosh ilap ik anumpulo kiyo;
    ishi biniili hopaki immutable release record micha checksum a̱ confirm.
 2. ZIP moma a̱ extract hosh app yʋt **`C:\FM`** anu̱ka a̱sha.
 3. **`C:\FM\run.bat`** a̱ double-click.
@@ -273,7 +280,7 @@ micha update a̱ hidden hosh ik install kiyo.
 > setting bano a̱ copy; `python/`, `ffmpeg/`, updater transaction, cache, ki̱ma
 > pending recovery state a̱ ik merge kiyo.
 
-Automatic apply yʋt `andreipemberton/framemend-portable` illi exact newer
+Automatic apply yʋt `CodaLilitari/framemend-portable` illi exact newer
 immutable release bano. GitHub API yʋt exact ZIP im SHA-256 a̱ verify poiyulla;
 internal `UPDATE_MANIFEST.json` yʋt managed file moma im size micha SHA-256 a̱
 verify, micha `launcher.dat` yʋt manifest yʋmma a̱ bind poiyulla. Update taha
@@ -859,7 +866,7 @@ Original project im citation a̱ ilatoba:
 - **linkedlist771** — original SoraWatermarkCleaner project micha detector
 - **Andrei Pemberton**
   ([@andreipemberton](https://github.com/andreipemberton)) micha **Coda Lilitari**
-  (project im AI collaborator; hochefo bano credit yʋt, GitHub account kiyo) —
+  (project im AI collaborator) —
   portable Windows runtime, CUDA/RTX 50-series optimization,
   streaming batch queue, 14 selectable Web UI locales, engine ushta integration,
   scene/track boundary safety, verified on-demand packs, sequential NVIDIA VFX

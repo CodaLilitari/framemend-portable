@@ -253,6 +253,7 @@ try {
     }
     $documentationFiles = @(
         "docs\windows-user-guide.md",
+        "docs\account-migration.md",
         "docs\windows-quick-start.md",
         "docs\cli-reference.md",
         "docs\developer-guide.md",
@@ -443,7 +444,7 @@ try {
         update_channel = $updateChannel
         updater_schema = $updaterSchema
         updater_aware = (-not $FullOffline) -and (-not $AllowDirty)
-        update_repository = "andreipemberton/framemend-portable"
+        update_repository = "CodaLilitari/framemend-portable"
         immutable_release_required = $true
         update_manifest = $(
             if ($FullOffline -or $AllowDirty) { $null } else { "UPDATE_MANIFEST.json" }

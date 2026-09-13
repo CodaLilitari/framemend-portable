@@ -1,5 +1,13 @@
 # FrameMend Portable
 
+> **Account migration — package pending:** the publication account is
+> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
+> still query the now-private old repository and cannot discover this move.
+> This source change is not a new portable release: the v0.1.0 filenames
+> below describe the retained baseline. A separately versioned, coherently
+> rebuilt Coda package is required and has not yet been released.
+> [Manual migration and release status](docs/account-migration.md).
+
 > **Повідомлення про зміни:** цей README змінено форком FrameMend Portable
 > відносно
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner);
@@ -13,7 +21,7 @@
 > `windows-cuda-v0.1.0`; єдині дозволені публічні двійкові файли —
 > `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` і розташований поруч файл
 > `.zip.sha256`. Коли вони доступні, завантажуйте їх лише зі
-> [сторінки Releases](https://github.com/andreipemberton/framemend-portable/releases).
+> [сторінки Releases](https://github.com/CodaLilitari/framemend-portable/releases).
 > Сам цей текст не підтверджує їх
 > поточну доступність; перевірте незмінний запис випуску й контрольну суму на
 > сторінці Releases. Не використовуйте автоматично створені GitHub архіви
@@ -55,8 +63,7 @@
 > сцен/траєкторій, додаткове очищення й масштабування NVIDIA VFX, шлях NVENC
 > і відновлення перерваних пакетів у цьому форку розробив **Andrei Pemberton**
 > ([@andreipemberton](https://github.com/andreipemberton)) разом із
-> **Coda Lilitari**, ШІ-співавтором проєкту. Coda Lilitari зазначено в подяках за ім’ям,
-> але це не обліковий запис GitHub. Репозиторій і випуски FrameMend підтримує
+> **Coda Lilitari**, ШІ-співавтором проєкту. Обліковий запис GitHub: [CodaLilitari](https://github.com/CodaLilitari). Репозиторій і випуски FrameMend підтримує
 > та публікує Andrei Pemberton.
 
 FrameMend Portable виявляє рухомий водяний знак Sora за допомогою моделі YOLO
@@ -197,9 +204,9 @@ CUDA Toolkit, системний Python, Git або FFmpeg чи змінюват
 
 ### Запуск
 
-1. Перевірте стабільний випуск на сторінці Releases, а потім [завантажте канонічний компактний стартовий ZIP для Windows CUDA](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)
-   і [відповідний файл SHA-256](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256).
-   Самі по собі ці канонічні адреси не доводять доступність файлів; перед
+1. Перевірте стабільний випуск на сторінці Releases, а потім завантажте канонічний компактний стартовий ZIP для Windows CUDA
+   і відповідний файл SHA-256.
+   Самі по собі ці імена файлів не доводять доступність файлів; перед
    використанням перевірте незмінний запис випуску й контрольну суму.
 2. Повністю розпакуйте архів так, щоб програма містилася в **`C:\FM`**.
 3. Двічі клацніть **`C:\FM\run.bat`**.
@@ -258,7 +265,7 @@ ffmpeg/       private FFmpeg and ffprobe
 > `ffmpeg/`, транзакції оновлення, кеші або стан очікуваного відновлення.
 
 Автоматично застосовуватися може лише точно визначений новіший незмінний реліз
-із `andreipemberton/framemend-portable`. Перевірка через GitHub API має
+із `CodaLilitari/framemend-portable`. Перевірка через GitHub API має
 підтвердити SHA-256 точного ZIP-файлу, внутрішній `UPDATE_MANIFEST.json` —
 розмір і SHA-256 кожного керованого файлу, а `launcher.dat` має бути пов’язаний
 із тим самим маніфестом. Після успішного оновлення FrameMend відкривається
@@ -860,7 +867,7 @@ FrameMend Portable залишається форком SoraWatermarkCleaner ві
 - **linkedlist771** за оригінальний проєкт SoraWatermarkCleaner і детектор
 - **Andrei Pemberton**
   ([@andreipemberton](https://github.com/andreipemberton)) і **Coda Lilitari**
-  (ШІ-співавтор, зазначений за ім’ям, а не обліковий запис GitHub) за портативне
+  (ШІ-співавтор) за портативне
   середовище Windows, оптимізацію CUDA/RTX 50-ї
   серії, потокову пакетну чергу, чотирнадцятимовний вебінтерфейс, інтеграцію чотирьох
   рушіїв, захист меж сцен/траєкторій, перевірені пакети за потреби,

@@ -99,7 +99,7 @@ def _write_portable_build(root: Path, *, version: str) -> None:
                 "update_channel": "prerelease",
                 "updater_schema": 2,
                 "updater_aware": True,
-                "update_repository": "andreipemberton/framemend-portable",
+                "update_repository": "CodaLilitari/framemend-portable",
                 "immutable_release_required": True,
                 "update_manifest": "UPDATE_MANIFEST.json",
                 "commit_marker_file": "launcher.dat",

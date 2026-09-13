@@ -179,17 +179,17 @@ class DependencyDocumentationTests(unittest.TestCase):
                     "https://richard-pemberton-research.darkahn.chatgpt.site/"
                 ),
                 "Repository": (
-                    "https://github.com/andreipemberton/framemend-portable"
+                    "https://github.com/CodaLilitari/framemend-portable"
                 ),
                 "Releases": (
-                    "https://github.com/andreipemberton/framemend-portable/releases"
+                    "https://github.com/CodaLilitari/framemend-portable/releases"
                 ),
                 "Documentation": (
-                    "https://github.com/andreipemberton/framemend-portable/"
+                    "https://github.com/CodaLilitari/framemend-portable/"
                     "blob/main/docs/windows-user-guide.md"
                 ),
                 "Issues": (
-                    "https://github.com/andreipemberton/framemend-portable/issues"
+                    "https://github.com/CodaLilitari/framemend-portable/issues"
                 ),
             },
         )

@@ -706,7 +706,7 @@ class GradioAppTests(unittest.TestCase):
 
     def test_framemend_branding_retains_sora_function_and_fork_credit(self):
         canonical_url = (
-            "https://github.com/andreipemberton/framemend-portable"
+            "https://github.com/CodaLilitari/framemend-portable"
         )
         for language in MAINTAINED_UI_LOCALES:
             with self.subTest(language=language):

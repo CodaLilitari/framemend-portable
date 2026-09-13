@@ -1,5 +1,10 @@
 # FrameMend Portable v0.1.0 Windows user guide
 
+> **Account migration:** a new Coda portable package is not yet released.
+> Existing Andrei installs cannot discover the new account automatically.
+> Read [the manual migration note](account-migration.md) before the retained
+> v0.1.0 installation instructions below.
+
 FrameMend Portable is a Windows CUDA fork of
 [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner).
 It is designed for local Sora video watermark removal, optional same-resolution
@@ -57,9 +62,9 @@ prevents avoidable failures without renaming your original videos.
 ## Install and first launch
 
 1. Verify the stable release on the Releases page, then download the canonical
-   [`FrameMend-Portable-Windows-CUDA-v0.1.0.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)
+   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
    and adjacent
-   [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256).
+   `.zip.sha256`.
    Those URLs do not by themselves prove that the files are available. Do not
    use GitHub's automatically generated
    **Source code** archives.

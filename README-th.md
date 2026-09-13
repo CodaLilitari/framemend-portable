@@ -1,5 +1,13 @@
 # FrameMend Portable
 
+> **Account migration — package pending:** the publication account is
+> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
+> still query the now-private old repository and cannot discover this move.
+> This source change is not a new portable release: the v0.1.0 filenames
+> below describe the retained baseline. A separately versioned, coherently
+> rebuilt Coda package is required and has not yet been released.
+> [Manual migration and release status](docs/account-migration.md).
+
 > **ประกาศการแก้ไข:** README นี้ดัดแปลงมาจาก
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > โดยฟอร์ก FrameMend Portable โปรดดู [CHANGELOG.md](CHANGELOG.md)
@@ -12,7 +20,7 @@ GPU NVIDIA GeForce RTX การเร่งความเร็วด้วย
 > `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` และไฟล์
 > `.zip.sha256` ที่อยู่ข้างกันเป็นไบนารีสาธารณะที่มีสิทธิ์เผยแพร่เพียงสองรายการ
 > เมื่อมีให้ดาวน์โหลด ให้ใช้ชื่อไฟล์ตรงตามนี้จาก
-> [หน้า Releases](https://github.com/andreipemberton/framemend-portable/releases)
+> [หน้า Releases](https://github.com/CodaLilitari/framemend-portable/releases)
 > อย่าใช้ไฟล์เก็บถาวรซอร์สโค้ดที่ GitHub สร้างให้อัตโนมัติเป็นแอปแบบพกพา
 > เอกสารนี้เพียงอย่างเดียวไม่ได้ยืนยันว่าไฟล์รุ่นนั้นมีให้ดาวน์โหลดในขณะนี้
 > โปรดตรวจสอบระเบียนรุ่นที่แก้ไขไม่ได้และเช็กซัมบนหน้า Releases หลักฐาน v0.1.0
@@ -54,7 +62,7 @@ GPU NVIDIA GeForce RTX การเร่งความเร็วด้วย
 > เส้นทาง NVENC การกู้คืนชุดงานที่ถูกขัดจังหวะ และการเสริมความปลอดภัยในการเก็บ
 > ต้นฉบับของฟอร์กนี้ พัฒนาโดย **Andrei Pemberton**
 > ([@andreipemberton](https://github.com/andreipemberton)) ร่วมกับ **Coda Lilitari**
-> ผู้ร่วมงาน AI ซึ่งให้เครดิตด้วยชื่อแทนบัญชี GitHub ที่เก็บและรุ่นต่าง ๆ ของฟอร์ก
+> ผู้ร่วมงานเขียนโปรแกรม AI ที่เก็บและรุ่นต่าง ๆ ของฟอร์ก
 > FrameMend ดูแลและเผยแพร่โดย Andrei Pemberton
 
 FrameMend Portable ตรวจหาลายน้ำ Sora ที่เคลื่อนที่ด้วยโมเดล YOLO แล้วเติมภาพ
@@ -191,10 +199,10 @@ Requests 2.34.2 แทนสแต็ก Web/รันไทม์ก่อน�
 ### เริ่มใช้งาน
 
 1. ตรวจสอบ v0.1.0 บนหน้า Releases แล้วดาวน์โหลดไฟล์เริ่มต้น
-   [`FrameMend-Portable-Windows-CUDA-v0.1.0.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)
+   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
    และไฟล์
-   [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256)
-   ที่อยู่ข้างกัน URL มาตรฐานเหล่านี้ไม่ได้พิสูจน์ว่ามีไฟล์อยู่ในขณะนี้
+   `.zip.sha256`
+   ที่อยู่ข้างกัน ชื่อไฟล์เหล่านี้ไม่ได้พิสูจน์ว่ามีไฟล์อยู่ในขณะนี้
    โปรดยืนยันระเบียนรุ่นที่แก้ไขไม่ได้และเช็กซัมก่อนใช้
 2. แตก ZIP ทั้งหมดให้แอปอยู่ที่ **`C:\FM`**
 3. ดับเบิลคลิก **`C:\FM\run.bat`**
@@ -251,7 +259,7 @@ v0.1.0 เป็นขอบเขตปัจจุบันที่ต้อ�
 แล้วเปิดรุ่นที่ติดตั้งอยู่ CLI ปกติจะไม่ถามและไม่ติดตั้งอัปเดตโดยปริยาย
 
 การติดตั้งอัตโนมัติจำกัดอยู่ที่รุ่น GitHub ที่แน่นอนและแก้ไขไม่ได้จาก
-`andreipemberton/framemend-portable` ไดเจสต์ ZIP ที่เลือกต้องตรงกับข้อมูลเมตา
+`CodaLilitari/framemend-portable` ไดเจสต์ ZIP ที่เลือกต้องตรงกับข้อมูลเมตา
 ไฟล์ที่แก้ไขไม่ได้ของ GitHub, `UPDATE_MANIFEST.json` ต้องตรงกับไฟล์แอปที่ดูแลทุกไฟล์
 และ `launcher.dat` ต้องผูกกับแมนิเฟสต์นั้นอย่างแน่นอน FrameMend เตรียมและตรวจ
 แอปก่อนแทนที่ไฟล์ที่ดูแล เก็บสำเนาย้อนกลับ และติดตั้ง `launcher.dat` เป็นตัวบ่งชี้
@@ -808,7 +816,7 @@ linkedlist771 ไฟล์ราก [LICENSE](LICENSE) ถูกเก็บไ�
 - **linkedlist771** สำหรับโครงการ SoraWatermarkCleaner และตัวตรวจจับต้นฉบับ
 - **Andrei Pemberton**
   ([@andreipemberton](https://github.com/andreipemberton)) และ **Coda Lilitari**
-  (ผู้ร่วมงาน AI ให้เครดิตด้วยชื่อ ไม่ใช่บัญชี GitHub) สำหรับรันไทม์ Windows แบบพกพา
+  (ผู้ร่วมงานเขียนโปรแกรม AI) สำหรับรันไทม์ Windows แบบพกพา
   การปรับ CUDA/RTX 50-series คิวงานแบบสตรีม ภาษา Web UI ที่เลือกได้ 14 ภาษา
   การรวมสี่เอนจิน ความปลอดภัยเชิงเวลาต่อฉาก/แทร็ก แพ็กโมเดลเสริมที่ตรวจสอบแล้ว
   การปรับภาพ/อัปสเกล NVIDIA VFX แบบลำดับ การกู้คืนชุดงาน โปรไฟล์ผลลัพธ์ที่เก็บ

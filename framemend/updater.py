@@ -30,7 +30,7 @@ from urllib.parse import urlparse
 from uuid import uuid4
 
 PRODUCT = "framemend-portable"
-REPOSITORY_OWNER = "andreipemberton"
+REPOSITORY_OWNER = "CodaLilitari"
 REPOSITORY_NAME = "framemend-portable"
 RELEASE_TAG_PREFIX = "windows-cuda-v"
 PORTABLE_ARCHIVE_PREFIX = "FrameMend-Portable-Windows-CUDA-v"

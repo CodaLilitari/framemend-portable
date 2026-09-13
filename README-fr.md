@@ -1,5 +1,13 @@
 # FrameMend Portable
 
+> **Account migration — package pending:** the publication account is
+> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
+> still query the now-private old repository and cannot discover this move.
+> This source change is not a new portable release: the v0.1.0 filenames
+> below describe the retained baseline. A separately versioned, coherently
+> rebuilt Coda package is required and has not yet been released.
+> [Manual migration and release status](docs/account-migration.md).
+
 > **Avis de modification :** Ce README a été modifié à partir de
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > dans le fork FrameMend Portable ; voir [CHANGELOG.md](CHANGELOG.md).
@@ -11,7 +19,7 @@ optimisé pour les GPU NVIDIA GeForce RTX avec accélération CUDA et nettoyage 
 > `windows-cuda-v0.1.0`, avec `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` et son
 > fichier `.zip.sha256` adjacent comme seul actif binaire public admissible.
 > Lorsqu'ils sont disponibles, téléchargez ces fichiers portant exactement ces noms depuis la
-> [page Releases](https://github.com/andreipemberton/framemend-portable/releases) ; n'utilisez pas les
+> [page Releases](https://github.com/CodaLilitari/framemend-portable/releases) ; n'utilisez pas les
 > archives de code source générées automatiquement par GitHub comme application portable.
 > Ce document n'établit pas à lui seul qu'un fichier est actuellement disponible ; vérifiez
 > l'enregistrement immuable de la version et sa somme de contrôle sur la page Releases.
@@ -51,8 +59,7 @@ v0.1.0](docs/release-notes/windows-cuda-v0.1.0.md)
 > nettoyage NVIDIA VFX facultatif et le traitement Video Super Resolution, la voie NVENC, la
 > récupération par lots interrompus et le durcissement de la conservation des sources ont été
 > développés par **Andrei Pemberton** ([@andreipemberton](https://github.com/andreipemberton))
-> en collaboration avec **Coda Lilitari**, collaboratrice d'IA créditée par son nom plutôt que par un
-> compte GitHub.
+> en collaboration avec **Coda Lilitari**, collaboratrice de programmation IA.
 > Le dépôt et les versions du fork FrameMend sont maintenus et publiés par Andrei
 > Pemberton.
 
@@ -197,10 +204,10 @@ la validation du contenu source.
 ### Premiers pas
 
 1. Vérifiez v0.1.0 sur la page Releases, puis téléchargez le paquet initial
-   [`FrameMend-Portable-Windows-CUDA-v0.1.0.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)
+   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
    et son adjacent
-   [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256).
-   Ces URLs canoniques ne prouvent pas en elles-mêmes la disponibilité; confirmez
+   `.zip.sha256`.
+   Ces noms de fichiers ne prouvent pas en elles-mêmes la disponibilité; confirmez
    l'enregistrement immuable de la version et la somme de contrôle avant utilisation.
 2. Extrayez l'intégralité du ZIP afin que l'application se trouve dans **`C:\FM`**.
 3. Double-cliquez sur **`C:\FM\run.bat`**.
@@ -269,7 +276,7 @@ un diagnostic local limité et ouvre la version installée.
 La CLI normale n'invite jamais et n'installe jamais une mise à jour implicitement.
 
 L'application automatique est limitée à une version GitHub exacte et immuable de
-`andreipemberton/framemend-portable`.
+`CodaLilitari/framemend-portable`.
 Le condensat du ZIP sélectionné doit correspondre aux métadonnées immuables de l'actif GitHub ;
 son `UPDATE_MANIFEST.json` doit correspondre à chaque fichier d'application géré, et
 `launcher.dat` doit lier ce manifeste exact.
@@ -926,7 +933,7 @@ Veuillez conserver la citation du projet original :
 
 - **linkedlist771** pour le projet et le détecteur SoraWatermarkCleaner d'origine
 - **Andrei Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) et
-  **Coda Lilitari** (collaboratrice d'IA, créditée par son nom et non par un compte GitHub) pour
+  **Coda Lilitari** (collaboratrice de programmation IA) pour
   l'environnement portable Windows de ce fork, l'optimisation CUDA de la série RTX 50, la
   file de lots avec publication progressive, les quatorze langues sélectionnables dans
   l'interface Web, l'intégration de quatre moteurs, la sécurité temporelle par scène et

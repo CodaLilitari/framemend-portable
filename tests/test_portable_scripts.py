@@ -36,7 +36,7 @@ def _write_release_stage_metadata(stage: Path) -> None:
                 "updater_schema": 2,
                 "updater_aware": True,
                 "update_channel": "stable",
-                "update_repository": "andreipemberton/framemend-portable",
+                "update_repository": "CodaLilitari/framemend-portable",
                 "immutable_release_required": True,
                 "update_manifest": "UPDATE_MANIFEST.json",
                 "commit_marker_file": "launcher.dat",

@@ -46,9 +46,9 @@ by linkedlist771. It is optimized for NVIDIA GeForce RTX GPUs with CUDA
 acceleration and expanded temporal cleanup. It is not affiliated with or
 endorsed by linkedlist771, OpenAI, or NVIDIA. The original project attribution
 and Apache-2.0 license are preserved, and this fork's enhancements are credited
-to Andrei Pemberton and the project's AI collaborator Coda Lilitari. The FrameMend fork
-repository and releases are maintained and published by Andrei; Coda Lilitari is
-credited by name and is not a GitHub account.
+to Andrei Pemberton and the project's AI collaborator Coda Lilitari. The source publication account is now [CodaLilitari](https://github.com/CodaLilitari).
+A new portable package has not yet been released; see the
+[manual migration note](docs/account-migration.md). Original credit is unchanged.
 
 This fork has its own self-bootstrapping Windows launcher. The old upstream
 Google Drive and Baidu packages are historical and do not contain this fork's
@@ -74,14 +74,14 @@ NVIDIA 均无隶属关系，也未获得其认可或背书。项目保留原作�
 ## Download | 下载
 
 Verify the stable release on the Releases page, then use the canonical
-[`FrameMend-Portable-Windows-CUDA-v0.1.0.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)
+`FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
 and adjacent
-[`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256).
+`.zip.sha256`.
 Those URLs do not by themselves prove that the files are available. Do not use
 GitHub's automatically generated source archives.
 
 请先在
-[FrameMend Portable Releases 页面](https://github.com/andreipemberton/framemend-portable/releases)
+[FrameMend Portable Releases 页面](https://github.com/CodaLilitari/framemend-portable/releases)
 验证稳定发行记录，再下载 v0.1.0 启动文件
 `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` 及相邻的 `.zip.sha256`。
 上述链接本身不能证明文件可用；请核对不可变发行记录和校验和。不要使用 GitHub 自动生成的源码压缩包。

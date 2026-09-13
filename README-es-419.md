@@ -1,5 +1,13 @@
 # FrameMend Portable
 
+> **Account migration — package pending:** the publication account is
+> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
+> still query the now-private old repository and cannot discover this move.
+> This source change is not a new portable release: the v0.1.0 filenames
+> below describe the retained baseline. A separately versioned, coherently
+> rebuilt Coda package is required and has not yet been released.
+> [Manual migration and release status](docs/account-migration.md).
+
 > **Aviso de modificación:** Este README se modificó a partir de
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > en el fork FrameMend Portable; consulte [CHANGELOG.md](CHANGELOG.md).
@@ -11,7 +19,7 @@ optimizado para GPU NVIDIA GeForce RTX con aceleración CUDA y limpieza temporal
 > con `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` y su archivo `.zip.sha256` adyacente
 > como los únicos activos binarios públicos elegibles.
 > Cuando estén disponibles, descargue esos archivos con el nombre exacto desde la
-> [página Releases](https://github.com/andreipemberton/framemend-portable/releases); no use
+> [página Releases](https://github.com/CodaLilitari/framemend-portable/releases); no use
 > los archivos de código fuente que GitHub genera automáticamente como aplicación portátil.
 > Este documento no establece por sí solo que un activo esté disponible actualmente; verifique
 > el registro inmutable de la versión y la suma de comprobación en la página Releases.
@@ -48,7 +56,7 @@ v0.1.0](docs/release-notes/windows-cuda-v0.1.0.md)
 > de vídeo, la ruta NVENC, la recuperación interrumpida por lotes y el endurecimiento de la
 > preservación de la fuente fueron desarrollados por **Andrei Pemberton**
 > ([@andreipemberton](https://github.com/andreipemberton)) en colaboración con **Coda Lilitari**,
-> colaboradora de IA acreditada por nombre, no mediante una cuenta de GitHub.
+> colaboradora de programación con IA.
 > El repositorio y las versiones del fork FrameMend son mantenidos y publicados por
 > Andrei Pemberton.
 
@@ -194,9 +202,9 @@ contenido de origen.
 ### Primeros pasos
 
 1. Verifique v0.1.0 en la página Releases y descargue el paquete inicial
-   [`FrameMend-Portable-Windows-CUDA-v0.1.0.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)
-   y su adyacente [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256).
-   Esas URL canónicas no prueban por sí mismas la disponibilidad; confirme el registro de
+   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
+   y su adyacente `.zip.sha256`.
+   Esos nombres de archivo no prueban por sí mismas la disponibilidad; confirme el registro de
    versión inmutable y la suma de comprobación antes de usarla.
 2. Extraiga el ZIP completo para que la aplicación esté en **`C:\FM`**.
 3. Haga doble clic en **`C:\FM\run.bat`**.
@@ -266,7 +274,7 @@ diagnóstico local limitado y abre la versión instalada.
 La CLI normal nunca solicita ni instala una actualización de forma implícita.
 
 La aplicación automática se limita a una versión exacta e inmutable de GitHub de
-`andreipemberton/framemend-portable`.
+`CodaLilitari/framemend-portable`.
 El resumen criptográfico del ZIP seleccionado debe coincidir con los metadatos inmutables del activo de
 GitHub, su `UPDATE_MANIFEST.json` debe coincidir con cada archivo de aplicación
 administrada, y `launcher.dat` debe enlazar ese manifiesto exacto.
@@ -910,7 +918,7 @@ Por favor, conserve la citación del proyecto original:
 
 - **linkedlist771** para el proyecto y detector SoraWatermarkCleaner original
 - **Andrei Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) y
-  **Coda Lilitari** (colaborador de IA, acreditado por nombre y no mediante una cuenta de GitHub) por el
+  **Coda Lilitari** (colaboradora de programación con IA) por el
   entorno de ejecución portátil para Windows de este fork, optimización de la serie
   CUDA/RTX 50, cola por lotes con publicación progresiva, catorce idiomas de interfaz Web
   seleccionables, integración de cuatro motores, seguridad temporal de escena/pista,

@@ -1,5 +1,13 @@
 # FrameMend Portable
 
+> **Account migration — package pending:** the publication account is
+> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
+> still query the now-private old repository and cannot discover this move.
+> This source change is not a new portable release: the v0.1.0 filenames
+> below describe the retained baseline. A separately versioned, coherently
+> rebuilt Coda package is required and has not yet been released.
+> [Manual migration and release status](docs/account-migration.md).
+
 > **Уведомление об изменениях:** этот README изменён форком FrameMend Portable
 > относительно
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner);
@@ -13,7 +21,7 @@
 > `windows-cuda-v0.1.0`; единственные допустимые публичные двоичные
 > файлы — `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` и расположенный
 > рядом файл `.zip.sha256`. Когда они доступны, загружайте файлы только со
-> [страницы Releases](https://github.com/andreipemberton/framemend-portable/releases).
+> [страницы Releases](https://github.com/CodaLilitari/framemend-portable/releases).
 > Сам этот
 > текст не подтверждает их текущую доступность; проверьте неизменяемую запись
 > выпуска и контрольную сумму на странице Releases. Не используйте
@@ -55,8 +63,7 @@
 > сцен/траекторий, дополнительную очистку и увеличение NVIDIA VFX, путь NVENC
 > и восстановление прерванных пакетов в этом форке разработал **Andrei
 > Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) вместе с
-> **Coda Lilitari**, ИИ-соавтором проекта. Coda Lilitari указана в благодарностях по
-> имени, но не является аккаунтом GitHub. Репозиторий и выпуски FrameMend
+> **Coda Lilitari**, ИИ-соавтором проекта. Аккаунт GitHub: [CodaLilitari](https://github.com/CodaLilitari). Репозиторий и выпуски FrameMend
 > поддерживает и публикует Andrei Pemberton.
 
 FrameMend Portable обнаруживает движущийся водяной знак Sora с помощью модели
@@ -199,9 +206,9 @@ upstream `requirements.txt` DiffuEraser: он закрепляет старый 
 
 ### Запуск
 
-1. Проверьте стабильный выпуск на странице Releases, затем [скачайте канонический компактный стартовый ZIP для Windows CUDA](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)
-   и [соответствующий файл SHA-256](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256).
-   Сами по себе эти канонические адреса не доказывают доступность файлов;
+1. Проверьте стабильный выпуск на странице Releases, затем скачайте канонический компактный стартовый ZIP для Windows CUDA
+   и соответствующий файл SHA-256.
+   Сами по себе эти имена файлов не доказывают доступность файлов;
    перед использованием подтвердите неизменяемую запись выпуска и контрольную
    сумму.
 2. Полностью распакуйте архив так, чтобы приложение находилось в **`C:\FM`**.
@@ -263,7 +270,7 @@ ZIP обновления не скачивается и управляемые �
 > восстановления.
 
 Автоматически применяться может только точно определённый более новый
-неизменяемый релиз из `andreipemberton/framemend-portable`. Проверка через
+неизменяемый релиз из `CodaLilitari/framemend-portable`. Проверка через
 GitHub API должна подтвердить SHA-256 точного ZIP-файла, а внутренний
 `UPDATE_MANIFEST.json` — размер и SHA-256 каждого управляемого файла;
 `launcher.dat` должен быть связан с этим же манифестом. После успешного
@@ -875,7 +882,7 @@ FrameMend Portable остаётся форком SoraWatermarkCleaner от linke
 - **linkedlist771** за оригинальный проект SoraWatermarkCleaner и детектор
 - **Andrei Pemberton**
   ([@andreipemberton](https://github.com/andreipemberton)) и **Coda Lilitari**
-  (ИИ-соавтор, указанный по имени, а не аккаунт GitHub) за портативную среду
+  (ИИ-соавтор) за портативную среду
   Windows, оптимизацию CUDA/RTX 50-й серии,
   потоковую пакетную очередь, четырнадцатиязычный веб-интерфейс, интеграцию четырёх
   движков, защиту границ сцен/траекторий, проверенные пакеты по требованию,

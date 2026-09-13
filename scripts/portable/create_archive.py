@@ -39,7 +39,7 @@ PRIVATE_STAGE_ROOTS = {"ffmpeg", "models", "python", "user_data"}
 PRIVATE_ROOT_AUDIT = ["user_data", "models", "python", "ffmpeg"]
 UPDATE_METADATA_FILES = {"UPDATE_MANIFEST.json", "launcher.dat"}
 UPDATE_CHANNEL = "stable"
-UPDATE_REPOSITORY = "andreipemberton/framemend-portable"
+UPDATE_REPOSITORY = "CodaLilitari/framemend-portable"
 PORTABLE_ARCHIVE_ROOT = "FM"
 REQUIRED_LAUNCHER_FILES = (
     "run.bat",

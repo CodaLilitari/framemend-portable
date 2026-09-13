@@ -1,5 +1,13 @@
 # FrameMend Portable
 
+> **Account migration — package pending:** the publication account is
+> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
+> still query the now-private old repository and cannot discover this move.
+> This source change is not a new portable release: the v0.1.0 filenames
+> below describe the retained baseline. A separately versioned, coherently
+> rebuilt Coda package is required and has not yet been released.
+> [Manual migration and release status](docs/account-migration.md).
+
 > **Aviso de modificação:** Este README foi modificado a partir de
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > pelo fork FrameMend Portable; consulte [CHANGELOG.md](CHANGELOG.md).
@@ -11,7 +19,7 @@ otimizado para GPUs NVIDIA GeForce RTX com aceleração CUDA e limpeza temporal 
 > `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` e seu arquivo adjacente `.zip.sha256`
 > como os únicos ativos binários públicos elegíveis.
 > Quando estiverem disponíveis, baixe esses arquivos com o nome exato na
-> [página Releases](https://github.com/andreipemberton/framemend-portable/releases); não use
+> [página Releases](https://github.com/CodaLilitari/framemend-portable/releases); não use
 > os arquivos de código-fonte gerados automaticamente pelo GitHub como aplicativo portátil.
 > Este documento não estabelece por si só que um ativo está atualmente disponível; verifique o
 > registro de lançamento imutável e a soma de verificação na página Releases.
@@ -51,7 +59,7 @@ v0.1.0](docs/release-notes/windows-cuda-v0.1.0.md)
 > NVENC, a recuperação interrompida do lote e o endurecimento da preservação da fonte foram
 > desenvolvidos por **Andrei Pemberton**
 > ([@andreipemberton](https://github.com/andreipemberton)) em colaboração com **Coda Lilitari**, um
-> colaboradora de IA creditada pelo nome, e não por meio de uma conta do GitHub.
+> colaboradora de programação com IA.
 > O repositório e as versões do fork FrameMend são mantidos e publicados por Andrei
 > Pemberton.
 
@@ -193,10 +201,10 @@ conteúdo-fonte.
 ### Primeiros passos
 
 1. Verifique o v0.1.0 na página Releases e baixe o pacote inicial
-   [`FrameMend-Portable-Windows-CUDA-v0.1.0.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)
+   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
    e seu adjacente
-   [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256).
-   Esses URLs canônicos não provam por si só a disponibilidade; confirme o registro de
+   `.zip.sha256`.
+   Esses nomes de arquivo não provam por si só a disponibilidade; confirme o registro de
    lançamento imutável e a soma de verificação antes de usar os arquivos.
 2. Extraia o ZIP completo para que o aplicativo fique em **`C:\FM`**.
 3. Clique duas vezes em **`C:\FM\run.bat`**.
@@ -263,7 +271,7 @@ diagnóstico local limitado e abre a versão instalada.
 A CLI normal nunca solicita nem instala uma atualização implicitamente.
 
 A aplicação automática é limitada a uma versão exata e imutável do GitHub do
-`andreipemberton/framemend-portable`.
+`CodaLilitari/framemend-portable`.
 O resumo criptográfico do ZIP selecionado deve corresponder aos metadados imutáveis do ativo no GitHub;
 seu `UPDATE_MANIFEST.json` deve corresponder a cada arquivo de aplicação gerenciado, e
 `launcher.dat` deve vincular esse manifesto exato.
@@ -891,7 +899,7 @@ Por favor, conserve a citação do projeto original:
 
 - **linkedlist771** pelo projeto e detector originais do SoraWatermarkCleaner
 - **Andrei Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) e
-  **Coda Lilitari** (colaboradora de IA, creditada pelo nome e não por uma conta do GitHub) pelo
+  **Coda Lilitari** (colaboradora de programação com IA) pelo
   runtime portátil para Windows deste fork, otimização CUDA para a série RTX 50, fila em
   lote com publicação progressiva, catorze idiomas selecionáveis na interface Web, integração
   de quatro mecanismos, segurança temporal por cena e trajetória, pacotes opcionais de

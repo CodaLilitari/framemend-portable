@@ -7,10 +7,13 @@ by linkedlist771. It is optimized for NVIDIA GeForce RTX GPUs with CUDA
 acceleration and expanded temporal cleanup. It is not affiliated with or
 endorsed by linkedlist771, OpenAI, or NVIDIA.
 
-The FrameMend fork is maintained and released by **Andrei Pemberton**
-([@andreipemberton](https://github.com/andreipemberton)), with development
-collaboration from **Coda Lilitari**, the project's AI coding collaborator. Coda Lilitari
-is a credit name, not a GitHub account or repository owner.
+FrameMend was developed by **Andrei Pemberton**
+([@andreipemberton](https://github.com/andreipemberton)) with
+**Coda Lilitari**, the project's AI coding collaborator. The publication
+account is now [CodaLilitari](https://github.com/CodaLilitari); original
+author credit and copyright are unchanged. See the
+[manual account migration note](account-migration.md): a new Coda portable
+package has not yet been released.
 
 > **v0.1.0 stable release identity:** the release tag is
 > `windows-cuda-v0.1.0`, and the only eligible public binary files are
@@ -68,9 +71,9 @@ the [source, Python, and Web guide](developer-guide.md).
 ## 1. Download and fully extract
 
 Verify the stable release on the Releases page, then download the canonical
-[`FrameMend-Portable-Windows-CUDA-v0.1.0.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)
+`FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
 and adjacent
-[`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256).
+`.zip.sha256`.
 Those URLs do not by themselves prove that the files are available. Use the
 adjacent SHA-256 file to verify the download. Do
 not use GitHub's automatically generated **Source code** archives as the
@@ -111,7 +114,7 @@ After that clean installation, `run.bat` checks at most once per day; the
 opt-in prompt defaults to **No**.
 
 Automatic apply is restricted to one exact newer immutable release from
-`andreipemberton/framemend-portable`. GitHub API metadata must identify the
+`CodaLilitari/framemend-portable`. GitHub API metadata must identify the
 canonical ZIP and its SHA-256, the archive's strict `UPDATE_MANIFEST.json`
 must match every managed application file, and `launcher.dat` must bind that
 same manifest. A verified update is staged before any replacement, commits

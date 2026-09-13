@@ -1,5 +1,13 @@
 # FrameMend Portable
 
+> **Account migration — package pending:** the publication account is
+> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
+> still query the now-private old repository and cannot discover this move.
+> This source change is not a new portable release: the v0.1.0 filenames
+> below describe the retained baseline. A separately versioned, coherently
+> rebuilt Coda package is required and has not yet been released.
+> [Manual migration and release status](docs/account-migration.md).
+
 > **수정 고지:** 이 README는 FrameMend Portable 포크가
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > 에서 수정한 문서입니다. [CHANGELOG.md](CHANGELOG.md)를 참조하십시오.
@@ -11,7 +19,7 @@
 > `windows-cuda-v0.1.0`입니다. 공개 바이너리 자산으로 허용되는 파일은
 > `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`과 그 옆의
 > `.zip.sha256`뿐입니다. 공개되어 있다면
-> [Releases 페이지](https://github.com/andreipemberton/framemend-portable/releases)
+> [Releases 페이지](https://github.com/CodaLilitari/framemend-portable/releases)
 > 에서 정확히 그 이름의 파일을 다운로드하십시오. GitHub가 자동 생성하는 소스 코드
 > 아카이브를 포터블 앱으로 사용하지 마십시오. 이 문서만으로는 자산이 현재 제공된다는
 > 사실이 입증되지 않습니다. Releases 페이지의 변경 불가능한 릴리스 기록과 체크섬을
@@ -52,7 +60,7 @@
 > 선택적 NVIDIA VFX 클린업과 Video Super Resolution, NVENC 경로,
 > 중단 배치 복구 및 소스 보존 강화는 **Andrei Pemberton**
 > ([@andreipemberton](https://github.com/andreipemberton))과
-> GitHub 계정이 아니라 이름으로 크레딧되는 AI 협업자 **Coda Lilitari**가
+> AI 코딩 협업자 **Coda Lilitari**가
 > 함께 개발했습니다. FrameMend 포크 저장소와 릴리스는 Andrei Pemberton이
 > 관리하고 게시합니다.
 
@@ -185,10 +193,10 @@ Requests 2.34.2가 이전 Web/런타임 스택을 대체합니다.
 ### 시작
 
 1. Releases 페이지에서 v0.1.0를 확인한 뒤
-   [`FrameMend-Portable-Windows-CUDA-v0.1.0.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)
+   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
    스타터와 그 옆의
-   [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256)
-   를 다운로드합니다. 이 정식 URL만으로는 제공 여부가 입증되지 않으므로
+   `.zip.sha256`
+   를 다운로드합니다. 이 파일 이름만으로는 제공 여부가 입증되지 않으므로
    사용 전에 변경 불가능한 릴리스 기록과 체크섬을 확인하십시오.
 2. 전체 ZIP의 압축을 풀어 앱을 **`C:\FM`**에 둡니다.
 3. **`C:\FM\run.bat`**를 두 번 클릭합니다.
@@ -243,7 +251,7 @@ v0.1.0가 현재의 일회성 수동 새 설치 경계입니다. RC.12/RC.13 검
 검증 실패는 정상 시작을 막지 않습니다. FrameMend는 제한된 로컬 진단을 기록하고
 설치된 버전을 엽니다. 일반 CLI는 업데이트를 묻거나 암시적으로 설치하지 않습니다.
 
-자동 적용은 `andreipemberton/framemend-portable`의 정확하고 변경 불가능한
+자동 적용은 `CodaLilitari/framemend-portable`의 정확하고 변경 불가능한
 GitHub 릴리스로 제한됩니다. 선택한 ZIP 다이제스트가 GitHub의 변경 불가능한
 자산 메타데이터와 일치하고, `UPDATE_MANIFEST.json`이 모든 관리 앱 파일과 일치하며,
 `launcher.dat`가 그 정확한 매니페스트에 바인딩되어야 합니다.
@@ -807,7 +815,7 @@ FrameMend Portable은 독립적이며 linkedlist771, OpenAI 또는 NVIDIA와 제
 - 원본 SoraWatermarkCleaner 프로젝트와 감지기를 만든 **linkedlist771**
 - **Andrei Pemberton**
   ([@andreipemberton](https://github.com/andreipemberton))과 **Coda Lilitari**
-  (AI 협업자, GitHub 계정이 아니라 이름으로 크레딧) —
+  (AI 코딩 협업자) —
   이 포크의 Windows 포터블 런타임, CUDA/RTX 50 시리즈 최적화,
   스트리밍 배치 큐, 선택 가능한 14개 Web UI 로케일, 4엔진 통합,
   장면/트랙 시간적 안전, 검증된 선택 모델 팩, 순차 NVIDIA VFX 클린업/업스케일,

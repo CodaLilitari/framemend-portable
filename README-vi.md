@@ -1,5 +1,13 @@
 # FrameMend Portable
 
+> **Account migration — package pending:** the publication account is
+> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
+> still query the now-private old repository and cannot discover this move.
+> This source change is not a new portable release: the v0.1.0 filenames
+> below describe the retained baseline. A separately versioned, coherently
+> rebuilt Coda package is required and has not yet been released.
+> [Manual migration and release status](docs/account-migration.md).
+
 > **Thông báo sửa đổi:** README này được sửa đổi từ
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > trong fork FrameMend Portable; xem [CHANGELOG.md](CHANGELOG.md).
@@ -10,7 +18,7 @@ NVIDIA GeForce RTX với tăng tốc CUDA và khả năng làm sạch theo thờ
 > **Định danh bản phát hành ổn định v0.1.0:** thẻ phát hành là `windows-cuda-v0.1.0`, với
 > `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` và tập tin `.zip.sha256` lân cận của nó
 > là các tệp nhị phân công khai duy nhất đủ điều kiện. Khi có sẵn, hãy tải đúng những tệp mang
-> tên đó từ [trang Releases](https://github.com/andreipemberton/framemend-portable/releases);
+> tên đó từ [trang Releases](https://github.com/CodaLilitari/framemend-portable/releases);
 > không dùng các kho mã nguồn do GitHub tự động tạo làm ứng dụng portable.
 > Tài liệu này không tự chứng minh rằng một tệp hiện đang có sẵn; hãy kiểm tra bản ghi phát
 > hành bất biến và tổng kiểm tra trên trang Releases.
@@ -48,7 +56,7 @@ NVIDIA GeForce RTX với tăng tốc CUDA và khả năng làm sạch theo thờ
 > làm sạch NVIDIA VFX và Video Super Resolution tùy chọn, đường NVENC, phục hồi lô bị gián
 > đoạn và cơ chế bảo toàn nguồn được phát triển bởi **Andrei Pemberton**
 > ([@andreipemberton](https://github.com/andreipemberton)) trong sự hợp tác với **Coda Lilitari**,
-> một cộng tác viên lập trình AI được ghi nhận bằng tên chứ không thông qua tài khoản GitHub.
+> một cộng tác viên lập trình AI.
 > Kho lưu trữ và phát hành fork FrameMend được duy trì và xuất bản bởi Andrei Pemberton.
 
 FrameMend Portable phát hiện hình mờ Sora di chuyển bằng mô hình YOLO và tái tạo vùng được
@@ -178,8 +186,8 @@ cache tải lên Gradio để phục hồi lô bị gián đoạn vẫn có th�
 ### Bắt đầu
 
 1. Kiểm tra v0.1.0 trên trang Releases, sau đó tải gói khởi động
-   [`FrameMend-Portable-Windows-CUDA-v0.1.0.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)
-   và tệp [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256) liền kề.
+   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
+   và tệp `.zip.sha256` liền kề.
 2. Giải nén toàn bộ ZIP để ứng dụng nằm tại **`C:\FM`**.
 3. Nhấp hai lần **`C:\FM\run.bat`**.
 4. Giữ cửa sổ khởi động đầu tiên mở trong lúc môi trường riêng được chuẩn bị.
@@ -241,7 +249,7 @@ CLI bình thường không bao giờ yêu cầu hoặc cài đặt cập nhật 
 
 Việc tự động áp dụng cập nhật chỉ được phép cho một bản phát hành GitHub chính xác,
 bất biến từ
-`andreipemberton/framemend-portable`.
+`CodaLilitari/framemend-portable`.
 Bản tóm lược ZIP đã chọn phải khớp metadata tài sản bất biến của GitHub;
 `UPDATE_MANIFEST.json` của nó phải tương ứng với mọi tệp ứng dụng được quản lý, và
 `launcher.dat` phải liên kết với đúng manifest đó.
@@ -806,7 +814,7 @@ Vui lòng giữ lại trích dẫn của dự án ban đầu:
 
 - **linkedlist771** cho dự án và máy dò SoraWatermarkCleaner ban đầu
 - **Andrei Pemberton** ([@andreipemberton](https://github.com/andreipemberton)) và
-  **Coda Lilitari** (người cộng tác AI, được ghi nhận theo tên và không phải tài khoản GitHub)
+  **Coda Lilitari** (cộng tác viên lập trình AI)
   cho runtime Windows portable của fork này, tối ưu CUDA/dòng RTX 50, hàng đợi lô dạng luồng,
   mười bốn ngôn ngữ giao diện Web có thể chọn, tích hợp bốn công cụ, an toàn theo cảnh/quỹ đạo,
   gói mô hình tùy chọn đã xác minh, chuỗi làm sạch/nâng độ phân giải NVIDIA VFX, phục hồi lô

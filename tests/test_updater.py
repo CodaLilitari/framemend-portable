@@ -64,7 +64,7 @@ def _release(
         "draft": draft,
         "prerelease": parsed.is_prerelease if prerelease is None else prerelease,
         "immutable": immutable,
-        "html_url": f"https://github.com/andreipemberton/framemend-portable/releases/tag/{tag}",
+        "html_url": f"https://github.com/CodaLilitari/framemend-portable/releases/tag/{tag}",
         "published_at": "2026-08-08T12:00:00Z",
         "assets": [
             {
@@ -74,7 +74,7 @@ def _release(
                 "digest": f"sha256:{digest}",
                 "browser_download_url": download_url
                 or (
-                    "https://github.com/andreipemberton/framemend-portable/"
+                    "https://github.com/CodaLilitari/framemend-portable/"
                     f"releases/download/{tag}/{expected_name}"
                 ),
             }
@@ -227,10 +227,18 @@ class VersionAndReleasePolicyTests(unittest.TestCase):
                     "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip"
                 ),
             ),
-            "query": _release(
+            "former-owner": _release(
                 "0.1.0-rc.12",
                 download_url=(
                     "https://github.com/andreipemberton/framemend-portable/"
+                    "releases/download/windows-cuda-v0.1.0-rc.12/"
+                    "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip"
+                ),
+            ),
+            "query": _release(
+                "0.1.0-rc.12",
+                download_url=(
+                    "https://github.com/CodaLilitari/framemend-portable/"
                     "releases/download/windows-cuda-v0.1.0-rc.12/"
                     "FrameMend-Portable-Windows-CUDA-v0.1.0-rc.12.zip?redirect=1"
                 ),

@@ -64,7 +64,7 @@ frozen, before publishing the first stable Windows CUDA release.
   FrameMend-fork modification notice, as required by Apache-2.0 section 4(b).
 - Audit the staged portable folder and final ZIP for the root `LICENSE`,
   `THIRD_PARTY_NOTICES.md`, and applicable complete third-party license texts.
-- Use `https://github.com/andreipemberton/framemend-portable` for current
+- Use `https://github.com/CodaLilitari/framemend-portable` for current
   fork-owned repository links. Keep upstream and model URLs unchanged.
 - Preserve historical tag names and archive filenames. Add direct v0.1.0 asset
   links only after the matching ZIP and SHA-256 exist and are independently
@@ -148,7 +148,7 @@ folders, and network drives for the first test.
 - Document only the portable Web-launch path: after a clean v0.1.0 installation, `run.bat` checks at
   most once per day and shows an opt-in prompt with **No** as the default.
   Normal CLI commands never prompt for or implicitly apply updates.
-- Require one exact newer release from `andreipemberton/framemend-portable`.
+- Require one exact newer release from `CodaLilitari/framemend-portable`.
   GitHub must report it as published and immutable, and its tag, channel,
   canonical ZIP name, size, and API-provided SHA-256 must agree with the
   expected candidate. Draft, mutable, ambiguous, same-version, older, skipped-

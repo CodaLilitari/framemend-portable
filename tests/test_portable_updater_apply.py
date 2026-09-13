@@ -72,7 +72,7 @@ def _write_portable_stage(
         "updater_schema": 1 if legacy_versioned_root else 2,
         "updater_aware": True,
         "update_channel": "preview" if legacy_versioned_root else "stable",
-        "update_repository": "andreipemberton/framemend-portable",
+        "update_repository": "CodaLilitari/framemend-portable",
         "immutable_release_required": True,
         "update_manifest": "UPDATE_MANIFEST.json",
         "commit_marker_file": "launcher.dat",

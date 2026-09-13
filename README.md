@@ -1,5 +1,13 @@
 # FrameMend Portable — Sora watermark remover and NVIDIA RTX video toolkit
 
+> **Account migration — package pending:** the publication account is
+> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
+> still query the now-private old repository and cannot discover this move.
+> This source change is not a new portable release: the v0.1.0 filenames
+> below describe the retained baseline. A separately versioned, coherently
+> rebuilt Coda package is required and has not yet been released.
+> [Manual migration and release status](docs/account-migration.md).
+
 > **Modification notice:** This README was modified from
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > by the FrameMend Portable fork; see [CHANGELOG.md](CHANGELOG.md).
@@ -13,7 +21,7 @@ RTX and CUDA.**
 > `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` and its adjacent
 > `.zip.sha256` file as the only eligible public binary assets. When available,
 > download those exact named files from the
-> [Releases page](https://github.com/andreipemberton/framemend-portable/releases);
+> [Releases page](https://github.com/CodaLilitari/framemend-portable/releases);
 > do not use GitHub's automatically generated source-code archives as the
 > portable app. This document does not by itself establish that an asset is
 > currently available; verify the immutable release record and checksum on the
@@ -55,9 +63,8 @@ RTX and CUDA.**
 > path, interrupted-batch recovery, and source-preservation hardening were
 > developed by **Andrei Pemberton**
 > ([@andreipemberton](https://github.com/andreipemberton)) in collaboration
-> with **Coda Lilitari**, an AI collaborator credited by name rather than through a
-> GitHub account. The FrameMend fork repository and releases are maintained
-> and published by Andrei Pemberton.
+> with **Coda Lilitari**, the project’s AI coding collaborator. Current source publication uses
+> [CodaLilitari](https://github.com/CodaLilitari); original authorship remains intact.
 
 FrameMend Portable detects the moving Sora watermark with a YOLO model and
 inpaints the detected region. Use it only on videos you own or are authorized
@@ -199,10 +206,10 @@ uploads; it does not weaken source-content validation.
 ### Start it
 
 1. Verify v0.1.0 on the Releases page, then download the
-   [`FrameMend-Portable-Windows-CUDA-v0.1.0.zip`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)
+   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
    starter and its adjacent
-   [`.zip.sha256`](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256).
-   Those canonical URLs do not by themselves prove availability; confirm the
+   `.zip.sha256`.
+   Those filenames do not by themselves prove availability; confirm the
    immutable release record and checksum before use.
 2. Extract the complete ZIP so the app is at **`C:\FM`**.
 3. Double-click **`C:\FM\run.bat`**.
@@ -265,7 +272,7 @@ a bounded local diagnostic and opens the installed version. The normal CLI
 never prompts and never installs an update implicitly.
 
 Automatic apply is limited to an exact, immutable GitHub release from
-`andreipemberton/framemend-portable`. The selected ZIP digest must match
+`CodaLilitari/framemend-portable`. The selected ZIP digest must match
 GitHub's immutable asset metadata, its `UPDATE_MANIFEST.json` must match every
 managed application file, and `launcher.dat` must bind that exact manifest.
 FrameMend stages and validates the application before replacing managed files,
@@ -869,7 +876,7 @@ Please preserve the original project's citation:
 - **linkedlist771** for the original SoraWatermarkCleaner project and detector
 - **Andrei Pemberton**
   ([@andreipemberton](https://github.com/andreipemberton)) and **Coda Lilitari**
-  (AI collaborator, credited by name and not a GitHub account) for this fork's
+  (AI coding collaborator) for this fork's
   portable Windows runtime, CUDA/RTX 50-series
   optimization, streaming batch queue, fourteen selectable Web UI locales, four-engine
   integration, scene/track temporal safety, optional verified model packs,

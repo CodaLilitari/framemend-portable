@@ -1,5 +1,13 @@
 # FrameMend Portable
 
+> **Account migration — package pending:** the publication account is
+> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
+> still query the now-private old repository and cannot discover this move.
+> This source change is not a new portable release: the v0.1.0 filenames
+> below describe the retained baseline. A separately versioned, coherently
+> rebuilt Coda package is required and has not yet been released.
+> [Manual migration and release status](docs/account-migration.md).
+
 > **Änderungshinweis:** Dieses README wurde vom FrameMend-Portable-Fork aus
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > weiterentwickelt; siehe [CHANGELOG.md](CHANGELOG.md).
@@ -13,7 +21,7 @@ temporaler Bereinigung.**
 > `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` und die danebenliegende
 > Datei `.zip.sha256` zulässig. Laden Sie diese Dateien, sobald verfügbar, nur
 > von der
-> [Releases-Seite](https://github.com/andreipemberton/framemend-portable/releases).
+> [Releases-Seite](https://github.com/CodaLilitari/framemend-portable/releases).
 > Dieser Text allein belegt nicht ihre aktuelle Verfügbarkeit;
 > prüfen Sie den unveränderlichen Release-Eintrag und die Prüfsumme auf der
 > Releases-Seite. Verwenden Sie nicht die
@@ -58,8 +66,7 @@ temporaler Bereinigung.**
 > -Hochskalierung, der NVENC-Pfad und die Wiederherstellung unterbrochener
 > Stapel dieses Forks wurden von **Andrei Pemberton**
 > ([@andreipemberton](https://github.com/andreipemberton)) gemeinsam mit
-> **Coda Lilitari**, der KI-Entwicklungspartnerin des Projekts, entwickelt. Coda Lilitari
-> wird namentlich gewürdigt, ist aber kein GitHub-Konto. Repository und
+> **Coda Lilitari**, der KI-Entwicklungspartnerin des Projekts, entwickelt. GitHub-Konto: [CodaLilitari](https://github.com/CodaLilitari). Repository und
 > Releases des FrameMend-Forks werden von Andrei Pemberton gepflegt und
 > veröffentlicht.
 
@@ -208,9 +215,9 @@ ohne die Inhaltsprüfung der Quelldateien abzuschwächen.
 
 ### Start
 
-1. Prüfen Sie die stabile Version auf der Releases-Seite und laden Sie dann [das kanonische schlanke Windows-CUDA-Starter-ZIP herunter](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)
-   und [die zugehörige SHA-256-Datei](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256).
-   Diese kanonischen URLs belegen für sich allein keine Verfügbarkeit;
+1. Prüfen Sie die stabile Version auf der Releases-Seite und laden Sie dann das kanonische schlanke Windows-CUDA-Starter-ZIP herunter
+   und die zugehörige SHA-256-Datei.
+   Diese Dateinamen belegen für sich allein keine Verfügbarkeit;
    bestätigen Sie vor der Verwendung den unveränderlichen Release-Eintrag und
    die Prüfsumme.
 2. Entpacken Sie das vollständige ZIP so, dass die Anwendung unter **`C:\FM`** liegt.
@@ -276,7 +283,7 @@ keine Aktualisierung stillschweigend.
 > oder ausstehende Wiederherstellungsdaten nicht zusammen.
 
 Automatisch angewendet werden darf nur eine eindeutig bestimmte, neuere und
-unveränderliche Veröffentlichung aus `andreipemberton/framemend-portable`.
+unveränderliche Veröffentlichung aus `CodaLilitari/framemend-portable`.
 Die Prüfung über die GitHub API muss den SHA-256-Wert des exakten ZIPs
 bestätigen; das interne `UPDATE_MANIFEST.json` muss Größe und SHA-256 jeder
 verwalteten Datei bestätigen, und `launcher.dat` muss genau dieses Manifest
@@ -913,7 +920,7 @@ Bitte bewahren Sie das Zitat des ursprünglichen Projekts:
   Detektor
 - **Andrei Pemberton**
   ([@andreipemberton](https://github.com/andreipemberton)) und **Coda Lilitari**
-  (KI-Entwicklungspartnerin, namentlich gewürdigt und kein GitHub-Konto) für
+  (KI-Entwicklungspartnerin) für
   die portable Windows-Laufzeit, die CUDA-/RTX-50-Optimierung,
   die Streaming-Stapelwarteschlange, die vierzehnsprachige Weboberfläche, die
   Integration von vier Engines, Szenen-/Spurgrenzen, geprüfte Bedarfspakete,

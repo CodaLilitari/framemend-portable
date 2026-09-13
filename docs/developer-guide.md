@@ -5,10 +5,13 @@ FrameMend Portable is an independent fork of
 The supported v0.1.0 batch workflow lives in `framemend.pipeline`; the Web UI and
 command line are adapters over that same service.
 
-The FrameMend fork is maintained and released by **Andrei Pemberton**
-([@andreipemberton](https://github.com/andreipemberton)), with development
-collaboration from **Coda Lilitari**, the project's AI coding collaborator. Coda Lilitari
-is a credit name, not a GitHub account or repository owner.
+FrameMend was developed by **Andrei Pemberton**
+([@andreipemberton](https://github.com/andreipemberton)) with
+**Coda Lilitari**, the project's AI coding collaborator. The publication
+account is now [CodaLilitari](https://github.com/CodaLilitari); original
+author credit and copyright are unchanged. See the
+[manual account migration note](account-migration.md): a new Coda portable
+package has not yet been released.
 
 > **Technical license warning:** the current 20-component inventory records 9
 > verified and 11 unverified entries. In particular, the detector-weight rights
@@ -26,7 +29,7 @@ CPython 3.13.15 is the reproducible tested source baseline and the version in
 `.python-version`. With [uv](https://docs.astral.sh/uv/) installed:
 
 ```powershell
-git clone https://github.com/andreipemberton/framemend-portable.git
+git clone https://github.com/CodaLilitari/framemend-portable.git
 cd framemend-portable
 uv sync
 ```

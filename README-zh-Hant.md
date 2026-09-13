@@ -1,12 +1,20 @@
 # FrameMend Portable
 
+> **Account migration — package pending:** the publication account is
+> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
+> still query the now-private old repository and cannot discover this move.
+> This source change is not a new portable release: the v0.1.0 filenames
+> below describe the retained baseline. A separately versioned, coherently
+> rebuilt Coda package is required and has not yet been released.
+> [Manual migration and release status](docs/account-migration.md).
+
 **面向 Windows 的 Sora 水印移除工具——獨立便攜分支，針對 NVIDIA GeForce RTX
 GPU 與 CUDA 加速最佳化，並提供擴充的時序清理功能。**
 
 > **v0.1.0 穩定版本標識：** 發行標籤為 `windows-cuda-v0.1.0`；允許公開的
 > 二進位資產僅包括 `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` 與相鄰的
 > `.zip.sha256` 檔案。如果資產已釋出，請從
-> [Releases 頁面](https://github.com/andreipemberton/framemend-portable/releases)下載
+> [Releases 頁面](https://github.com/CodaLilitari/framemend-portable/releases)下載
 > 這兩個準確名稱的檔案。
 > 本文件本身不能證明這些檔案當前可用；請在 Releases 頁面核對不可變發行記錄和
 > 校驗和。請勿使用 GitHub 自動生成的“Source code”壓縮包。
@@ -45,7 +53,7 @@ GPU 與 CUDA 加速最佳化，並提供擴充的時序清理功能。**
 > 修復引擎、擴充的場景/軌跡安全時序清理、可選 NVIDIA VFX 同解析度清理與
 > 放大、NVENC 和中斷批次恢復機制由 **Andrei Pemberton**
 > ([@andreipemberton](https://github.com/andreipemberton)) 與專案的 AI 合作者
-> **Coda Lilitari** 共同開發。Coda Lilitari 僅以名稱署名，並非 GitHub 帳號或儲存庫所有者。
+> **Coda Lilitari** 共同開發。GitHub 帳號：[CodaLilitari](https://github.com/CodaLilitari)。
 
 本專案使用 YOLO 檢測移動的 Sora 水印，再對檢測區域進行影片修復。請只處理你
 擁有或獲准修改的影片。
@@ -138,9 +146,9 @@ E2FGVI-HQ 還需要可用的 NVIDIA CUDA GPU。
 
 ### 開始使用
 
-1. 請先在 Releases 頁面驗證該穩定版本，然後[下載指定的精簡版 Windows CUDA 啟動 ZIP](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip)，
-   並下載[對應的 SHA-256 檔案](https://github.com/andreipemberton/framemend-portable/releases/download/windows-cuda-v0.1.0/FrameMend-Portable-Windows-CUDA-v0.1.0.zip.sha256)。
-   這些指定網址本身不能證明檔案可用；使用前請確認不可變發行記錄並核對校驗和。
+1. 請先在 Releases 頁面驗證該穩定版本，然後下載指定的精簡版 Windows CUDA 啟動 ZIP，
+   並下載對應的 SHA-256 檔案。
+   這些檔名本身不能證明檔案可用；使用前請確認不可變發行記錄並核對校驗和。
 2. 完整解壓到普通資料夾。
 3. 雙擊 **`C:\FM\run.bat`**。
 4. 首次啟動時保持視窗開啟，等待私有執行時準備完成。
@@ -187,7 +195,7 @@ Releases 頁面手動下載並完整解壓一次 RC.12。完成這次過渡後�
 > `C:\FM`，並保留原資料夾以便回退。只複製已完成的輸出和所需設定；不要合併
 > `python`、`ffmpeg`、更新交易、快取或待處理的恢復狀態。
 
-自動更新只允許使用 `andreipemberton/framemend-portable` 中唯一確定、版本更新且
+自動更新只允許使用 `CodaLilitari/framemend-portable` 中唯一確定、版本更新且
 不可變的發行版。GitHub API 必須驗證指定 ZIP 的 SHA-256；內部
 `UPDATE_MANIFEST.json` 必須驗證每個受管理檔案的大小與 SHA-256，且
 `launcher.dat` 必須繫結同一份清單。更新成功後 FrameMend 會重新開啟。如果裝置
@@ -662,7 +670,7 @@ NVIDIA，也未獲得其認可或背書。
 - **linkedlist771**：原始專案與檢測器
 - **Andrei Pemberton**
   ([@andreipemberton](https://github.com/andreipemberton)) 與 **Coda Lilitari**
-  （專案 AI 合作者，僅以名稱署名，並非 GitHub 帳號）：Windows 便攜執行時、
+  （專案 AI 合作者）：Windows 便攜執行時、
   RTX 50 系 CUDA 最佳化、流式批處理、
   十四種可選網頁介面語言、四引擎整合、場景/軌跡邊界保護、按需校驗模型包、
   順序 NVIDIA VFX 清理/放大、中斷批次恢復、NVENC 與可靠性改進
