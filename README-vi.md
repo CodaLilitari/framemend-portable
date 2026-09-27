@@ -1,12 +1,10 @@
 # FrameMend Portable
 
-> **Account migration — package pending:** the publication account is
-> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
-> still query the now-private old repository and cannot discover this move.
-> This source change is not a new portable release: the v0.1.0 filenames
-> below describe the retained baseline. A separately versioned, coherently
-> rebuilt Coda package is required and has not yet been released.
-> [Manual migration and release status](docs/account-migration.md).
+> **v0.1.1 — chỉ chuyển tài khoản:** kho chuẩn là [CodaLilitari](https://github.com/CodaLilitari)/[framemend-portable](https://github.com/CodaLilitari/framemend-portable).
+> Theo người duy trì, cả hai tài khoản GitHub đều bị hạn chế. Các liên kết bên dưới chỉ xác định tệp dự kiến phát hành, không chứng minh đã xuất bản hoặc có thể truy cập công khai.
+> Các gói hiện có không tự chuyển tài khoản. Giải nén ZIP đã xác minh vào thư mục mới và giữ bản cài cũ; xem [chuyển đổi thủ công](docs/account-migration.md). Gói được cung cấp cục bộ có thể cài đặt mà không phụ thuộc vào truy cập GitHub công khai, nhưng tải thành phần khi chạy lần đầu vẫn cần mạng.
+> Mã xử lý và các phần phụ thuộc không thay đổi. Bằng chứng v0.1.0 và ảnh RC.14 là dữ liệu lịch sử; không tuyên bố đã có thử nghiệm GPU mới.
+> [FrameMend-Portable-Windows-CUDA-v0.1.1.zip](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip) · [SHA-256](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip.sha256)
 
 > **Thông báo sửa đổi:** README này được sửa đổi từ
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
@@ -15,8 +13,8 @@
 **Trình xóa hình mờ Sora cho Windows — một fork portable độc lập, được tối ưu hóa cho GPU
 NVIDIA GeForce RTX với tăng tốc CUDA và khả năng làm sạch theo thời gian mở rộng.**
 
-> **Định danh bản phát hành ổn định v0.1.0:** thẻ phát hành là `windows-cuda-v0.1.0`, với
-> `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` và tập tin `.zip.sha256` lân cận của nó
+> **Định danh bản phát hành ổn định v0.1.1:** thẻ phát hành là `windows-cuda-v0.1.1`, với
+> `FrameMend-Portable-Windows-CUDA-v0.1.1.zip` và tập tin `.zip.sha256` lân cận của nó
 > là các tệp nhị phân công khai duy nhất đủ điều kiện. Khi có sẵn, hãy tải đúng những tệp mang
 > tên đó từ [trang Releases](https://github.com/CodaLilitari/framemend-portable/releases);
 > không dùng các kho mã nguồn do GitHub tự động tạo làm ứng dụng portable.
@@ -89,9 +87,9 @@ chậm hơn. Được phát triển bởi Andrei Pemberton cùng cộng tác vi�
 ## Những cải tiến của fork này
 
 - Trình khởi chạy Windows tự chuẩn bị môi trường, không phụ thuộc vị trí cài đặt
-- Bố cục portable hỗ trợ cập nhật. v0.1.0 là ranh giới hiện tại cho một lần cài mới thủ công
+- Bố cục portable hỗ trợ cập nhật. v0.1.1 là ranh giới hiện tại cho một lần cài mới thủ công
   tại `C:\FM`: các gói RC.12/RC.13 bất biến dùng bộ phân tích bản phát hành và quy ước thư
-  mục gốc của tệp lưu trữ không tương thích. Các bản cập nhật theo lược đồ 2 sau v0.1.0 chỉ
+  mục gốc của tệp lưu trữ không tương thích. Các bản cập nhật theo lược đồ 2 sau v0.1.1 chỉ
   được đề xuất khi khởi động giao diện Web và chỉ được áp dụng khi metadata phát
   hành GitHub bất biến, bản tóm lược chính xác của ZIP, danh mục tệp được quản lý và dấu xác
   nhận cuối cùng `launcher.dat` đều khớp
@@ -185,8 +183,8 @@ cache tải lên Gradio để phục hồi lô bị gián đoạn vẫn có th�
 
 ### Bắt đầu
 
-1. Kiểm tra v0.1.0 trên trang Releases, sau đó tải gói khởi động
-   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
+1. Kiểm tra v0.1.1 trên trang Releases, sau đó tải gói khởi động
+   `FrameMend-Portable-Windows-CUDA-v0.1.1.zip`
    và tệp `.zip.sha256` liền kề.
 2. Giải nén toàn bộ ZIP để ứng dụng nằm tại **`C:\FM`**.
 3. Nhấp hai lần **`C:\FM\run.bat`**.
@@ -229,11 +227,11 @@ không thể tự phát hiện nó. Lần chuyển đổi đó cần cài RC.12 
 không phải hướng dẫn cài đặt hiện tại. Lời nhắc cập nhật mặc định là **Không**: không tải ZIP
 cập nhật và không thay đổi tệp ứng dụng được quản lý nào nếu người dùng chưa đồng ý rõ ràng.
 
-v0.1.0 là ranh giới hiện tại cho một lần cài mới thủ công.
+v0.1.1 là ranh giới hiện tại cho một lần cài mới thủ công.
 Trình kiểm tra cập nhật của RC.12/RC.13 không phân tích đúng phản hồi GitHub có nhiều
 bản phát hành, và các gói đó yêu cầu thư mục gốc mang số phiên bản trong mỗi ZIP
 cập nhật.
-Hãy cài mới v0.1.0 thủ công tại `C:\FM`; v0.1.0 sửa bộ phân tích bản phát hành, áp dụng
+Hãy cài mới v0.1.1 thủ công tại `C:\FM`; v0.1.1 giữ bộ phân tích bản phát hành đã sửa và
 lược đồ cập nhật 2 và dùng thư mục gốc cố định, ngắn gọn cho các bản cập nhật tự động về sau.
 Không giải nén đè lên cài đặt đang chạy. Giữ thư mục cũ cho đến khi cài đặt mới khởi động thành
 công.
@@ -328,7 +326,7 @@ phát hành.
 
 **FullOffline chỉ là công cụ cục bộ dành cho nhà phát triển.** CI và script phát hành
 không được tải nó lên.
-Ranh giới phát hành công khai dự kiến của v0.1.0 chỉ là ZIP khởi động gọn nhẹ cùng tệp
+Ranh giới phát hành công khai dự kiến của v0.1.1 chỉ là ZIP khởi động gọn nhẹ cùng tệp
 SHA-256, cho đến khi các vấn đề về mã nguồn tương ứng của FFmpeg, SBOM runtime, quyền
 phân phối lại DLL Microsoft và tất cả giấy phép mô hình được giải quyết.
 
@@ -765,7 +763,7 @@ Face](https://huggingface.co/datasets/LLinked/sora-watermark-dataset).
 ## Giấy phép và thông báo
 
 > **Đây là kiểm tra tuân thủ kỹ thuật, không phải tư vấn pháp lý.** Các mục chưa giải quyết vẫn
-> là chưa giải quyết; không được trình bày FrameMend Portable v0.1.0 là đã hoàn tất mọi vấn đề giấy
+> là chưa giải quyết; không được trình bày FrameMend Portable v0.1.1 là đã hoàn tất mọi vấn đề giấy
 > phép. Chấp nhận điều khoản hoặc xác nhận cảnh báo không trao quyền và không thay thế việc đánh
 > giá quyền cho mục đích sử dụng và phân phối lại dự kiến.
 

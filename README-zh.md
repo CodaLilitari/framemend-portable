@@ -4,19 +4,17 @@
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > 修改；详细变更请参阅 [CHANGELOG.md](CHANGELOG.md)。
 
-> **Account migration — package pending:** the publication account is
-> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
-> still query the now-private old repository and cannot discover this move.
-> This source change is not a new portable release: the v0.1.0 filenames
-> below describe the retained baseline. A separately versioned, coherently
-> rebuilt Coda package is required and has not yet been released.
-> [Manual migration and release status](docs/account-migration.md).
+> **v0.1.1 — 仅迁移账号：** 正式仓库为 [CodaLilitari/framemend-portable](https://github.com/CodaLilitari/framemend-portable)。
+> 维护者报告两个 GitHub 账号均受到限制。下方链接标识计划使用的发行文件，不证明已发布或可公开访问。
+> 旧安装包不会自动切换账号。请将已验证的 ZIP 解压到新文件夹，并保留旧安装；参阅[手动迁移说明](docs/account-migration.md)。本地提供的安装包不依赖 GitHub 的公开访问状态，但首次启动下载组件仍需网络连接。
+> 处理代码与依赖不变。v0.1.0 测试证据及 RC.14 截图属于历史记录，不表示进行了新的 GPU 测试。
+> [FrameMend-Portable-Windows-CUDA-v0.1.1.zip](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip) · [SHA-256](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip.sha256)
 
 **面向 Windows 的 Sora 水印移除工具——独立便携分支，针对 NVIDIA GeForce RTX
 GPU 与 CUDA 加速优化，并提供扩展的时序清理功能。**
 
-> **v0.1.0 稳定版本标识：** 发行标签为 `windows-cuda-v0.1.0`；允许公开的
-> 二进制资产仅包括 `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` 与相邻的
+> **v0.1.1 稳定版本标识：** 发行标签为 `windows-cuda-v0.1.1`；允许公开的
+> 二进制资产仅包括 `FrameMend-Portable-Windows-CUDA-v0.1.1.zip` 与相邻的
 > `.zip.sha256` 文件。如果资产已发布，请从
 > [Releases 页面](https://github.com/CodaLilitari/framemend-portable/releases)下载
 > 这两个准确名称的文件。
@@ -191,8 +189,8 @@ Releases 页面手动下载并完整解压一次 RC.12。完成这次过渡后�
 **否**；只有用户明确同意后才会开始下载和安装。普通 CLI 命令永远不会显示此提示，
 也不会隐式安装更新。
 
-> **v0.1.0 一次性全新安装边界：** RC.12 和 RC.13 的更新程序无法正确处理 GitHub
-> 返回的多个发行版，并且要求旧的带版本号 ZIP 根目录。因此请将 v0.1.0 手动全新安装到
+> **v0.1.1 一次性全新安装边界：** RC.12 和 RC.13 的更新程序无法正确处理 GitHub
+> 返回的多个发行版，并且要求旧的带版本号 ZIP 根目录。因此请将 v0.1.1 手动全新安装到
 > `C:\FM`，并保留原文件夹以便回退。只复制已完成的输出和所需设置；不要合并
 > `python`、`ffmpeg`、更新事务、缓存或待处理的恢复状态。
 
@@ -255,7 +253,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 
 **FullOffline 仅供开发者在本机使用。** 发布脚本与 CI 不得把它作为公共资产
 上传。在解决 FFmpeg 对应源码、运行时 SBOM、Microsoft DLL 权利与所有模型许可
-之前，v0.1.0 的公开范围仅限精简启动 ZIP 及其 SHA-256。
+之前，v0.1.1 的公开范围仅限精简启动 ZIP 及其 SHA-256。
 
 ## 修复模式
 
@@ -626,7 +624,7 @@ for output in result.outputs:
 ## 许可证
 
 > **技术合规审计，不是法律意见。** 未解决项目仍然未解决；FrameMend Portable
-> v0.1.0 不宣称已经完整获得法律许可。接受条款或确认警告不会授予权限，也不能替代
+> v0.1.1 不宣称已经完整获得法律许可。接受条款或确认警告不会授予权限，也不能替代
 > 针对预期使用与再分发场景的权利审查。
 
 FrameMend Portable 仍是 linkedlist771 的 SoraWatermarkCleaner 的 Apache-2.0

@@ -2,16 +2,20 @@
 
 FrameMend Portable is an independent fork of
 [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner).
-The supported v0.1.0 batch workflow lives in `framemend.pipeline`; the Web UI and
+The supported v0.1.1 batch workflow lives in `framemend.pipeline`; the Web UI and
 command line are adapters over that same service.
 
 FrameMend was developed by **Andrei Pemberton**
 ([@andreipemberton](https://github.com/andreipemberton)) with
 **Coda Lilitari**, the project's AI coding collaborator. The publication
 account is now [CodaLilitari](https://github.com/CodaLilitari); original
-author credit and copyright are unchanged. See the
-[manual account migration note](account-migration.md): a new Coda portable
-package has not yet been released.
+author credit and copyright are unchanged.
+
+> **v0.1.1 — account migration only:** the canonical repository is [CodaLilitari/framemend-portable](https://github.com/CodaLilitari/framemend-portable).
+> The maintainer reports restrictions on both GitHub accounts. The links below identify intended release assets; they do not prove publication or public access.
+> Existing packages do not switch accounts automatically. Use a verified ZIP in a fresh folder and retain the old installation; see [manual migration](account-migration.md). A locally supplied package can be installed without public GitHub access, but first-launch component downloads still need network access.
+> Processing code and dependencies are unchanged. The v0.1.0 test evidence and RC.14 screenshots are historical; no new GPU test is claimed.
+> [FrameMend-Portable-Windows-CUDA-v0.1.1.zip](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip) · [SHA-256](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip.sha256)
 
 > **Technical license warning:** the current 20-component inventory records 9
 > verified and 11 unverified entries. In particular, the detector-weight rights
@@ -87,7 +91,7 @@ continue into the installed application.
 
 RC.14 introduced the one-time manual clean-install boundary because the
 immutable RC.12/RC.13 checker cannot enumerate a multi-release GitHub response
-and expects the old versioned archive root. Install stable v0.1.0 cleanly at
+and expects the old versioned archive root. Install stable v0.1.1 cleanly at
 `C:\FM`, retain the prior
 folder as rollback, and do not merge private runtimes, updater transactions,
 caches, or pending recovery state into the new installation. Later automatic
@@ -113,7 +117,7 @@ narrow interrupted-batch recovery compatibility path. Missing seeds are not
 invented, unsafe or malformed seed identities fail closed, and source path,
 size, and content validation remain unchanged.
 
-v0.1.0 retains the public roots `python/`, `models/`, `ffmpeg/`, and `user_data/`
+v0.1.1 retains the public roots `python/`, `models/`, `ffmpeg/`, and `user_data/`
 stable while shortening generated internals. The updater validates incoming
 payloads under `user_data/updates/<transaction>/p/FM`; the optional
 DiffuEraser/ProPainter source runtime is flattened to `runtime/src` with
@@ -339,7 +343,7 @@ provenance, changelog history, or recovery migration fixtures.
 
 ## Distribution boundary
 
-Only the lean starter ZIP and its SHA-256 file are eligible public v0.1.0 release
+Only the lean starter ZIP and its SHA-256 file are eligible public v0.1.1 release
 assets. Their canonical names and links do not by themselves prove current
 availability; verify the immutable release record and checksum on the Releases
 page.

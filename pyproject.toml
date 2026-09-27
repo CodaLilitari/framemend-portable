@@ -1,7 +1,7 @@
 # Modified from linkedlist771/SoraWatermarkCleaner by the FrameMend Portable fork; see CHANGELOG.md.
 [project]
 name = "framemend-portable"
-version = "0.1.0"
+version = "0.1.1"
 description = "Independent Windows Sora watermark remover fork optimized for NVIDIA RTX/CUDA"
 keywords = [
   "framemend",

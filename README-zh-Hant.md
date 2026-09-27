@@ -1,18 +1,16 @@
 # FrameMend Portable
 
-> **Account migration — package pending:** the publication account is
-> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
-> still query the now-private old repository and cannot discover this move.
-> This source change is not a new portable release: the v0.1.0 filenames
-> below describe the retained baseline. A separately versioned, coherently
-> rebuilt Coda package is required and has not yet been released.
-> [Manual migration and release status](docs/account-migration.md).
+> **v0.1.1 — 僅遷移帳號：** 正式儲存庫為 [CodaLilitari/framemend-portable](https://github.com/CodaLilitari/framemend-portable)。
+> 維護者回報兩個 GitHub 帳號均受到限制。下方連結標示預定使用的發行檔案，不證明已發佈或可公開存取。
+> 舊安裝套件不會自動切換帳號。請將已驗證的 ZIP 解壓縮到新資料夾，並保留舊安裝；參閱[手動遷移說明](docs/account-migration.md)。本機提供的套件不依賴 GitHub 的公開存取狀態，但首次啟動下載元件仍需網路連線。
+> 處理程式碼與相依項目不變。v0.1.0 測試證據及 RC.14 螢幕擷取畫面屬於歷史記錄，不表示進行了新的 GPU 測試。
+> [FrameMend-Portable-Windows-CUDA-v0.1.1.zip](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip) · [SHA-256](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip.sha256)
 
 **面向 Windows 的 Sora 水印移除工具——獨立便攜分支，針對 NVIDIA GeForce RTX
 GPU 與 CUDA 加速最佳化，並提供擴充的時序清理功能。**
 
-> **v0.1.0 穩定版本標識：** 發行標籤為 `windows-cuda-v0.1.0`；允許公開的
-> 二進位資產僅包括 `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` 與相鄰的
+> **v0.1.1 穩定版本標識：** 發行標籤為 `windows-cuda-v0.1.1`；允許公開的
+> 二進位資產僅包括 `FrameMend-Portable-Windows-CUDA-v0.1.1.zip` 與相鄰的
 > `.zip.sha256` 檔案。如果資產已釋出，請從
 > [Releases 頁面](https://github.com/CodaLilitari/framemend-portable/releases)下載
 > 這兩個準確名稱的檔案。
@@ -190,8 +188,8 @@ Releases 頁面手動下載並完整解壓一次 RC.12。完成這次過渡後�
 **否**；只有使用者明確同意後才會開始下載和安裝。普通 CLI 命令永遠不會顯示此提示，
 也不會隱式安裝更新。
 
-> **v0.1.0 一次性全新安裝邊界：** RC.12 和 RC.13 的更新程式無法正確處理 GitHub
-> 返回的多個發行版，並且要求舊的帶版本號 ZIP 根目錄。因此請將 v0.1.0 手動全新安裝到
+> **v0.1.1 一次性全新安裝邊界：** RC.12 和 RC.13 的更新程式無法正確處理 GitHub
+> 返回的多個發行版，並且要求舊的帶版本號 ZIP 根目錄。因此請將 v0.1.1 手動全新安裝到
 > `C:\FM`，並保留原資料夾以便回退。只複製已完成的輸出和所需設定；不要合併
 > `python`、`ffmpeg`、更新交易、快取或待處理的恢復狀態。
 
@@ -254,7 +252,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 
 **FullOffline 僅供開發者在本機使用。** 釋出指令碼與 CI 不得把它作為公共資產
 上傳。在解決 FFmpeg 對應原始碼、執行時 SBOM、Microsoft DLL 權利與所有模型許可
-之前，v0.1.0 的公開範圍僅限精簡啟動 ZIP 及其 SHA-256。
+之前，v0.1.1 的公開範圍僅限精簡啟動 ZIP 及其 SHA-256。
 
 ## 修復模式
 
@@ -625,7 +623,7 @@ for output in result.outputs:
 ## 許可證
 
 > **技術合規審計，不是法律意見。** 未解決專案仍然未解決；FrameMend Portable
-> v0.1.0 不宣稱已經完整獲得法律許可。接受條款或確認警告不會授予權利，也不能替代
+> v0.1.1 不宣稱已經完整獲得法律許可。接受條款或確認警告不會授予權利，也不能替代
 > 針對預期使用與再分發場景的權利審查。
 
 FrameMend Portable 仍是 linkedlist771 的 SoraWatermarkCleaner 的 Apache-2.0

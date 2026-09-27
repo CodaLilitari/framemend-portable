@@ -95,7 +95,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version",
         action="version",
-        version="FrameMend Portable 0.1.0",
+        version="FrameMend Portable 0.1.1",
     )
     commands = parser.add_subparsers(dest="command", required=True)
 

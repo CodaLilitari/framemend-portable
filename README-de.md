@@ -1,12 +1,10 @@
 # FrameMend Portable
 
-> **Account migration — package pending:** the publication account is
-> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
-> still query the now-private old repository and cannot discover this move.
-> This source change is not a new portable release: the v0.1.0 filenames
-> below describe the retained baseline. A separately versioned, coherently
-> rebuilt Coda package is required and has not yet been released.
-> [Manual migration and release status](docs/account-migration.md).
+> **v0.1.1 — ausschließlich Kontoumzug:** Das maßgebliche Repository ist [CodaLilitari/framemend-portable](https://github.com/CodaLilitari/framemend-portable).
+> Laut Maintainer sind beide GitHub-Konten eingeschränkt. Die folgenden Links benennen die vorgesehenen Release-Dateien; sie belegen weder Veröffentlichung noch öffentlichen Zugriff.
+> Bestehende Pakete wechseln das Konto nicht automatisch. Entpacken Sie ein geprüftes ZIP in einen neuen Ordner und behalten Sie die alte Installation; siehe [manueller Umzug](docs/account-migration.md). Ein lokal bereitgestelltes Paket lässt sich unabhängig vom öffentlichen GitHub-Zugriff installieren; Komponentendownloads beim ersten Start benötigen weiterhin Netzwerkzugriff.
+> Verarbeitungscode und Abhängigkeiten sind unverändert. Die v0.1.0-Prüfergebnisse und RC.14-Bilder bleiben historische Nachweise; neue GPU-Tests werden nicht behauptet.
+> [FrameMend-Portable-Windows-CUDA-v0.1.1.zip](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip) · [SHA-256](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip.sha256)
 
 > **Änderungshinweis:** Dieses README wurde vom FrameMend-Portable-Fork aus
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
@@ -16,9 +14,9 @@
 optimiert für NVIDIA-GeForce-RTX-GPUs mit CUDA-Beschleunigung und erweiterter
 temporaler Bereinigung.**
 
-> **Identität der stabilen Version v0.1.0:** Der Release-Tag lautet
-> `windows-cuda-v0.1.0`. Als öffentliche Binärdateien sind ausschließlich
-> `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` und die danebenliegende
+> **Identität der stabilen Version v0.1.1:** Der Release-Tag lautet
+> `windows-cuda-v0.1.1`. Als öffentliche Binärdateien sind ausschließlich
+> `FrameMend-Portable-Windows-CUDA-v0.1.1.zip` und die danebenliegende
 > Datei `.zip.sha256` zulässig. Laden Sie diese Dateien, sobald verfügbar, nur
 > von der
 > [Releases-Seite](https://github.com/CodaLilitari/framemend-portable/releases).
@@ -104,10 +102,10 @@ KI-Entwicklungspartnerin Coda Lilitari.
 
 - Selbststartender Windows-Launcher, der unabhängig vom Speicherort
   funktioniert
-- Aktualisierungsfähige portable Struktur. v0.1.0 ist die aktuelle einmalige
+- Aktualisierungsfähige portable Struktur. v0.1.1 ist die aktuelle einmalige
   Grenze für eine manuelle Neuinstallation unter `C:\FM`: Die unveränderlichen
   RC.12-/RC.13-Pakete besitzen einen inkompatiblen Release-Parser und
-  Archivwurzelvertrag. Schema-2-Updates nach v0.1.0 können beim Web-Start
+  Archivwurzelvertrag. Schema-2-Updates nach v0.1.1 können beim Web-Start
   angeboten und erst angewendet werden, wenn unveränderliche GitHub-Metadaten, der
   exakte ZIP-Digest, das interne Inventar verwalteter Dateien und der finale
   Commit-Marker `launcher.dat` übereinstimmen
@@ -274,9 +272,9 @@ Aktualisierungs-ZIP heruntergeladen und keine verwaltete Anwendungsdatei
 geändert. Normale CLI-Befehle zeigen diese Abfrage nie an und installieren
 keine Aktualisierung stillschweigend.
 
-> **Aktuelle einmalige saubere Installation für v0.1.0:** Die Updater von RC.12 und RC.13
+> **Aktuelle einmalige saubere Installation für v0.1.1:** Die Updater von RC.12 und RC.13
 > verarbeiteten GitHub-Antworten mit mehreren Releases falsch und erwarteten
-> noch den alten, versionsbezogenen ZIP-Stammordner. Installieren Sie v0.1.0
+> noch den alten, versionsbezogenen ZIP-Stammordner. Installieren Sie v0.1.1
 > deshalb manuell neu unter `C:\FM` und behalten Sie den bisherigen
 > Ordner als Rückfallkopie. Kopieren Sie nur fertige Ausgaben und gewünschte
 > Einstellungen; führen Sie `python/`, `ffmpeg/`, Updater-Transaktionen, Caches
@@ -360,7 +358,7 @@ absichtlich keine ZIP-Datei, Prüfsumme, kein Update-Manifest und keine
 
 **FullOffline ist ausschließlich ein lokales Entwicklerwerkzeug.** Release-
 und CI-Skripte dürfen es nicht als öffentlichen Artefakt hochladen. Der
-öffentliche Umfang von v0.1.0 ist auf das schlanke Starter-ZIP und dessen
+öffentliche Umfang von v0.1.1 ist auf das schlanke Starter-ZIP und dessen
 SHA-256-Datei beschränkt, solange korrespondierender FFmpeg-Quellcode,
 Laufzeit-SBOM, Rechte an Microsoft-DLLs und sämtliche Modelllizenzen nicht
 geklärt sind.
@@ -862,7 +860,7 @@ veröffentlicht.
 ## Lizenz und Hinweise
 
 > **Technischer Compliance-Audit, keine Rechtsberatung.** Ungelöste Einträge
-> bleiben ungelöst; FrameMend Portable v0.1.0 wird nicht als vollständig
+> bleiben ungelöst; FrameMend Portable v0.1.1 wird nicht als vollständig
 > rechtlich freigegeben dargestellt. Zustimmung zu Bedingungen oder
 > Bestätigung einer Warnung erteilt keine Erlaubnis und ersetzt keine Prüfung
 > der Rechte für die beabsichtigte Nutzung und Weitergabe.

@@ -1,12 +1,10 @@
 # FrameMend Portable — Sora watermark remover and NVIDIA RTX video toolkit
 
-> **Account migration — package pending:** the publication account is
-> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
-> still query the now-private old repository and cannot discover this move.
-> This source change is not a new portable release: the v0.1.0 filenames
-> below describe the retained baseline. A separately versioned, coherently
-> rebuilt Coda package is required and has not yet been released.
-> [Manual migration and release status](docs/account-migration.md).
+> **v0.1.1 — account migration only:** the canonical repository is [CodaLilitari/framemend-portable](https://github.com/CodaLilitari/framemend-portable).
+> The maintainer reports restrictions on both GitHub accounts. The links below identify intended release assets; they do not prove publication or public access.
+> Existing packages do not switch accounts automatically. Use a verified ZIP in a fresh folder and retain the old installation; see [manual migration](docs/account-migration.md). A locally supplied package can be installed without public GitHub access, but first-launch component downloads still need network access.
+> Processing code and dependencies are unchanged. The v0.1.0 test evidence and RC.14 screenshots are historical; no new GPU test is claimed.
+> [FrameMend-Portable-Windows-CUDA-v0.1.1.zip](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip) · [SHA-256](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip.sha256)
 
 > **Modification notice:** This README was modified from
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
@@ -16,9 +14,9 @@
 upscaler with Web UI and CLI — an independent fork optimized for NVIDIA GeForce
 RTX and CUDA.**
 
-> **v0.1.0 stable release identity:** the release tag is
-> `windows-cuda-v0.1.0`, with
-> `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` and its adjacent
+> **v0.1.1 stable release identity:** the release tag is
+> `windows-cuda-v0.1.1`, with
+> `FrameMend-Portable-Windows-CUDA-v0.1.1.zip` and its adjacent
 > `.zip.sha256` file as the only eligible public binary assets. When available,
 > download those exact named files from the
 > [Releases page](https://github.com/CodaLilitari/framemend-portable/releases);
@@ -98,10 +96,10 @@ by Andrei Pemberton with AI collaborator Coda Lilitari.
 ## What this fork improves
 
 - A self-bootstrapping, location-independent Windows launcher
-- An updater-aware portable layout. v0.1.0 is the current stable clean-install
+- An updater-aware portable layout. v0.1.1 is the current stable clean-install
   baseline at `C:\FM`: immutable RC.12/RC.13 packages have an incompatible
   release parser and archive-root contract. RC.14 introduced the corrected
-  schema-2 updater and permanent short archive root retained by v0.1.0; later
+  schema-2 updater and permanent short archive root retained by v0.1.1; later
   stable schema-2 updates can be offered at Web startup and are applied only
   after immutable GitHub release metadata, the exact ZIP digest, the internal
   managed-file inventory, and the final `launcher.dat` commit marker agree
@@ -205,8 +203,8 @@ uploads; it does not weaken source-content validation.
 
 ### Start it
 
-1. Verify v0.1.0 on the Releases page, then download the
-   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
+1. Verify v0.1.1 on the Releases page, then download the
+   `FrameMend-Portable-Windows-CUDA-v0.1.1.zip`
    starter and its adjacent
    `.zip.sha256`.
    Those filenames do not by themselves prove availability; confirm the
@@ -257,7 +255,7 @@ and no managed application file is changed unless the user explicitly agrees.
 RC.14 introduced the one-time manual clean-install boundary. The RC.12/RC.13
 checker could not correctly enumerate a GitHub response containing multiple
 releases, and those packages expected a versioned folder inside every update
-ZIP. v0.1.0 is the current stable clean-install baseline at `C:\FM`; it retains
+ZIP. v0.1.1 is the current stable clean-install baseline at `C:\FM`; it retains
 RC.14's fixed release parser, updater schema 2, and permanent short archive root
 used by later automatic updates. Do not extract it
 over a running installation. Keep the old folder until the new installation
@@ -344,7 +342,7 @@ only an unpacked `-DEVELOPMENT-LOCAL-ONLY` starter stage; it deliberately emits
 no ZIP, checksum, update manifest, or `launcher.dat` and must not be published.
 
 **FullOffline is developer-local tooling only.** CI and release scripts must
-not upload it. The v0.1.0 public release boundary is the lean starter
+not upload it. The v0.1.1 public release boundary is the lean starter
 ZIP plus its SHA-256 file only, until FFmpeg corresponding-source handling, a runtime
 SBOM, Microsoft DLL redistribution rights, and every model-license entry are
 resolved.
@@ -823,7 +821,7 @@ The original author published the labelled detector dataset on
 ## License and notices
 
 > **Technical compliance audit, not legal advice.** Unresolved entries remain
-> unresolved; FrameMend Portable v0.1.0 is not represented as fully
+> unresolved; FrameMend Portable v0.1.1 is not represented as fully
 > license-cleared. Accepting terms or acknowledging a warning does not grant
 > permission and does not replace a rights review for the intended use and
 > redistribution.

@@ -1,9 +1,10 @@
-# FrameMend Portable v0.1.0 Windows user guide
+# FrameMend Portable v0.1.1 Windows user guide
 
-> **Account migration:** a new Coda portable package is not yet released.
-> Existing Andrei installs cannot discover the new account automatically.
-> Read [the manual migration note](account-migration.md) before the retained
-> v0.1.0 installation instructions below.
+> **v0.1.1 — account migration only:** the canonical repository is [CodaLilitari/framemend-portable](https://github.com/CodaLilitari/framemend-portable).
+> The maintainer reports restrictions on both GitHub accounts. The links below identify intended release assets; they do not prove publication or public access.
+> Existing packages do not switch accounts automatically. Use a verified ZIP in a fresh folder and retain the old installation; see [manual migration](account-migration.md). A locally supplied package can be installed without public GitHub access, but first-launch component downloads still need network access.
+> Processing code and dependencies are unchanged. The v0.1.0 test evidence and RC.14 screenshots are historical; no new GPU test is claimed.
+> [FrameMend-Portable-Windows-CUDA-v0.1.1.zip](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip) · [SHA-256](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip.sha256)
 
 FrameMend Portable is a Windows CUDA fork of
 [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner).
@@ -14,8 +15,8 @@ not affiliated with or endorsed by linkedlist771, OpenAI, or NVIDIA.
 This guide leads with the browser-based interface. The portable command line
 uses the same batch pipeline and is covered later.
 
-> **v0.1.0 stable release identity:** this guide targets v0.1.0 and tag
-> `windows-cuda-v0.1.0`. The only eligible public binary assets are the
+> **v0.1.1 stable release identity:** this guide targets v0.1.1 and tag
+> `windows-cuda-v0.1.1`. The only eligible public binary assets are the
 > canonical lean starter ZIP and adjacent checksum. This guide does not by
 > itself establish their current availability; verify the immutable release
 > record and checksum on the Releases page. The screenshots are RC.14
@@ -62,7 +63,7 @@ prevents avoidable failures without renaming your original videos.
 ## Install and first launch
 
 1. Verify the stable release on the Releases page, then download the canonical
-   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
+   `FrameMend-Portable-Windows-CUDA-v0.1.1.zip`
    and adjacent
    `.zip.sha256`.
    Those URLs do not by themselves prove that the files are available. Do not
@@ -73,12 +74,12 @@ prevents avoidable failures without renaming your original videos.
 4. Double-click `C:\FM\run.bat`.
 5. Leave the launcher running while it prepares the private runtime.
 
-Do not extract v0.1.0 over a running older installation. Do not move an
+Do not extract v0.1.1 over a running older installation. Do not move an
 installation while a batch is active or still needs recovery; its manifest
 contains exact paths. RC.14 introduced the one-time manual clean-install
 boundary because the RC.12/RC.13 checker could not enumerate a multi-release
 GitHub response and expected a versioned archive root. Stop the old app, install
-stable v0.1.0 cleanly at
+stable v0.1.1 cleanly at
 `C:\FM`, and keep the old folder as rollback. Copy only finished
 user-owned outputs or settings; do not merge `python`, `ffmpeg`, updater
 transactions, caches, or pending recovery state. Let model packs revalidate or
@@ -100,7 +101,7 @@ the committed `.fmold` generation before another rebuild. Users do not inherit
 an older installation's PyTorch or dependency versions unless they deliberately
 replace managed release files.
 
-After the clean v0.1.0 installation, `run.bat` may check GitHub for a newer
+After the clean v0.1.1 installation, `run.bat` may check GitHub for a newer
 eligible schema-2 release at most once per day. The prompt
 defaults to **No**. Declining does not download an update ZIP or change managed
 application files. Offline or failed checks continue with the installed
@@ -510,7 +511,7 @@ For the complete command matrix, see [CLI reference](cli-reference.md).
 ### Recovery appears idle
 
 - Give completed-output validation time to hash large prior files.
-- Read the visible recovery status; v0.1.0 reports validation progress.
+- Read the visible recovery status; v0.1.1 reports validation progress.
 - Check `user_data\logs\runs\<run-id>\activity.json` for the current phase.
 - Check `events.jsonl`, `console.log`, `faults.log`, and `gpu.csv` in the same
   run directory.

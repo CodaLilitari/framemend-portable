@@ -1,16 +1,16 @@
-# FrameMend Portable v0.1.0 documentation and release gate
+# FrameMend Portable v0.1.1 documentation and release gate
 
 Complete this documentation pass after the feature set and Web UI layout are
-frozen, before publishing the first stable Windows CUDA release.
+frozen, before publishing the account-migration Windows CUDA release.
 
-> **Release-preparation state:** v0.1.0's bounded evidence must be recorded in
-> the v0.1.0 release notes before publication.
+> **Release-preparation state:** v0.1.1's bounded evidence must be recorded in
+> the v0.1.1 release notes before publication.
 > This checklist does not by itself establish that a tag, ZIP, or checksum is
 > publicly available; verify the exact immutable GitHub release record.
 > This is not a universal hardware, quality, stability, or compatibility
 > guarantee. The target release tag is
-> `windows-cuda-v0.1.0`; the only eligible public binary files are
-> `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` and its adjacent
+> `windows-cuda-v0.1.1`; the only eligible public binary files are
+> `FrameMend-Portable-Windows-CUDA-v0.1.1.zip` and its adjacent
 > `.zip.sha256`. Do not mark the publication checklist complete until the
 > exact clean tagged commit, final archive, tests, attached checksum, GitHub
 > asset digest, and fork relationship are verified.
@@ -19,7 +19,7 @@ frozen, before publishing the first stable Windows CUDA release.
 > 9 verified and 11 unverified entries. Unresolved detector-weight,
 > PCM-weight, and E2FGVI/FuseFormer-derived-source findings remain. This
 > checklist is not legal advice. Acknowledgment does not create permission,
-> resolve a license, or make v0.1.0 fully license-cleared.
+> resolve a license, or make v0.1.1 fully license-cleared.
 
 **Maintained language documents:** [English](../README.md) ·
 [Русский](../README-ru.md) · [Українська](../README-uk.md) ·
@@ -66,7 +66,7 @@ frozen, before publishing the first stable Windows CUDA release.
   `THIRD_PARTY_NOTICES.md`, and applicable complete third-party license texts.
 - Use `https://github.com/CodaLilitari/framemend-portable` for current
   fork-owned repository links. Keep upstream and model URLs unchanged.
-- Preserve historical tag names and archive filenames. Add direct v0.1.0 asset
+- Preserve historical tag names and archive filenames. Add direct v0.1.1 asset
   links only after the matching ZIP and SHA-256 exist and are independently
   verified.
 
@@ -145,7 +145,7 @@ folders, and network drives for the first test.
   archive-root contract cannot accept the fixed `FM` archive root. Require a
   clean `C:\FM` install and warn against merging runtimes, caches,
   updater transactions, or pending recovery state.
-- Document only the portable Web-launch path: after a clean v0.1.0 installation, `run.bat` checks at
+- Document only the portable Web-launch path: after a clean v0.1.1 installation, `run.bat` checks at
   most once per day and shows an opt-in prompt with **No** as the default.
   Normal CLI commands never prompt for or implicitly apply updates.
 - Require one exact newer release from `CodaLilitari/framemend-portable`.
@@ -354,7 +354,7 @@ gate must never be presented as a universal guarantee.
   under `models/`, `python/`, `ffmpeg/`, and `user_data/` before and after both
   success and rollback. Include completed outputs, logs, accepted-term markers,
   and a pending schema-3 recovery manifest among those sentinels.
-- Confirm the exact clean v0.1.0 archive contains schema-6
+- Confirm the exact clean v0.1.1 archive contains schema-6
   `PORTABLE_BUILD.json`, strict schema-1 `UPDATE_MANIFEST.json`, updater schema
   2, fixed `FM` archive root, and schema-1 `launcher.dat`; independently
   recompute every managed size/SHA-256 and the
@@ -415,7 +415,7 @@ gate must never be presented as a universal guarantee.
 - A final link and screenshot check against the published release assets.
 - New RC.14 screenshots with matching entries in `ASSET_PROVENANCE.json`,
   captured only after UI freeze and without any Explorer/internal-path view.
-- After all gates pass, verify that the exact v0.1.0 tag, ZIP, `.sha256`, commit,
+- After all gates pass, verify that the exact v0.1.1 tag, ZIP, `.sha256`, commit,
   GitHub digest, and fork relationship match. Only then replace
   release-target wording with published-release wording and add direct asset
   links.

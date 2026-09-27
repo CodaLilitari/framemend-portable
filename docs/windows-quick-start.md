@@ -11,16 +11,20 @@ FrameMend was developed by **Andrei Pemberton**
 ([@andreipemberton](https://github.com/andreipemberton)) with
 **Coda Lilitari**, the project's AI coding collaborator. The publication
 account is now [CodaLilitari](https://github.com/CodaLilitari); original
-author credit and copyright are unchanged. See the
-[manual account migration note](account-migration.md): a new Coda portable
-package has not yet been released.
+author credit and copyright are unchanged.
 
-> **v0.1.0 stable release identity:** the release tag is
-> `windows-cuda-v0.1.0`, and the only eligible public binary files are
-> `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` plus its adjacent
+> **v0.1.1 — account migration only:** the canonical repository is [CodaLilitari/framemend-portable](https://github.com/CodaLilitari/framemend-portable).
+> The maintainer reports restrictions on both GitHub accounts. The links below identify intended release assets; they do not prove publication or public access.
+> Existing packages do not switch accounts automatically. Use a verified ZIP in a fresh folder and retain the old installation; see [manual migration](account-migration.md). A locally supplied package can be installed without public GitHub access, but first-launch component downloads still need network access.
+> Processing code and dependencies are unchanged. The v0.1.0 test evidence and RC.14 screenshots are historical; no new GPU test is claimed.
+> [FrameMend-Portable-Windows-CUDA-v0.1.1.zip](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip) · [SHA-256](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip.sha256)
+
+> **v0.1.1 stable release identity:** the release tag is
+> `windows-cuda-v0.1.1`, and the only eligible public binary files are
+> `FrameMend-Portable-Windows-CUDA-v0.1.1.zip` plus its adjacent
 > `.zip.sha256`. This guide does not by itself establish that either asset is
 > currently available; verify the immutable release record and checksum on the
-> Releases page. Its bounded runtime, GPU, NVENC, NVIDIA VFX, and two-item
+> Releases page. Historical v0.1.0 runtime, GPU, NVENC, NVIDIA VFX, and two-item
 > recovery evidence is summarized in the
 > [v0.1.0 release notes](release-notes/windows-cuda-v0.1.0.md); it is
 > not a universal hardware, visual-quality, stability, or compatibility
@@ -71,7 +75,7 @@ the [source, Python, and Web guide](developer-guide.md).
 ## 1. Download and fully extract
 
 Verify the stable release on the Releases page, then download the canonical
-`FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
+`FrameMend-Portable-Windows-CUDA-v0.1.1.zip`
 and adjacent
 `.zip.sha256`.
 Those URLs do not by themselves prove that the files are available. Use the
@@ -105,7 +109,7 @@ instruction. Normal CLI commands never prompt for or install updates.
 RC.14 introduced the one-time manual clean-install boundary: the RC.12/RC.13
 Windows PowerShell 5.1 checker mishandled GitHub responses containing multiple
 releases, and its archive contract required a versioned top-level folder.
-Install stable v0.1.0 cleanly at `C:\FM`. It retains RC.14's updater schema 2,
+Install stable v0.1.1 cleanly at `C:\FM`. It retains RC.14's updater schema 2,
 fixed parser, and
 fixed `FM` archive root used by later eligible automatic updates. Keep the prior
 folder as rollback; copy only finished user-owned outputs or settings, and do
@@ -141,7 +145,7 @@ hash seed into the staged runtime. This preserves authentication of compatible
 cached uploads used by interrupted-batch recovery; it does not accept a changed
 source or weaken the saved source fingerprint.
 
-The v0.1.0 public-release boundary remains the lean starter ZIP and
+The v0.1.1 public-release boundary remains the lean starter ZIP and
 separate `.sha256` only. FullOffline remains local developer tooling and must
 not be uploaded by release scripts or CI.
 
@@ -307,7 +311,7 @@ recoverable schema-1 or schema-2 manifest remains loadable and upgrades
 atomically on its next write without discarding completed outputs.
 
 - **Resume selected batch** restores the saved settings, revalidates existing
-  files, and retries only pending or interrupted work. v0.1.0 retains RC.14's strong
+  files, and retries only pending or interrupted work. v0.1.1 retains RC.14's strong
   source digest and can safely accept a timestamp-only rewrite only after the
   current bytes still prove the saved content identity. Its legacy Gradio
   compatibility path is restricted to a configured, content-addressed Gradio

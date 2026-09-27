@@ -1,12 +1,11 @@
 # FrameMend Portable
 
-> **Account migration — package pending:** the publication account is
-> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
-> still query the now-private old repository and cannot discover this move.
-> This source change is not a new portable release: the v0.1.0 filenames
-> below describe the retained baseline. A separately versioned, coherently
-> rebuilt Coda package is required and has not yet been released.
-> [Manual migration and release status](docs/account-migration.md).
+> **English technical migration notice (v0.1.1):**
+> **v0.1.1 — account migration only:** the canonical repository is [CodaLilitari/framemend-portable](https://github.com/CodaLilitari/framemend-portable).
+> The maintainer reports restrictions on both GitHub accounts. The links below identify intended release assets; they do not prove publication or public access.
+> Existing packages do not switch accounts automatically. Use a verified ZIP in a fresh folder and retain the old installation; see [manual migration](docs/account-migration.md). A locally supplied package can be installed without public GitHub access, but first-launch component downloads still need network access.
+> Processing code and dependencies are unchanged. The v0.1.0 test evidence and RC.14 screenshots are historical; no new GPU test is claimed.
+> [FrameMend-Portable-Windows-CUDA-v0.1.1.zip](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip) · [SHA-256](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip.sha256)
 
 > **Modification notice:** Holisso ilʋppa yʋt FrameMend Portable fork hosh
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
@@ -16,9 +15,9 @@
 GeForce RTX GPU micha CUDA acceleration isht optimized, micha expanded temporal
 cleanup eshi.**
 
-> **v0.1.0 stable release identity:** release tag yʋt
-> `windows-cuda-v0.1.0`; public binary asset a̱lhpisa tuk yʋt
-> `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` micha adjacent
+> **v0.1.1 stable release identity:** release tag yʋt
+> `windows-cuda-v0.1.1`; public binary asset a̱lhpisa tuk yʋt
+> `FrameMend-Portable-Windows-CUDA-v0.1.1.zip` micha adjacent
 > `.zip.sha256` file bano. Available ma̱, exact file mʋt
 > [Releases page](https://github.com/CodaLilitari/framemend-portable/releases)
 > anuka download. Holisso ilʋppa haknip hosh file available hosh ik
@@ -115,9 +114,9 @@ Fork development history yʋt [CHANGELOG.md](CHANGELOG.md) anu̱ka a̱sha.
 
 - Windows launcher yʋt ilet bootstrap micha folder katimma ho̱kia isht
   toksʋli.
-- Portable layout yʋt updater-aware. v0.1.0 yʋt current one-time manual clean
+- Portable layout yʋt updater-aware. v0.1.1 yʋt current one-time manual clean
   install boundary `C:\FM` ma̱: immutable RC.12/RC.13 package yʋt incompatible
-  release parser micha archive-root contract a̱ ishi. v0.1.0 okla schema-2 update
+  release parser micha archive-root contract a̱ ishi. v0.1.1 okla schema-2 update
   yʋt Web startup ma̱ offer, micha immutable GitHub release
   metadata, exact ZIP digest, managed-file inventory, micha final
   `launcher.dat` commit marker ittʋla match tuk bano apply.
@@ -273,9 +272,9 @@ pimmo keyu ma̱ update ZIP a̱ ik download kiyo micha managed app file a̱ ik
 ilaiyachi kiyo. Normal CLI command moma yʋt update prompt a̱ ik show kiyo
 micha update a̱ hidden hosh ik install kiyo.
 
-> **v0.1.0 current one-time clean install:** RC.12 micha RC.13 updater yʋt GitHub
+> **v0.1.1 current one-time clean install:** RC.12 micha RC.13 updater yʋt GitHub
 > multi-release response a̱ correctly ik handle kiyo, micha old versioned ZIP
-> root a̱ require. v0.1.0 a̱ manual hosh `C:\FM` anu̱ka clean install,
+> root a̱ require. v0.1.1 a̱ manual hosh `C:\FM` anu̱ka clean install,
 > micha previous folder a̱ rollback iksho hosh keep. Finished output micha
 > setting bano a̱ copy; `python/`, `ffmpeg/`, updater transaction, cache, ki̱ma
 > pending recovery state a̱ ik merge kiyo.
@@ -348,7 +347,7 @@ manifest, micha `launcher.dat` ik ikbi kiyo. Yʋt publish iksho.
 
 **FullOffline yʋt developer-local tooling bano.** Release script micha CI yʋt
 public asset hosh a̱ ik upload kiyo. FFmpeg corresponding source, runtime SBOM,
-Microsoft DLL rights, micha model license moma ik lushomo keyu, v0.1.0 public
+Microsoft DLL rights, micha model license moma ik lushomo keyu, v0.1.1 public
 boundary yʋt lean starter ZIP micha im SHA-256 bano a̱ ishi.
 
 ## Kashuffi mode
@@ -809,7 +808,7 @@ pakna publish tuk.
 ## License micha notices
 
 > **Technical compliance audit bano; legal advice kiyo.** Unresolved entry yʋt
-> unresolved bano kanchi. FrameMend Portable v0.1.0 yʋt fully legally cleared
+> unresolved bano kanchi. FrameMend Portable v0.1.1 yʋt fully legally cleared
 > hosh ik anumpulo kiyo. Terms accept ki̱ma warning acknowledge ma̱ permission
 > a̱ ik abini kiyo, micha intended use/redistribution rights review a̱ ik
 > taloa kiyo.

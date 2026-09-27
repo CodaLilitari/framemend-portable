@@ -40,18 +40,18 @@ CURRENT_RUNTIME_DOCS = (
     "THIRD_PARTY_NOTICES.md",
 )
 
-CURRENT_VERSION = "0.1.0"
-CURRENT_PACKAGE_VERSION = "0.1.0"
-CURRENT_TAG = "windows-cuda-v0.1.0"
+CURRENT_VERSION = "0.1.1"
+CURRENT_PACKAGE_VERSION = "0.1.1"
+CURRENT_TAG = "windows-cuda-v0.1.1"
 CURRENT_ARCHIVE_ROOT = "FM"
-CURRENT_ARCHIVE_NAME = "FrameMend-Portable-Windows-CUDA-v0.1.0.zip"
+CURRENT_ARCHIVE_NAME = "FrameMend-Portable-Windows-CUDA-v0.1.1.zip"
 CURRENT_IDENTITY_DOCS = (
     *MAINTAINED_READMES,
     "one-click-portable.md",
     "docs/windows-quick-start.md",
     "docs/windows-user-guide.md",
     "docs/release-documentation-checklist.md",
-    "docs/release-notes/windows-cuda-v0.1.0.md",
+    "docs/release-notes/windows-cuda-v0.1.1.md",
 )
 
 README_LANGUAGE_LABELS = {
@@ -523,7 +523,7 @@ class DependencyDocumentationTests(unittest.TestCase):
         self.assertIn(f'$releaseTag = "{CURRENT_TAG}"', builder)
         self.assertIn(CURRENT_ARCHIVE_ROOT, builder)
         self.assertIn(
-            '"docs\\release-notes\\windows-cuda-v0.1.0.md"',
+            f'"docs\\release-notes\\{CURRENT_TAG}.md"',
             builder,
         )
         self.assertTrue(all(CURRENT_VERSION in text for text in current_docs))

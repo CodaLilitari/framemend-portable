@@ -1,12 +1,10 @@
 # FrameMend Portable
 
-> **Account migration — package pending:** the publication account is
-> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
-> still query the now-private old repository and cannot discover this move.
-> This source change is not a new portable release: the v0.1.0 filenames
-> below describe the retained baseline. A separately versioned, coherently
-> rebuilt Coda package is required and has not yet been released.
-> [Manual migration and release status](docs/account-migration.md).
+> **v0.1.1 — solo migración de cuenta:** el repositorio canónico es [CodaLilitari](https://github.com/CodaLilitari)/[framemend-portable](https://github.com/CodaLilitari/framemend-portable).
+> Según el responsable del proyecto, ambas cuentas de GitHub están restringidas. Los enlaces siguientes identifican los archivos previstos; no demuestran su publicación ni el acceso público.
+> Los paquetes existentes no cambian de cuenta automáticamente. Extraiga un ZIP verificado en una carpeta nueva y conserve la instalación anterior; consulte la [migración manual](docs/account-migration.md). Un paquete entregado localmente puede instalarse sin acceso público a GitHub, aunque la descarga de componentes al primer inicio sigue requiriendo conexión.
+> El código de procesamiento y las dependencias no cambian. Las pruebas de v0.1.0 y las capturas de RC.14 son históricas; no se afirma haber realizado nuevas pruebas de GPU.
+> [FrameMend-Portable-Windows-CUDA-v0.1.1.zip](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip) · [SHA-256](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip.sha256)
 
 > **Aviso de modificación:** Este README se modificó a partir de
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
@@ -15,8 +13,8 @@
 **Eliminador de marcas de agua de Sora para Windows: un fork portátil independiente,
 optimizado para GPU NVIDIA GeForce RTX con aceleración CUDA y limpieza temporal ampliada.**
 
-> **Identidad de la versión estable v0.1.0:** la etiqueta de lanzamiento es `windows-cuda-v0.1.0`,
-> con `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` y su archivo `.zip.sha256` adyacente
+> **Identidad de la versión estable v0.1.1:** la etiqueta de lanzamiento es `windows-cuda-v0.1.1`,
+> con `FrameMend-Portable-Windows-CUDA-v0.1.1.zip` y su archivo `.zip.sha256` adyacente
 > como los únicos activos binarios públicos elegibles.
 > Cuando estén disponibles, descargue esos archivos con el nombre exacto desde la
 > [página Releases](https://github.com/CodaLilitari/framemend-portable/releases); no use
@@ -91,10 +89,10 @@ de la IA Coda Lilitari.
 ## Lo que mejora este fork
 
 - Un lanzador de Windows independiente de la ubicación
-- Un diseño portátil preparado para actualizaciones. v0.1.0 es el límite actual para una
+- Un diseño portátil preparado para actualizaciones. v0.1.1 es el límite actual para una
   instalación limpia manual única en `C:\FM`: los paquetes inmutables RC.12/RC.13 tienen
   contratos incompatibles para el analizador de versiones y la raíz del archivo. Las
-  actualizaciones de esquema 2 posteriores a v0.1.0 se pueden ofrecer al iniciar Web y se aplican solo después de
+  actualizaciones de esquema 2 posteriores a v0.1.1 se pueden ofrecer al iniciar Web y se aplican solo después de
   los metadatos inmutables de la versión de GitHub, el resumen exacto del ZIP, el inventario
   interno de archivos administrados y el marcador de commit final de `launcher.dat` coinciden
 - Un entorno de ejecución privado CPython 3.13.15 y FFmpeg dentro de la carpeta
@@ -201,8 +199,8 @@ contenido de origen.
 
 ### Primeros pasos
 
-1. Verifique v0.1.0 en la página Releases y descargue el paquete inicial
-   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
+1. Verifique v0.1.1 en la página Releases y descargue el paquete inicial
+   `FrameMend-Portable-Windows-CUDA-v0.1.1.zip`
    y su adyacente `.zip.sha256`.
    Esos nombres de archivo no prueban por sí mismas la disponibilidad; confirme el registro de
    versión inmutable y la suma de comprobación antes de usarla.
@@ -255,11 +253,11 @@ La respuesta predeterminada del aviso de actualización es **No**: no se descarg
 de actualización ni se cambia ningún archivo administrado de la aplicación salvo que el
 usuario esté de acuerdo explícitamente.
 
-v0.1.0 es el límite actual de una sola instalación limpia manual.
+v0.1.1 es el límite actual de una sola instalación limpia manual.
 El verificador RC.12/RC.13 no pudo enumerar correctamente una respuesta de GitHub que
 contenía múltiples versiones, y esos paquetes esperaban una carpeta con versiones dentro de
 cada ZIP de actualización.
-Instale v0.1.0 manualmente en `C:\FM`; v0.1.0 corrige el analizador de versiones y adopta la
+Instale v0.1.1 manualmente en `C:\FM`; v0.1.1 conserva el analizador de versiones corregido y la
 raíz de archivo corta permanente utilizada por actualizaciones automáticas posteriores.
 No lo extraiga a través de una instalación en ejecución. Mantenga la carpeta antigua hasta
 que la nueva instalación se haya iniciado correctamente.
@@ -356,7 +354,7 @@ debe publicarse.
 
 **FullOffline es sólo una herramienta de desarrollo-local.** Los scripts CI y de lanzamiento
 no deben subirlo.
-El límite de publicación pública previsto para v0.1.0 es el ZIP inicial reducido más su
+El límite de publicación pública previsto para v0.1.1 es el ZIP inicial reducido más su
 archivo SHA-256 solamente, hasta que se resuelva el manejo de fuentes correspondientes de
 FFmpeg, un SBOM de tiempo de ejecución, derechos de redistribución de Microsoft DLL y cada
 entrada de licencia de modelo.
@@ -866,7 +864,7 @@ El autor original publicó el conjunto de datos del detector etiquetado en [Hugg
 ## Licencia y avisos
 
 > **Auditoría de cumplimiento técnico, no asesoramiento legal.** Las entradas no resueltas
-> permanecen sin resolver; FrameMend Portable v0.1.0 no está representado como totalmente
+> permanecen sin resolver; FrameMend Portable v0.1.1 no está representado como totalmente
 > autorizado.
 > Aceptar términos o reconocer una advertencia no otorga permiso y no reemplaza una revisión
 > de derechos para el uso y redistribución previstos.

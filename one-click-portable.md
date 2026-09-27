@@ -1,29 +1,40 @@
 # FrameMend Portable — One-Click Windows | Windows 一键便携版
 
+> **v0.1.1 — account migration only:** the canonical repository is [CodaLilitari/framemend-portable](https://github.com/CodaLilitari/framemend-portable).
+> The maintainer reports restrictions on both GitHub accounts. The links below identify intended release assets; they do not prove publication or public access.
+> Existing packages do not switch accounts automatically. Use a verified ZIP in a fresh folder and retain the old installation; see [manual migration](docs/account-migration.md). A locally supplied package can be installed without public GitHub access, but first-launch component downloads still need network access.
+> Processing code and dependencies are unchanged. The v0.1.0 test evidence and RC.14 screenshots are historical; no new GPU test is claimed.
+> [FrameMend-Portable-Windows-CUDA-v0.1.1.zip](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip) · [SHA-256](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip.sha256)
+>
+> **v0.1.1 — 仅迁移账号：** 正式仓库为 [CodaLilitari/framemend-portable](https://github.com/CodaLilitari/framemend-portable)。
+> 维护者报告两个 GitHub 账号均受到限制。下方链接标识计划使用的发行文件，不证明已发布或可公开访问。
+> 旧安装包不会自动切换账号。请将已验证的 ZIP 解压到新文件夹，并保留旧安装；参阅[手动迁移说明](docs/account-migration.md)。本地提供的安装包不依赖 GitHub 的公开访问状态，但首次启动下载组件仍需网络连接。
+> 处理代码与依赖不变。v0.1.0 测试证据及 RC.14 截图属于历史记录，不表示进行了新的 GPU 测试。
+
 > **Modification notice:** This guide was modified from
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 > by the FrameMend Portable fork; see [CHANGELOG.md](CHANGELOG.md).
 >
-> **v0.1.0 stable release identity / v0.1.0 稳定版本标识:** the release tag is
-> `windows-cuda-v0.1.0`, with
-> `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` and its adjacent
+> **v0.1.1 stable release identity / v0.1.1 稳定版本标识:** the release tag is
+> `windows-cuda-v0.1.1`, with
+> `FrameMend-Portable-Windows-CUDA-v0.1.1.zip` and its adjacent
 > `.zip.sha256` as the only eligible public binary assets. This guide does not
 > by itself prove current availability; verify the immutable release record and
 > checksum on the Releases page. The bounded
 > evidence and its limits are in the
 > [v0.1.0 release notes](docs/release-notes/windows-cuda-v0.1.0.md).
-> 稳定版标签为 `windows-cuda-v0.1.0`，允许公开的二进制文件仅包括
-> `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` 及相邻的
+> 稳定版标签为 `windows-cuda-v0.1.1`，允许公开的二进制文件仅包括
+> `FrameMend-Portable-Windows-CUDA-v0.1.1.zip` 及相邻的
 > `.zip.sha256`。本指南本身不能证明文件当前可用；请在 Releases 页面核对不可变
 > 发行记录与校验和。验证范围与限制记录在
 > [v0.1.0 发行说明](docs/release-notes/windows-cuda-v0.1.0.md)中。
 >
 > **Technical license warning / 技术许可证警告:** the audit contains 11
 > unverified entries, including E2FGVI/FuseFormer provenance and unresolved
-> detector- and PCM-weight rights. This is not legal advice, and v0.1.0 is not
+> detector- and PCM-weight rights. This is not legal advice, and v0.1.1 is not
 > represented as fully license-cleared. Acknowledgment is not permission or a
 > license grant. 审计中有 11 个未验证条目，包括 E2FGVI/FuseFormer 来源以及
-> 尚未解决的检测器和 PCM 权重权利；这不是法律意见，也不表示 v0.1.0 已获得完整
+> 尚未解决的检测器和 PCM 权重权利；这不是法律意见，也不表示 v0.1.1 已获得完整
 > 法律许可。确认警告不会授予许可或权限。
 
 **Languages:** [English](README.md) · [Русский](README-ru.md) ·
@@ -47,7 +58,7 @@ acceleration and expanded temporal cleanup. It is not affiliated with or
 endorsed by linkedlist771, OpenAI, or NVIDIA. The original project attribution
 and Apache-2.0 license are preserved, and this fork's enhancements are credited
 to Andrei Pemberton and the project's AI collaborator Coda Lilitari. The source publication account is now [CodaLilitari](https://github.com/CodaLilitari).
-A new portable package has not yet been released; see the
+v0.1.1 changes the package/account identity only; see the
 [manual migration note](docs/account-migration.md). Original credit is unchanged.
 
 This fork has its own self-bootstrapping Windows launcher. The old upstream
@@ -64,7 +75,8 @@ FrameMend Portable 是 linkedlist771 创建的
 加速进行了优化，并提供扩展的时序清理功能。本项目与 linkedlist771、OpenAI 或
 NVIDIA 均无隶属关系，也未获得其认可或背书。项目保留原作者署名和 Apache-2.0
 许可证；分支增强功能由 Andrei Pemberton 与 AI 合作者 Coda Lilitari 共同开发。FrameMend
-分支仓库与发行版由 Andrei 维护并发布；Coda Lilitari 仅以名称署名，并非 GitHub 账号。
+的正式仓库账号为 [CodaLilitari](https://github.com/CodaLilitari)，原作者与协作署名保持不变。
+账号受限与发行文件可用性须分别核实；v0.1.1 仅迁移包与账号标识，详见[手动迁移说明](docs/account-migration.md)。
 
 本分支提供独立的 Windows 自举启动器。旧版 Google Drive 和百度网盘压缩包不包含本分支的
 流式批处理、十四种可选网页界面语言、四种修复引擎、场景/轨迹安全时序处理、可选 NVIDIA VFX
@@ -74,7 +86,7 @@ NVIDIA 均无隶属关系，也未获得其认可或背书。项目保留原作�
 ## Download | 下载
 
 Verify the stable release on the Releases page, then use the canonical
-`FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
+`FrameMend-Portable-Windows-CUDA-v0.1.1.zip`
 and adjacent
 `.zip.sha256`.
 Those URLs do not by themselves prove that the files are available. Do not use
@@ -82,8 +94,8 @@ GitHub's automatically generated source archives.
 
 请先在
 [FrameMend Portable Releases 页面](https://github.com/CodaLilitari/framemend-portable/releases)
-验证稳定发行记录，再下载 v0.1.0 启动文件
-`FrameMend-Portable-Windows-CUDA-v0.1.0.zip` 及相邻的 `.zip.sha256`。
+验证稳定发行记录，再下载 v0.1.1 启动文件
+`FrameMend-Portable-Windows-CUDA-v0.1.1.zip` 及相邻的 `.zip.sha256`。
 上述链接本身不能证明文件可用；请核对不可变发行记录和校验和。不要使用 GitHub 自动生成的源码压缩包。
 
 The recommended **starter ZIP** contains only the application and its verified
@@ -129,10 +141,10 @@ one implicitly.
 
 RC.14 introduced the one-time manual clean-install boundary. The RC.12/RC.13
 Windows PowerShell 5.1 checker mishandled GitHub responses containing multiple
-releases and required the old versioned ZIP root. Install v0.1.0 at `C:\FM` and
+releases and required the old versioned ZIP root. Install v0.1.1 at `C:\FM` and
 keep the prior folder as rollback. Copy only finished user-owned outputs or
 settings; do not merge `python`, `ffmpeg`, updater transactions, caches, or
-pending recovery state. v0.1.0 retains RC.14's updater schema 2 and supports the fixed
+pending recovery state. v0.1.1 retains RC.14's updater schema 2 and supports the fixed
 `FM` root for later eligible automatic updates. After that clean installation,
 `run.bat` can check before opening the Web UI; the prompt defaults to **No**,
 and nothing is downloaded or installed without explicit agreement.
@@ -173,8 +185,8 @@ installations.
 
 RC.14 引入了一次性手动全新安装边界。RC.12/RC.13 的 Windows PowerShell 5.1
 检查器无法正确处理包含多个发行版的 GitHub 响应，并且只接受旧的带版本号 ZIP 根目录。
-请把 v0.1.0 全新安装到 `C:\FM`，并保留旧目录作为回退。只复制明确需要的已完成
-输出或设置；不要合并 `python`、`ffmpeg`、更新事务、缓存或待恢复批次状态。v0.1.0 保留 RC.14 的
+请把 v0.1.1 全新安装到 `C:\FM`，并保留旧目录作为回退。只复制明确需要的已完成
+输出或设置；不要合并 `python`、`ffmpeg`、更新事务、缓存或待恢复批次状态。v0.1.1 保留 RC.14 的
 更新器架构 2 会在后续符合条件的自动更新中使用固定的 `FM` 根目录。完成这次全新安装后，
 `run.bat` 才会在打开网页界面前检查新版本；提示默认选择 **No（否）**，未经明确同意不会
 下载或安装任何内容。
@@ -540,7 +552,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\scripts\portable\build_windows_portable.ps1
 ```
 
-For v0.1.0 the clean starter stage also receives schema-6
+For v0.1.1 the clean starter stage also receives schema-6
 `PORTABLE_BUILD.json`, strict `UPDATE_MANIFEST.json` file hashes/sizes, and the
 manifest-bound `launcher.dat` commit marker. The archive creator recomputes
 that inventory and refuses a missing updater script, private runtime/model
@@ -559,7 +571,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 ```
 
 **FullOffline is developer-local tooling only and must not be uploaded by
-release scripts or CI.** The v0.1.0 public boundary is only the lean starter ZIP
+release scripts or CI.** The v0.1.1 public boundary is only the lean starter ZIP
 and its SHA-256 file, pending FFmpeg corresponding-source handling, a runtime
 SBOM, Microsoft DLL redistribution rights, and resolution of all model-license
 entries.
@@ -567,7 +579,7 @@ entries.
 构建脚本默认创建体积较小、首次运行时自举的**启动版**。仅在本地开发测试时，
 可使用 `-FullOffline -RequireCuda` 创建包含私有运行时、FFmpeg 和三个核心模型
 文件的完整离线版。**FullOffline 仅是开发者本地工具，发布脚本和 CI 不得上传。**
-v0.1.0 的公开范围仅为精简启动 ZIP 及其 SHA-256。
+v0.1.1 的公开范围仅为精简启动 ZIP 及其 SHA-256。
 
 ## License audit boundary | 许可证审计边界
 

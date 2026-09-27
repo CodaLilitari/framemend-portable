@@ -1,12 +1,10 @@
 # FrameMend Portable
 
-> **Account migration — package pending:** the publication account is
-> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
-> still query the now-private old repository and cannot discover this move.
-> This source change is not a new portable release: the v0.1.0 filenames
-> below describe the retained baseline. A separately versioned, coherently
-> rebuilt Coda package is required and has not yet been released.
-> [Manual migration and release status](docs/account-migration.md).
+> **v0.1.1 — migration de compte uniquement :** le dépôt de référence est [CodaLilitari](https://github.com/CodaLilitari)/[framemend-portable](https://github.com/CodaLilitari/framemend-portable).
+> Le responsable du projet signale des restrictions sur les deux comptes GitHub. Les liens ci-dessous désignent les fichiers prévus ; ils ne prouvent ni leur publication ni leur accès public.
+> Les anciens paquets ne changent pas automatiquement de compte. Extrayez un ZIP vérifié dans un nouveau dossier et conservez l'ancienne installation ; voir la [migration manuelle](docs/account-migration.md). Un paquet fourni localement peut être installé sans accès public à GitHub, mais les téléchargements de composants au premier lancement nécessitent toujours le réseau.
+> Le code de traitement et les dépendances sont inchangés. Les résultats de v0.1.0 et les captures de RC.14 restent historiques ; aucun nouveau test GPU n'est revendiqué.
+> [FrameMend-Portable-Windows-CUDA-v0.1.1.zip](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip) · [SHA-256](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip.sha256)
 
 > **Avis de modification :** Ce README a été modifié à partir de
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
@@ -15,8 +13,8 @@
 **Outil de suppression du filigrane Sora pour Windows — un fork portable indépendant,
 optimisé pour les GPU NVIDIA GeForce RTX avec accélération CUDA et nettoyage temporel étendu.**
 
-> **Identité de la version stable v0.1.0 :** l'étiquette de publication est
-> `windows-cuda-v0.1.0`, avec `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` et son
+> **Identité de la version stable v0.1.1 :** l'étiquette de publication est
+> `windows-cuda-v0.1.1`, avec `FrameMend-Portable-Windows-CUDA-v0.1.1.zip` et son
 > fichier `.zip.sha256` adjacent comme seul actif binaire public admissible.
 > Lorsqu'ils sont disponibles, téléchargez ces fichiers portant exactement ces noms depuis la
 > [page Releases](https://github.com/CodaLilitari/framemend-portable/releases) ; n'utilisez pas les
@@ -95,10 +93,10 @@ collaboratrice d'IA.
 ## Ce que ce fork améliore
 
 - Un lanceur Windows autonome, indépendant de son emplacement
-- Une structure portable prévue pour les mises à jour. v0.1.0 est la limite actuelle d'une
+- Une structure portable prévue pour les mises à jour. v0.1.1 est la limite actuelle d'une
   installation propre manuelle unique dans `C:\FM` : les paquets immuables RC.12/RC.13 ont
   des contrats incompatibles pour l'analyseur des versions et la racine de l'archive. Les
-  mises à jour de schéma 2 postérieures à v0.1.0 peuvent être proposées au démarrage de
+  mises à jour de schéma 2 postérieures à v0.1.1 peuvent être proposées au démarrage de
   l'interface Web et ne sont appliquées que lorsque les métadonnées immuables de la version
   GitHub, le condensat exact du ZIP, l'inventaire interne des fichiers gérés et le marqueur
   final `launcher.dat` concordent
@@ -203,8 +201,8 @@ la validation du contenu source.
 
 ### Premiers pas
 
-1. Vérifiez v0.1.0 sur la page Releases, puis téléchargez le paquet initial
-   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
+1. Vérifiez v0.1.1 sur la page Releases, puis téléchargez le paquet initial
+   `FrameMend-Portable-Windows-CUDA-v0.1.1.zip`
    et son adjacent
    `.zip.sha256`.
    Ces noms de fichiers ne prouvent pas en elles-mêmes la disponibilité; confirmez
@@ -257,11 +255,11 @@ l'instruction d'installation actuelle. L'invite de mise à jour est réglée par
 **Non** : aucun ZIP de mise à jour n'est téléchargé et aucun fichier d'application géré
 n'est modifié sans l'accord explicite de l'utilisateur.
 
-v0.1.0 est la limite actuelle d'une installation propre manuelle unique.
+v0.1.1 est la limite actuelle d'une installation propre manuelle unique.
 Le vérificateur RC.12/RC.13 n'a pas pu énumérer correctement une réponse GitHub contenant
 plusieurs versions, et ces paquets s'attendaient à un dossier en version dans chaque ZIP de
 mise à jour.
-Installez v0.1.0 manuellement dans `C:\FM` ; v0.1.0 corrige l'analyseur de versions et adopte la
+Installez v0.1.1 manuellement dans `C:\FM` ; v0.1.1 conserve l'analyseur de versions corrigé et la
 racine d'archive courte permanente utilisée par les mises à jour automatiques ultérieures.
 Ne l'extrayez pas par-dessus une installation en cours. Conservez l'ancien dossier jusqu'à
 ce que la nouvelle installation ait commencé avec succès.
@@ -357,7 +355,7 @@ et ne doit pas être publié.
 
 **FullOffline n'est qu'un outil de développement local.** Les scripts CI et les scripts de
 publication ne doivent pas la téléverser.
-La limite de publication publique prévue pour v0.1.0 est uniquement le ZIP initial allégé et
+La limite de publication publique prévue pour v0.1.1 est uniquement le ZIP initial allégé et
 son fichier SHA-256, jusqu'à la résolution de la fourniture des sources correspondantes de
 FFmpeg, d'un SBOM d'exécution, des droits de redistribution des DLL Microsoft et de chaque
 entrée de licence de modèle.
@@ -881,7 +879,7 @@ L'auteur original a publié l'ensemble de données du détecteur étiqueté sur 
 ## Licence et avis
 
 > **Audit technique de conformité, et non avis juridique.** Les entrées non
-> résolues demeurent non résolues; FrameMend Portable v0.1.0 n'est pas représentée comme étant
+> résolues demeurent non résolues; FrameMend Portable v0.1.1 n'est pas représentée comme étant
 > entièrement approuvée.
 > Accepter des conditions ou reconnaître un avertissement n'accorde pas d'autorisation et ne
 > remplace pas un examen des droits pour l'utilisation et la redistribution prévues.

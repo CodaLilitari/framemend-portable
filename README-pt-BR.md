@@ -1,12 +1,10 @@
 # FrameMend Portable
 
-> **Account migration — package pending:** the publication account is
-> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
-> still query the now-private old repository and cannot discover this move.
-> This source change is not a new portable release: the v0.1.0 filenames
-> below describe the retained baseline. A separately versioned, coherently
-> rebuilt Coda package is required and has not yet been released.
-> [Manual migration and release status](docs/account-migration.md).
+> **v0.1.1 — somente migração de conta:** o repositório canônico é [CodaLilitari](https://github.com/CodaLilitari)/[framemend-portable](https://github.com/CodaLilitari/framemend-portable).
+> Segundo o mantenedor, ambas as contas do GitHub estão restritas. Os links abaixo identificam os arquivos previstos; não comprovam publicação nem acesso público.
+> Pacotes existentes não mudam de conta automaticamente. Extraia um ZIP verificado em uma pasta nova e preserve a instalação anterior; consulte a [migração manual](docs/account-migration.md). Um pacote fornecido localmente pode ser instalado sem acesso público ao GitHub, mas os downloads de componentes na primeira execução ainda precisam de conexão.
+> O código de processamento e as dependências não mudam. As evidências de v0.1.0 e as capturas de RC.14 são históricas; não há alegação de novos testes de GPU.
+> [FrameMend-Portable-Windows-CUDA-v0.1.1.zip](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip) · [SHA-256](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip.sha256)
 
 > **Aviso de modificação:** Este README foi modificado a partir de
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
@@ -15,8 +13,8 @@
 **Removedor de marca d'água da Sora para Windows — um fork portátil independente,
 otimizado para GPUs NVIDIA GeForce RTX com aceleração CUDA e limpeza temporal ampliada.**
 
-> **Identidade da versão estável v0.1.0:** a tag de lançamento é `windows-cuda-v0.1.0`, com
-> `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` e seu arquivo adjacente `.zip.sha256`
+> **Identidade da versão estável v0.1.1:** a tag de lançamento é `windows-cuda-v0.1.1`, com
+> `FrameMend-Portable-Windows-CUDA-v0.1.1.zip` e seu arquivo adjacente `.zip.sha256`
 > como os únicos ativos binários públicos elegíveis.
 > Quando estiverem disponíveis, baixe esses arquivos com o nome exato na
 > [página Releases](https://github.com/CodaLilitari/framemend-portable/releases); não use
@@ -94,10 +92,10 @@ colaboração da IA Coda Lilitari.
 ## O que este fork melhora
 
 - Um inicializador autossuficiente para Windows, independente da localização
-- Um layout portátil preparado para atualizações. O v0.1.0 é o limite atual de uma única
+- Um layout portátil preparado para atualizações. O v0.1.1 é o limite atual de uma única
   instalação limpa manual em `C:\FM`: os pacotes imutáveis RC.12/RC.13 têm contratos
   incompatíveis para o analisador de lançamentos e a raiz do arquivo. Atualizações do
-  esquema 2 posteriores ao v0.1.0 podem ser oferecidas ao iniciar a interface Web e
+  esquema 2 posteriores ao v0.1.1 podem ser oferecidas ao iniciar a interface Web e
   só são aplicadas quando os metadados imutáveis da versão no GitHub, o resumo exato do ZIP,
   o inventário interno de arquivos gerenciados e o marcador final `launcher.dat` coincidem
 - Um ambiente privado do CPython 3.13.15 e o FFmpeg mantidos dentro da pasta extraída
@@ -200,8 +198,8 @@ conteúdo-fonte.
 
 ### Primeiros passos
 
-1. Verifique o v0.1.0 na página Releases e baixe o pacote inicial
-   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
+1. Verifique o v0.1.1 na página Releases e baixe o pacote inicial
+   `FrameMend-Portable-Windows-CUDA-v0.1.1.zip`
    e seu adjacente
    `.zip.sha256`.
    Esses nomes de arquivo não provam por si só a disponibilidade; confirme o registro de
@@ -252,11 +250,11 @@ instalação manual do RC.12. Isso é contexto histórico, não a instrução de
 O aviso de atualização usa **Não** como resposta padrão: nenhum ZIP de atualização é baixado
 e nenhum arquivo de aplicativo gerenciado é alterado sem a concordância explícita do usuário.
 
-v0.1.0 é o limite atual de uma única instalação limpa manual.
+v0.1.1 é o limite atual de uma única instalação limpa manual.
 O verificador RC.12/RC.13 não pôde enumerar corretamente uma resposta do GitHub contendo
 várias versões, e esses pacotes esperavam uma pasta com versão dentro de cada ZIP de
 atualização.
-Instale v0.1.0 manualmente no `C:\FM`; v0.1.0 corrige o analisador de lançamento e adota a
+Instale v0.1.1 manualmente no `C:\FM`; v0.1.1 mantém o analisador de lançamento corrigido e a
 raiz de arquivo curta permanente usada por atualizações automáticas posteriores.
 Não a extraia sobre uma instalação em execução. Mantenha a pasta antiga até que a nova
 instalação tenha iniciado com sucesso.
@@ -351,7 +349,7 @@ ser publicado.
 
 **FullOffline é apenas uma ferramenta local para desenvolvedores.** Scripts de CI e de
 lançamento não devem enviá-lo.
-O limite de publicação pública previsto para o v0.1.0 é apenas o ZIP inicial reduzido e seu
+O limite de publicação pública previsto para o v0.1.1 é apenas o ZIP inicial reduzido e seu
 arquivo SHA-256, até que sejam resolvidos o fornecimento do código correspondente do FFmpeg,
 um SBOM do ambiente, os direitos de redistribuição das DLLs da Microsoft e cada entrada de
 licença de modelo.
@@ -848,7 +846,7 @@ O autor original publicou o conjunto de dados do detector rotulado em [Hugging F
 ## Licença e avisos
 
 > **Auditoria de conformidade técnica, não aconselhamento jurídico.** As entradas não resolvidas
-> permanecem não resolvidas; FrameMend Portable v0.1.0 não é representada como totalmente
+> permanecem não resolvidas; FrameMend Portable v0.1.1 não é representada como totalmente
 > autorizada.
 > Aceitar termos ou reconhecer um aviso não concede permissão e não substitui uma revisão de
 > direitos para a utilização e redistribuição pretendidas.

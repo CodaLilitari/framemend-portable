@@ -17,10 +17,10 @@ E2FGVI_LICENSE_SHA256 = (
     "14a453bf4b3d9c39719c93a36e8f341e281b30660e0982cfaf4768915a0e8358"
 )
 TEST_COMMIT = "a" * 40
-TEST_VERSION = "0.1.0"
-TEST_TAG = "windows-cuda-v0.1.0"
+TEST_VERSION = "0.1.1"
+TEST_TAG = "windows-cuda-v0.1.1"
 TEST_ARCHIVE_ROOT = "FM"
-TEST_ARCHIVE_NAME = "FrameMend-Portable-Windows-CUDA-v0.1.0.zip"
+TEST_ARCHIVE_NAME = "FrameMend-Portable-Windows-CUDA-v0.1.1.zip"
 
 
 def _write_release_stage_metadata(stage: Path) -> None:
@@ -173,6 +173,10 @@ class PortableScriptTests(unittest.TestCase):
             '"docs\\license-audit\\windows-cuda-v0.1.0.md"',
             builder,
         )
+        self.assertIn(
+            '"docs\\license-audit\\windows-cuda-v0.1.1.md"',
+            builder,
+        )
 
         self.assertIn('"CHANGELOG.md"', builder)
         self.assertIn('"one-click-portable.md"', builder)
@@ -185,6 +189,7 @@ class PortableScriptTests(unittest.TestCase):
             "docs\\release-notes\\windows-cuda-v0.1.0-rc.13.md",
             "docs\\release-notes\\windows-cuda-v0.1.0-rc.14.md",
             "docs\\release-notes\\windows-cuda-v0.1.0.md",
+            "docs\\release-notes\\windows-cuda-v0.1.1.md",
         ):
             self.assertIn(f'"{documentation_file}"', builder)
         self.assertIn('$screenshotDirectories = @("rc14")', builder)
@@ -210,7 +215,7 @@ class PortableScriptTests(unittest.TestCase):
             "scripts\\portable\\generate_update_metadata.py",
         ):
             self.assertIn(f'"{updater_file}"', builder)
-        self.assertIn("Updater-aware v0.1.0 build is incomplete", builder)
+        self.assertIn("Updater-aware v0.1.1 build is incomplete", builder)
         self.assertIn("build_schema = 6", builder)
         self.assertIn('$updateChannel = "stable"', builder)
         self.assertIn('update_channel = $updateChannel', builder)
@@ -846,7 +851,7 @@ class PortableScriptTests(unittest.TestCase):
             "64-bit Windows 10 22H2 or Windows 11",
             "Internet access during first launch",
             "FRAMEMEND_DATA_DIR",
-            "Do not extract v0.1.0 over a running older installation",
+            "Do not extract v0.1.1 over a running older installation",
             "supported constant-frame-rate (CFR) input",
             "accepts SDR 8-bit input only",
             "E2FGVI-HQ, ProPainter, or DiffuEraser",

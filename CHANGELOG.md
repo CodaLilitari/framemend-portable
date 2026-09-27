@@ -1,7 +1,7 @@
 # FrameMend Portable changelog
 
 All notable fork-specific changes are documented here for
-[FrameMend Portable](https://github.com/andreipemberton/framemend-portable).
+[FrameMend Portable](https://github.com/CodaLilitari/framemend-portable).
 The original
 [SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
 history remains available in Git. This changelog tracks work after the
@@ -16,6 +16,22 @@ Maintained README languages:
 [한국어](README-ko.md) · [Español — Latinoamérica](README-es-419.md) ·
 [Português — Brasil](README-pt-BR.md) · [Français](README-fr.md) ·
 [ไทย](README-th.md) · [Tiếng Việt](README-vi.md).
+
+## v0.1.1 — 2026-09-27
+
+- Complete the source account migration with a separately versioned lean
+  portable package targeting `CodaLilitari/framemend-portable`. Updater,
+  launcher, build and documentation identities agree; old tags are unchanged.
+- Preserve Andrei Pemberton's authorship, Coda Lilitari's collaboration credit,
+  linkedlist771's original fork relationship, upstream license and citation.
+- Document the manual account migration. Never bypass exact-origin/integrity
+  checks or change just one script inside an old installation.
+- Retain v0.1.0's processing implementation, dependencies, model contracts,
+  fourteen UI locales and unresolved-license classifications. No new GPU
+  benchmark or full legal clearance is claimed.
+- Distinguish authenticated release publication from public availability:
+  account restrictions can prevent anonymous access. Only the lean ZIP and
+  SHA-256 sidecar are eligible binary release assets.
 
 ## v0.1.0 — 2026-08-29
 

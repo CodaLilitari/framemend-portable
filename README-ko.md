@@ -1,12 +1,10 @@
 # FrameMend Portable
 
-> **Account migration — package pending:** the publication account is
-> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
-> still query the now-private old repository and cannot discover this move.
-> This source change is not a new portable release: the v0.1.0 filenames
-> below describe the retained baseline. A separately versioned, coherently
-> rebuilt Coda package is required and has not yet been released.
-> [Manual migration and release status](docs/account-migration.md).
+> **v0.1.1 — 계정 이전 전용:** 공식 저장소는 [CodaLilitari](https://github.com/CodaLilitari)/[framemend-portable](https://github.com/CodaLilitari/framemend-portable)입니다.
+> 관리자에 따르면 두 GitHub 계정 모두 제한된 상태입니다. 아래 링크는 예정된 릴리스 파일을 가리키며, 게시 완료나 공개 접근 가능성을 증명하지 않습니다.
+> 기존 패키지는 계정을 자동으로 전환하지 않습니다. 검증된 ZIP을 새 폴더에 풀고 기존 설치를 보존하십시오. [수동 이전 안내](docs/account-migration.md)를 참조하십시오. 로컬로 전달받은 패키지는 GitHub 공개 접근 없이 설치할 수 있지만, 첫 실행의 구성 요소 다운로드에는 네트워크 연결이 필요합니다.
+> 처리 코드와 의존성은 변경되지 않았습니다. v0.1.0 테스트 결과와 RC.14 화면 이미지는 과거 기록이며, 새로운 GPU 테스트를 수행했다는 의미가 아닙니다.
+> [FrameMend-Portable-Windows-CUDA-v0.1.1.zip](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip) · [SHA-256](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip.sha256)
 
 > **수정 고지:** 이 README는 FrameMend Portable 포크가
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
@@ -15,9 +13,9 @@
 **Windows용 Sora 워터마크 제거기 — NVIDIA GeForce RTX GPU, CUDA 가속,
 확장된 시간적 클린업에 최적화된 독립 포터블 포크입니다.**
 
-> **v0.1.0 안정 릴리스 식별 정보:** 릴리스 태그는
-> `windows-cuda-v0.1.0`입니다. 공개 바이너리 자산으로 허용되는 파일은
-> `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`과 그 옆의
+> **v0.1.1 안정 릴리스 식별 정보:** 릴리스 태그는
+> `windows-cuda-v0.1.1`입니다. 공개 바이너리 자산으로 허용되는 파일은
+> `FrameMend-Portable-Windows-CUDA-v0.1.1.zip`과 그 옆의
 > `.zip.sha256`뿐입니다. 공개되어 있다면
 > [Releases 페이지](https://github.com/CodaLilitari/framemend-portable/releases)
 > 에서 정확히 그 이름의 파일을 다운로드하십시오. GitHub가 자동 생성하는 소스 코드
@@ -94,9 +92,9 @@ LaMa에는 더 느린 CPU 폴백이 있습니다. Andrei Pemberton과 AI 협업�
 ## 이 포크의 개선 사항
 
 - 자체 부트스트랩 방식이며 위치에 종속되지 않는 Windows 런처
-- 업데이터를 인식하는 포터블 레이아웃. v0.1.0가 현재의 일회성 수동 새 설치
+- 업데이터를 인식하는 포터블 레이아웃. v0.1.1이 현재의 일회성 수동 새 설치
   경계이며 위치는 `C:\FM`입니다. 변경 불가능한 RC.12/RC.13 패키지는 릴리스
-  파서와 아카이브 루트 계약이 호환되지 않습니다. v0.1.0 이후 스키마 2 업데이트는
+  파서와 아카이브 루트 계약이 호환되지 않습니다. v0.1.1 이후 스키마 2 업데이트는
   Web 시작 시 제안되며 변경 불가능한 GitHub 릴리스 메타데이터,
   정확한 ZIP 다이제스트, 내부 관리 파일 인벤토리, 최종 `launcher.dat`
   커밋 마커가 모두 일치할 때만 적용됩니다
@@ -192,8 +190,8 @@ Requests 2.34.2가 이전 Web/런타임 스택을 대체합니다.
 
 ### 시작
 
-1. Releases 페이지에서 v0.1.0를 확인한 뒤
-   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
+1. Releases 페이지에서 v0.1.1을 확인한 뒤
+   `FrameMend-Portable-Windows-CUDA-v0.1.1.zip`
    스타터와 그 옆의
    `.zip.sha256`
    를 다운로드합니다. 이 파일 이름만으로는 제공 여부가 입증되지 않으므로
@@ -238,9 +236,9 @@ ffmpeg/       private FFmpeg and ffprobe
 **No**입니다. 사용자가 명시적으로 동의하지 않으면 업데이트 ZIP을 다운로드하지
 않고 관리 앱 파일도 변경하지 않습니다.
 
-v0.1.0가 현재의 일회성 수동 새 설치 경계입니다. RC.12/RC.13 검사기는 여러 릴리스가
+v0.1.1이 현재의 일회성 수동 새 설치 경계입니다. RC.12/RC.13 검사기는 여러 릴리스가
 포함된 GitHub 응답을 올바르게 열거하지 못했고, 업데이트 ZIP 안에 버전이 붙은 폴더를
-요구했습니다. v0.1.0를 `C:\FM`에 수동 설치하십시오. v0.1.0는 릴리스 파서를 고치고
+요구했습니다. v0.1.1을 `C:\FM`에 수동 설치하십시오. v0.1.1은 수정된 릴리스 파서와
 후속 자동 업데이트에 쓰일 영구적인 짧은 아카이브 루트를 채택합니다.
 실행 중인 설치 위에 압축을 풀지 마십시오. 새 설치가 정상 실행될 때까지 이전 폴더를
 보관하십시오. 명시적으로 필요한 완료된 사용자 출력이나 설정만 복사하고,
@@ -320,7 +318,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 
 **FullOffline은 로컬 개발자 도구 전용입니다.** CI와 릴리스 스크립트는 업로드하면 안 됩니다.
 FFmpeg 대응 소스 처리, 런타임 SBOM, Microsoft DLL 재배포 권리,
-모든 모델 라이선스 항목이 해결될 때까지 v0.1.0의 공개 범위는 경량 스타터 ZIP과
+모든 모델 라이선스 항목이 해결될 때까지 v0.1.1의 공개 범위는 경량 스타터 ZIP과
 SHA-256 파일뿐입니다.
 
 ## 클리닝 모드
@@ -764,7 +762,7 @@ for output in result.outputs:
 ## 라이선스와 고지
 
 > **기술적 준수 감사이며 법률 자문이 아닙니다.**
-> 미해결 항목은 미해결 상태로 남습니다. FrameMend Portable v0.1.0는
+> 미해결 항목은 미해결 상태로 남습니다. FrameMend Portable v0.1.1은
 > 라이선스 문제를 완전히 해결했다고 주장하지 않습니다.
 > 약관 동의나 경고 확인은 허가를 부여하지 않으며,
 > 예정된 사용 및 재배포에 대한 권리 검토를 대신하지 않습니다.

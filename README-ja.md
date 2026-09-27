@@ -1,12 +1,10 @@
 # FrameMend Portable
 
-> **Account migration — package pending:** the publication account is
-> [CodaLilitari](https://github.com/CodaLilitari). Existing Andrei builds
-> still query the now-private old repository and cannot discover this move.
-> This source change is not a new portable release: the v0.1.0 filenames
-> below describe the retained baseline. A separately versioned, coherently
-> rebuilt Coda package is required and has not yet been released.
-> [Manual migration and release status](docs/account-migration.md).
+> **v0.1.1 — アカウント移行のみ:** 正規リポジトリは [CodaLilitari](https://github.com/CodaLilitari)/[framemend-portable](https://github.com/CodaLilitari/framemend-portable) です。
+> 管理者の報告によると、両方の GitHub アカウントが制限されています。以下のリンクは予定された配布ファイルを示すもので、公開済みであることや一般からアクセスできることの証明ではありません。
+> 既存パッケージはアカウントを自動で切り替えません。検証済み ZIP を新しいフォルダーに展開し、旧環境を残してください。[手動移行](docs/account-migration.md)を参照してください。ローカルで受け取ったパッケージは GitHub の一般公開状態に関係なくインストールできますが、初回のコンポーネント取得にはネットワーク接続が必要です。
+> 処理コードと依存関係は変更していません。v0.1.0 の試験結果と RC.14 の画面画像は過去の記録であり、新たな GPU 試験を実施したとは主張しません。
+> [FrameMend-Portable-Windows-CUDA-v0.1.1.zip](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip) · [SHA-256](https://github.com/CodaLilitari/framemend-portable/releases/download/windows-cuda-v0.1.1/FrameMend-Portable-Windows-CUDA-v0.1.1.zip.sha256)
 
 > **変更通知:** この README は FrameMend Portable フォークによって
 > [linkedlist771/SoraWatermarkCleaner](https://github.com/linkedlist771/SoraWatermarkCleaner)
@@ -15,9 +13,9 @@
 **Windows 用 Sora ウォーターマーク除去ツール — NVIDIA GeForce RTX GPU、
 CUDA アクセラレーション、拡張された時間軸クリーニング向けに最適化した独立ポータブルフォークです。**
 
-> **v0.1.0 安定版識別情報:** リリースタグは
-> `windows-cuda-v0.1.0` です。公開バイナリアセットとして認められるのは
-> `FrameMend-Portable-Windows-CUDA-v0.1.0.zip` と、その隣にある
+> **v0.1.1 安定版識別情報:** リリースタグは
+> `windows-cuda-v0.1.1` です。公開バイナリアセットとして認められるのは
+> `FrameMend-Portable-Windows-CUDA-v0.1.1.zip` と、その隣にある
 > `.zip.sha256` ファイルだけです。公開されている場合は、
 > [Releases ページ](https://github.com/CodaLilitari/framemend-portable/releases)
 > からその正確な名前のファイルをダウンロードしてください。GitHub が自動生成する
@@ -96,9 +94,9 @@ AI 協力者 Coda Lilitari が開発しています。
 ## このフォークで改善された点
 
 - 自己ブートストラップ式で、配置場所に依存しない Windows ランチャー
-- アップデーター対応のポータブル構成。v0.1.0 が現在の一度きりの手動クリーン
+- アップデーター対応のポータブル構成。v0.1.1 が現在の一度きりの手動クリーン
   インストール境界で、場所は `C:\FM` です。変更不能な RC.12／RC.13 パッケージは、
-  リリースパーサーとアーカイブルートの契約に互換性がありません。v0.1.0 より後の
+  リリースパーサーとアーカイブルートの契約に互換性がありません。v0.1.1 より後の
   スキーマ 2 更新は Web 起動時に提示され、イミュータブルな GitHub リリースメタデータ、
   正確な ZIP ダイジェスト、内部の管理対象ファイル一覧、最終 `launcher.dat`
   コミットマーカーがすべて一致した場合にのみ適用されます
@@ -197,8 +195,8 @@ Requests 2.34.2 が以前の Web／ランタイムスタックを置き換えま
 
 ### 起動
 
-1. Releases ページで v0.1.0 を確認し、
-   `FrameMend-Portable-Windows-CUDA-v0.1.0.zip`
+1. Releases ページで v0.1.1 を確認し、
+   `FrameMend-Portable-Windows-CUDA-v0.1.1.zip`
    スターターと、その隣の
    `.zip.sha256`
    をダウンロードします。これらのファイル名 だけでは利用可能性を証明しないため、
@@ -244,10 +242,10 @@ ffmpeg/       private FFmpeg and ffprobe
 更新プロンプトの既定値は **No** です。ユーザーが明示的に同意しない限り、
 更新 ZIP はダウンロードされず、管理対象のアプリファイルも変更されません。
 
-v0.1.0 が現在の一度きりの手動クリーンインストール境界です。RC.12／RC.13 のチェッカーは、
+v0.1.1 が現在の一度きりの手動クリーンインストール境界です。RC.12／RC.13 のチェッカーは、
 複数リリースを含む GitHub 応答を正しく列挙できず、更新 ZIP 内にバージョン付き
-フォルダーを要求していました。v0.1.0 を `C:\FM` に手動インストールしてください。
-v0.1.0 はリリースパーサーを修正し、後続の自動更新で使用する恒久的な短いアーカイブルートを採用します。
+フォルダーを要求していました。v0.1.1 を `C:\FM` に手動インストールしてください。
+v0.1.1 は修正済みのリリースパーサーと、後続の自動更新で使用する恒久的な短いアーカイブルートを引き継ぎます。
 実行中のインストールへ上書き展開しないでください。新しいインストールが正常起動するまで
 古いフォルダーを残してください。明示的に必要な完了済みユーザー出力や設定だけをコピーし、
 モデルパックは再検証または再インストールさせます。古いインストールの `python`、
@@ -328,7 +326,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 **FullOffline は開発者ローカルのツールに限られます。** CI とリリーススクリプトは
 アップロードしてはいけません。FFmpeg 対応ソースの扱い、ランタイム SBOM、
 Microsoft DLL 再配布権、すべてのモデルライセンス項目が解決するまで、
-v0.1.0 で意図する公開範囲は軽量スターター ZIP と SHA-256 ファイルだけです。
+v0.1.1 で意図する公開範囲は軽量スターター ZIP と SHA-256 ファイルだけです。
 
 ## クリーニングモード
 
@@ -776,7 +774,7 @@ for output in result.outputs:
 ## ライセンスと通知
 
 > **技術的コンプライアンス監査であり、法的助言ではありません。**
-> 未解決項目は未解決のままです。FrameMend Portable v0.1.0 は
+> 未解決項目は未解決のままです。FrameMend Portable v0.1.1 は
 > 完全にライセンス確認済みとは表明しません。条件への同意や警告の確認は許可を付与せず、
 > 予定する利用・再配布に対する権利確認の代わりにはなりません。
 
