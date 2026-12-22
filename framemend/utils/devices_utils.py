@@ -96,6 +96,12 @@ def get_inpaint_batch_size(device: torch.device | None = None) -> int:
     return _positive_int_setting("FRAMEMEND_INPAINT_BATCH_SIZE", default)
 
 
+def get_unblend_batch_size(device: torch.device | None = None) -> int:
+    device = device or get_device()
+    default = 48 if device.type == "cuda" else 8
+    return _positive_int_setting("FRAMEMEND_UNBLEND_BATCH_SIZE", default)
+
+
 @lru_cache()
 def is_bf16_supported() -> bool:
     """Return whether CUDA can execute the E2FGVI-HQ BF16 profile."""

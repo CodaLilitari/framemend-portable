@@ -153,6 +153,8 @@ Fork development history yʋt [CHANGELOG.md](CHANGELOG.md) anu̱ka a̱sha.
   atokoli ahinla; **English yʋt default**.
 - Cleaning engine ushta: LaMa yʋt pʋlhki, E2FGVI-HQ, optional ProPainter,
   micha experimental DiffuEraser.
+- Unblend yʋt chi̱ clip bano a̱ kashuffi: measured watermark achʋffa im picture a̱
+  falamichi, micha watermark inla moma a̱ refuse
 - Optional NVIDIA VFX Denoise micha Deblur, separately ki̱ma ittʋla, mihmak optional Video Super
   Resolution, one final encode. Watermark removal on ma̱ native `*_clean`
   master yʋt default ma̱ kanchi; validated NVIDIA derivative **micha** fresh
@@ -193,6 +195,7 @@ Fork development history yʋt [CHANGELOG.md](CHANGELOG.md) anu̱ka a̱sha.
 | **E2FGVI-HQ (Temporal achukma / Quality)** | **NVIDIA GPU micha working CUDA driver yʋt poiyulla — required** | Temporal option; model yʋt need ma̱ download |
 | **ProPainter (High quality)** | **NVIDIA CUDA yʋt poiyulla** | Optional non-commercial model pack ~0.19 GiB |
 | **DiffuEraser (Experimental)** | **NVIDIA CUDA yʋt poiyulla** | ProPainter okla̱ ~8.86 GiB inla; sʋlaha fehna; bounded synthetic CUDA probe 22×264×264 yʋt RTX 5070 Ti pakna pass tuk, real-video validation kiyo |
+| **Unblend (chi̱ watermark bano / your own mark)** | NVIDIA CUDA yʋt achukma, amba poiyulla kiyo — **NVIDIA CUDA recommended, not mandatory** | Private watermark profile yʋt poiyulla; FrameMend yʋt profile a̱ ship kiyo |
 | **NVIDIA Denoise/Deblur micha Video Super Resolution (Optional)** | **NVIDIA CUDA yʋt poiyulla** | NVIDIA VFX 0.1.0.1; terms accept tukosh ~468 MiB download |
 | **High-quality output** | Compatible NVIDIA driver/GPU yʋt achukma | NVENC P7/CQ16; NVENC toksʋli kiyo ma̱ x264 a̱ ilet atokoli |
 | **Lossless master** | CPU FFV1 encoder yʋt portable runtime anu̱ka a̱sha | MKV file yʋt holisso fehna; archive micha editing isht ikbi |
@@ -415,6 +418,24 @@ offload yʋt sʋlaha fehna.
 > probe bano; representative real-video quality, duration, ki̱ma stability
 > validation kiyo. DiffuEraser yʋt experimental micha sʋlaha fehna bano a̱sha;
 > dependable work ka E2FGVI-HQ ki̱ma ProPainter a̱ ishi.
+
+### Unblend — recovery, chi̱ watermark bano
+
+Unblend yʋt watermark area a̱ repaint kiyo. Translucent watermark a̱ subtract, codec
+change a̱ repair, micha watermark im outside pixel moma yʋt change kiyo. Account achʋffa
+i̱ watermark bano isht toksʋli; private measured profile yʋt `models/unblend` anu̱ka
+poiyulla. FrameMend yʋt profile a̱ ship kiyo micha download kiyo. Profile iksho ka, Web
+UI yʋt engine a̱ list kiyo.
+
+Unblend yʋt watermark im account name a̱ ʋmmona pisa. Account inla i̱ watermark eshi ka,
+clip a̱ refuse micha change kiyo. Watermark iksho ka, clip yʋt re-encode kiyo hosh pass
+through. Original 1280×704 micha 704×1280 file, 30 fps, 15 seconds a̱ bilika bano.
+Detector micha model pack a̱ load kiyo; license acknowledgment yʋt poiyulla kiyo. Mask
+coverage yʋt Unblend a̱ change kiyo.
+
+Measured test, true picture ithana, 1,184 frames ka: watermark pixel accuracy yʋt
+Unblend 44.1 dB PSNR, ProPainter 24.8 dB, DiffuEraser 24.2 dB. Ilʋppʋt account achʋffa
+i̱ watermark bano; general benchmark kiyo.
 
 ## Mask coverage micha temporal smoothing
 
@@ -784,6 +805,7 @@ yʋt optional:
 
 - `FRAMEMEND_DETECTION_BATCH_SIZE`
 - `FRAMEMEND_INPAINT_BATCH_SIZE`
+- `FRAMEMEND_UNBLEND_BATCH_SIZE`
 - `FRAMEMEND_USE_NVENC=0` — software x264 a̱ force
 - `FRAMEMEND_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
 - `FRAMEMEND_MASK_COVERAGE=conservative|standard|wider`

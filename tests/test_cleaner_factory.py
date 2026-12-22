@@ -21,6 +21,7 @@ class CleanerFactoryTests(unittest.TestCase):
         propainter.config.mask_padding = 6
         diffueraser = MagicMock(name="diffueraser")
         diffueraser.config.mask_padding = 8
+        unblend = MagicMock(name="unblend")
 
         with (
             patch("framemend.core.WaterMarkCleaner", return_value=lama) as lama_cls,
@@ -33,6 +34,10 @@ class CleanerFactoryTests(unittest.TestCase):
                 "framemend.cleaner.diffueraser_cleaner.DiffuEraserCleaner",
                 return_value=diffueraser,
             ) as diffueraser_cls,
+            patch(
+                "framemend.cleaner.unblend_cleaner.UnblendCleaner",
+                return_value=unblend,
+            ) as unblend_cls,
         ):
             created_lama, lama_padding = _create_cleaner(CleanerType.LAMA)
             created_e2, _ = _create_cleaner(CleanerType.E2FGVI_HQ)
@@ -42,18 +47,22 @@ class CleanerFactoryTests(unittest.TestCase):
             created_diffueraser, diffueraser_padding = _create_cleaner(
                 CleanerType.DIFFUERASER
             )
+            created_unblend, unblend_padding = _create_cleaner(CleanerType.UNBLEND)
 
         self.assertIs(created_lama, lama)
         self.assertIs(created_e2, e2fgvi)
         self.assertIs(created_propainter, propainter)
         self.assertIs(created_diffueraser, diffueraser)
+        self.assertIs(created_unblend, unblend)
         self.assertEqual(lama_padding, 0)
         self.assertEqual(propainter_padding, 6)
         self.assertEqual(diffueraser_padding, 8)
+        self.assertEqual(unblend_padding, 0)
         lama_cls.assert_called_once_with()
         e2_cls.assert_called_once()
         propainter_cls.assert_called_once_with()
         diffueraser_cls.assert_called_once_with()
+        unblend_cls.assert_called_once_with()
 
 
 if __name__ == "__main__":

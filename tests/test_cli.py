@@ -180,6 +180,18 @@ class CliTests(unittest.TestCase):
         self.assertEqual(captured["request"]["inputs"], (input_path,))
         self.assertEqual(captured["request"]["output_dir"], output_dir)
 
+    def test_every_cleaner_can_be_selected(self):
+        from framemend.schemas import CleanerType
+
+        parser = cli._build_parser()
+        for cleaner in CleanerType:
+            spelled = cleaner.value.replace("_", "-")
+            with self.subTest(cleaner=spelled):
+                args = parser.parse_args(
+                    ["process", "clip.mp4", "--cleaner", spelled]
+                )
+                self.assertEqual(args.cleaner, cleaner.value)
+
     def test_process_rejects_explicit_output_for_resolved_batch(self):
         pipeline = types.SimpleNamespace(
             expand_inputs=lambda values, recursive: (

@@ -22,6 +22,7 @@ from framemend.batch_recovery import (
     load_batch_state,
     mark_abandoned,
 )
+from framemend.cleaner.unblend.profile import profile_installed
 from framemend.configs import GRADIO_OUTPUT_DIR
 from framemend.pipeline import (
     BatchEvent,
@@ -248,11 +249,17 @@ def get_runtime_status(
                 if device.type == "cuda"
                 else tr(language, "backend_propainter_unavailable")
             )
-        else:
+        elif cleaner_type == CleanerType.DIFFUERASER:
             backend = (
                 tr(language, "backend_diffueraser_ready")
                 if device.type == "cuda"
                 else tr(language, "backend_diffueraser_unavailable")
+            )
+        else:
+            backend = (
+                tr(language, "backend_unblend_ready")
+                if profile_installed()
+                else tr(language, "backend_unblend_unavailable")
             )
         if output_quality == OutputQuality.LOSSLESS_MASTER:
             encoder = tr(language, "encoder_lossless")
@@ -266,15 +273,24 @@ def get_runtime_status(
                 )
                 else "x264"
             )
-        runtime = tr(
-            language,
-            "runtime",
-            device=get_device_summary(device),
-            detector_precision=detector_precision,
-            detector_batch=get_detection_batch_size(device),
-            backend=backend,
-            encoder=encoder,
-        )
+        if cleaner_type == CleanerType.UNBLEND:
+            runtime = tr(
+                language,
+                "runtime_without_detector",
+                device=get_device_summary(device),
+                backend=backend,
+                encoder=encoder,
+            )
+        else:
+            runtime = tr(
+                language,
+                "runtime",
+                device=get_device_summary(device),
+                detector_precision=detector_precision,
+                detector_batch=get_detection_batch_size(device),
+                backend=backend,
+                encoder=encoder,
+            )
     elif nvidia_enabled:
         runtime = tr(
             language,
@@ -340,13 +356,28 @@ def _runtime_status_from_controls(
 
 
 def _cleaner_choices(language: str) -> list[tuple[str, str]]:
-    """Return localized backend labels without changing their stable values."""
-    return [
+    """Return localized backend labels without changing their stable values.
+
+    Unblend is useless without the measured profile of the user's own mark, so
+    it is offered only where one is installed.
+    """
+    choices = [
         (tr(language, "mode_lama"), CleanerType.LAMA.value),
         (tr(language, "mode_e2fgvi"), CleanerType.E2FGVI_HQ.value),
         (tr(language, "mode_propainter"), CleanerType.PROPAINTER.value),
         (tr(language, "mode_diffueraser"), CleanerType.DIFFUERASER.value),
     ]
+    if profile_installed():
+        choices.append((tr(language, "mode_unblend"), CleanerType.UNBLEND.value))
+    return choices
+
+
+def _cleaning_mode_info(language: str) -> str:
+    """Return the engine help, naming Unblend only where it is offered."""
+    info = tr(language, "cleaning_mode_info")
+    if profile_installed():
+        info = f"{info} {tr(language, 'cleaning_mode_info_unblend')}"
+    return info
 
 
 def _postprocess_choices(language: str) -> list[tuple[str, str]]:
@@ -1221,7 +1252,7 @@ def _recovery_manifest_view(
             settings.cleaner
         ) in _CUDA_REQUIRED_CLEANERS
         needs_nvidia = settings.nvidia_enabled
-        needs_unresolved = settings.watermark
+        needs_unresolved = settings.uses_detector
         required_labels = []
         if needs_noncommercial:
             required_labels.append(
@@ -1599,7 +1630,7 @@ def update_ui_language(
             choices=cleaner_choices,
             value=CleanerType(current_cleaner).value,
             label=tr(language, "cleaning_mode_label"),
-            info=tr(language, "cleaning_mode_info"),
+            info=_cleaning_mode_info(language),
         ),
         gr.update(
             choices=quality_choices,
@@ -1796,7 +1827,7 @@ with gr.Blocks(
         choices=_cleaner_choices(DEFAULT_LANGUAGE),
         value=CleanerType.LAMA.value,
         label=tr(DEFAULT_LANGUAGE, "cleaning_mode_label"),
-        info=tr(DEFAULT_LANGUAGE, "cleaning_mode_info"),
+        info=_cleaning_mode_info(DEFAULT_LANGUAGE),
     )
 
     output_quality = gr.Radio(

@@ -131,6 +131,9 @@ by Andrei Pemberton with AI collaborator Coda Lilitari.
   Chinese, and Traditional Chinese Web UI; English is always the default
 - Four cleaning engines: fast frame-batched LaMa, E2FGVI-HQ, optional
   ProPainter, and experimental DiffuEraser
+- Unblend, a separate engine for your own clips. It computes the picture back
+  under one measured mark instead of painting over it, and it refuses every
+  other mark. It appears only where a private profile of that mark is installed
 - Optional NVIDIA VFX Denoise and/or Deblur at the source resolution, followed
   sequentially by optional Video Super Resolution with one final encode.
   Native `*_clean` masters are retained by default; a visible advanced option
@@ -174,6 +177,7 @@ by Andrei Pemberton with AI collaborator Coda Lilitari.
 | **E2FGVI-HQ (Temporal Quality)** | **NVIDIA GPU with working CUDA driver required** | Established temporal option; model downloads on demand |
 | **ProPainter (High Quality)** | **NVIDIA CUDA required** | Optional ~0.19 GiB non-commercial model pack |
 | **DiffuEraser (Experimental)** | **NVIDIA CUDA required** | Adds ~8.86 GiB after ProPainter; extremely slow; one bounded 22×264×264 synthetic CUDA probe passed on an RTX 5070 Ti, not representative real-video validation |
+| **Unblend (your own measured mark)** | NVIDIA CUDA recommended, not mandatory | Needs a private mark profile, which FrameMend does not ship; loads no detector and no model pack |
 | **NVIDIA Denoise/Deblur and Video Super Resolution (optional)** | **NVIDIA CUDA required** | Pinned NVIDIA VFX 0.1.0.1; first use requires NVIDIA-terms acceptance and downloads about 468 MiB |
 | **High-quality output** | Compatible NVIDIA driver/GPU recommended | NVENC P7/CQ16; automatically falls back to x264 |
 | **Lossless master** | CPU FFV1 encoder included | Very large MKV; intended for archival/editing |
@@ -416,9 +420,50 @@ minimum-compliant synthetic probe, not representative real-video visual-quality,
 duration, or stability validation. DiffuEraser remains experimental and
 extremely slow; use E2FGVI-HQ or ProPainter for dependable work.
 
+### Unblend — recovery under your own mark
+
+The other engines paint new content over the marked area. Unblend subtracts the
+mark instead: Sora draws it at a fixed opacity, so the picture underneath can be
+computed back. A small network then repairs what the video encoder changed along
+the mark's edges, and the finest texture is taken from neighboring frames in
+which the spot is uncovered. Pixels away from the mark are never changed; only
+the usual encoding of the output file touches them.
+
+This works for one account's mark only, and only once that mark has been
+measured. The measurement is a *profile*: three files in `models/unblend`.
+FrameMend neither ships nor downloads one, and the updater leaves the folder
+alone. Without a profile the engine stays hidden in the Web UI, and the CLI says
+what is missing.
+
+The account name in the mark is a credit, so Unblend reads it before it changes
+anything:
+
+- **Your own mark:** the clip is cleaned.
+- **Another account's mark:** the clip is refused and left untouched.
+- **No mark:** the source is passed through without re-encoding.
+- **Anything it was not measured for:** the clip is refused with the reason. It
+  accepts original 1280×704 and 704×1280 files at 30 fps, up to about 15
+  seconds.
+
+It needs neither the watermark detector nor a model pack, so it requires no
+non-commercial or unresolved-license acknowledgment. **Mask coverage** has no
+effect on it, and a lossless master keeps the source's YUV 4:2:0 values.
+
+**Validation status:** four clips that never carried a mark were stamped with
+the measured mark, slightly varied in strength and sharpness, and encoded with
+Sora's settings, so the true picture was known. None of them was used to train
+the repair network. Over their 1,184 marked frames the average accuracy on the
+mark's pixels was 44.1 dB PSNR for Unblend, 24.8 dB for ProPainter, and 24.2 dB
+for DiffuEraser. None of the three left the mark itself behind; the difference
+is how closely the area matches the true picture. All 24 test clips from 24
+other accounts were refused. A 15-second clip takes about 3 to 6 seconds on an
+RTX 5070 Ti and about a minute on two CPU cores. These are results for one
+account's mark, not a general benchmark. Very fine texture such as fur or
+fishnet can stay slightly softer than the original.
+
 ## Mask coverage and temporal stabilization
 
-The Web UI exposes one **Mask coverage** choice for every cleaning engine:
+The Web UI exposes one **Mask coverage** choice for every inpainting engine:
 
 - **Conservative** stabilizes verified detections with no additional
   preset padding. It preserves the most source imagery but can leave faint
@@ -798,6 +843,7 @@ variables include:
 
 - `FRAMEMEND_DETECTION_BATCH_SIZE`
 - `FRAMEMEND_INPAINT_BATCH_SIZE`
+- `FRAMEMEND_UNBLEND_BATCH_SIZE`
 - `FRAMEMEND_USE_NVENC=0` to force software x264
 - `FRAMEMEND_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
 - `FRAMEMEND_MASK_COVERAGE=conservative|standard|wider`

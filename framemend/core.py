@@ -288,6 +288,11 @@ def _create_cleaner(
         raise_if_model_preparation_cancelled(cancel_event)
         return cleaner, int(getattr(cleaner.config, "mask_padding", 8))
 
+    if cleaner_type == CleanerType.UNBLEND:
+        from framemend.cleaner.unblend_cleaner import UnblendCleaner
+
+        return UnblendCleaner(**cancel_kwargs), 0
+
     raise ValueError(f"Unsupported cleaning backend: {cleaner_type}")
 
 
@@ -307,7 +312,9 @@ class FrameMend:
             {"cancel_event": cancel_event} if cancel_event is not None else {}
         )
         try:
-            self.detector = FrameMendWatermarkDetector(**cancel_kwargs)
+            # Unblend matches its own mark and never loads the detector.
+            if self.cleaner_type != CleanerType.UNBLEND:
+                self.detector = FrameMendWatermarkDetector(**cancel_kwargs)
             raise_if_model_preparation_cancelled(cancel_event)
             self.cleaner, self.mask_padding = _create_cleaner(
                 self.cleaner_type,
@@ -362,6 +369,11 @@ class FrameMend:
 
     @property
     def runtime_summary(self) -> str:
+        if self.detector is None:
+            return (
+                f"{self.cleaner.device} | no detector | "
+                f"{self.cleaner.runtime_summary} | {self.encoder}"
+            )
         precision = "FP16" if self.detector.use_half else "FP32"
         if self.cleaner_type == CleanerType.LAMA:
             cleaner_summary = f"LaMa FP32 x{self.cleaner.batch_size}"
@@ -548,6 +560,16 @@ class FrameMend:
             and output_video_path.suffix.casefold() != ".mkv"
         ):
             raise ValueError("The lossless-master profile requires an .mkv output path")
+
+        if self.cleaner_type == CleanerType.UNBLEND:
+            self._run_unblend(
+                input_video_path,
+                output_video_path,
+                progress_callback=progress_callback,
+                output_quality=output_quality,
+                cancel_event=cancel_event,
+            )
+            return
 
         input_video_loader = VideoLoader(input_video_path)
         output_video_path.parent.mkdir(parents=True, exist_ok=True)
@@ -812,6 +834,99 @@ class FrameMend:
 
         if progress_callback:
             progress_callback(99)
+        _raise_if_cancelled(cancel_event)
+
+    def _run_unblend(
+        self,
+        input_video_path: Path,
+        output_video_path: Path,
+        *,
+        progress_callback: Callable[[int], None] | None,
+        output_quality: OutputQuality,
+        cancel_event: threading.Event | None,
+    ) -> None:
+        """Reverse a measured mark on the source's own YUV 4:2:0 planes."""
+        video = VideoLoader(input_video_path)
+        output_video_path.parent.mkdir(parents=True, exist_ok=True)
+        logger.info(
+            "Runtime profile: {} | output {}",
+            self.runtime_summary,
+            output_quality.value,
+        )
+
+        def report(percent: int) -> None:
+            if progress_callback:
+                progress_callback(percent)
+
+        clip = self.cleaner.clean(
+            input_video_path,
+            video,
+            cancel_event=cancel_event,
+            progress=lambda value: report(10 + int(value * 60)),
+        )
+        if clip is None:
+            self._preserve_unmodified_input(
+                input_video_path,
+                output_video_path,
+                cancel_event=cancel_event,
+            )
+            report(99)
+            return
+
+        output_options = self._get_output_options(
+            video.original_bitrate,
+            output_quality,
+        )
+        # Every profile keeps the source's planes; RGB would round them twice.
+        output_options["pix_fmt"] = "yuv420p"
+        output_options.update(video.get_output_color_options())
+        temp_output_path = _reserve_staging_path(output_video_path, "video")
+        encoding_complete = False
+        encoder_return_code = None
+        try:
+            process_out = (
+                ffmpeg.input(
+                    "pipe:",
+                    format="rawvideo",
+                    pix_fmt="yuv420p",
+                    s=f"{video.width}x{video.height}",
+                    r=video.frame_rate,
+                )
+                .output(str(temp_output_path), **output_options)
+                .overwrite_output()
+                .global_args("-loglevel", "error")
+                .run_async(pipe_stdin=True)
+            )
+            try:
+                for index in range(len(clip)):
+                    _raise_if_cancelled(cancel_event)
+                    process_out.stdin.write(clip.frame_bytes(index))
+                    report(70 + int((index + 1) / len(clip) * 25))
+                encoding_complete = True
+            except OSError as exc:
+                raise RuntimeError(
+                    f"{output_options['vcodec']} stopped while encoding the "
+                    "output video"
+                ) from exc
+            finally:
+                encoder_return_code = _finish_encoder(process_out)
+        finally:
+            if not encoding_complete or encoder_return_code != 0:
+                with suppress(OSError):
+                    temp_output_path.unlink()
+
+        if encoder_return_code != 0:
+            raise RuntimeError(
+                f"{output_options['vcodec']} failed while encoding the output video"
+            )
+        _raise_if_cancelled(cancel_event)
+        self.merge_audio_track(
+            input_video_path,
+            temp_output_path,
+            output_video_path,
+            cancel_event=cancel_event,
+        )
+        report(99)
         _raise_if_cancelled(cancel_event)
 
     @staticmethod

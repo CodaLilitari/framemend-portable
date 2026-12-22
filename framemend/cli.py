@@ -31,7 +31,7 @@ EXIT_ITEM_FAILURE = 1
 EXIT_USAGE_OR_SETUP = 2
 EXIT_CANCELLED = 130
 
-_CLEANERS = ("lama", "e2fgvi_hq", "propainter", "diffueraser")
+_CLEANERS = ("lama", "e2fgvi_hq", "propainter", "diffueraser", "unblend")
 _STRENGTHS = ("low", "medium", "high", "ultra")
 _UPSCALE_TARGETS = ("fhd", "qhd", "uhd", "1.5x", "2x", "3x", "4x")
 _UPSCALE_MODELS = (
@@ -150,8 +150,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "--cleaner",
         type=_cleaner,
         default="lama",
-        metavar="{lama,e2fgvi-hq,propainter,diffueraser}",
-        help="Watermark inpainting backend (default: lama).",
+        metavar="{lama,e2fgvi-hq,propainter,diffueraser,unblend}",
+        help=(
+            "Watermark removal backend (default: lama). unblend reverses the "
+            "one measured mark whose profile is installed in models/unblend "
+            "and refuses every other mark."
+        ),
     )
     process.add_argument(
         "--output-quality",

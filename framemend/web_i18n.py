@@ -4461,6 +4461,233 @@ if set(_VIETNAMESE) != set(ENGLISH):
     )
 TRANSLATIONS["vi-VN"] = _VIETNAMESE
 
+# Unblend appears in the interface only when a mark profile is installed.
+_UNBLEND_TRANSLATIONS = {
+    "en": {
+        "mode_unblend": (
+            "Precise — Unblend (reverses your own measured mark; no repainting)"
+        ),
+        "backend_unblend_ready": "Unblend (your own measured mark)",
+        "backend_unblend_unavailable": (
+            "Unblend unavailable (no mark profile installed)"
+        ),
+        "cleaning_mode_info_unblend": (
+            "Unblend computes the original picture back under your own "
+            "measured mark and refuses clips that carry another account's "
+            "mark."
+        ),
+        "runtime_without_detector": (
+            "**Acceleration:** {device} | Selected backend: {backend} | {encoder}"
+        ),
+    },
+    "ru": {
+        "mode_unblend": (
+            "Точное восстановление — Unblend (только ваш измеренный знак, "
+            "без дорисовки)"
+        ),
+        "backend_unblend_ready": "Unblend (ваш измеренный знак)",
+        "backend_unblend_unavailable": (
+            "Unblend недоступен (профиль знака не установлен)"
+        ),
+        "cleaning_mode_info_unblend": (
+            "Unblend вычисляет исходное изображение под вашим собственным "
+            "измеренным знаком и отклоняет ролики со знаком другого "
+            "аккаунта."
+        ),
+        "runtime_without_detector": (
+            "**Ускорение:** {device} | Выбранный модуль: {backend} | {encoder}"
+        ),
+    },
+    "uk": {
+        "mode_unblend": (
+            "Точне відновлення — Unblend (лише ваш виміряний знак, без "
+            "домальовування)"
+        ),
+        "backend_unblend_ready": "Unblend (ваш виміряний знак)",
+        "backend_unblend_unavailable": (
+            "Unblend недоступний (профіль знака не встановлено)"
+        ),
+        "cleaning_mode_info_unblend": (
+            "Unblend обчислює початкове зображення під вашим власним "
+            "виміряним знаком і відхиляє ролики зі знаком іншого "
+            "облікового запису."
+        ),
+        "runtime_without_detector": (
+            "**Прискорення:** {device} | Вибраний модуль: {backend} | {encoder}"
+        ),
+    },
+    "de": {
+        "mode_unblend": (
+            "Präzise — Unblend (nur Ihr eigenes vermessenes Zeichen, ohne "
+            "Übermalen)"
+        ),
+        "backend_unblend_ready": "Unblend (Ihr eigenes vermessenes Zeichen)",
+        "backend_unblend_unavailable": (
+            "Unblend nicht verfügbar (kein Zeichenprofil installiert)"
+        ),
+        "cleaning_mode_info_unblend": (
+            "Unblend berechnet das ursprüngliche Bild unter Ihrem eigenen "
+            "vermessenen Wasserzeichen zurück und lehnt Clips mit dem "
+            "Zeichen eines anderen Kontos ab."
+        ),
+        "runtime_without_detector": (
+            "**Beschleunigung:** {device} | Gewähltes Modul: {backend} | "
+            "{encoder}"
+        ),
+    },
+    "cho": {
+        "mode_unblend": "Precise — Unblend (chi̱ watermark illa)",
+        "backend_unblend_ready": "Unblend (chi̱ watermark illa)",
+        "backend_unblend_unavailable": (
+            "Unblend unavailable (watermark profile yʋt iksho)"
+        ),
+        "cleaning_mode_info_unblend": (
+            "Unblend yʋt chi̱ watermark illa a̱ kashuffi. Account inla i̱ "
+            "watermark a̱ kashuffi kiyo."
+        ),
+        "runtime_without_detector": (
+            "**Pʋlhki:** {device} | Backend atokolit: {backend} | {encoder}"
+        ),
+    },
+    "zh-Hans": {
+        "mode_unblend": "精确还原 — Unblend（仅限你自己的已测量水印；不重绘画面）",
+        "backend_unblend_ready": "Unblend（你自己的已测量水印）",
+        "backend_unblend_unavailable": "Unblend 不可用（未安装水印配置文件）",
+        "cleaning_mode_info_unblend": (
+            "Unblend 通过计算还原你自己的已测量水印下方的原始画面，并拒绝处理带有其他账号水印的视频。"
+        ),
+        "runtime_without_detector": (
+            "**加速：** {device} | 已选后端：{backend} | {encoder}"
+        ),
+    },
+    "zh-Hant": {
+        "mode_unblend": "精確還原 — Unblend（僅限你自己的已測量水印；不重繪畫面）",
+        "backend_unblend_ready": "Unblend（你自己的已測量水印）",
+        "backend_unblend_unavailable": "Unblend 不可用（未安裝水印設定檔）",
+        "cleaning_mode_info_unblend": (
+            "Unblend 透過計算還原你自己的已測量水印下方的原始畫面，並拒絕處理帶有其他帳號水印的影片。"
+        ),
+        "runtime_without_detector": (
+            "**加速：** {device} | 已選後端：{backend} | {encoder}"
+        ),
+    },
+    "ja-JP": {
+        "mode_unblend": "正確な復元 — Unblend（測定済みの自分の透かし専用、描き直しなし）",
+        "backend_unblend_ready": "Unblend（測定済みの自分の透かし）",
+        "backend_unblend_unavailable": "Unblendは使用できません（透かしプロファイルが未インストール）",
+        "cleaning_mode_info_unblend": (
+            "Unblendは、測定済みの自分の透かしの下にある元の映像を計算で復元し、他のアカウントの透かしが入った動画は処理しません。"
+        ),
+        "runtime_without_detector": (
+            "**アクセラレーション:** {device} | 選択中のバックエンド: {backend} | {encoder}"
+        ),
+    },
+    "ko-KR": {
+        "mode_unblend": "정확한 복원 — Unblend(측정된 본인 워터마크 전용, 다시 그리지 않음)",
+        "backend_unblend_ready": "Unblend(측정된 본인 워터마크)",
+        "backend_unblend_unavailable": "Unblend 사용 불가(워터마크 프로필이 설치되지 않음)",
+        "cleaning_mode_info_unblend": (
+            "Unblend는 측정된 본인 워터마크 아래의 원래 영상을 계산으로 복원하며, 다른 계정의 워터마크가 있는 "
+            "영상은 처리하지 않습니다."
+        ),
+        "runtime_without_detector": (
+            "**가속:** {device} | 선택한 백엔드: {backend} | {encoder}"
+        ),
+    },
+    "es-419": {
+        "mode_unblend": (
+            "Preciso — Unblend (solo tu propia marca medida; sin repintar)"
+        ),
+        "backend_unblend_ready": "Unblend (tu propia marca medida)",
+        "backend_unblend_unavailable": (
+            "Unblend no disponible (no hay un perfil de marca instalado)"
+        ),
+        "cleaning_mode_info_unblend": (
+            "Unblend calcula la imagen original que hay debajo de tu "
+            "propia marca medida y rechaza los videos que llevan la marca "
+            "de otra cuenta."
+        ),
+        "runtime_without_detector": (
+            "**Aceleración:** {device} | Motor seleccionado: {backend} | "
+            "{encoder}"
+        ),
+    },
+    "pt-BR": {
+        "mode_unblend": (
+            "Preciso — Unblend (apenas a sua própria marca medida; sem repintar)"
+        ),
+        "backend_unblend_ready": "Unblend (sua própria marca medida)",
+        "backend_unblend_unavailable": (
+            "Unblend indisponível (nenhum perfil de marca instalado)"
+        ),
+        "cleaning_mode_info_unblend": (
+            "Unblend calcula a imagem original sob a sua própria marca "
+            "medida e recusa vídeos com a marca de outra conta."
+        ),
+        "runtime_without_detector": (
+            "**Aceleração:** {device} | Mecanismo selecionado: {backend} | "
+            "{encoder}"
+        ),
+    },
+    "fr-FR": {
+        "mode_unblend": (
+            "Précis — Unblend (uniquement votre propre filigrane mesuré ; "
+            "sans repeindre)"
+        ),
+        "backend_unblend_ready": "Unblend (votre propre filigrane mesuré)",
+        "backend_unblend_unavailable": (
+            "Unblend indisponible (aucun profil de filigrane installé)"
+        ),
+        "cleaning_mode_info_unblend": (
+            "Unblend recalcule l’image d’origine sous votre propre "
+            "filigrane mesuré et refuse les vidéos portant le filigrane "
+            "d’un autre compte."
+        ),
+        "runtime_without_detector": (
+            "**Accélération :** {device} | Moteur sélectionné : {backend} "
+            "| {encoder}"
+        ),
+    },
+    "th-TH": {
+        "mode_unblend": (
+            "กู้คืนตรงตามจริง — Unblend "
+            "(เฉพาะลายน้ำของคุณเองที่วัดไว้แล้ว; ไม่วาดภาพใหม่)"
+        ),
+        "backend_unblend_ready": "Unblend (ลายน้ำของคุณเองที่วัดไว้แล้ว)",
+        "backend_unblend_unavailable": (
+            "Unblend ใช้งานไม่ได้ (ยังไม่ได้ติดตั้งโปรไฟล์ลายน้ำ)"
+        ),
+        "cleaning_mode_info_unblend": (
+            "Unblend คำนวณภาพต้นฉบับใต้ลายน้ำของคุณเองที่"
+            "วัดไว้แล้วกลับคืนมา และจะไม่ประมวลผลวิดีโอที่มีลายน้ำของ"
+            "บัญชีอื่น"
+        ),
+        "runtime_without_detector": (
+            "**การเร่งความเร็ว:** {device} | แบ็กเอนด์ที่เลือก: {backend} "
+            "| {encoder}"
+        ),
+    },
+    "vi-VN": {
+        "mode_unblend": (
+            "Chính xác — Unblend (chỉ hình mờ đã đo của chính bạn; không vẽ lại)"
+        ),
+        "backend_unblend_ready": "Unblend (hình mờ đã đo của chính bạn)",
+        "backend_unblend_unavailable": (
+            "Unblend không khả dụng (chưa cài hồ sơ hình mờ)"
+        ),
+        "cleaning_mode_info_unblend": (
+            "Unblend tính lại hình ảnh gốc bên dưới hình mờ đã đo của "
+            "chính bạn và từ chối video mang hình mờ của tài khoản khác."
+        ),
+        "runtime_without_detector": (
+            "**Tăng tốc:** {device} | Công cụ đã chọn: {backend} | {encoder}"
+        ),
+    },
+}
+
+for _language, _strings in _UNBLEND_TRANSLATIONS.items():
+    TRANSLATIONS[_language].update(_strings)
+
 _LANGUAGE_ALIASES = {
     "en-us": "en",
     "en-gb": "en",

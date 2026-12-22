@@ -127,6 +127,7 @@ AI 協力者 Coda Lilitari が開発しています。
   既定値は常に英語
 - 4 つのクリーニングエンジン: 高速フレームバッチ LaMa、E2FGVI-HQ、
   オプション ProPainter、実験的 DiffuEraser
+- 自分の動画専用の別エンジンUnblend。測定済みの1つの透かしの下にある映像を計算で復元し、他の透かしは処理しません
 - ソース解像度での NVIDIA VFX Denoise／Deblur の一方または両方、
   続けてオプションの Video Super Resolution を順次実行し、最終エンコードは 1 回だけ。
   ネイティブ `*_clean` マスターは既定で保持され、チェーン後の NVIDIA 結果の検証と、
@@ -166,6 +167,7 @@ AI 協力者 Coda Lilitari が開発しています。
 | **E2FGVI-HQ (Temporal Quality)** | **動作する CUDA ドライバーを備えた NVIDIA GPU が必要** | 確立された時間軸オプション。モデルは必要時にダウンロード |
 | **ProPainter (High Quality)** | **NVIDIA CUDA が必要** | オプションの約 0.19 GiB 非商用モデルパック |
 | **DiffuEraser (Experimental)** | **NVIDIA CUDA が必要** | ProPainter の後に約 8.86 GiB 追加。極めて低速。RTX 5070 Ti 上で限定的な 22×264×264 合成 CUDA プローブを 1 回通過したが、代表的な実写動画検証ではない |
+| **Unblend（測定済みの自分の透かし）** | NVIDIA CUDA 推奨、必須ではない | FrameMendに同梱されない非公開の透かしプロファイルが必要 |
 | **NVIDIA Denoise/Deblur と Video Super Resolution（オプション）** | **NVIDIA CUDA が必要** | NVIDIA VFX 0.1.0.1 に固定。初回利用時に NVIDIA 条件への同意が必要で、約 468 MiB をダウンロード |
 | **高品質出力** | 互換 NVIDIA ドライバー／GPU 推奨 | NVENC P7/CQ16。自動的に x264 へフォールバック |
 | **Lossless master** | CPU FFV1 エンコーダーを同梱 | 非常に大きい MKV。保存・編集向け |
@@ -394,6 +396,14 @@ RTX 5070 Ti 上で限定的な合成 CUDA 推論を通過しました。22 フ�
 終了後 4,969 MiB でした。これは最小要件を満たす合成プローブであり、
 実写動画の画質、長さ、安定性を代表する検証ではありません。DiffuEraser は依然として
 実験的で極めて低速です。安定した作業には E2FGVI-HQ または ProPainter を使用してください。
+
+### Unblend — 自分の透かしの下の映像を正確に復元
+
+Unblendは透かしの領域を描き直しません。半透明の透かしを差し引き、動画エンコーダーが透かしの縁に加えた変化を修復し、透かし以外の画素は一切変更しません。対応するのは1つのアカウントの透かしだけで、`models/unblend` にその透かしの非公開の測定済みプロファイルが必要です。FrameMendはプロファイルを同梱せず、ダウンロードもしません。プロファイルがない場合、Web UIにこのエンジンは表示されません。
+
+Unblendは最初に透かしのアカウント名を読み取ります。別のアカウントの透かしが入った動画は拒否して変更せず、透かしのない動画は再エンコードせずにそのまま通します。対応するのは30 fpsの1280×704または704×1280の元ファイルで、長さは約15秒までです。検出器もモデルパックも読み込まないため、ライセンスの確認は不要です。マスク範囲の設定は影響しません。
+
+真の映像が分かっている測定（1,184フレーム）では、透かし部分の画素の精度は44.1 dB PSNRで、ProPainterは24.8 dB、DiffuEraserは24.2 dBでした。これは1つのアカウントの透かしに対する結果であり、一般的なベンチマークではありません。
 
 ## マスク範囲と時間軸安定化
 
@@ -750,6 +760,7 @@ for output in result.outputs:
 
 - `FRAMEMEND_DETECTION_BATCH_SIZE`
 - `FRAMEMEND_INPAINT_BATCH_SIZE`
+- `FRAMEMEND_UNBLEND_BATCH_SIZE`
 - `FRAMEMEND_USE_NVENC=0` — software x264 を強制
 - `FRAMEMEND_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
 - `FRAMEMEND_MASK_COVERAGE=conservative|standard|wider`

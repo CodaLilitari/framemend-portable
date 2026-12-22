@@ -78,6 +78,19 @@ class PipelineSettingsTests(unittest.TestCase):
                 accept_unresolved_licenses=True,
             ).normalized()
 
+    def test_unblend_loads_no_detector_and_needs_no_model_acknowledgment(self):
+        settings = BatchSettings(cleaner="unblend").normalized()
+        self.assertTrue(settings.watermark)
+        self.assertFalse(settings.uses_detector)
+        self.assertTrue(BatchSettings(cleaner="lama").uses_detector)
+        self.assertFalse(
+            BatchSettings(watermark=False, cleaner="lama").uses_detector
+        )
+
+    def test_unblend_does_not_waive_the_nvidia_terms(self):
+        with self.assertRaisesRegex(PipelineError, "NVIDIA"):
+            BatchSettings(cleaner="unblend", upscale_target="uhd").normalized()
+
     def test_nvidia_stage_requires_explicit_terms_acceptance(self):
         with self.assertRaisesRegex(PipelineError, "NVIDIA"):
             BatchSettings(

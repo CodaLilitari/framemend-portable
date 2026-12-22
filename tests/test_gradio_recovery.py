@@ -14,6 +14,7 @@ from framemend.batch_recovery import (
     write_batch_state,
 )
 from framemend.pipeline import BatchEvent, BatchResult
+from framemend.web_i18n import tr
 
 
 def _recoverable_manifest(root: Path) -> Path:
@@ -85,6 +86,25 @@ class GradioRecoveryIntegrationTests(unittest.TestCase):
         for gate in updates[6:9]:
             self.assertTrue(gate["visible"])
             self.assertFalse(gate["value"])
+
+    def test_unblend_recovery_asks_for_no_model_acknowledgment(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output_root = Path(temporary)
+            manifest = _recoverable_manifest(output_root)
+            state = load_batch_state(manifest)
+            state["settings"].update(
+                cleaner="unblend",
+                denoise_strength=None,
+                upscale_target=None,
+            )
+            write_batch_state(manifest, state)
+            with patch.object(gradio_app, "GRADIO_OUTPUT_DIR", output_root):
+                updates = gradio_app.refresh_recovery_panel("en")
+
+        self.assertIn("unblend", updates[5])
+        self.assertIn(tr("en", "recovery_requirements_none"), updates[5])
+        for gate in updates[6:9]:
+            self.assertFalse(gate["visible"])
 
     def test_resume_adapter_passes_only_current_explicit_acceptances(self):
         requests = []

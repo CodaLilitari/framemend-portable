@@ -9,6 +9,7 @@ class CleanerType(str, Enum):
     E2FGVI_HQ = "e2fgvi_hq"
     PROPAINTER = "propainter"
     DIFFUERASER = "diffueraser"
+    UNBLEND = "unblend"
 
 
 class OutputQuality(str, Enum):

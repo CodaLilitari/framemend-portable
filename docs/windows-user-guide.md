@@ -177,10 +177,15 @@ shot:
 - **ProPainter** — temporal alternative that can preserve structure well.
 - **DiffuEraser** — highest-compute diffusion option for difficult motion and
   texture, with separate noncommercial terms.
+- **Unblend** — for your own clips only. It computes the picture back under your
+  own measured mark instead of painting over it, and refuses clips that carry
+  anyone else's. It is listed only when the private profile of your mark is
+  installed in `models\unblend`; see the
+  [README](../README.md#unblend--recovery-under-your-own-mark).
 
 Use **Mask coverage** to control how conservatively the detected watermark
 region is expanded and stabilized. More coverage can prevent partial remnants,
-but too much can replace surrounding real detail.
+but too much can replace surrounding real detail. Unblend does not use it.
 
 Use the source-faithful output when you want a broadly playable native clean
 master. Lossless masters are valuable for editing but may be large and can
@@ -249,8 +254,9 @@ You may see:
   unverified entries.
 - Noncommercial model terms for E2FGVI-HQ, ProPainter, or DiffuEraser.
 - NVIDIA VFX terms for Denoise, Deblur, or Upscale.
-- An unresolved-license warning for every watermark-removal run because the
-  detector-weight rights remain unresolved; some model-weight entries, such as
+- An unresolved-license warning for every watermark-removal run that uses the
+  detector, which is every engine except Unblend, because the detector-weight
+  rights remain unresolved; some model-weight entries, such as
   DiffuEraser's PCM weight, are unresolved as well. The active E2FGVI-HQ
   extraction is also unverified because its nested FuseFormer-derived source
   has no license declaration at the compared revision, even though the

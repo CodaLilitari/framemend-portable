@@ -102,6 +102,7 @@ CPU 回退路径。由 Andrei Pemberton 与 AI 合作者 Coda Lilitari 开发。
   诊断、模型准备和许可证检查
 - Web 界面提供十四种可选语言，默认英语
 - 四种引擎：快速 LaMa、E2FGVI-HQ、可选 ProPainter 和实验性 DiffuEraser
+- Unblend 是用于你自己视频的独立引擎：通过计算还原一个已测量水印下方的画面，并拒绝其他任何水印
 - 可选 NVIDIA VFX 同分辨率降噪或去模糊，之后可继续执行 Video Super
   Resolution，并只进行一次最终编码；原生 `*_clean` 母版默认保留，也可通过
   明确选项省略：只有 NVIDIA 衍生结果验证成功，且新的强校验确认程序生成的母版
@@ -123,6 +124,7 @@ CPU 回退路径。由 Andrei Pemberton 与 AI 合作者 Coda Lilitari 开发。
 | **E2FGVI-HQ（时序质量）** | **必须使用支持 CUDA 的 NVIDIA GPU 和驱动** | 已建立的时序方案；模型按需下载 |
 | **ProPainter（高质量）** | **必须使用 NVIDIA CUDA** | 可选非商业模型包约 0.19 GiB |
 | **DiffuEraser（实验性）** | **必须使用 NVIDIA CUDA** | 在 ProPainter 之外再增加约 8.86 GiB；极慢；RTX 5070 Ti 已通过一次有界的 22×264×264 合成 CUDA 测试，但不代表真实视频验证 |
+| **Unblend（你自己的已测量水印）** | 建议 NVIDIA CUDA，但不是强制 | 需要 FrameMend 不附带的私有水印配置文件 |
 | **NVIDIA 降噪/去模糊与 Video Super Resolution（可选）** | **必须使用 NVIDIA CUDA** | NVIDIA VFX 0.1.0.1；接受 NVIDIA 条款后首次下载约 468 MiB |
 | **高质量输出** | 建议支持 NVENC 的 NVIDIA GPU/驱动 | P7/CQ16；不可用时自动使用 x264 |
 | **无损母版** | 内置 CPU FFV1 编码器 | MKV 文件非常大，适合归档或后期编辑 |
@@ -302,6 +304,14 @@ DiffuEraser 在 ProPainter 先验结果上进行扩散细化。它自身再增�
 驱动报告的总占用在探针前为 5,093 MiB，结束后为 4,969 MiB。这只是满足最小输入
 条件的合成探针，不是对真实视频画质、时长或稳定性的代表性验证。DiffuEraser
 仍属实验性功能，且速度极慢；如需可靠工作流程，请使用 E2FGVI-HQ 或 ProPainter。
+
+### Unblend（精确还原你自己水印下的画面）
+
+Unblend 不会在水印区域重新绘制画面，而是减去半透明水印，修复视频编码器在水印边缘造成的改变，并且从不改动水印以外的像素。它只适用于一个账号的水印，并需要 `models/unblend` 中该水印的私有测量配置文件；FrameMend 既不附带也不下载此类文件。没有配置文件时，网页界面不会列出该引擎。
+
+Unblend 会先读取水印中的账号名。带有其他账号水印的视频会被拒绝并保持原样；没有水印的视频会直接通过，不重新编码。它接受 30 fps 的 1280×704 和 704×1280 原始文件，最长约 15 秒。它不加载检测器或模型包，因此无需确认许可证；遮罩覆盖范围对它没有影响。
+
+在一次已知真实画面的测量中（1,184 帧），水印像素上的精度为 44.1 dB PSNR，ProPainter 为 24.8 dB，DiffuEraser 为 24.2 dB。该结果只针对一个账号的水印，并非通用基准测试。
 
 ## 遮罩覆盖范围与时序稳定
 
@@ -601,6 +611,7 @@ for output in result.outputs:
 
 - `FRAMEMEND_DETECTION_BATCH_SIZE`
 - `FRAMEMEND_INPAINT_BATCH_SIZE`
+- `FRAMEMEND_UNBLEND_BATCH_SIZE`
 - `FRAMEMEND_USE_NVENC=0`：强制使用软件 x264
 - `FRAMEMEND_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
 - `FRAMEMEND_MASK_COVERAGE=conservative|standard|wider`
