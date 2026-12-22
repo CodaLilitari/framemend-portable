@@ -114,6 +114,8 @@ chậm hơn. Được phát triển bởi Andrei Pemberton cùng cộng tác vi�
   Web, gồm xử lý, phục hồi, chẩn đoán, chuẩn bị mô hình, kiểm tra giấy phép và hủy
 - Mười bốn ngôn ngữ giao diện Web có thể chọn; tiếng Anh luôn là mặc định
 - Bốn công cụ làm sạch: LaMa nhanh, E2FGVI-HQ, ProPainter tùy chọn và DiffuEraser thử nghiệm
+- Unblend, công cụ riêng cho video của chính bạn: tính lại hình ảnh bên dưới một hình mờ
+  đã đo duy nhất và từ chối mọi hình mờ khác
 - Denoise và/hoặc Deblur NVIDIA VFX tùy chọn ở độ phân giải nguồn, tiếp theo là Video Super
   Resolution tùy chọn với một lần mã hóa cuối. Bản chính `*_clean` ở độ phân giải gốc được giữ
   mặc định; tùy chọn nâng cao hiển thị chỉ bỏ bản do chương trình tạo sau khi kết quả NVIDIA
@@ -153,6 +155,7 @@ chậm hơn. Được phát triển bởi Andrei Pemberton cùng cộng tác vi�
 | **E2FGVI-HQ (chất lượng theo thời gian)** | **Bắt buộc GPU NVIDIA với driver CUDA hoạt động** | Tùy chọn theo thời gian đã ổn định; mô hình tải theo nhu cầu |
 | **ProPainter (chất lượng cao)** | **Bắt buộc NVIDIA CUDA** | Gói mô hình phi thương mại tùy chọn khoảng 0,19 GiB |
 | **DiffuEraser (thử nghiệm)** | **Bắt buộc NVIDIA CUDA** | Thêm khoảng 8,86 GiB sau ProPainter; cực kỳ chậm; phép thử CUDA tổng hợp có giới hạn 22×264×264 đã đạt trên RTX 5070 Ti nhưng không phải xác minh đại diện cho video thực |
+| **Unblend (hình mờ đã đo của chính bạn)** | Khuyến nghị NVIDIA CUDA, không bắt buộc | Cần hồ sơ hình mờ riêng tư mà FrameMend không kèm theo |
 | **NVIDIA Denoise/Deblur và Video Super Resolution (tùy chọn)** | **Bắt buộc NVIDIA CUDA** | NVIDIA VFX 0.1.0.1 được cố định; lần đầu phải chấp nhận điều khoản NVIDIA và tải khoảng 468 MiB |
 | **Đầu ra chất lượng cao** | Khuyến nghị GPU và driver NVIDIA tương thích | NVENC P7/CQ16; tự động chuyển sang x264 |
 | **Bản chính không mất dữ liệu** | Có sẵn bộ mã hóa FFV1 bằng CPU | MKV rất lớn; dành cho lưu trữ hoặc chỉnh sửa |
@@ -396,6 +399,24 @@ bổ/dự trữ PyTorch cao nhất là **5,716,349,440/5,989,466,112 byte**, và
 xác minh đại diện cho chất lượng hình ảnh, thời lượng hay độ ổn định của video thực.
 DiffuEraser vẫn là tính năng thử nghiệm và cực kỳ chậm; hãy dùng E2FGVI-HQ hoặc ProPainter
 cho quy trình đáng tin cậy.
+
+### Unblend — khôi phục chính xác bên dưới hình mờ của chính bạn
+
+Unblend không vẽ đè lên vùng có hình mờ. Công cụ này trừ đi hình mờ bán trong suốt, sửa
+những gì bộ mã hóa video đã thay đổi ở mép hình mờ và không bao giờ thay đổi điểm ảnh
+bên ngoài. Unblend chỉ dùng được cho hình mờ của một tài khoản và cần hồ sơ riêng tư đã
+đo của hình mờ đó trong `models/unblend`; FrameMend không kèm theo và không tải hồ sơ
+nào. Nếu không có hồ sơ, giao diện web không hiển thị công cụ này.
+
+Trước tiên, Unblend đọc tên tài khoản trong hình mờ. Video mang hình mờ của tài khoản
+khác bị từ chối và giữ nguyên, còn video không có hình mờ được chuyển qua mà không mã
+hóa lại. Unblend nhận tệp gốc 1280×704 và 704×1280 ở 30 fps, dài tối đa khoảng 15 giây.
+Vì không tải bộ dò hay gói mô hình, công cụ không cần xác nhận giấy phép; mức phủ mặt nạ
+không ảnh hưởng đến Unblend.
+
+Trong một phép đo có sẵn hình ảnh thật (1.184 khung hình), độ chính xác trên các điểm
+ảnh của hình mờ là 44,1 dB PSNR, so với 24,8 dB của ProPainter và 24,2 dB của
+DiffuEraser. Đây là kết quả cho hình mờ của một tài khoản, không phải benchmark chung.
 
 ## Phạm vi mặt nạ và ổn định theo thời gian
 
@@ -740,6 +761,7 @@ Các giá trị mặc định portable phù hợp với RTX 5070 Ti. Các biến
 
 - `FRAMEMEND_DETECTION_BATCH_SIZE`
 - `FRAMEMEND_INPAINT_BATCH_SIZE`
+- `FRAMEMEND_UNBLEND_BATCH_SIZE`
 - `FRAMEMEND_USE_NVENC=0` để buộc phần mềm x264
 - `FRAMEMEND_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
 - `FRAMEMEND_MASK_COVERAGE=conservative|standard|wider`

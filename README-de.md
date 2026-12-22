@@ -142,6 +142,8 @@ KI-Entwicklungspartnerin Coda Lilitari.
   Standardsprache
 - Vier Engines: schneller LaMa-Modus, E2FGVI-HQ, optionaler ProPainter und
   experimenteller DiffuEraser
+- Unblend, eine eigene Engine für Ihre eigenen Clips: Sie berechnet das Bild unter einem
+  einzigen vermessenen Zeichen zurück und lehnt jedes andere Zeichen ab
 - Optionale NVIDIA-VFX-Bereinigung mit Entrauschen oder Entschärfen in
   Quellauflösung, danach bei Bedarf Video Super Resolution und nur eine
   abschließende Kodierung; native `*_clean`-Master bleiben standardmäßig
@@ -185,6 +187,7 @@ KI-Entwicklungspartnerin Coda Lilitari.
 | **E2FGVI-HQ (temporale Qualität)** | **NVIDIA-GPU mit funktionierendem CUDA-Treiber erforderlich** | Bewährte temporale Option; Modell wird bei Bedarf geladen |
 | **ProPainter (hohe Qualität)** | **NVIDIA CUDA erforderlich** | Optionales, nichtkommerzielles Paket mit etwa 0,19 GiB |
 | **DiffuEraser (experimentell)** | **NVIDIA CUDA erforderlich** | Weitere etwa 8,86 GiB nach ProPainter; extrem langsam; ein begrenzter synthetischer CUDA-Test mit 22×264×264 bestand auf einer RTX 5070 Ti, nicht repräsentativ für reales Video |
+| **Unblend (Ihr eigenes vermessenes Zeichen)** | NVIDIA CUDA empfohlen, aber nicht erforderlich | Benötigt ein privates Zeichenprofil, das FrameMend nicht mitliefert |
 | **NVIDIA Entrauschen/Entschärfen und Video Super Resolution (optional)** | **NVIDIA CUDA erforderlich** | NVIDIA VFX 0.1.0.1; nach Zustimmung zu NVIDIA-Bedingungen etwa 468 MiB Download |
 | **Hochwertige Ausgabe** | Kompatible NVIDIA-GPU und kompatibler Treiber empfohlen | NVENC P7/CQ16; fällt automatisch auf x264 zurück |
 | **Verlustfreier Master** | CPU-Encoder FFV1 ist enthalten | Sehr große MKV-Datei; für Archivierung und Weiterbearbeitung vorgesehen |
@@ -433,6 +436,27 @@ ein synthetischer Test mit der kleinsten zulässigen Eingabe, keine
 repräsentative Qualitäts-, Laufzeit- oder Stabilitätsvalidierung mit realem
 Video. DiffuEraser bleibt experimentell und extrem langsam; verwenden Sie
 E2FGVI-HQ oder ProPainter für verlässliche Arbeit.
+
+### Unblend — präzise Wiederherstellung unter Ihrem eigenen Zeichen
+
+Unblend übermalt den markierten Bereich nicht. Es rechnet das durchscheinende Zeichen
+heraus, repariert, was der Videoencoder an dessen Rändern verändert hat, und lässt alle
+Pixel außerhalb des Zeichens unverändert. Es funktioniert nur für das Zeichen eines
+einzigen Kontos und benötigt dessen privates, vermessenes Profil in `models/unblend`;
+FrameMend liefert keines mit und lädt keines herunter. Ohne Profil führt die Web UI die
+Engine nicht auf.
+
+Unblend liest zuerst den Kontonamen im Zeichen. Clips mit dem Zeichen eines anderen
+Kontos werden abgelehnt und bleiben unverändert; Clips ohne Zeichen werden ohne
+Neukodierung durchgereicht. Angenommen werden Originaldateien mit 1280×704 oder 704×1280
+bei 30 fps und bis etwa 15 Sekunden. Unblend lädt weder den Detektor noch ein
+Modellpaket und braucht daher keine Lizenzbestätigung; die Maskenabdeckung hat keinen
+Einfluss darauf.
+
+In einer Messung mit bekanntem Originalbild (1.184 Frames) lag die Genauigkeit auf den
+Pixeln des Zeichens bei 44,1 dB PSNR, gegenüber 24,8 dB bei ProPainter und 24,2 dB bei
+DiffuEraser. Das Ergebnis gilt für das Zeichen eines Kontos und ist kein allgemeiner
+Benchmark.
 
 ## Maskenabdeckung und temporale Stabilisierung
 
@@ -836,6 +860,7 @@ optionale Umgebungsvariablen stehen zur Verfügung:
 
 - `FRAMEMEND_DETECTION_BATCH_SIZE`
 - `FRAMEMEND_INPAINT_BATCH_SIZE`
+- `FRAMEMEND_UNBLEND_BATCH_SIZE`
 - `FRAMEMEND_USE_NVENC=0`, um Software-x264 zu erzwingen
 - `FRAMEMEND_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
 - `FRAMEMEND_MASK_COVERAGE=conservative|standard|wider`

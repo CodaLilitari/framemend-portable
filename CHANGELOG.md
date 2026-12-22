@@ -17,6 +17,23 @@ Maintained README languages:
 [Português — Brasil](README-pt-BR.md) · [Français](README-fr.md) ·
 [ไทย](README-th.md) · [Tiếng Việt](README-vi.md).
 
+## Unreleased
+
+- Add **Unblend**, a cleaning engine for your own clips. It subtracts one
+  measured mark and repairs codec damage instead of repainting the area, works
+  on the source's YUV 4:2:0 values, and changes no pixel away from the mark
+  before the output is encoded. It refuses clips that carry another account's
+  mark, passes unmarked clips through unchanged, and does not save a result in
+  which the mark is still visible.
+- Unblend needs a private profile of the mark in `models/unblend`. FrameMend
+  does not ship or download one; the Web UI lists the engine only where a
+  profile is installed. It is available in the Web UI, CLI, Python API, and
+  interrupted-batch recovery.
+- Require the unresolved-license acknowledgment only for jobs that load the
+  watermark detector. Unblend does not; every other engine still does.
+- Add `FRAMEMEND_UNBLEND_BATCH_SIZE`.
+- Describe Unblend in all fourteen interface locales and README editions.
+
 ## v0.1.1 — 2026-09-27
 
 - Complete the source account migration with a separately versioned lean

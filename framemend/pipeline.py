@@ -103,6 +103,17 @@ class BatchSettings:
         )
 
     @property
+    def uses_detector(self) -> bool:
+        """Whether this job loads the detector with unresolved weight rights.
+
+        Unblend matches its own measured mark and never loads the detector.
+        """
+
+        return (
+            self.watermark and CleanerType(self.cleaner) != CleanerType.UNBLEND
+        )
+
+    @property
     def clean_master_retained(self) -> bool:
         """Whether a native watermark-removal output is a public result.
 
@@ -173,7 +184,7 @@ class BatchSettings:
                 f"{cleaner.value} requires explicit acceptance of its "
                 "non-commercial terms"
             )
-        if self.watermark and not self.accept_unresolved_licenses:
+        if self.uses_detector and not self.accept_unresolved_licenses:
             raise PipelineError(
                 "Watermark detection currently uses a detector whose weight "
                 "license is unresolved. Pass the explicit unresolved-license "

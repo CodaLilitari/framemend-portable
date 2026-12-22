@@ -122,6 +122,8 @@ colaboração da IA Coda Lilitari.
   preparação de modelos, inspeção de licenças e cancelamento
 - Catorze idiomas selecionáveis na interface Web; o inglês permanece como padrão
 - Quatro mecanismos de limpeza: LaMa, E2FGVI-HQ, ProPainter opcional e DiffuEraser experimental
+- Unblend, um mecanismo separado para os seus próprios clipes: ele calcula a imagem que
+  está sob uma única marca medida e recusa qualquer outra marca
 - Denoise e/ou Deblur opcionais do NVIDIA VFX na resolução de origem, seguidos em sequência
   pelo Video Super Resolution opcional, com uma única codificação final. Os mestres nativos
   `*_clean` são mantidos por padrão; uma opção avançada visível permite omiti-los somente
@@ -166,6 +168,7 @@ colaboração da IA Coda Lilitari.
 | **E2FGVI-HQ (qualidade temporal)** | **É necessária uma GPU NVIDIA com driver CUDA funcional** | Opção temporal estabelecida; o modelo é baixado sob demanda |
 | **ProPainter (alta qualidade)** | **NVIDIA CUDA é necessário** | Pacote de modelos não comercial opcional de ~0,19 GiB |
 | **DiffuEraser (experimental)** | **NVIDIA CUDA é necessário** | Adiciona ~8,86 GiB depois do ProPainter; extremamente lento; uma sonda CUDA sintética acotada de 22×264×264 passou em uma RTX 5070 Ti, mas não representa validação com vídeo real |
+| **Unblend (sua própria marca medida)** | NVIDIA CUDA recomendado, não obrigatório | Precisa de um perfil privado da marca, que o FrameMend não inclui |
 | **NVIDIA Denoise/Deblur e Video Super Resolution (opcional)** | **NVIDIA CUDA é necessário** | NVIDIA VFX 0.1.0.1 fixado; o primeiro uso exige aceitar os termos da NVIDIA e baixa cerca de 468 MiB |
 | **Saída de alta qualidade** | Recomenda-se GPU e driver NVIDIA compatíveis | NVENC P7/CQ16; muda automaticamente para x264 se necessário |
 | **Mestre sem perdas** | Codificador FFV1 por CPU incluído | MKV muito grande; destinado a arquivamento ou edição |
@@ -425,6 +428,24 @@ Foi uma sonda sintética mínima; não é uma validação representativa da qual
 duração nem da estabilidade com vídeo real.
 DiffuEraser permanece experimental e extremamente lento; use E2FGVI-HQ ou ProPainter para
 trabalho confiável.
+
+### Unblend — recuperação precisa sob a sua própria marca
+
+O Unblend não repinta a área marcada. Ele subtrai a marca translúcida, repara o que o
+codificador de vídeo alterou nas bordas dela e nunca altera pixels fora da marca.
+Funciona apenas com a marca de uma conta e precisa do perfil privado e medido dessa
+marca em `models/unblend`; o FrameMend não inclui nem baixa nenhum. Sem um perfil, a
+interface web não lista o mecanismo.
+
+O Unblend lê primeiro o nome da conta na marca. Clipes com a marca de outra conta são
+recusados e ficam intactos, e clipes sem marca passam sem recodificação. Ele aceita
+arquivos originais de 1280×704 e 704×1280 a 30 fps, de até cerca de 15 segundos. Não
+carrega o detector nem pacotes de modelos e, por isso, não exige confirmação de licença;
+a cobertura da máscara não o afeta.
+
+Em um teste medido com a imagem verdadeira conhecida (1.184 quadros), a precisão nos
+pixels da marca foi de 44,1 dB PSNR, contra 24,8 dB do ProPainter e 24,2 dB do
+DiffuEraser. É um resultado para a marca de uma conta, não um benchmark geral.
 
 ## Cobertura da máscara e estabilização temporal
 
@@ -824,6 +845,7 @@ incluem:
 
 - `FRAMEMEND_DETECTION_BATCH_SIZE`
 - `FRAMEMEND_INPAINT_BATCH_SIZE`
+- `FRAMEMEND_UNBLEND_BATCH_SIZE`
 - `FRAMEMEND_USE_NVENC=0` para forçar o software x264
 - `FRAMEMEND_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
 - `FRAMEMEND_MASK_COVERAGE=conservative|standard|wider`

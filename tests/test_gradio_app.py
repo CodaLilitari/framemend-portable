@@ -468,8 +468,54 @@ class GradioAppTests(unittest.TestCase):
         finally:
             gradio_app._BATCH_CANCEL_EVENT.clear()
 
+    def test_unblend_is_offered_only_with_an_installed_mark_profile(self):
+        for installed in (False, True):
+            with (
+                self.subTest(installed=installed),
+                patch.object(
+                    gradio_app,
+                    "profile_installed",
+                    return_value=installed,
+                ),
+            ):
+                for language in MAINTAINED_UI_LOCALES:
+                    values = [
+                        value
+                        for _, value in gradio_app._cleaner_choices(language)
+                    ]
+                    self.assertEqual(
+                        CleanerType.UNBLEND.value in values,
+                        installed,
+                    )
+                    self.assertEqual(
+                        "Unblend" in gradio_app._cleaning_mode_info(language),
+                        installed,
+                    )
+                    self.assertEqual(values[0], CleanerType.LAMA.value)
+
+    def test_unblend_runtime_status_names_no_detector(self):
+        for installed, expected in (
+            (True, "Unblend (your own measured mark)"),
+            (False, "Unblend unavailable"),
+        ):
+            with (
+                self.subTest(installed=installed),
+                patch.object(
+                    gradio_app,
+                    "profile_installed",
+                    return_value=installed,
+                ),
+            ):
+                status = gradio_app.get_runtime_status(
+                    "en",
+                    cleaner_type=CleanerType.UNBLEND,
+                )
+                self.assertIn(expected, status)
+                self.assertNotIn("YOLO", status)
+
     def test_ui_exposes_every_cleaner_and_keeps_lama_as_default(self):
-        choices = gradio_app._cleaner_choices("en")
+        with patch.object(gradio_app, "profile_installed", return_value=False):
+            choices = gradio_app._cleaner_choices("en")
         self.assertEqual(
             [value for _, value in choices],
             [

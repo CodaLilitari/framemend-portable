@@ -50,6 +50,10 @@ PHY_NET_CHECKPOINT_SHA256 = (
     "c6c1bd09b52d05ba17f3e701f549d6faf5e314aabce8ae462c1c171a8d6c4914"
 )
 
+# The Unblend cleaner reads one privately measured mark from here. FrameMend
+# neither ships nor downloads its files.
+UNBLEND_PROFILE_DIR = MODEL_DIR / "unblend"
+
 
 OUTPUT_DIR = DATA_ROOT / "output"
 GRADIO_OUTPUT_DIR = DATA_ROOT / "gradio_outputs"

@@ -125,6 +125,8 @@ collaboratrice d'IA.
   préparation des modèles, inspection des licences et annulation
 - Quatorze langues sélectionnables dans l'interface Web ; l'anglais reste la langue par défaut
 - Quatre moteurs de nettoyage : LaMa, E2FGVI-HQ, ProPainter facultatif et DiffuEraser expérimental
+- Unblend, un moteur distinct pour vos propres clips : il recalcule l'image sous un seul
+  filigrane mesuré et refuse tout autre filigrane
 - Denoise et/ou Deblur NVIDIA VFX facultatifs à la résolution source, suivis séquentiellement
   du Video Super Resolution facultatif avec un seul encodage final. Les maîtres natifs
   `*_clean` sont conservés par défaut ; une option avancée visible permet de les omettre
@@ -169,6 +171,7 @@ collaboratrice d'IA.
 | **E2FGVI-HQ (qualité temporelle)** | **GPU NVIDIA avec pilote CUDA fonctionnel requis** | Option temporelle établie ; le modèle est téléchargé à la demande |
 | **ProPainter (haute qualité)** | **NVIDIA CUDA requis** | Pack de modèles non commercial facultatif d'environ 0,19 GiB |
 | **DiffuEraser (expérimental)** | **NVIDIA CUDA requis** | Ajoute environ 8,86 GiB après ProPainter ; extrêmement lent ; une sonde CUDA synthétique bornée de 22×264×264 a réussi sur une RTX 5070 Ti, sans constituer une validation représentative sur vidéo réelle |
+| **Unblend (votre propre filigrane mesuré)** | NVIDIA CUDA recommandé, non obligatoire | Nécessite un profil privé du filigrane, que FrameMend ne fournit pas |
 | **NVIDIA Denoise/Deblur et Video Super Resolution (facultatif)** | **NVIDIA CUDA requis** | NVIDIA VFX 0.1.0.1 épinglé ; la première utilisation exige d'accepter les conditions NVIDIA et télécharge environ 468 MiB |
 | **Sortie haute qualité** | GPU et pilote NVIDIA compatibles recommandés | NVENC P7/CQ16 ; repli automatique vers x264 |
 | **Maître sans perte** | Encodeur CPU FFV1 inclus | Très grand MKV ; destiné à l'archivage ou au montage |
@@ -437,6 +440,26 @@ Il s'agissait d'une sonde synthétique minimale ; elle ne constitue pas une vali
 représentative de la qualité visuelle, de la durée ou de la stabilité sur une vidéo réelle.
 DiffuEraser reste expérimental et extrêmement lent; utilisez E2FGVI-HQ ou ProPainter pour un
 travail fiable.
+
+### Unblend — récupération précise sous votre propre filigrane
+
+Unblend ne repeint pas la zone marquée. Il soustrait le filigrane translucide, répare ce
+que l'encodeur vidéo a modifié sur ses bords et ne change jamais les pixels situés en
+dehors. Il ne fonctionne que pour le filigrane d'un seul compte et nécessite le profil
+privé et mesuré de ce filigrane dans `models/unblend` ; FrameMend n'en fournit et n'en
+télécharge aucun. Sans profil, l'interface web n'affiche pas ce moteur.
+
+Unblend lit d'abord le nom du compte dans le filigrane. Les clips portant le filigrane
+d'un autre compte sont refusés et restent intacts, et les clips sans filigrane sont
+transmis sans réencodage. Il accepte les fichiers d'origine en 1280×704 et 704×1280 à 30
+fps, jusqu'à environ 15 secondes. Il ne charge ni le détecteur ni aucun pack de modèles
+et n'exige donc aucune confirmation de licence ; la couverture du masque n'a pas d'effet
+sur lui.
+
+Lors d'un test mesuré avec l'image réelle connue (1 184 images), la précision sur les
+pixels du filigrane était de 44,1 dB PSNR, contre 24,8 dB pour ProPainter et 24,2 dB
+pour DiffuEraser. Ce résultat vaut pour le filigrane d'un seul compte et n'est pas un
+benchmark général.
 
 ## Couverture du masque et stabilisation temporelle
 
@@ -857,6 +880,7 @@ d'environnement optionnelles comprennent :
 
 - `FRAMEMEND_DETECTION_BATCH_SIZE`
 - `FRAMEMEND_INPAINT_BATCH_SIZE`
+- `FRAMEMEND_UNBLEND_BATCH_SIZE`
 - `FRAMEMEND_USE_NVENC=0` pour forcer le logiciel x264
 - `FRAMEMEND_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
 - `FRAMEMEND_MASK_COVERAGE=conservative|standard|wider`

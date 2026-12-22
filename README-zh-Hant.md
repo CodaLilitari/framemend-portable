@@ -101,6 +101,7 @@ CPU 回退路徑。由 Andrei Pemberton 與 AI 合作者 Coda Lilitari 開發。
   診斷、模型準備和許可證檢查
 - Web 介面提供十四種可選語言，預設英語
 - 四種引擎：快速 LaMa、E2FGVI-HQ、可選 ProPainter 和實驗性 DiffuEraser
+- Unblend 是用於你自己影片的獨立引擎：透過計算還原一個已測量水印下方的畫面，並拒絕其他任何水印
 - 可選 NVIDIA VFX 同解析度降噪或去模糊，之後可繼續執行 Video Super
   Resolution，並只進行一次最終編碼；原生 `*_clean` 母版預設保留，也可透過
   明確選項省略：只有 NVIDIA 衍生結果驗證成功，且新的強校驗確認程式生成的母版
@@ -122,6 +123,7 @@ CPU 回退路徑。由 Andrei Pemberton 與 AI 合作者 Coda Lilitari 開發。
 | **E2FGVI-HQ（時序品質）** | **必須使用支援 CUDA 的 NVIDIA GPU 和驅動** | 已建立的時序方案；模型按需下載 |
 | **ProPainter（高品質）** | **必須使用 NVIDIA CUDA** | 可選非商業模型包約 0.19 GiB |
 | **DiffuEraser（實驗性）** | **必須使用 NVIDIA CUDA** | 在 ProPainter 之外再增加約 8.86 GiB；極慢；RTX 5070 Ti 已透過一次有界的 22×264×264 合成 CUDA 測試，但不代表真實影片驗證 |
+| **Unblend（你自己的已測量水印）** | 建議 NVIDIA CUDA，但不是強制 | 需要 FrameMend 不附帶的私有水印設定檔 |
 | **NVIDIA 降噪/去模糊與 Video Super Resolution（可選）** | **必須使用 NVIDIA CUDA** | NVIDIA VFX 0.1.0.1；接受 NVIDIA 條款後首次下載約 468 MiB |
 | **高品質輸出** | 建議支援 NVENC 的 NVIDIA GPU/驅動 | P7/CQ16；不可用時自動使用 x264 |
 | **無損母版** | 內建 CPU FFV1 編碼器 | MKV 檔案非常大，適合歸檔或後期編輯 |
@@ -301,6 +303,14 @@ DiffuEraser 在 ProPainter 先驗結果上進行擴散細化。它自身再增�
 驅動報告的總佔用在探針前為 5,093 MiB，結束後為 4,969 MiB。這只是滿足最小輸入
 條件的合成探針，並不代表真實影片畫質、時長或穩定性的驗證。DiffuEraser
 仍屬實驗性功能，且速度極慢；如需可靠工作流程，請使用 E2FGVI-HQ 或 ProPainter。
+
+### Unblend（精確還原你自己水印下的畫面）
+
+Unblend 不會在水印區域重新繪製畫面，而是減去半透明水印，修復影片編碼器在水印邊緣造成的改變，並且從不更動水印以外的像素。它只適用於一個帳號的水印，並需要 `models/unblend` 中該水印的私有測量設定檔；FrameMend 既不附帶也不下載此類檔案。沒有設定檔時，網頁介面不會列出該引擎。
+
+Unblend 會先讀取水印中的帳號名稱。帶有其他帳號水印的影片會被拒絕並保持原樣；沒有水印的影片會直接通過，不重新編碼。它接受 30 fps 的 1280×704 和 704×1280 原始檔案，最長約 15 秒。它不載入檢測器或模型套件，因此無需確認許可證；遮罩覆蓋範圍對它沒有影響。
+
+在一次已知真實畫面的測量中（1,184 幀），水印像素上的精度為 44.1 dB PSNR，ProPainter 為 24.8 dB，DiffuEraser 為 24.2 dB。該結果只針對一個帳號的水印，並非通用基準測試。
 
 ## 遮罩覆蓋範圍與時序穩定
 
@@ -600,6 +610,7 @@ for output in result.outputs:
 
 - `FRAMEMEND_DETECTION_BATCH_SIZE`
 - `FRAMEMEND_INPAINT_BATCH_SIZE`
+- `FRAMEMEND_UNBLEND_BATCH_SIZE`
 - `FRAMEMEND_USE_NVENC=0`：強制使用軟體 x264
 - `FRAMEMEND_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
 - `FRAMEMEND_MASK_COVERAGE=conservative|standard|wider`

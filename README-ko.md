@@ -123,6 +123,7 @@ LaMa에는 더 느린 CPU 폴백이 있습니다. Andrei Pemberton과 AI 협업�
   한국어, 태국어, 베트남어 Web UI를 선택 가능. 기본값은 항상 영어
 - 4개 클리닝 엔진: 빠른 프레임 배치 LaMa, E2FGVI-HQ,
   선택적 ProPainter, 실험적 DiffuEraser
+- 본인 영상을 위한 별도 엔진 Unblend: 측정된 하나의 워터마크 아래 영상을 계산으로 복원하고 다른 워터마크는 모두 거부
 - 소스 해상도의 NVIDIA VFX Denoise 및/또는 Deblur를 수행한 뒤
   선택적 Video Super Resolution을 순차 실행하며 최종 인코딩은 한 번만 수행.
   네이티브 `*_clean` 마스터는 기본적으로 유지되며 체인된 NVIDIA 결과 검증과
@@ -162,6 +163,7 @@ LaMa에는 더 느린 CPU 폴백이 있습니다. Andrei Pemberton과 AI 협업�
 | **E2FGVI-HQ (Temporal Quality)** | **정상 작동하는 CUDA 드라이버가 있는 NVIDIA GPU 필요** | 검증된 시간적 옵션. 모델은 필요할 때 다운로드 |
 | **ProPainter (High Quality)** | **NVIDIA CUDA 필요** | 선택적 약 0.19 GiB 비상업 모델 팩 |
 | **DiffuEraser (Experimental)** | **NVIDIA CUDA 필요** | ProPainter 이후 약 8.86 GiB 추가. 매우 느림. RTX 5070 Ti에서 제한적인 22×264×264 합성 CUDA 프로브 한 번 통과, 대표적인 실제 동영상 검증은 아님 |
+| **Unblend(측정된 본인 워터마크)** | NVIDIA CUDA 권장, 필수 아님 | FrameMend에 포함되지 않는 비공개 워터마크 프로필 필요 |
 | **NVIDIA Denoise/Deblur 및 Video Super Resolution(선택)** | **NVIDIA CUDA 필요** | NVIDIA VFX 0.1.0.1 고정. 최초 사용 시 NVIDIA 약관 동의 및 약 468 MiB 다운로드 필요 |
 | **고품질 출력** | 호환 NVIDIA 드라이버/GPU 권장 | NVENC P7/CQ16. 자동 x264 폴백 |
 | **Lossless master** | CPU FFV1 인코더 포함 | 매우 큰 MKV. 보관/편집용 |
@@ -385,6 +387,19 @@ RTX 5070 Ti의 제한적 합성 CUDA 추론이 통과했습니다. 22프레임, 
 실제 동영상 화질, 길이, 안정성을 대표하는 검증이 아닙니다.
 DiffuEraser는 여전히 실험적이며 매우 느립니다. 안정적인 작업에는
 E2FGVI-HQ 또는 ProPainter를 사용하십시오.
+
+### Unblend — 본인 워터마크 아래의 영상을 정확히 복원
+
+Unblend는 워터마크 영역을 다시 그리지 않습니다. 반투명 워터마크를 빼고, 비디오 인코더가 워터마크 가장자리에 남긴 변화를 복구하며, 워터마크 밖의
+픽셀은 절대 바꾸지 않습니다. 한 계정의 워터마크에만 작동하며 `models/unblend`에 해당 워터마크의 비공개 측정 프로필이 필요합니다.
+FrameMend는 프로필을 제공하거나 다운로드하지 않습니다. 프로필이 없으면 Web UI에 이 엔진이 표시되지 않습니다.
+
+Unblend는 먼저 워터마크의 계정 이름을 읽습니다. 다른 계정의 워터마크가 있는 영상은 거부하고 그대로 두며, 워터마크가 없는 영상은 다시 인코딩하지 않고
+통과시킵니다. 30 fps의 1280×704 및 704×1280 원본 파일을 약 15초까지 지원합니다. 검출기나 모델 팩을 불러오지 않으므로 라이선스 확인이
+필요 없으며, 마스크 범위 설정은 영향을 주지 않습니다.
+
+실제 영상을 알고 있는 측정(1,184프레임)에서 워터마크 픽셀의 정확도는 44.1 dB PSNR이었고, ProPainter는 24.8 dB,
+DiffuEraser는 24.2 dB였습니다. 이는 한 계정의 워터마크에 대한 결과이며 일반적인 벤치마크가 아닙니다.
 
 ## 마스크 범위와 시간적 안정화
 
@@ -739,6 +754,7 @@ for output in result.outputs:
 
 - `FRAMEMEND_DETECTION_BATCH_SIZE`
 - `FRAMEMEND_INPAINT_BATCH_SIZE`
+- `FRAMEMEND_UNBLEND_BATCH_SIZE`
 - `FRAMEMEND_USE_NVENC=0` — software x264 강제
 - `FRAMEMEND_OUTPUT_QUALITY=balanced|source_faithful|lossless_master`
 - `FRAMEMEND_MASK_COVERAGE=conservative|standard|wider`

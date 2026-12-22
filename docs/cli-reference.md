@@ -61,6 +61,8 @@ entries. The CLI never accepts terms implicitly:
   `unverified`.
 - E2FGVI-HQ, ProPainter, and DiffuEraser require
   `--accept-noncommercial-terms`.
+- `--cleaner unblend` loads neither the detector nor a model pack and requires
+  no acknowledgment for watermark removal.
 - Denoise, Deblur, or upscaling requires `--accept-nvidia-terms`.
 
 An unresolved-license acknowledgment records that you reviewed the warning. It
@@ -94,9 +96,21 @@ For a non-commercial temporal cleaner:
   --accept-unresolved-licenses
 ```
 
-The other cleaner values are `propainter` and `diffueraser`. Output quality can
-be `balanced`, `source-faithful`, or `lossless-master`; mask coverage can be
-`conservative`, `standard`, or `wider`.
+The other cleaner values are `propainter`, `diffueraser`, and `unblend`. Output
+quality can be `balanced`, `source-faithful`, or `lossless-master`; mask coverage
+can be `conservative`, `standard`, or `wider`.
+
+Clips that carry your own measured mark can be recovered instead of repainted:
+
+```powershell
+.\framemend-cli.bat process input.mp4 --cleaner unblend
+```
+
+`unblend` needs the private profile of that mark in `models/unblend`; see the
+[README](../README.md#unblend--recovery-under-your-own-mark). Clips with
+another account's mark, an unsupported size, or a mark that cannot be located
+with certainty are reported as failed items and left untouched, and the batch
+continues. `--mask-coverage` has no effect on it.
 
 ### Denoise only
 

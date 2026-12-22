@@ -328,6 +328,36 @@ contract. Callers are responsible for output naming, terms gates, recovery,
 diagnostics, cancellation, model lifetime, and NVIDIA post-processing. New
 applications should normally use `framemend.pipeline`.
 
+### Unblend
+
+`CleanerType.UNBLEND` does not follow the detect, mask, and inpaint path.
+`framemend.cleaner.unblend_cleaner.UnblendCleaner` takes a whole clip and returns
+its repaired YUV 4:2:0 frames, `None` for a clip without a mark, or raises
+`UnblendRefusal`. `FrameMend` does not load the detector for it, and
+`BatchSettings.uses_detector` tells adapters whether the unresolved-license
+acknowledgment applies.
+
+The modules in `framemend/cleaner/unblend` follow the order of the work:
+
+- `profile.py` reads and verifies the installed mark profile
+- `frames.py` holds the decoder's own planes in one buffer
+- `locate.py` finds the mark and checks whose it is
+- `restore.py` and `network.py` subtract it and repair codec damage
+- `detail.py` borrows the finest texture from uncovered frames
+
+A profile is a folder with `profile.json`, `mark.npz`, and
+`weights.safetensors`. The manifest names the account, the geometry of the mark,
+the supported frame sizes, and the size and SHA-256 of the other two files. Do
+not commit a profile or add one to a release: the icon and product word are the
+same on every account's mark, so publishing one account's measurement would hand
+out most of everyone's. The tests draw an invented mark and need no profile.
+
+Two properties are deliberate and covered by tests. The ownership check runs
+before any pixel changes, and one foreign position is enough to refuse a clip.
+`detail.py` starts a new `DISOpticalFlow` object whenever it has no starting
+flow, because OpenCV (4.12 and 5.0) otherwise reuses the previous one and reads
+out of bounds when the area has a different size.
+
 ## Clean namespace break
 
 RC.9 intentionally has no `sorawm` import shim, `SoraWM` alias, or

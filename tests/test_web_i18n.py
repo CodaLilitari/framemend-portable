@@ -63,6 +63,14 @@ RECOVERY_DETAIL_KEYS = (
     "recovery_details_failed",
 )
 
+UNBLEND_FIELDS = {
+    "mode_unblend": set(),
+    "backend_unblend_ready": set(),
+    "backend_unblend_unavailable": set(),
+    "cleaning_mode_info_unblend": set(),
+    "runtime_without_detector": {"device", "backend", "encoder"},
+}
+
 PIPELINE_FIELDS = {
     "pipeline_complete": {"outputs"},
     "pipeline_partial": {"outputs", "failed", "details"},
@@ -213,6 +221,17 @@ class WebI18nTests(unittest.TestCase):
             "not permission",
             tr("en", "unresolved_license_accept_info").lower(),
         )
+
+    def test_unblend_is_localized_and_keeps_its_name_and_placeholders(self):
+        for locale in MAINTAINED_LOCALES:
+            for key, required_fields in UNBLEND_FIELDS.items():
+                with self.subTest(locale=locale, key=key):
+                    text = TRANSLATIONS[locale][key]
+                    self.assertEqual(_fields(text), required_fields)
+                    if not required_fields:
+                        self.assertIn("Unblend", text)
+                    if locale != "en":
+                        self.assertNotEqual(text, TRANSLATIONS["en"][key])
 
     def test_pipeline_status_placeholders_are_stable_in_every_locale(self):
         for locale in MAINTAINED_LOCALES:
